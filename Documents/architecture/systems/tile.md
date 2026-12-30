@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Tile/
 > Entry points: TileSubSystem, AdjacencyEngine, ConstructionService, TileQueryService, MapEditorSubSystem, MapImportPlanner
 > Status: partial
-> Verified: 70dc51fe3 — 2026-12-23
+> Verified: b8fc0bbd6 — 2026-12-30
 
 # Tile / construction
 

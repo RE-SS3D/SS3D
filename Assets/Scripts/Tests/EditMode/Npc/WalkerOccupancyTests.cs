@@ -79,8 +79,8 @@ namespace EditorTests.Npc
             Assert.IsTrue(keeper.Covers(new TileCoord(0, 100, 100)), "where it stands");
             Assert.IsTrue(keeper.Covers(new TileCoord(0, 110, 100)), "and the other one");
 
+            // No sync here: whoever moves a piece seldom does one, and its colliders stay behind until the next physics step.
             locker.transform.position = new Vector3(103f, 0f, 100f);
-            Physics.SyncTransforms();
             keeper.Refresh(pieces);
             Assert.IsFalse(keeper.Covers(new TileCoord(0, 100, 100)), "dragged away");
             Assert.IsTrue(keeper.Covers(new TileCoord(0, 103, 100)), "to here, at once");

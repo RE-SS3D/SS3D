@@ -8,6 +8,7 @@ using Coimbra;
 using Coimbra.Services.PlayerLoopEvents;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Systems.Audio;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -18,12 +19,12 @@ namespace SS3D.Tests
     /// FixedUpdate, and each subscription to the player loop or to a simulation clock. A station holds dozens of most things, so
     /// one that checks on itself every frame costs every server all round long.
     /// </summary>
-    [Category(TestCategories.Scenarios)]
-    [Category(TestCategories.Environment)]
-    public class StationAtRestScenarios : ScenarioFixture
+    public partial class FirststationScenarios
     {
         private const int MostCopies = 30;
-        private const float SettleSeconds = 5f;
+
+        /// <summary>How long the station may take after its load to come to rest.</summary>
+        private const float MostSettleSeconds = 20f;
 
         private static readonly string[] FrameMethods = { "Update", "LateUpdate", "FixedUpdate" };
 
@@ -48,22 +49,37 @@ namespace SS3D.Tests
             "EmergencyBeacon on the atmos clock",
         };
 
-        protected override string StationFixture => "Builds/Game/Data/StationTemplates/Firststation.json";
-
-        protected override bool ChecksRoomAir => false;
-
-        protected override bool FreshBodyPerScenario => false;
-
         // Guards: a component a station holds dozens of ran every frame though nothing happened to it (seats, lockers, furniture: 2026-12-29).
+        // · Not cheaper because: StationUpdateBudgetTests reads the prefabs in EditMode; what puts itself to sleep, sits in a container or subscribes shows only in a running station.
         [UnityTest]
         public IEnumerator NothingTheStationHoldsDozensOf_RunsWhileNothingHappens()
         {
-            yield return new WaitForSeconds(SettleSeconds);
+            string[] added;
+            string[] asleep;
+            float start = Time.time;
+            do
+            {
+                yield return Hold(1f);
+                Dictionary<string, int> running = CountRunning();
+                string[] tooMany = running.Where(pair => pair.Value > MostCopies).OrderByDescending(pair => pair.Value)
+                    .Select(pair => pair.Key).ToArray();
+                added = tooMany.Except(StillRunning).Select(name => $"{name}: {running[name]} copies").ToArray();
+                asleep = StillRunning.Except(tooMany).ToArray();
+            }
+            while ((added.Length > 0 || asleep.Length > 0) && Time.time - start < MostSettleSeconds);
 
+            Assert.IsEmpty(added, "These run though nothing happens to them. Let them sleep until something changes (SleepingUpdate and its kin), "
+                + "or turn off what only shows something on a dedicated server (DedicatedServer.TurnOff)");
+            Assert.IsEmpty(asleep, "These sleep now: take them off StillRunning");
+        }
+
+        private static Dictionary<string, int> CountRunning()
+        {
             Dictionary<string, int> running = new();
             foreach (MonoBehaviour behaviour in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
-                if (behaviour.enabled && IsOurs(behaviour.GetType()))
+                // The pooled voices aren't the station's: there are as many as the scenarios before this one made sounds at once.
+                if (behaviour.enabled && IsOurs(behaviour.GetType()) && !IsPooledVoice(behaviour))
                 {
                     foreach (string method in FrameMethods.Where(name => Has(behaviour.GetType(), name)))
                         Count(running, $"{behaviour.GetType().Name}.{method}");
@@ -79,13 +95,12 @@ namespace SS3D.Tests
                     Count(running, $"{subscriber.Method.DeclaringType?.Name} on the {channel.Name} clock");
             }
 
-            string[] tooMany = running.Where(pair => pair.Value > MostCopies).OrderByDescending(pair => pair.Value)
-                .Select(pair => pair.Key).ToArray();
-            string[] added = tooMany.Except(StillRunning).Select(name => $"{name}: {running[name]} copies").ToArray();
-            Assert.IsEmpty(added, "These run though nothing happens to them. Let them sleep until something changes (SleepingUpdate and its kin), "
-                + "or turn off what only shows something on a dedicated server (DedicatedServer.TurnOff)");
-            Assert.IsEmpty(StillRunning.Except(tooMany), "These sleep now: take them off StillRunning");
+            return running;
         }
+
+        /// <summary>A direct child of the sound system. Not any descendant: the station hangs under the same object.</summary>
+        private static bool IsPooledVoice(MonoBehaviour behaviour) =>
+            behaviour.transform.parent is { } parent && parent.TryGetComponent(out AudioSubSystem _);
 
         private static bool IsOurs(Type type) => type.Assembly.GetName().Name.StartsWith("SS3D", StringComparison.Ordinal);
 

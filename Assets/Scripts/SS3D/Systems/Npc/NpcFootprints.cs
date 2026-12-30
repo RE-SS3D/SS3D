@@ -148,6 +148,7 @@ namespace SS3D.Systems.Npc
 
                 int from = _next < all.Count ? _next : 0;
                 _next = from + ((all.Count + AsksPerRound - 1) / AsksPerRound);
+                bool synced = false;
                 for (int i = 0; i < all.Count; i++)
                 {
                     if (i == _measured.Count)
@@ -155,7 +156,7 @@ namespace SS3D.Systems.Npc
                         _measured.Add(new Footprint());
                     }
 
-                    changed |= _measured[i].Update(all[i], i >= from && i < _next);
+                    changed |= _measured[i].Update(all[i], i >= from && i < _next, ref synced);
                 }
 
                 if (!changed)
@@ -182,8 +183,12 @@ namespace SS3D.Systems.Npc
 
             public HashSet<TileCoord> Cells { get; } = new();
 
-            /// <summary>Measures <paramref name="piece"/> if it is another one, moved, or is <paramref name="due"/>. True when its tiles changed.</summary>
-            public bool Update(Draggable piece, bool due)
+            /// <summary>
+            /// Measures <paramref name="piece"/> if it is another one, moved, or is <paramref name="due"/>. True when its tiles changed.
+            /// The first that moved has the colliders brought along (<paramref name="synced"/>): until a physics step they stand where
+            /// it was, and that answer would be kept until its turn comes.
+            /// </summary>
+            public bool Update(Draggable piece, bool due, ref bool synced)
             {
                 if (!ReferenceEquals(piece, _piece))
                 {
@@ -200,9 +205,16 @@ namespace SS3D.Systems.Npc
                 }
 
                 _transform.GetPositionAndRotation(out Vector3 position, out Quaternion rotation);
-                if (!due && position == _position && rotation == _rotation)
+                bool moved = position != _position || rotation != _rotation;
+                if (!due && !moved)
                 {
                     return false;
+                }
+
+                if (moved && !synced)
+                {
+                    Physics.SyncTransforms();
+                    synced = true;
                 }
 
                 _position = position;

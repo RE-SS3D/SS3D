@@ -14,7 +14,7 @@ namespace SS3D.Tests.EditMode
     /// <summary>
     /// What a station holds dozens of has no Update that runs while nothing happens to it. Unity calls every one of them each
     /// frame, and on Firststation the idle ones together cost as much as a crowd's bodies. This reads the map and prefabs only;
-    /// <c>StationAtRestScenarios</c> counts what really runs once the station has settled, its lockers' contents and event
+    /// <c>FirststationScenarios</c> counts what really runs once the station has settled, its lockers' contents and event
     /// subscriptions included.
     /// </summary>
     public sealed class StationUpdateBudgetTests

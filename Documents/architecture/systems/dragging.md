@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Entities/Dragging/, Assets/Scripts/SS3D/Systems/Entities/Grabbing/, Assets/Scripts/SS3D/Systems/Entities/Humanoid/BodyDraggable.cs, Assets/Scripts/SS3D/Systems/Furniture/Draggable.cs, Assets/Scripts/SS3D/Systems/Furniture/CarriedMachine.cs
 > Entry points: DragInteraction, BodyDraggable, Draggable, DragRegistry
 > Status: partial
-> Verified: 22ecb9035 — 2026-12-29
+> Verified: b8fc0bbd6 — 2026-12-30
 
 # Dragging
 

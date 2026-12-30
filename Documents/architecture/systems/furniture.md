@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Furniture/, Assets/Scripts/SS3D/Systems/Vending/, Assets/Content/WorldObjects/Furniture/
 > Entry points: (various world object behaviours); AirLockProximityService
 > Status: partial
-> Verified: d1ab5ca5b — 2026-12-27
+> Verified: b8fc0bbd6 — 2026-12-30
 
 # Furniture / world objects
 

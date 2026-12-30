@@ -68,7 +68,7 @@ namespace SS3D.Systems.Networking
         /// <summary>Whether the client has, or is being sent, what is built on <paramref name="grid"/>.</summary>
         public bool IsNear(ShuttleGrid grid) => _grids.Contains(grid);
 
-        private bool IsLooking => _look.Count > 0;
+        internal bool IsLooking => _look.Count > 0;
 
         /// <summary>Whether an object now out of reach may go this tick.</summary>
         public bool TakeDrop() => _sending || (!IsLooking && _nextLeaving >= _leaving.Count && _drops++ < DropsPerTick);
@@ -104,13 +104,13 @@ namespace SS3D.Systems.Networking
             {
                 bool walked = IsNextTo(_cell, cell);
                 _cell = cell;
-                StartLook(objects);
+                StartLook(objects.Spawned.Values);
                 if (!walked)
                     Look(viewer, position, cell, _look.Count);
             }
 
             if (IsLooking)
-                Look(viewer, position, cell, (_look.Count + LookTicks - 1) / LookTicks);
+                LookOneTick(viewer, position, cell);
             if (IsLooking)
                 return;
 
@@ -174,7 +174,7 @@ namespace SS3D.Systems.Networking
         /// Begins going through all that is spawned, for new queues in place of the last crossing's. Nothing is sent from them
         /// until it is through, as only then are they in order.
         /// </summary>
-        private void StartLook(ServerObjects objects)
+        internal void StartLook(IEnumerable<NetworkObject> spawned)
         {
             _waiting.Clear();
             _next = 0;
@@ -182,9 +182,12 @@ namespace SS3D.Systems.Networking
             _nextLeaving = 0;
             _looked = 0;
             _look.Clear();
-            foreach (NetworkObject spawned in objects.Spawned.Values)
-                _look.Add(spawned);
+            _look.AddRange(spawned);
         }
+
+        /// <summary>One of the <see cref="LookTicks"/> shares of a look.</summary>
+        internal void LookOneTick(NetworkConnection viewer, Vector3 position, Vector2Int cell) =>
+            Look(viewer, position, cell, (_look.Count + LookTicks - 1) / LookTicks);
 
         /// <summary>Looks at the next <paramref name="count"/> objects. Past the last, the queues are put in order.</summary>
         private void Look(NetworkConnection viewer, Vector3 position, Vector2Int cell, int count)

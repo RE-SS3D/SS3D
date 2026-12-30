@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Stamina/
 > Entry points: StaminaController, StaminaFactory
 > Status: partial
-> Verified: d870bf98c — 2026-12-02
+> Verified: b8fc0bbd6 — 2026-12-30
 
 # Stamina
 
