@@ -14,8 +14,6 @@
         "Unity.Addressables.Editor",
         "Unity.Addressables",
         "Unity.ResourceManager",
-        "Unity.Localization",
-        "Unity.Localization.Editor",
         "Coimbra"
     ],
     "includePlatforms": [

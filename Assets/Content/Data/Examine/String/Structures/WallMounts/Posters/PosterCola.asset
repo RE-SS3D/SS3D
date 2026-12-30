@@ -13,24 +13,8 @@ MonoBehaviour:
   m_Name: PosterCola
   m_EditorClassIdentifier: 
   Type: 1
-  Name:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: structures.wall_mounts.posters.poster_cola.name
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
-  Description:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: structures.wall_mounts.posters.poster_cola.desc
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
+  NameKey: structures.wall_mounts.posters.poster_cola.name
+  DescriptionKey: structures.wall_mounts.posters.poster_cola.desc
   DetailedImageSize: {x: 213, y: 320}
   DetailedImageRange:
     Horizontal: 1.5

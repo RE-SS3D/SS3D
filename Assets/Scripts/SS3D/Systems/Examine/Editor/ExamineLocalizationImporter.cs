@@ -1,10 +1,8 @@
+using SS3D.Localization;
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
-using UnityEditor.Localization;
 using UnityEngine;
-using UnityEngine.Localization;
-using UnityEngine.Localization.Tables;
 
 namespace SS3D.Systems.Examine.Editor
 {
@@ -25,17 +23,6 @@ namespace SS3D.Systems.Examine.Editor
                 return result;
             }
 
-            StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection(ExamineCanonicalKeyGenerator.ExamineTableName);
-            if (collection == null)
-            {
-                throw new FileNotFoundException($"Could not find string table collection '{ExamineCanonicalKeyGenerator.ExamineTableName}'.");
-            }
-
-            if (collection.GetTable(new LocaleIdentifier("en")) is not StringTable englishTable)
-            {
-                throw new FileNotFoundException("Could not find English table for the Examine collection.");
-            }
-
             Dictionary<string, string> localizedValues = new();
             foreach (ExamineLocalizationExportEntry entry in exportFile.Entries)
             {
@@ -45,13 +32,9 @@ namespace SS3D.Systems.Examine.Editor
 
             foreach (KeyValuePair<string, string> localizedValue in localizedValues)
             {
-                UpsertEntry(englishTable, localizedValue.Key, localizedValue.Value);
+                FluentSource.UpsertEnglish(localizedValue.Key, localizedValue.Value);
                 result.EntriesWritten++;
             }
-
-            EditorUtility.SetDirty(englishTable);
-            EditorUtility.SetDirty(englishTable.SharedData);
-            EditorUtility.SetDirty(collection);
 
             if (updateExamineDataAssets)
             {
@@ -63,8 +46,8 @@ namespace SS3D.Systems.Examine.Editor
                         continue;
                     }
 
-                    data.Name.SetReference(ExamineCanonicalKeyGenerator.ExamineTableName, entry.NameKey);
-                    data.Description.SetReference(ExamineCanonicalKeyGenerator.ExamineTableName, entry.DescriptionKey);
+                    data.NameKey = entry.NameKey;
+                    data.DescriptionKey = entry.DescriptionKey;
                     EditorUtility.SetDirty(data);
                     result.AssetsUpdated++;
                 }
@@ -104,18 +87,6 @@ namespace SS3D.Systems.Examine.Editor
             }
 
             localizedValues[key] = value ?? string.Empty;
-        }
-
-        private static void UpsertEntry(StringTable table, string key, string value)
-        {
-            StringTableEntry entry = table.GetEntry(key);
-            if (entry == null)
-            {
-                table.AddEntry(key, value);
-                return;
-            }
-
-            entry.Value = value;
         }
     }
 }
