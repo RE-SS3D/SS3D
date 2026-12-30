@@ -3959,3 +3959,39 @@ examine-device-vent_fan_broken = Its fan is <k=danger>broken</k>. A screwdriver 
 examine-construction-floor_reinforced = Steel rods hold it down. A wrench would undo them.
 
 examine-canister-fastened = It is fastened to a connector port. A wrench lets it go.
+
+furniture-machines-supply-conveyor_belt-name = Conveyor Belt
+
+furniture-machines-supply-conveyor_belt-desc = A conveyor belt. A lever with the same link number runs it.
+
+furniture-machines-supply-conveyor_lever-name = Conveyor Switch
+
+furniture-machines-supply-conveyor_lever-desc = A lever that runs the conveyor belts it's linked to.
+
+furniture-machines-supply-recycler-name = Recycler
+
+furniture-machines-supply-recycler-desc = A large crushing machine that grinds trash into sheets, at a loss.
+
+furniture-machines-supply-stacking_machine-name = Stacking Machine
+
+furniture-machines-supply-stacking_machine-desc = A machine that automatically stacks acquired materials.
+
+furniture-machines-supply-mass_driver-name = Mass Driver
+
+furniture-machines-supply-mass_driver-desc = The finest in spring-loaded piston toy technology, now on a space station near you.
+
+structures-doors-blast_door-name = Blast Door
+
+structures-doors-blast_door-desc = A heavy duty blast door that opens mechanically.
+
+structures-wall_mounts-door_button-name = Door Button
+
+structures-wall_mounts-door_button-desc = A remote control switch. It works what it's linked to.
+
+structures-wall_mounts-stacking_console-name = Stacking Machine Console
+
+structures-wall_mounts-stacking_console-desc = Controls a stacking machine. Lets out whatever it still holds.
+
+structures-wall_mounts-launch_console-name = Mass Driver Controller
+
+structures-wall_mounts-launch_console-desc = Opens the blast doors, sets off the mass driver and shuts them again.
