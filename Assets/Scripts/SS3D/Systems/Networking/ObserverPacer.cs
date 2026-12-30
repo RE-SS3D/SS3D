@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using FishNet.Connection;
 using FishNet.Managing.Server;
 using FishNet.Object;
@@ -78,6 +79,9 @@ namespace SS3D.Systems.Networking
 
         /// <summary>Whether a body that just appeared is still being sent its surroundings, at <see cref="LandingPerTick"/>.</summary>
         internal bool IsLanding => _landing;
+
+        /// <summary>What is still to come, in the order it is sent once <see cref="SortQueues"/> has run.</summary>
+        internal IEnumerable<NetworkObject> Waiting => _waiting.Skip(_next).Select(entry => entry.Object);
 
         internal bool IsLooking => _look.Count > 0;
 
@@ -228,14 +232,18 @@ namespace SS3D.Systems.Networking
                 bool inReach = grid != null
                     ? _grids.Contains(grid)
                     : HysteresisGridCondition.IsObserved(cell, TileObserverConstants.GetHashGridCell(at), observed);
-                float sqrDistance = (at - position).sqrMagnitude;
-                Queue(candidate, grid != null && inReach ? HullSqrDistance(sqrDistance) : sqrDistance, observed, inReach);
+                Queue(candidate, (at - position).sqrMagnitude, observed, inReach, isHull: grid != null);
             }
 
             if (_looked < _look.Count)
                 return;
 
             _look.Clear();
+            SortQueues();
+        }
+
+        internal void SortQueues()
+        {
             _waiting.Sort((a, b) => a.SqrDistance.CompareTo(b.SqrDistance));
             _leaving.Sort((a, b) => b.SqrDistance.CompareTo(a.SqrDistance)); // The furthest goes first.
         }
@@ -247,11 +255,19 @@ namespace SS3D.Systems.Networking
         /// </summary>
         public static float HullSqrDistance(float sqrDistance) => Mathf.Min(sqrDistance, AtOnceMetres * AtOnceMetres);
 
-        /// <summary>An object the client has but no longer reaches is queued to go, and the other way round to come.</summary>
-        internal void Queue(NetworkObject candidate, float sqrDistance, bool observed, bool inReach)
+        /// <summary>
+        /// An object the client has but no longer reaches is queued to go, and the other way round to come: a moving grid's part
+        /// (<paramref name="isHull"/>) by its <see cref="HullSqrDistance"/>.
+        /// </summary>
+        internal void Queue(NetworkObject candidate, float sqrDistance, bool observed, bool inReach, bool isHull = false)
         {
-            if (inReach != observed)
-                (observed ? _leaving : _waiting).Add((sqrDistance, candidate));
+            if (inReach == observed)
+                return;
+
+            if (observed)
+                _leaving.Add((sqrDistance, candidate));
+            else
+                _waiting.Add((isHull ? HullSqrDistance(sqrDistance) : sqrDistance, candidate));
         }
 
         /// <summary>Takes the tick's share of both queues, and starts its count of <see cref="TakeDrop"/> again.</summary>

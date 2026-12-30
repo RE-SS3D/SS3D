@@ -99,22 +99,60 @@ namespace EditorTests
         [Test]
         public void AShuttleAboutToArrive_IsSentRightAfterWhatIsCloseBy()
         {
-            // Its 224 parts are still in hyperspace, 270 m off, while the station's furthest objects in reach are ~45 m away.
-            const int parts = 224;
-            List<(float SqrDistance, bool IsHull)> queue = Enumerable.Range(0, 1300).Select(i => (i * 0.11f, false))
-                .Concat(Enumerable.Range(0, 6000).Select(i => (150f + (i * 0.3f), false)))
-                .Concat(Enumerable.Range(0, parts).Select(i => (ObserverPacer.HullSqrDistance((270f * 270f) + i), true)))
-                .OrderBy(entry => entry.Item1).ToList();
+            GameObject made = new("tiles");
+            try
+            {
+                NetworkObject Part(string name)
+                {
+                    GameObject part = new(name);
+                    part.transform.SetParent(made.transform);
+                    return part.AddComponent<NetworkObject>();
+                }
 
-            int closeBy = ObserverPacer.SliceEnd(queue, 0, ObserverPacer.LandingPerTick);
-            Assert.IsFalse(queue.Take(closeBy).Any(entry => entry.IsHull), "what is close by still goes first");
-            int ticks = 0;
-            int sent = closeBy;
-            for (; queue.Take(sent).Count(entry => entry.IsHull) < parts; ticks++)
-                sent = ObserverPacer.SliceEnd(queue, sent, ObserverPacer.LandingPerTick);
+                NetworkObject closeBy = Part("close by");
+                NetworkObject station = Part("station");
+                NetworkObject hull = Part("hull");
+                NetworkObject hullCloseBy = Part("hull close by");
+                ObserverPacer pacer = new();
 
-            Assert.LessOrEqual(ticks, (parts / ObserverPacer.LandingPerTick) + 1, "then the hull, before the station beyond");
-            Assert.AreEqual(25f, ObserverPacer.HullSqrDistance(25f), "a part that is close by goes with what is close by");
+                // The hull is still in hyperspace, 270 m off, while the station's nearest beyond the close ones is 13 m away.
+                pacer.Queue(station, 13f * 13f, observed: false, inReach: true);
+                pacer.Queue(hull, 270f * 270f, observed: false, inReach: true, isHull: true);
+                pacer.Queue(closeBy, 11f * 11f, observed: false, inReach: true);
+                pacer.Queue(hullCloseBy, 25f, observed: false, inReach: true, isHull: true);
+                pacer.SortQueues();
+
+                CollectionAssert.AreEqual(new[] { hullCloseBy, closeBy, hull, station }, pacer.Waiting.ToArray());
+            }
+            finally
+            {
+                Object.DestroyImmediate(made);
+            }
+        }
+
+        [Test]
+        public void ALanding_SendsNoMoreATickThanItsCap()
+        {
+            GameObject tile = new("tile");
+            try
+            {
+                const int beyond = 3000;
+                NetworkObject far = tile.AddComponent<NetworkObject>();
+                ObserverPacer pacer = new();
+                pacer.StartLanding();
+                for (int i = 0; i < beyond; i++)
+                    pacer.Queue(far, 400f + i, observed: false, inReach: true);
+
+                int ticks = 0;
+                for (; pacer.IsLanding; ticks++)
+                    pacer.TakeSlices();
+
+                Assert.AreEqual(beyond / ObserverPacer.LandingPerTick, ticks, "without the cap it is through in MostTicks");
+            }
+            finally
+            {
+                Object.DestroyImmediate(tile);
+            }
         }
 
         [Test]
