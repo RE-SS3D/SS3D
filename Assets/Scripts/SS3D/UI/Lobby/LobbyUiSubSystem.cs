@@ -199,6 +199,7 @@ namespace SS3D.UI.Lobby
                 Debug.LogError("[Lobby] Could not initialize the live character preview.");
             }
             _preview.ShowCharacter(_draft);
+            _preview.QueuePortraits(_roster.Characters);
             PushPreviewTexture();
 
             _shellView.SetVisible(true);
@@ -437,6 +438,7 @@ namespace SS3D.UI.Lobby
             _lobbySwitcher?.Refresh();
             // The booth's outfit follows the High job's loadout, which needs the role assets.
             if (!_window.IsVisible) _preview.ShowCharacter(_draft);
+            _preview.QueuePortraits(_roster.Characters);
         }
 
         /// <summary>

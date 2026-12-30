@@ -1,4 +1,6 @@
 using SS3D.Core;
+using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Inventory.Items
@@ -33,7 +35,7 @@ namespace SS3D.Systems.Inventory.Items
         public const float HandMinHeight = 0.2f;
         public const float HandMaxHeight = 2f;
 
-        /// <summary>The aim point can't be higher or lower than this from the feet: a locker's top, a step. Walls are higher.</summary>
+        /// <summary>The aim point can't be higher or lower than this from the feet: a locker's top, a step. Walls are 2 m: <see cref="IsOnWall"/>.</summary>
         public const float MaxHeightOffset = 2.1f;
 
         private const float ReleaseClearance = 0.08f;
@@ -111,6 +113,24 @@ namespace SS3D.Systems.Inventory.Items
             }
 
             return target;
+        }
+
+        /// <summary>
+        /// Whether <paramref name="point"/> lies on top of a wall, window or door frame, where nothing is put down: they fill
+        /// their tile, as /tg/'s closed turfs do. Asks the collider under the point, not its tile, since a wall's trim hangs
+        /// over the floor beside it. The floor a body with its feet at <paramref name="feetHeight"/> stands on never counts.
+        /// </summary>
+        public static bool IsOnWall(Vector3 point, float feetHeight)
+        {
+            if (DragPlaceRules.IsOnFloor(point.y, feetHeight)
+                || !Physics.Raycast(point + (Vector3.up * 0.1f), Vector3.down, out RaycastHit under, 0.3f, LayerMask.GetMask("Default"),
+                    QueryTriggerInteraction.Ignore))
+            {
+                return false;
+            }
+
+            PlacedTileObject placed = under.collider.GetComponentInParent<PlacedTileObject>();
+            return placed != null && placed.tileObjectSO != null && BuildChecker.IsSolidTurf(placed.tileObjectSO);
         }
 
         /// <summary>

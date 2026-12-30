@@ -391,6 +391,13 @@ namespace SS3D.Systems.Inventory.Containers
             Vector3 feet = body.position;
             Vector3 aimed = DropRules.Target(feet, aim, body.forward);
             Vector3 target = DropRules.OnSurface(feet, aimed, body);
+            if (DropRules.IsOnWall(target, feet.y))
+            {
+                // Aimed onto a wall: it lands at the wall's foot, on this side.
+                aimed = DropRules.ClearOfWalls(feet, new Vector3(aimed.x, feet.y + 1f, aimed.z), body);
+                target = DropRules.OnSurface(feet, aimed, body);
+            }
+
             DumpHeldItem();
             if (!item.TryGetComponent(out Rigidbody physical) || physical.isKinematic || !physical.useGravity)
             {
