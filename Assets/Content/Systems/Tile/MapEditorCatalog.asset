@@ -613,7 +613,7 @@ MonoBehaviour:
   - AssetName: BoxCutter
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -648,13 +648,13 @@ MonoBehaviour:
     - medical
   - AssetName: Bucket
     Mode: 2
-    Subcategory: 307
-    Heading: 
+    Subcategory: 300
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
     - item
-    - misc
+    - tools
   - AssetName: BurgerPattyCooked
     Mode: 2
     Subcategory: 304
@@ -813,7 +813,7 @@ MonoBehaviour:
   - AssetName: CardboardTube
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -1249,7 +1249,7 @@ MonoBehaviour:
   - AssetName: CleanerGrenade
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -1341,7 +1341,7 @@ MonoBehaviour:
   - AssetName: Crowbar
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Engineering
     Family: 
     VariantLabel: 
     SearchTags:
@@ -1411,7 +1411,7 @@ MonoBehaviour:
   - AssetName: DestinationTagger
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -1445,7 +1445,7 @@ MonoBehaviour:
   - AssetName: DisposalConstruct
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -1613,7 +1613,7 @@ MonoBehaviour:
   - AssetName: Dropper
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Medical
     Family: 
     VariantLabel: 
     SearchTags:
@@ -2172,7 +2172,7 @@ MonoBehaviour:
   - AssetName: GasAnalyzer
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -2206,7 +2206,7 @@ MonoBehaviour:
   - AssetName: GeigerCounter
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -2396,7 +2396,7 @@ MonoBehaviour:
   - AssetName: Handcuffs
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -2414,7 +2414,7 @@ MonoBehaviour:
   - AssetName: Hatchet
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Botany
     Family: 
     VariantLabel: 
     SearchTags:
@@ -2684,7 +2684,7 @@ MonoBehaviour:
   - AssetName: Janicart
     Mode: 0
     Subcategory: 104
-    Heading: General
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -2692,7 +2692,7 @@ MonoBehaviour:
   - AssetName: JanicartBuffer
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -2701,7 +2701,7 @@ MonoBehaviour:
   - AssetName: JanicartKey
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -2710,7 +2710,7 @@ MonoBehaviour:
   - AssetName: JanicartVacuum
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -2728,7 +2728,7 @@ MonoBehaviour:
   - AssetName: JanitorialCart
     Mode: 0
     Subcategory: 104
-    Heading: General
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -3077,7 +3077,7 @@ MonoBehaviour:
   - AssetName: KitchenKnife
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Kitchen
     Family: 
     VariantLabel: 
     SearchTags:
@@ -3224,7 +3224,7 @@ MonoBehaviour:
   - AssetName: LightReplacer
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -3953,7 +3953,7 @@ MonoBehaviour:
   - AssetName: Mop
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -3971,7 +3971,7 @@ MonoBehaviour:
   - AssetName: Multitool
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Engineering
     Family: 
     VariantLabel: 
     SearchTags:
@@ -4083,7 +4083,7 @@ MonoBehaviour:
   - AssetName: PackageWrapper
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -4119,7 +4119,7 @@ MonoBehaviour:
   - AssetName: Parcel
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -4128,7 +4128,7 @@ MonoBehaviour:
   - AssetName: ParcelBulky
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -4137,7 +4137,7 @@ MonoBehaviour:
   - AssetName: ParcelHuge
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -4146,7 +4146,7 @@ MonoBehaviour:
   - AssetName: ParcelSmall
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -4218,7 +4218,7 @@ MonoBehaviour:
   - AssetName: Pinpointer
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -5046,7 +5046,7 @@ MonoBehaviour:
   - AssetName: PushBroom
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -5100,7 +5100,7 @@ MonoBehaviour:
   - AssetName: RapidPartExchangeDevice
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Science
     Family: 
     VariantLabel: 
     SearchTags:
@@ -5109,7 +5109,7 @@ MonoBehaviour:
   - AssetName: RapidPipeDispenser
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -5238,7 +5238,7 @@ MonoBehaviour:
   - AssetName: ScrewdriverBlue
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Engineering
     Family: 
     VariantLabel: 
     SearchTags:
@@ -5621,7 +5621,7 @@ MonoBehaviour:
   - AssetName: SpaceCleaner
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -6150,7 +6150,7 @@ MonoBehaviour:
   - AssetName: Syringe
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Medical
     Family: 
     VariantLabel: 
     SearchTags:
@@ -6159,7 +6159,7 @@ MonoBehaviour:
   - AssetName: TRayScanner
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -6436,7 +6436,7 @@ MonoBehaviour:
   - AssetName: ToolboxBlue
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -6454,7 +6454,7 @@ MonoBehaviour:
   - AssetName: TrashBag
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -6629,7 +6629,7 @@ MonoBehaviour:
   - AssetName: Welder
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Engineering
     Family: 
     VariantLabel: 
     SearchTags:
@@ -6647,7 +6647,7 @@ MonoBehaviour:
   - AssetName: WetFloorSign
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -6656,7 +6656,7 @@ MonoBehaviour:
   - AssetName: Wirecutters
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Engineering
     Family: 
     VariantLabel: 
     SearchTags:
@@ -6692,7 +6692,7 @@ MonoBehaviour:
   - AssetName: Wrench
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Engineering
     Family: 
     VariantLabel: 
     SearchTags:

@@ -124,10 +124,13 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator Spawn_MakesPeopleAndCreatures_AndASpawnedPersonCanBeControlled()
         {
+            ChangesRoom = true; // A janicart stays.
             yield return Console.Expect("spawn carp 2", "spawned 2 Space Carp");
             yield return Console.Expect("clearnpcs", "removed 2 NPCs");
             yield return Console.Expect("spawn carp many", "count must be");
             yield return Console.Expect("spawn Crowbar 3", "an item goes to your");
+            yield return Console.Expect("spawn Janicart hand", "is furniture");
+            yield return Console.Expect("spawn janicart", "Janicart stands at");
             yield return Console.Expect("spawn human", "spawned 1 Human");
             Entity person = SceneRegistry<Entity>.All.First(body => body is Human && body != Body && !body.HasMind);
             yield return WaitFor(() => person.NetworkObject.IsClientInitialized, "the person spawns");

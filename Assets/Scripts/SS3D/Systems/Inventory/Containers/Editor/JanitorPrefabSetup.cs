@@ -69,7 +69,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         {
             Mesh mesh = ImportedItemPrefab.BakeMesh(MopArt + ".fbx", "Mop", MopArt + "Mesh.asset", true, out _, out Material[] source);
             Material[] materials = ImportedItemPrefab.PaletteMaterials(source);
-            Build("Mop", MopPath, MapFolder + "Functional/Tools/Custodial", true, new Vector3(90f, 0f, 0f), root =>
+            Build("Mop", MopPath, MapFolder + "Functional/Tools/Janitorial", true, new Vector3(90f, 0f, 0f), root =>
             {
                 ImportedItemPrefab.ReplaceVisual(root, mesh, materials, GripName, VisualName);
                 MoveVisualToChild(root, mesh, materials);
@@ -98,7 +98,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             mesh.vertices = mesh.vertices.Select(vertex => vertex * BucketScale).ToArray();
             mesh.RecalculateBounds();
             Material[] materials = ImportedItemPrefab.PaletteMaterials(source);
-            Build("Bucket", BucketPath, MapFolder + "Functional/Storage/Substances", true, Vector3.zero, root =>
+            Build("Bucket", BucketPath, MapFolder + "Functional/Tools/Janitorial", true, Vector3.zero, root =>
             {
                 ImportedItemPrefab.ReplaceVisual(root, mesh, materials, GripName, SurfaceName);
                 SetContainer(root, BucketMl, true);

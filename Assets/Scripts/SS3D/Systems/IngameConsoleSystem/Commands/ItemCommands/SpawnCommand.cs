@@ -8,13 +8,14 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Npc;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.IngameConsoleSystem.Commands.ItemCommands
 {
     /// <summary>
-    /// Spawns an item at the caller's feet or into their selected hand, which scenarios use to arm a body; or people, creatures
-    /// and bots in front of them (<see cref="EntityKinds"/>).
+    /// Spawns an item at the caller's feet or into their selected hand, which scenarios use to arm a body; people, creatures
+    /// and bots in front of them (<see cref="EntityKinds"/>); or furniture on the free tile in front of them, as a janicart is no item.
     /// </summary>
     public class SpawnCommand : Command
     {
@@ -38,7 +39,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands.ItemCommands
 
         public override string Name => "spawn";
         public override CommandCategory Category => CommandCategory.Admin;
-        public override string Description => "Spawn an item at your feet or in your empty selected hand (a two-handed rifle needs both), or bodies in front of you: human, carp, rat, ian...";
+        public override string Description => "Spawn an item at your feet or in your empty selected hand (a two-handed rifle needs both), or bodies or furniture in front of you: human, carp, Janicart...";
         public override ServerRoleTypes AccessLevel => ServerRoleTypes.Administrator;
         public override CommandType Type => CommandType.Server;
         public override IReadOnlyList<CommandParameter> Parameters => Params;
@@ -57,6 +58,13 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands.ItemCommands
             if (item.BodyKind != null)
             {
                 return SpawnBodies(entity, item.BodyKind, args.WasSupplied(Where) ? where : "1");
+            }
+
+            if (item.Furniture != null)
+            {
+                return args.WasSupplied(Where)
+                    ? CommandResult.Error($"{item.Furniture.NameString} is furniture: it stands on the tile in front of you, one at a time")
+                    : StandFurniture(entity, item.Furniture);
             }
 
             bool inHand = string.Equals(where, Hand, StringComparison.OrdinalIgnoreCase);
@@ -102,6 +110,26 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands.ItemCommands
 
         /// <summary>Bodies take a count there, not a place.</summary>
         private static bool IsBody(IReadOnlyList<string> before) => before.Count > 0 && EntityKinds.TryFind(before[0], out string _);
+
+        /// <summary>Stands <paramref name="tile"/> on the free tile nearest the one in front of <paramref name="caller"/>, on the grid they are on.</summary>
+        private static CommandResult StandFurniture(Entity caller, TileObjectSo tile)
+        {
+            TileMap map = TileMaps.MapWithId(TileMaps.TileUnder(caller.transform.position).MapId);
+            if (map == null)
+            {
+                return CommandResult.Error("no map is loaded");
+            }
+
+            Vector3 ahead = map.Frame.ToMap(caller.transform.position + caller.transform.forward);
+            Direction facing = FreeTile.Facing(map.Frame.HeadingToMap(caller.transform.eulerAngles.y), out float _);
+            if (!FreeTile.TryFindNear(map, tile, ahead, facing, out Vector3 cell)
+                || !SubSystems.Get<TileSubSystem>().Construction.On(map.MapId).TryPlaceTile(tile, cell, facing, replaceExisting: false).Success)
+            {
+                return CommandResult.Error($"no free tile near you for {tile.NameString}");
+            }
+
+            return CommandResult.Success($"{tile.NameString} stands at {map.Frame.ToWorld(cell)}");
+        }
 
         /// <summary>Spawns bodies on open tiles in front of <paramref name="caller"/>, turned to face them.</summary>
         internal static CommandResult SpawnBodies(Entity caller, string kind, string count)

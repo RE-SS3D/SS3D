@@ -634,10 +634,13 @@ namespace SS3D.Systems.Tile.MapEditor
 
         private static bool MatchesSearch(MapEditorCatalogEntry entry, string term)
         {
-            // A family's label finds every variant ("office chair"), as each variant's own name does.
+            // A family's label finds every variant ("office chair"), as each variant's own name does, and a heading all that is
+            // filed under it, in whichever tab: "janitor" finds the carts, the janicart's key and the mop.
             if (entry.AssetName.Contains(term, StringComparison.OrdinalIgnoreCase)
                 || (RenamedLabels.TryGetValue(entry.AssetName, out string renamed) && renamed.Contains(term, StringComparison.OrdinalIgnoreCase))
-                || (!string.IsNullOrEmpty(entry.Family) && entry.Family.Contains(term, StringComparison.OrdinalIgnoreCase)))
+                || (!string.IsNullOrEmpty(entry.Family) && entry.Family.Contains(term, StringComparison.OrdinalIgnoreCase))
+                || (!string.IsNullOrEmpty(entry.Heading) && entry.Heading != MapEditorCatalogHeuristics.GeneralHeading
+                    && entry.Heading.Contains(term, StringComparison.OrdinalIgnoreCase)))
                 return true;
 
             if (entry.SearchTags == null)

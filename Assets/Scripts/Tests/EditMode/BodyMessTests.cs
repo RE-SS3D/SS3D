@@ -109,6 +109,43 @@ namespace SS3D.Tests.EditMode
             Assert.That(LiquidDrops.Land(new Vector3(5000f, 5000f, 5000f), Vector3.zero, out _, out _), Is.False);
         }
 
+        // A wall's face stands 0.16 m from its tile's middle, so what hits it is still over the wall's own tile, which has no floor.
+        [TestCase(0f)]
+        [TestCase(1.5f)]
+        public void LiquidThrownAtAWall_LiesAtItsFoot_NotInIt(float sideways)
+        {
+            GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.localScale = new Vector3(0.33f, 3f, 10f);
+            wall.transform.position = new Vector3(2f, 1.5f, 0f);
+            _made.Add(wall);
+            Physics.SyncTransforms();
+
+            Vector3 velocity = new(6f, 1f, sideways);
+            Assert.That(LiquidDrops.Land(new Vector3(0.5f, 1.2f, 0f), velocity, out Vector3 hit, out _, out Vector3 normal), Is.True);
+            Vector3 lies = LiquidFoot.Of(hit, normal, velocity, at => at.x < 1.5f);
+
+            Assert.That(hit.x, Is.GreaterThan(1.5f), "it hits over the wall's own tile");
+            Assert.That(lies.x, Is.InRange(1.4f, 1.5f), "and lies on the floor beside it");
+            Assert.That(lies.z, Is.EqualTo(hit.z).Within(0.001f), "straight under where it hit");
+        }
+
+        [Test]
+        public void LiquidOnAWallTop_ComesBackTheWayItFlew()
+        {
+            Vector3 lies = LiquidFoot.Of(new Vector3(2f, 2f, 0f), Vector3.up, new Vector3(3f, -2f, 0f), at => at.x < 1.5f);
+
+            Assert.That(lies.x, Is.InRange(1.4f, 1.5f));
+        }
+
+        [Test]
+        public void LiquidThatLandsOnFloor_OrFarFromAny_StaysWhereItLanded()
+        {
+            Vector3 landed = new(2f, 0f, 0f);
+
+            Assert.That(LiquidFoot.Of(landed, Vector3.up, Vector3.right, _ => true), Is.EqualTo(landed));
+            Assert.That(LiquidFoot.Of(landed, Vector3.left, Vector3.right, _ => false), Is.EqualTo(landed), "out in space it is lost");
+        }
+
         private void Floor(Vector3 top)
         {
             GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);

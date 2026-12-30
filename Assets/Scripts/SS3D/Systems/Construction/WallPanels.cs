@@ -108,9 +108,9 @@ namespace SS3D.Systems.Construction
 
         public WallPanelKind Get(int side) => (WallPanelKind)((_sides.Value >> (side * 8)) & 0xFF);
 
-        /// <summary>Whether the wall at <paramref name="cell"/> is panelled on <paramref name="side"/> (for wall mounts).</summary>
-        public static bool IsPanelledAt(TileCoord cell, int side) =>
-            WallPanelSides.At(cell) is { } wall && wall.Get(side) != WallPanelKind.None;
+        /// <summary>What covers <paramref name="side"/> of the wall at <paramref name="cell"/> (for wall mounts).</summary>
+        public static WallPanelKind KindAt(TileCoord cell, int side) =>
+            WallPanelSides.At(cell) is { } wall ? wall.Get(side) : WallPanelKind.None;
 
         public static string Describe(WallPanelKind kind) => kind switch
         {
@@ -606,7 +606,7 @@ namespace SS3D.Systems.Construction
         }
 
         /// <summary>Dual-grid walls have one metal look (every shade, split or not) and wood.</summary>
-        private static DualGridPanelStyle StyleOf(WallPanelKind kind) => kind switch
+        internal static DualGridPanelStyle StyleOf(WallPanelKind kind) => kind switch
         {
             WallPanelKind.None => DualGridPanelStyle.None,
             WallPanelKind.Wood => DualGridPanelStyle.Wood,
