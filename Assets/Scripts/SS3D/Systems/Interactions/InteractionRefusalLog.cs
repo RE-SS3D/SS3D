@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using FishNet.Connection;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
@@ -28,7 +29,8 @@ namespace SS3D.Systems.Interactions
 
         public const string InvalidInventorySource = "source is not this body, part of it, or the item in its selected hand";
 
-        /// <summary>Each refusing body's streaks, gone with it.</summary>
+        /// <summary>Each refusing body's streaks, gone with it or at the round reset.</summary>
+        [RoundScoped]
         private static readonly ConditionalWeakTable<object, RefusalStreaks> Streaks = new();
 
         public static void Write(
@@ -125,14 +127,22 @@ namespace SS3D.Systems.Interactions
         /// <summary>Every refusal goes through here: Debug, or a warning when it is the one that makes a streak.</summary>
         private static void WriteLine(object sender, GameObject targetGameObject, InteractionIdentifier id, string template, params object[] values)
         {
-            int target = targetGameObject != null ? targetGameObject.GetHashCode() : 0;
-            if (Streaks.GetOrCreateValue(sender).Add(target, id.InteractionId, Time.unscaledTime))
+            // An item that is gone can't be told from another that is gone, so late clicks on several would look like one streak.
+            if (targetGameObject != null
+                && Streaks.GetOrCreateValue(sender).Add(targetGameObject.GetHashCode(), id.InteractionId, Time.unscaledTime))
             {
                 Log.Warning(sender, "Repeated: " + template, Logs.Generic, values);
                 return;
             }
 
             Log.Debug(sender, template, Logs.Generic, values);
+        }
+
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            Streaks.Clear();
+            return 0;
         }
 
         public static string CkeyOf(NetworkConnection owner)
