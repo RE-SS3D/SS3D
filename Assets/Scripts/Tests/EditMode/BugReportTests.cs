@@ -77,6 +77,21 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Text_ACrashKeepsTheEndOfItsLog_AnExceptionTheStart()
+        {
+            string details = "first" + new string('x', BugReportText.MaxDetailsLength) + "last";
+
+            string crash = BugReportText.ClampAutoDetails(BugReportText.CrashReason, details);
+            string exception = BugReportText.ClampAutoDetails("exception", details);
+
+            Assert.AreEqual(BugReportText.MaxDetailsLength, crash.Length);
+            StringAssert.EndsWith("last", crash);
+            Assert.AreEqual(BugReportText.MaxDetailsLength, exception.Length);
+            StringAssert.StartsWith("first", exception);
+            Assert.AreEqual("short", BugReportText.ClampAutoDetails(BugReportText.CrashReason, " short\n"));
+        }
+
+        [Test]
         public void Text_ClampsLogTailToNewestLines()
         {
             string[] lines = Enumerable.Range(0, 100).Select(i => i + new string('x', 1000)).ToArray();

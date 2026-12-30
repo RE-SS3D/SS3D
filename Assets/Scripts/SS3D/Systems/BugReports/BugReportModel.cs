@@ -52,6 +52,10 @@ namespace SS3D.Systems.BugReports
     {
         public const int MaxSummaryLength = 80;
         public const int MaxDetailsLength = 4000;
+
+        /// <summary>The reason an automatic report gives when the last session ended without quitting.</summary>
+        public const string CrashReason = "crash";
+
         public const int MaxLogLines = 60;
         public const int MaxLogLineLength = 500;
         public const int MaxScreenshotBytes = 512 * 1024;
@@ -105,6 +109,18 @@ namespace SS3D.Systems.BugReports
         {
             text = (text ?? "").Trim();
             return text.Length > max ? text.Substring(0, max) : text;
+        }
+
+        /// <summary>
+        /// An automatic report's details. A crash carries the end of the last session's log, and what went wrong is at the
+        /// very end, so the start is cut; a stack trace names its exception first, so its end is.
+        /// </summary>
+        public static string ClampAutoDetails(string reason, string details)
+        {
+            details = (details ?? "").Trim();
+            return reason == CrashReason && details.Length > MaxDetailsLength
+                ? details.Substring(details.Length - MaxDetailsLength)
+                : Clamp(details, MaxDetailsLength);
         }
 
         /// <summary>Clamps line count and length so a log storm can't blow up a report.</summary>
