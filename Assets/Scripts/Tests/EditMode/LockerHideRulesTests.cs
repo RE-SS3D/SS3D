@@ -1,6 +1,8 @@
 using NUnit.Framework;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Comms;
+using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Furniture.LockerHiding;
 using System.Linq;
@@ -18,6 +20,13 @@ namespace SS3D.Tests
             Assert.IsTrue(LockerHideRules.HasRoom(2));
             Assert.IsFalse(LockerHideRules.HasRoom(3));
         }
+
+        [TestCase(BodyPresentationState.Locomotion, false, ExpectedResult = true, TestName = "On their feet")]
+        [TestCase(BodyPresentationState.Locomotion, true, ExpectedResult = false, TestName = "On their feet, but another stands there")]
+        [TestCase(BodyPresentationState.Downed, false, ExpectedResult = false, TestName = "Downed, awake and lying")]
+        [TestCase(BodyPresentationState.Collapsed, false, ExpectedResult = false, TestName = "Knocked down")]
+        [TestCase(BodyPresentationState.Dead, false, ExpectedResult = false, TestName = "Dead")]
+        public bool WhoStillStandsInItOnceItOpens(BodyPresentationState presentation, bool taken) => LockerHideRules.StaysIn(presentation, taken);
 
         [TestCase(0f, 0.09f, ExpectedResult = true, TestName = "Standing in it")]
         [TestCase(0.2f, 0.45f, ExpectedResult = true, TestName = "In its mouth")]
@@ -135,6 +144,23 @@ namespace SS3D.Tests
                 StowRegistry.Clear(other);
                 Object.DestroyImmediate(hider);
                 Object.DestroyImmediate(other);
+            }
+        }
+
+        [Test]
+        public void SomeoneShutIn_DragsNobody()
+        {
+            GameObject dragger = new("Dragger");
+            try
+            {
+                Assert.IsTrue(DragRules.CanDraggerAct(dragger.transform));
+                StowRegistry.Set(dragger, new Shut(Vector3.zero));
+                Assert.IsFalse(DragRules.CanDraggerAct(dragger.transform));
+            }
+            finally
+            {
+                StowRegistry.Clear(dragger);
+                Object.DestroyImmediate(dragger);
             }
         }
 

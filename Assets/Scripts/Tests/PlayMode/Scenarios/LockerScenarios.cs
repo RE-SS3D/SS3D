@@ -1,10 +1,13 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using FishNet.Object;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
+using SS3D.Systems.ActionMessages;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -12,6 +15,7 @@ using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Furniture.LockerHiding;
+using SS3D.Systems.Health;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
@@ -285,6 +289,83 @@ namespace SS3D.Tests
             yield return WaitFor(() => _door.IsShut, "the door falls on its frame");
             _locker.ServerSetOpen(true);
             yield return WaitFor(() => !StowRegistry.IsStowed(other.gameObject) && Ahead(other) > 0.4f, "and out they fall again");
+        }
+
+        // Guards: someone Downed is tipped upright on the way in and falls out before the locker, though they are awake and no longer
+        // knocked down; whoever is shut in lets go of the one they dragged; what they do in there names them to nobody outside · Not
+        // cheaper because: health's Downed, the stow, the rope and the server's lines only meet on spawned bodies
+        [UnityTest]
+        public IEnumerator SomeoneDowned_FallsOutBeforeIt_AndWhoeverIsShutInDragsAndTellsNothing()
+        {
+            yield return PlaceLocker();
+            yield return Open();
+            Entity other = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(OnDeck(_locker.transform.position + (Front * 0.9f)),
+                Quaternion.LookRotation(-Front));
+            Ragdoll ragdoll = other.GetComponent<Ragdoll>();
+            HumanHealthController health = other.GetComponentInChildren<HumanHealthController>();
+            BodyDraggable draggable = other.GetComponent<BodyDraggable>();
+            // Bare, as clothes take some of it.
+            yield return Hold(0.5f);
+            foreach (Item worn in other.GetComponent<HumanInventory>().Containers
+                .Where(container => container.ContainerType == ContainerType.Jumpsuit).SelectMany(container => container.Items).ToList())
+            {
+                worn.Delete();
+            }
+
+            // Shock builds over a few seconds, so all at once: more rounds while it does would leave them Critical.
+            yield return Hold(0.3f);
+            for (int round = 0; round < 7; round++)
+            {
+                RangedHitEffects.ServerApplyLivingHit(RangedWeaponProfile.M4, health, round % 2 == 0 ? BodyZone.Chest : BodyZone.Groin);
+            }
+
+            yield return WaitFor(() => health.Snapshot.State == HealthState.Downed, "they are Downed", 6f);
+            yield return WaitFor(() => ragdoll.IsDowned && !ragdoll.IsFallingDowned, "and lie there", 12f);
+            Assert.IsTrue(_locker.People.ServerTryShutIn(other.gameObject), "They are put in");
+            Assert.IsTrue(ragdoll.IsKnockedDown, "limp, so that they can be tipped upright");
+            yield return SeeGoIn(other);
+            Animator bones = other.GetComponent<Animator>();
+            Vector3 spine = bones.GetBoneTransform(HumanBodyBones.Head).position - bones.GetBoneTransform(HumanBodyBones.Hips).position;
+            Assert.Greater(Vector3.Dot(spine.normalized, Vector3.up), 0.9f, "Upright");
+            yield return WaitFor(() => _door.IsShut, "the door falls on its frame");
+            yield return WaitFor(() => ragdoll.IsDowned && !ragdoll.IsFallingDowned, "they come round in there", 6f);
+            _locker.ServerSetOpen(true);
+            yield return WaitFor(() => !StowRegistry.IsStowed(other.gameObject) && Ahead(other) > 0.4f, "whoever opens it finds them before it");
+            yield return Hold(0.5f);
+            Assert.Greater(Ahead(other), 0.4f, "and there they stay");
+
+            Assert.IsNull(Run(other.gameObject, "DragInteraction"), "The player drags them");
+            yield return WaitFor(() => draggable.Dragged, "the drag starts");
+            Assert.IsTrue(_locker.People.ServerTryShutIn(Body.gameObject), "and is shut in");
+            yield return WaitFor(() => !draggable.Dragged, "nobody unseen drags anyone", 1f);
+
+            // The player is outside now, and hears of whoever is in there only by name.
+            _locker.ServerSetOpen(true);
+            yield return Hold(0.3f);
+            StandInFront(1f);
+            ActionMessageSubSystem messages = SubSystems.Get<ActionMessageSubSystem>();
+            int lines = 0;
+            void Count(ActionLine line) => lines++;
+            messages.ClientLineReceived += Count;
+            try
+            {
+                NetworkObject actor = other.NetworkObject;
+                Assert.IsTrue(_locker.People.ServerTryShutIn(other.gameObject));
+                messages.Narrate(StruggleInteraction.Trying, actor, actor, null, ActionVisibility.Public);
+                yield return Hold(0.5f);
+                Assert.AreEqual(0, lines, "Nobody outside reads who works at their cuffs in there");
+                _locker.ServerSetOpen(true);
+                yield return Hold(0.3f);
+                Teleport(other, OnDeck(_locker.transform.position + (Front * 1.4f)));
+                Body.transform.rotation = Quaternion.LookRotation(Front);
+                yield return Hold(0.3f);
+                messages.Narrate(StruggleInteraction.Trying, actor, actor, null, ActionVisibility.Public);
+                yield return WaitFor(() => lines == 1, "and in the open they do");
+            }
+            finally
+            {
+                messages.ClientLineReceived -= Count;
+            }
         }
 
         [UnityTest]

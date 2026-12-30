@@ -1,3 +1,4 @@
+using SS3D.Systems.Entities.Humanoid;
 using UnityEngine;
 
 namespace SS3D.Systems.Furniture.LockerHiding
@@ -48,6 +49,9 @@ namespace SS3D.Systems.Furniture.LockerHiding
         /// <summary>/tg/: <c>Paralyze(4 SECONDS)</c>, time enough to lock it.</summary>
         public const float PutInDownSeconds = 4f;
 
+        /// <summary>How long someone Downed goes limp as they are taken in: past the way in and the door's swing.</summary>
+        public const float LimpSeconds = 2f;
+
         /// <summary>/tg/ <c>breakout_time = 1200</c>.</summary>
         public const float LockedSeconds = 120f;
 
@@ -58,6 +62,12 @@ namespace SS3D.Systems.Furniture.LockerHiding
         public const float RefusalEverySeconds = 5f;
 
         public static bool HasRoom(int inside) => inside < Room;
+
+        /// <summary>
+        /// Whether a body still stands in it once the door opens: only one on its feet, and only the first. Someone Downed is
+        /// awake but lies too, so they fall out before it as the unconscious do.
+        /// </summary>
+        public static bool StaysIn(BodyPresentationState presentation, bool taken) => !taken && presentation == BodyPresentationState.Locomotion;
 
         /// <summary>
         /// Whether a body at <paramref name="local"/>, in the locker's space, is in its tile and goes in when the door shuts (/tg/

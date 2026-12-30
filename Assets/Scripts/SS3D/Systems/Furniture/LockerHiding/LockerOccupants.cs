@@ -256,6 +256,12 @@ namespace SS3D.Systems.Furniture.LockerHiding
                 draggable.ServerSetDrag(false, draggable.DraggerObject.transform);
             }
 
+            // Lying awake they don't fit in it either, and only a limp body can be tipped upright (LockerHoist).
+            if (body.TryGetComponent(out Ragdoll ragdoll) && ragdoll.IsDowned)
+            {
+                ragdoll.ServerKnockdownAtLeast(LockerHideRules.LimpSeconds);
+            }
+
             _locker.Occupants.Add(found.ObjectId);
             Hold();
             _unheard = IsGoingIn;
@@ -336,7 +342,7 @@ namespace SS3D.Systems.Furniture.LockerHiding
                 {
                     stow.ServerLayDown();
                     ServerKnockDown(id, body);
-                    bool stays = !taken && (!body.TryGetComponent(out Ragdoll ragdoll) || !ragdoll.IsKnockedDown);
+                    bool stays = LockerHideRules.StaysIn(body.TryGetComponent(out Ragdoll ragdoll) ? ragdoll.Presentation : BodyPresentationState.Locomotion, taken);
                     taken |= stays;
                     BodyExit.Put(body, transform, stays ? InIt : Before);
                 }
