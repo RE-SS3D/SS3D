@@ -279,9 +279,9 @@ namespace SS3D.Systems.Rounds
                 SendServerSettings(sender, value.OocMuted ? "OOC is muted." : "OOC is on.");
                 return;
             }
-            if (field == ServerSetting.EventDirector)
+            if (_settings.EventDirector.TryMerge(field, value.EventDirector, out EventDirectorSettings events))
             {
-                ServerSetEventDirector(value.EventDirector);
+                ServerSetEventDirector(events);
                 SendServerSettings(sender, "Station events saved.");
                 return;
             }

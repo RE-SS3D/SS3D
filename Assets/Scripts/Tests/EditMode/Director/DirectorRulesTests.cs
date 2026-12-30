@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Director;
+using SS3D.Systems.Evacuation;
 using SS3D.Systems.Rounds;
 
 namespace EditorTests.Director
@@ -130,6 +131,43 @@ namespace EditorTests.Director
             wave.Step(370f, Of(0f), new StationReading { ShuttleHere = true }, false, true);
             Assert.AreEqual(DirectorPhase.Stopped, wave.Phase);
             Assert.IsNotNull(wave.Quiet(Of(0f)));
+        }
+
+        [Test]
+        public void SettlingIn_FinishesFirst_WhateverTheShuttleDoes()
+        {
+            DirectorWave wave = new(CentralCommand, 0f);
+            wave.Step(10f, Of(0f), new StationReading { ShuttleCalled = true }, false, true);
+            Assert.AreEqual(DirectorPhase.SettlingIn, wave.Phase);
+            wave.Step(300f, Of(0f), new StationReading { ShuttleCalled = true }, false, true);
+            Assert.AreEqual(DirectorPhase.ShuttleCalled, wave.Phase);
+        }
+
+        [TestCase(EvacPhase.Idle, false)]
+        [TestCase(EvacPhase.Called, false)]
+        [TestCase(EvacPhase.Docked, true)]
+        [TestCase(EvacPhase.InTransit, true)]
+        [TestCase(EvacPhase.Arrived, true)]
+        [TestCase(EvacPhase.Returning, false)]
+        public void TheShuttle_IsHere_FromTheDockOn(EvacPhase phase, bool here)
+        {
+            Assert.AreEqual(here, StationSense.IsHere(phase));
+        }
+
+        [Test]
+        public void HowOften_StretchesTheBuildUpAndTheRest()
+        {
+            DirectorWave wave = InBuildUp();
+            wave.Pace = DirectorTuning.GapFactor(EventFrequency.Rare);
+            Step(wave, 300f + CentralCommand.LongestBuildUp, 0f);
+            Assert.AreEqual(DirectorPhase.BuildUp, wave.Phase, "rarer disasters too, not only rarer small events");
+            float peak = 300f + (CentralCommand.LongestBuildUp * wave.Pace);
+            Step(wave, peak, 0f, canPeak: false);
+            Assert.AreEqual(DirectorPhase.Recovery, wave.Phase);
+            Step(wave, peak + CentralCommand.RestAfter(1), 0f);
+            Assert.AreEqual(DirectorPhase.Recovery, wave.Phase);
+            Step(wave, peak + (CentralCommand.RestAfter(1) * wave.Pace), 0f);
+            Assert.AreEqual(DirectorPhase.BuildUp, wave.Phase);
         }
 
         [Test]

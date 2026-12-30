@@ -25,5 +25,15 @@ namespace SS3D.Utils
         {
             return list.Any(x => otherList.Any(y => y.Equals(x)));
         }
+
+        /// <summary>Puts the list in a random order (Fisher–Yates).</summary>
+        public static void Shuffle<T>([NotNull] this IList<T> list, System.Random random)
+        {
+            for (int i = list.Count - 1; i > 0; i--)
+            {
+                int other = random.Next(i + 1);
+                (list[i], list[other]) = (list[other], list[i]);
+            }
+        }
     }
 }

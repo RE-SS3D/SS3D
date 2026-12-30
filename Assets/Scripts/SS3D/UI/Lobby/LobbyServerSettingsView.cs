@@ -77,12 +77,7 @@ namespace SS3D.UI.Lobby
             _round = new LobbyRoundSettings(textEntry);
             _round.Changed += Save;
             _events = new LobbyEventSettings();
-            _events.Changed += value =>
-            {
-                ServerSettings settings = _settings;
-                settings.EventDirector = value;
-                Save(ServerSetting.EventDirector, settings);
-            };
+            _events.Changed += SaveEvents;
             _general = new LobbyServerGeneralSettings(textEntry);
             _general.Changed += Save;
             AddTab(tabs, content, "round", "Round", _round.Root);
@@ -191,6 +186,21 @@ namespace SS3D.UI.Lobby
             _settings = settings;
             Refresh();
             Changed?.Invoke(field, settings);
+        }
+
+        /// <summary>As <see cref="Save"/>, but an event's switch sends that event alone, so what is shown is worked out here.</summary>
+        private void SaveEvents(ServerSetting field, EventDirectorSettings value)
+        {
+            if (!_hasSettings || !_settings.EventDirector.TryMerge(field, value, out EventDirectorSettings merged))
+            {
+                return;
+            }
+
+            ServerSettings sent = _settings;
+            sent.EventDirector = value;
+            _settings.EventDirector = merged;
+            Refresh();
+            Changed?.Invoke(field, sent);
         }
 
         private void Refresh()

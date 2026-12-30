@@ -6,6 +6,7 @@ using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Tile;
+using SS3D.Utils;
 
 namespace SS3D.Systems.Director.Events
 {
@@ -20,7 +21,7 @@ namespace SS3D.Systems.Director.Events
             PipeFaults faults = SubSystems.TryGet(out AtmosSubSystem atmos) ? atmos.PipeFaultSync?.Faults : null;
             faults?.CollectIntact(InARoom, pipes);
 
-            StationRooms.Shuffle(pipes, random);
+            pipes.Shuffle(random);
             foreach (GasPipeSegmentKey pipe in pipes)
             {
                 if (Suits(faults, pipe) && !StationRooms.IsCritical(pipe.Coord))

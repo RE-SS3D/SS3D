@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using SS3D.Systems.Area;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Tile;
+using SS3D.Utils;
 
 namespace SS3D.Systems.Director.Events
 {
@@ -58,7 +59,7 @@ namespace SS3D.Systems.Director.Events
 
             AreaRecord picked = rooms[random.Next(rooms.Count)];
             List<LightFixtureBulb> lights = lit[picked];
-            StationRooms.Shuffle(lights, random);
+            lights.Shuffle(random);
             if (lights.Count > Most)
             {
                 lights.RemoveRange(Most, lights.Count - Most);

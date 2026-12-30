@@ -152,16 +152,6 @@ namespace SS3D.Systems.Director
             return people;
         }
 
-        /// <summary>Puts <paramref name="list"/> in a random order.</summary>
-        public static void Shuffle<T>(List<T> list, System.Random random)
-        {
-            for (int i = list.Count - 1; i > 0; i--)
-            {
-                int other = random.Next(i + 1);
-                (list[i], list[other]) = (list[other], list[i]);
-            }
-        }
-
         private static bool IsWithin(TileCoord a, TileCoord b, int tiles) =>
             a.MapId == b.MapId && Math.Max(Math.Abs(a.Grid.x - b.Grid.x), Math.Abs(a.Grid.y - b.Grid.y)) <= tiles;
     }

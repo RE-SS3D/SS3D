@@ -53,6 +53,18 @@ namespace SS3D.Systems.Director
         /// <summary>Why the phase changed last.</summary>
         public string Why { get; private set; } = "the round started";
 
+        /// <summary>What the build-up and the rest are stretched by: how often the server wants events.</summary>
+        public float Pace { get; set; } = 1f;
+
+        /// <summary>The director was off: what was under way then is long past.</summary>
+        public void Restart(float now)
+        {
+            if (Phase != DirectorPhase.SettlingIn)
+            {
+                Resume(now, "it was switched on again");
+            }
+        }
+
         /// <summary>A storyteller switched mid-round takes over from here.</summary>
         public void Follow(StorytellerRules rules, float now)
         {
@@ -76,6 +88,11 @@ namespace SS3D.Systems.Director
             DirectorPhase before = Phase;
             float since = Since;
             float level = tension.Total;
+            if (Phase == DirectorPhase.SettlingIn && now < DirectorTuning.SettlingIn)
+            {
+                return false; // Whatever the shuttle does: nobody has started work yet.
+            }
+
             if (reading.ShuttleHere)
             {
                 EnterOnce(DirectorPhase.Stopped, now, "the shuttle is here");
@@ -90,10 +107,7 @@ namespace SS3D.Systems.Director
             }
             else if (Phase == DirectorPhase.SettlingIn)
             {
-                if (now >= DirectorTuning.SettlingIn)
-                {
-                    Resume(now, "the crew has settled in");
-                }
+                Resume(now, "the crew has settled in");
             }
             else if (Phase == DirectorPhase.Holding)
             {
@@ -184,7 +198,7 @@ namespace SS3D.Systems.Director
                     Enter(DirectorPhase.Peak, now, "tension peaked by itself");
                     _peakSpent = true;
                     break;
-                case DirectorPhase.BuildUp when lasted >= _rules.LongestBuildUp:
+                case DirectorPhase.BuildUp when lasted >= _rules.LongestBuildUp * Pace:
                     if (canPeak)
                     {
                         Enter(DirectorPhase.Peak, now, "it is time for something bigger");
@@ -207,7 +221,7 @@ namespace SS3D.Systems.Director
 
         private void StepRecovery(float now, float level, float lasted)
         {
-            float rest = _rules.RestAfter(Number);
+            float rest = _rules.RestAfter(Number) * Pace;
             bool calm = level <= _rules.CalmTension;
             if (lasted < rest || (!calm && lasted < rest + _rules.LongestHold))
             {

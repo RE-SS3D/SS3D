@@ -12,6 +12,8 @@ using SS3D.Systems.Gravity;
 using SS3D.Systems.Npc;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Tile;
+using SS3D.Systems.Tile.MapEditor;
+using SS3D.Systems.Tile.MapEditor.SystemsView;
 using SS3D.UI.MachineInterface;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -189,8 +191,25 @@ namespace SS3D.Tests
             Assert.IsTrue(check.IsOver(plan));
             failed[0].ServerFailPower(1f);
             yield return WaitFor(() => !failed[0].MainBreakerOn, "it cuts out", 3f);
+            SystemsViewSimulationControl pause = SubSystems.Get<MapEditorSubSystem>().SimulationPause;
+            try
+            {
+                pause.Apply(0, true, SystemsViewSimulationAction.Pause);
+                yield return Hold(2f);
+                Assert.IsFalse(failed[0].MainBreakerOn, "a paused round holds the failure too");
+            }
+            finally
+            {
+                pause.ResumeAll();
+            }
+
             yield return WaitFor(() => failed[0].MainBreakerOn, "it comes back by itself", 10f);
             Assert.IsFalse(failed[0].PowerFails);
+
+            failed[0].ServerFailPower(1f);
+            failed[0].ServerTripMainBreaker();
+            Assert.IsFalse(failed[0].PowerFails, "a tripped breaker waits for someone to reset it");
+            ((ApcController)failed[0]).ServerSetMainBreaker(true);
         }
 
         [UnityTest]

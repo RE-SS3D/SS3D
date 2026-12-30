@@ -11,7 +11,7 @@ Starts station events by how the round is going ([event-director.md](../../desig
 
 `DirectorSubSystem` is a plain server service that syncs nothing. Once a second of an ongoing round (`SimulationClock` channel `director`) it has `StationSense` fill a `StationReading` and hands that to the round's `DirectorRun`. The run holds the wave (`DirectorWave`), who has waited for work (`JobDemand`), what has happened (`EventHistory`), the picked event in its 30 s warning and the ones under way. `EventPicker` says which events are possible and why the others aren't. The rules are plain C# that touch no scene.
 
-On is the default. **Shadow** picks, logs and pretends, and starts nothing. **Off** has no run at all. The settings are a server rule: saved, applied at once in any round state, and edited in Server Settings > Events.
+On is the default. **Shadow** picks, logs and pretends, and starts nothing. **Off** starts nothing new. Switched off mid-round, the run stays, so running events still end and it remembers them when it is switched on again; what only pretended in shadow doesn't use up an event's share. The settings are a server rule: saved, applied at once in any round state, and edited in Server Settings > Events. Each control sends only its own field (`EventDirectorSettings.TryMerge`), so quick changes and two admins don't undo each other. How often scales the gaps, the build-up and the rest.
 
 The folder is a leaf: only the console, the lobby and `SystemsBootstrap` use it, and no gameplay system calls it.
 
@@ -42,7 +42,7 @@ The folder is a leaf: only the console, the lobby and `SystemsBootstrap` use it,
 
 - **Tests that want picks without consequences must ask for shadow mode.** `EventDirectorSettings.Default` is On. `ScenarioFixture` sets shadow for every scenario; `DirectorRulesTests.Shadow` is the EditMode one.
 - **A saved Shadow stays.** A server that saved its settings before the default became On keeps shadow until an admin changes it.
-- **`StationReading` must never hold an antagonist or the mode.** Crew are the names on the public manifest, so nobody can read secrets from what the director does.
+- **`StationReading` must never hold an antagonist or the mode.** Crew are the players on the public manifest (by ckey, not by a name that can change), so nobody can read secrets from what the director does.
 - **Events that share a `StationSystem` block each other.** Rats and carp are `Vents` and `Space`: as one system, the frequent rats kept the large school away for good.
 - **The supply line sits near room pressure**, so a tear in it does nothing. `PipeEvent` only bursts a line at least 50 kPa off the room, in practice the waste line.
 - **An error stops the director for the round**, logged once, so that it can't stop the others on its clock. `director status` says so.

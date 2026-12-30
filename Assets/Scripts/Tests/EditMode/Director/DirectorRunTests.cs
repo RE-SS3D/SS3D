@@ -137,6 +137,89 @@ namespace EditorTests.Director
         }
 
         [Test]
+        public void AnEventThatOnlyPretended_DoesntUseUpItsShare()
+        {
+            FakeStationEvent dust = new("dust", StationEventSize.Small, "Engineer") { CanAct = true, MaxPerRound = 1 };
+            DirectorRun run = new(new IStationEvent[] { dust }, DirectorRulesTests.Shadow, 1, 0f);
+            StepUntilPending(run);
+            Step(run, (int)DirectorTuning.Warning);
+            Assert.IsTrue(run.Active.Single().Shadow);
+            run.Apply(With(DirectorMode.On));
+            StepUntilPending(run);
+            Assert.AreSame(dust, run.Pending.Event);
+        }
+
+        [Test]
+        public void SwitchedOffAndOn_ItRemembersTheRound_AndTellsWhoWatches()
+        {
+            FakeStationEvent dust = new("dust", StationEventSize.Small, "Engineer") { CanAct = true, MaxPerRound = 1 };
+            FakeStationEvent rats = new("rats", StationEventSize.Small, "Janitor") { CanAct = true, MaxPerRound = 1, Occupies = StationSystem.Vents };
+            DirectorRun run = new(new IStationEvent[] { dust, rats }, With(DirectorMode.On), 1, 0f);
+            StepUntilPending(run);
+            FakeStationEvent first = (FakeStationEvent)run.Pending.Event;
+            Step(run, (int)DirectorTuning.Warning);
+            StepUntilPending(run);
+            List<string> told = new();
+            run.Journal.Announced += told.Add;
+
+            run.Apply(With(DirectorMode.Off));
+            Assert.IsNull(run.Pending);
+            Assert.AreEqual(1, told.Count, "a watching admin hears it won't come");
+            Assert.AreEqual(1, run.Active.Count, "what started goes on");
+            first.Fixed = true;
+            Step(run, 1200);
+            Assert.IsEmpty(run.Active, "and is over once fixed");
+            Assert.IsNull(run.Pending, "nothing new while off");
+
+            run.Apply(With(DirectorMode.On));
+            StepUntilPending(run);
+            Assert.AreNotSame(first, run.Pending.Event, "it had its share before");
+        }
+
+        [Test]
+        public void ANewStoryteller_IsInTheLog()
+        {
+            DirectorRun run = NewRun();
+            EventDirectorSettings settings = DirectorRulesTests.Shadow;
+            settings.Storyteller = Storyteller.Ian;
+            run.Apply(settings);
+            Assert.IsTrue(run.Journal.Lines.Any(line => line.EndsWith("Ian takes over")));
+        }
+
+        [Test]
+        public void ASmallEventPendingAsThePeakBegins_DoesntCostThePeak()
+        {
+            for (int seed = 0; seed < 40; seed++)
+            {
+                DirectorRun run = NewRun(seed);
+                while (run.Wave.Phase != DirectorPhase.Peak)
+                {
+                    run.Step(1f, Reading());
+                }
+
+                bool medium = false;
+                while (run.Wave.Phase == DirectorPhase.Peak)
+                {
+                    run.Step(1f, Reading());
+                    medium |= run.Active.Any(running => running.Event.Size == StationEventSize.Medium);
+                }
+
+                Assert.IsTrue(medium, $"seed {seed}: a peak with nothing in it");
+            }
+        }
+
+        [Test]
+        public void Paused_AnEventStartedByHand_GoesByWhoIsThereNow()
+        {
+            FakeStationEvent dust = new("dust", StationEventSize.Small, "Engineer") { CanAct = true };
+            DirectorRun run = NewRealRun(dust);
+            run.Paused = true;
+            run.Step(1f, Reading());
+            Assert.IsNull(run.StartByHand(dust));
+            Assert.AreEqual(8, dust.PlannedFor.LivingCrew);
+        }
+
+        [Test]
         public void AnEventWithoutATarget_IsLogged_AndAnotherIsTriedAtOnce()
         {
             FakeStationEvent lost = new("lost", StationEventSize.Small, "Engineer") { NoTarget = "nowhere to go", Weight = 100000f };
@@ -208,6 +291,13 @@ namespace EditorTests.Director
             dust.Refusal = "no hull";
             Assert.AreEqual("no hull", run.StartByHand(dust));
             Assert.AreEqual(1, run.Active.Count);
+        }
+
+        private static EventDirectorSettings With(DirectorMode mode)
+        {
+            EventDirectorSettings settings = EventDirectorSettings.Default;
+            settings.Mode = mode;
+            return settings;
         }
 
         private static DirectorRun NewRealRun(IStationEvent stationEvent)

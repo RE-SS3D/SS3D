@@ -91,7 +91,7 @@ namespace SS3D.Systems.Director.Events
                 foreach (AreaRecord room in areas.GetAllAreas())
                 {
                     if (room.Apc is IApcMainBreaker { MainBreakerOn: true } && room.Apc.OriginTile.MapId == TileMapRegistry.StationId
-                        && !StationRooms.NeedsItsPower(room))
+                        && areas.IsAreaEquipmentPowered(room.Id) && !StationRooms.NeedsItsPower(room))
                     {
                         rooms.Add(room.Apc);
                     }

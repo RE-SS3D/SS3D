@@ -7,6 +7,7 @@ using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Vision;
+using SS3D.Utils;
 using UnityEngine;
 using Random = System.Random;
 
@@ -52,8 +53,8 @@ namespace SS3D.Systems.Director.Events
                 }
             }
 
-            StationRooms.Shuffle(vents, random);
-            StationRooms.Shuffle(others, random);
+            vents.Shuffle(random);
+            others.Shuffle(random);
             vents.AddRange(others);
             List<Vector3> people = StationRooms.People();
             foreach (TileCoord vent in vents)

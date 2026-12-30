@@ -58,6 +58,9 @@ namespace EditorTests.Director
 
         public int Starts { get; private set; }
 
+        /// <summary>The reading it last looked for a target with.</summary>
+        public StationReading PlannedFor { get; private set; }
+
         /// <summary>The crew dealt with it.</summary>
         public bool Fixed { get; set; }
 
@@ -73,6 +76,7 @@ namespace EditorTests.Director
 
         public bool TryPlan(in StationReading reading, Random random, out EventPlan plan, out string whyNot)
         {
+            PlannedFor = reading;
             whyNot = NoTarget;
             plan = NoTarget == null ? new EventPlan(default, "Test room", "does nothing") : null;
             return plan != null;

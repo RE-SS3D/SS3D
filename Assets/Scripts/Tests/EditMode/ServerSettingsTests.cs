@@ -81,6 +81,26 @@ namespace EditorTests
         }
 
         [Test]
+        public void OneEventSetting_LeavesTheOthersAsTheServerHasThem()
+        {
+            EventDirectorSettings server = EventDirectorSettings.Default.With("space-dust", enabled: false);
+            server.Storyteller = Storyteller.Ian;
+            EventDirectorSettings stale = EventDirectorSettings.Default;
+            stale.Frequency = EventFrequency.Rare;
+            Assert.IsTrue(server.TryMerge(ServerSetting.EventFrequency, stale, out EventDirectorSettings merged));
+            Assert.AreEqual(EventFrequency.Rare, merged.Frequency);
+            Assert.AreEqual(Storyteller.Ian, merged.Storyteller);
+            Assert.IsTrue(merged.IsDisabled("space-dust"));
+
+            stale.Disabled = new[] { "rats" };
+            Assert.IsTrue(merged.TryMerge(ServerSetting.EventOff, stale, out merged));
+            Assert.IsTrue(merged.IsDisabled("rats") && merged.IsDisabled("space-dust"));
+            Assert.IsTrue(merged.TryMerge(ServerSetting.EventOn, stale, out merged));
+            Assert.IsFalse(merged.IsDisabled("rats"));
+            Assert.IsFalse(merged.TryMerge(ServerSetting.Map, stale, out _));
+        }
+
+        [Test]
         public void PlayersSeeTheStoryteller_OnlyWhileEventsCanHappen()
         {
             EventDirectorSettings settings = EventDirectorSettings.Default;

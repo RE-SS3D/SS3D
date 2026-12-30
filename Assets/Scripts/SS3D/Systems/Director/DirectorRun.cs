@@ -33,6 +33,8 @@ namespace SS3D.Systems.Director
     /// </summary>
     public sealed class DirectorRun
     {
+        private const string NothingToHit = "it found nothing to hit just now";
+
         private readonly IReadOnlyList<IStationEvent> _events;
         private readonly Random _random;
         private readonly EventHistory _history = new();
@@ -54,7 +56,7 @@ namespace SS3D.Systems.Director
             Teller = Drawn(settings.Storyteller);
             _rules = StorytellerRules.For(Teller);
             Now = now;
-            Wave = new DirectorWave(_rules, now);
+            Wave = new DirectorWave(_rules, now) { Pace = DirectorTuning.GapFactor(settings.Frequency) };
             Journal = new DirectorJournal();
             Journal.RoundBegan(now, seed, TellerName, Shadow);
         }
@@ -93,7 +95,10 @@ namespace SS3D.Systems.Director
         /// <summary>Seconds until it looks for the next event, if the wave allows one then.</summary>
         public float UntilNextPick => Math.Max(0f, _nextPick - Now);
 
-        private bool Shadow => Settings.Mode != DirectorMode.On;
+        /// <summary>Switched off during the round. It only sees running events to their end, and knows what came before when it is switched on again.</summary>
+        public bool IsOff => Settings.Mode == DirectorMode.Off;
+
+        private bool Shadow => Settings.Mode == DirectorMode.Shadow;
 
         /// <summary>The storyteller itself, or for Random one of the others, each as likely.</summary>
         private Storyteller Drawn(Storyteller storyteller) =>
@@ -102,38 +107,46 @@ namespace SS3D.Systems.Director
         /// <summary>New server settings, from now on. Random keeps the storyteller it drew, until the next round.</summary>
         public void Apply(in EventDirectorSettings settings)
         {
-            bool wasShadow = Shadow;
-            if (settings.Storyteller != Settings.Storyteller)
+            DirectorMode before = Settings.Mode;
+            bool newTeller = settings.Storyteller != Settings.Storyteller;
+            if (newTeller)
             {
                 Teller = Drawn(settings.Storyteller);
             }
 
             Settings = settings;
+            Wave.Pace = DirectorTuning.GapFactor(settings.Frequency);
             _rules = StorytellerRules.For(Teller);
             Wave.Follow(_rules, Now);
-            if (wasShadow == Shadow)
+            if (newTeller)
             {
-                return;
+                ScheduleNext(1f);
+                Journal.Changed(Now, $"{TellerName} takes over");
             }
 
-            // What only pretended can't go on as real trouble, and a pick made in one mode isn't started in the other.
-            _active.RemoveAll(running => running.Shadow);
-            Pending = null;
-            ScheduleNext(1f);
-            Journal.Told(Now, Shadow ? "Shadow mode is on" : "Shadow mode is off");
+            if (before != Settings.Mode)
+            {
+                ChangeMode(before);
+            }
         }
 
         public void Step(float seconds, in StationReading reading)
         {
+            // Paused too: an event started by hand goes by who is there now.
+            _reading = reading;
             if (Paused)
             {
                 return;
             }
 
             Now += seconds;
-            _reading = reading;
             _demand.Step(Now, reading);
             EndEvents();
+            if (IsOff)
+            {
+                return;
+            }
+
             Tension = Tension.Of(reading, Pretended());
 
             bool canPeak = EventPicker.AllowsMedium(reading, _rules, Settings);
@@ -168,6 +181,7 @@ namespace SS3D.Systems.Director
                 return false;
             }
 
+            _history.LeaveOut(Pending.Event, Now, "an admin cancelled it just now");
             Drop("an admin cancelled it");
             return true;
         }
@@ -245,7 +259,7 @@ namespace SS3D.Systems.Director
             if (!picked.TryPlan(_reading, _random, out EventPlan plan, out string whyNot))
             {
                 Journal.NoTarget(Now, picked, whyNot);
-                _history.FoundNoTarget(picked, Now);
+                _history.LeaveOut(picked, Now, NothingToHit);
                 return;
             }
 
@@ -273,7 +287,7 @@ namespace SS3D.Systems.Director
             reason = started.Shadow ? null : started.Event.Start(started.Plan);
             if (reason != null)
             {
-                _history.FoundNoTarget(started.Event, Now);
+                _history.LeaveOut(started.Event, Now, NothingToHit);
                 Drop(reason);
                 return;
             }
@@ -287,7 +301,7 @@ namespace SS3D.Systems.Director
         private void Begin(DirectedEvent started)
         {
             _active.Add(started);
-            _history.Started(started.Event, Now);
+            _history.Started(started.Event, Now, started.Shadow);
             _demand.Serve(started.Event, Now);
             Wave.Note(started.Event.Size, Now);
             Journal.Started(Now, started.Event, started.Shadow);
@@ -324,7 +338,31 @@ namespace SS3D.Systems.Director
         {
             Journal.Dropped(Now, Pending.Event, why);
             Pending = null;
+
+            // A peak has no time for a whole gap: it would be over with nothing in it.
+            ScheduleNext(Wave.Phase == DirectorPhase.Peak ? 0f : 1f);
+        }
+
+        private void ChangeMode(DirectorMode before)
+        {
+            // What only pretended can't go on as real trouble, and a pick made in one mode isn't started in the other.
+            if (Pending != null)
+            {
+                Drop("the director's mode changed");
+            }
+
+            if (before == DirectorMode.Shadow)
+            {
+                _active.RemoveAll(running => running.Shadow);
+                _history.ForgetPretended();
+            }
+            else if (before == DirectorMode.Off)
+            {
+                Wave.Restart(Now);
+            }
+
             ScheduleNext(1f);
+            Journal.Changed(Now, $"The director is now: {Settings.Mode}");
         }
 
         private float Pretended() =>

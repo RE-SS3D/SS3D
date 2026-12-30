@@ -27,7 +27,7 @@ namespace SS3D.UI.Lobby
         {
             Root = new VisualElement { name = "server-events" };
             _modeRow = new LobbySettingRow(LobbySettingRow.Group(Root, "Event director"), "Station events");
-            _mode = AddChoice<DirectorMode>(_modeRow, "server-events-mode", value => _settings.Mode = value);
+            _mode = AddChoice<DirectorMode>(_modeRow, "server-events-mode", ServerSetting.EventDirectorMode, value => _settings.Mode = value);
 
             _used = new VisualElement { name = "server-events-used" };
             Root.Add(_used);
@@ -44,8 +44,8 @@ namespace SS3D.UI.Lobby
             VisualElement right = LobbyUi.Box("lobby-admin__column", "lobby-admin__column--last");
             pace.Add(left);
             pace.Add(right);
-            _frequency = AddChoice<EventFrequency>(new LobbySettingRow(left, "How often"), "server-events-frequency", value => _settings.Frequency = value);
-            _largest = AddChoice<StationEventSize>(new LobbySettingRow(right, "Largest"), "server-events-largest", value => _settings.LargestSize = value);
+            _frequency = AddChoice<EventFrequency>(new LobbySettingRow(left, "How often"), "server-events-frequency", ServerSetting.EventFrequency, value => _settings.Frequency = value);
+            _largest = AddChoice<StationEventSize>(new LobbySettingRow(right, "Largest"), "server-events-largest", ServerSetting.EventLargestSize, value => _settings.LargestSize = value);
 
             VisualElement grid = LobbyUi.Box("lobby-admin__events");
             VisualElement events = LobbySettingRow.Group(_used, "Events", out _eventsTitle);
@@ -57,14 +57,14 @@ namespace SS3D.UI.Lobby
                 Toggle toggle = new() { name = "server-event-" + family, text = stationEvent.DisplayName };
                 toggle.AddToClassList("lobby-admin__toggle");
                 toggle.AddToClassList("lobby-admin__toggle--event");
-                toggle.RegisterValueChangedCallback(e => Change(_settings.With(family, e.newValue)));
+                toggle.RegisterValueChangedCallback(e => Switch(family, e.newValue));
                 _events.Add(family, toggle);
                 grid.Add(toggle);
             }
         }
 
-        /// <summary>The admin changed something: all of the settings, as they are now.</summary>
-        public event Action<EventDirectorSettings> Changed;
+        /// <summary>The admin changed one thing: which, and what to send for it (<see cref="EventDirectorSettings.TryMerge"/>).</summary>
+        public event Action<ServerSetting, EventDirectorSettings> Changed;
 
         public VisualElement Root { get; }
 
@@ -102,15 +102,15 @@ namespace SS3D.UI.Lobby
                 }
             });
 
-        private LobbySegments AddChoice<T>(LobbySettingRow row, string name, Action<T> set)
-            where T : struct, Enum => AddChoice(row, name, set, () => Change(_settings));
+        private LobbySegments AddChoice<T>(LobbySettingRow row, string name, ServerSetting field, Action<T> set)
+            where T : struct, Enum => AddChoice(row, name, set, () => Change(field, _settings));
 
         private void AddTeller(VisualElement parent, Storyteller teller, string look)
         {
             Button card = new(() =>
             {
                 _settings.Storyteller = teller;
-                Change(_settings);
+                Change(ServerSetting.EventStoryteller, _settings);
             }) { name = "server-storyteller-" + look };
             card.AddToClassList("lobby-admin__teller");
             card.AddToClassList("lobby-admin__teller--" + look);
@@ -127,10 +127,18 @@ namespace SS3D.UI.Lobby
             return label;
         }
 
-        private void Change(EventDirectorSettings settings)
+        private void Switch(string family, bool on)
+        {
+            EventDirectorSettings sent = _settings;
+            sent.Disabled = new string[] { family };
+            Show(_settings.With(family, on), true);
+            Changed?.Invoke(on ? ServerSetting.EventOn : ServerSetting.EventOff, sent);
+        }
+
+        private void Change(ServerSetting field, EventDirectorSettings settings)
         {
             Show(settings, true);
-            Changed?.Invoke(settings);
+            Changed?.Invoke(field, settings);
         }
     }
 }

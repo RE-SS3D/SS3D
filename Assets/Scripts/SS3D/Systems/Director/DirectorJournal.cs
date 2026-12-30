@@ -91,6 +91,13 @@ namespace SS3D.Systems.Director
 
         public void Told(float now, string what) => Keep(now, what);
 
+        /// <summary>The server settings changed how it goes on.</summary>
+        public void Changed(float now, string what)
+        {
+            Log.Information(this, "DirectorChanged at {seconds} s: {what}", Logs.ServerOnly, Whole(now), what);
+            Keep(now, what);
+        }
+
         /// <summary>"7:05".</summary>
         public static string Clock(float seconds) =>
             string.Format(CultureInfo.InvariantCulture, "{0}:{1:00}", (int)seconds / 60, (int)seconds % 60);

@@ -87,6 +87,29 @@ namespace SS3D.Systems.Rounds
             return result;
         }
 
+        /// <summary>These settings with only <paramref name="field"/> taken from <paramref name="sent"/>, so that two quick changes, or two admins, don't undo each other. False for a field that isn't one of these.</summary>
+        public readonly bool TryMerge(ServerSetting field, in EventDirectorSettings sent, out EventDirectorSettings merged)
+        {
+            merged = this;
+            switch (field)
+            {
+                case ServerSetting.EventDirectorMode: merged.Mode = sent.Mode; break;
+                case ServerSetting.EventStoryteller: merged.Storyteller = sent.Storyteller; break;
+                case ServerSetting.EventFrequency: merged.Frequency = sent.Frequency; break;
+                case ServerSetting.EventLargestSize: merged.LargestSize = sent.LargestSize; break;
+                case ServerSetting.EventOn or ServerSetting.EventOff:
+                    if (sent.Disabled is { Length: 1 })
+                    {
+                        merged = With(sent.Disabled[0], field == ServerSetting.EventOn);
+                    }
+
+                    break;
+                default: return false;
+            }
+
+            return true;
+        }
+
         /// <summary>These settings with every value a client or an old file got wrong put back to its default.</summary>
         public readonly EventDirectorSettings Sanitized()
         {

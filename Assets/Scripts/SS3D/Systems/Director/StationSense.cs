@@ -17,12 +17,11 @@ using UnityEngine;
 namespace SS3D.Systems.Director
 {
     /// <summary>
-    /// Server: fills a <see cref="StationReading"/> from the running round. Crew are the living bodies whose name is on the public
+    /// Server: fills a <see cref="StationReading"/> from the running round. Crew are the living bodies whose player is on the public
     /// crew manifest, so nothing here asks who is an antagonist.
     /// </summary>
     public sealed class StationSense
     {
-        private readonly Dictionary<string, string> _manifest = new();
         private readonly Dictionary<string, int> _jobs = new();
         private readonly List<HumanHealthController> _crew = new();
         private readonly List<HumanHealthController> _before = new();
@@ -48,10 +47,13 @@ namespace SS3D.Systems.Director
             };
             ReadHealth(ref reading);
             EvacPhase shuttle = SubSystems.TryGet(out EvacuationSubSystem evacuation) ? evacuation.Phase : EvacPhase.Idle;
-            reading.ShuttleHere = shuttle is not (EvacPhase.Idle or EvacPhase.Called);
+            reading.ShuttleHere = IsHere(shuttle);
             reading.ShuttleCalled = shuttle == EvacPhase.Called || secondsLeft <= DirectorTuning.LastStretch;
             return reading;
         }
+
+        /// <summary>From the dock on. One flying back after a recall is neither here nor coming.</summary>
+        public static bool IsHere(EvacPhase shuttle) => shuttle is EvacPhase.Docked or EvacPhase.InTransit or EvacPhase.Arrived;
 
         /// <summary>What is left of the round timer, as the round loop counts it.</summary>
         public static float SecondsLeft(RoundSubSystem rounds, int roundLengthMinutes) =>
@@ -63,20 +65,14 @@ namespace SS3D.Systems.Director
             _before.AddRange(_crew);
             _crew.Clear();
             _jobs.Clear();
-            _manifest.Clear();
             if (!SubSystems.TryGet(out RoleSubSystem roles) || !SubSystems.TryGet(out EntitySubSystem entities))
             {
                 return;
             }
 
-            foreach (CrewManifestEntry entry in roles.Manifest)
-            {
-                _manifest[entry.Name] = entry.Job;
-            }
-
             foreach (Entity entity in entities.SpawnedPlayers)
             {
-                if (entity == null || !entity.HasMind || !_manifest.TryGetValue(entity.Mind.DisplayName, out string job)
+                if (entity == null || !entity.HasMind || !roles.TryGetCrewJob(entity.Mind.player.Value, out string job)
                     || !entity.TryGetComponent(out HumanHealthController health) || health.Snapshot.State == HealthState.Dead)
                 {
                     continue;

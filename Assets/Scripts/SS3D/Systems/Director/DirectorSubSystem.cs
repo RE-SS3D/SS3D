@@ -40,8 +40,10 @@ namespace SS3D.Systems.Director
         /// <summary>It threw this round, so it does nothing more until the next.</summary>
         private bool _broken;
 
-        /// <summary>This round's; null while there is none.</summary>
+        /// <summary>This round's; null while there is none. Switched off mid-round, it stays (<see cref="DirectorRun.IsOff"/>).</summary>
         public DirectorRun Run => _run;
+
+        private bool IsRunning => _run is { IsOff: false };
 
         /// <summary>Server: tells this admin what is coming, or stops telling them. Returns whether they are told now.</summary>
         public bool ServerToggleWatch(string ckey)
@@ -58,7 +60,7 @@ namespace SS3D.Systems.Director
         /// <summary>Server: stops the run's clock, or lets it go on. False when there is no run or it already is so.</summary>
         public bool ServerSetPaused(bool paused)
         {
-            if (_run == null || _run.Paused == paused)
+            if (!IsRunning || _run.Paused == paused)
             {
                 return false;
             }
@@ -80,13 +82,13 @@ namespace SS3D.Systems.Director
                 return $"there is no event \"{id}\"";
             }
 
-            return _run == null ? "the director isn't running: no round is on, or it is switched off" : _run.StartByHand(stationEvent);
+            return !IsRunning ? "the director isn't running: no round is on, or it is switched off" : _run.StartByHand(stationEvent);
         }
 
         /// <summary>What the wave, the tension and the next pick look like, for an admin.</summary>
         public string Describe()
         {
-            if (_run == null)
+            if (!IsRunning)
             {
                 return _broken ? "The director stopped after an error; see the server log. It is back next round." : NoRun;
             }
@@ -189,7 +191,7 @@ namespace SS3D.Systems.Director
         private void Step()
         {
             if (!SubSystems.TryGet(out RoundSubSystem rounds) || rounds.CurrentRoundState != RoundState.Ongoing
-                || !SubSystems.TryGet(out ServerSettingsService service) || service.Current.EventDirector.Mode == DirectorMode.Off)
+                || !SubSystems.TryGet(out ServerSettingsService service) || (_run == null && service.Current.EventDirector.Mode == DirectorMode.Off))
             {
                 EndRun();
                 return;

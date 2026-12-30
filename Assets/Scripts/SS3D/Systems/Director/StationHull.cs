@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
+using SS3D.Utils;
 using UnityEngine;
 
 namespace SS3D.Systems.Director
@@ -47,15 +48,9 @@ namespace SS3D.Systems.Director
         private StationHull(ITileQueryService query, TileMap station)
         {
             _query = query;
-            _min = new Vector2Int(int.MaxValue, int.MaxValue);
-            _max = new Vector2Int(int.MinValue, int.MinValue);
-            foreach (TileChunkRef chunk in station.GetChunkRefs())
-            {
-                Vector2Int origin = new(Mathf.RoundToInt(chunk.Origin.x), Mathf.RoundToInt(chunk.Origin.z));
-                _min = Vector2Int.Min(_min, origin);
-                _max = Vector2Int.Max(_max, origin + (Vector2Int.one * TileChunk.ChunkSize));
-            }
-
+            TileChart.TryGetBounds(station, out RectInt built);
+            _min = built.min;
+            _max = built.max;
             foreach (Vector2Int way in Ways)
             {
                 bool vertical = way.x == 0;
@@ -85,7 +80,7 @@ namespace SS3D.Systems.Director
         /// <summary>The first spot met, lines taken in a random order.</summary>
         public bool TryFind(System.Random random, out HullSpot spot)
         {
-            StationRooms.Shuffle(_lines, random);
+            _lines.Shuffle(random);
             foreach ((Vector2Int from, Vector2Int way) in _lines)
             {
                 if (TryLine(from, way, out spot))

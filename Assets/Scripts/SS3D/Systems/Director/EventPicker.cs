@@ -22,18 +22,36 @@ namespace SS3D.Systems.Director
     {
         private readonly Dictionary<string, int> _count = new();
         private readonly Dictionary<string, float> _last = new();
-        private readonly Dictionary<string, float> _noTargetUntil = new();
+        private readonly Dictionary<string, (float Until, string Why)> _leftOut = new();
+
+        // The same without what only pretended.
+        private readonly Dictionary<string, int> _realCount = new();
+        private readonly Dictionary<string, float> _realLast = new();
 
         public int CountOf(string family) => _count.GetValueOrDefault(family);
 
-        public void Started(IStationEvent stationEvent, float now)
+        public void Started(IStationEvent stationEvent, float now, bool shadow = false)
         {
-            _count[stationEvent.Family] = CountOf(stationEvent.Family) + 1;
-            _last[stationEvent.Family] = now;
+            string family = stationEvent.Family;
+            _count[family] = CountOf(family) + 1;
+            _last[family] = now;
+            if (!shadow)
+            {
+                _realCount[family] = _realCount.GetValueOrDefault(family) + 1;
+                _realLast[family] = now;
+            }
         }
 
-        public void FoundNoTarget(IStationEvent stationEvent, float now) =>
-            _noTargetUntil[stationEvent.Id] = now + DirectorTuning.NoTargetRest;
+        /// <summary>Shadow mode is over: an event that never happened doesn't use up its share.</summary>
+        public void ForgetPretended()
+        {
+            Restore(_count, _realCount);
+            Restore(_last, _realLast);
+        }
+
+        /// <summary>It isn't tried again for a while; <paramref name="why"/> is what the log says meanwhile.</summary>
+        public void LeaveOut(IStationEvent stationEvent, float now, string why) =>
+            _leftOut[stationEvent.Id] = (now + DirectorTuning.NoTargetRest, why);
 
         /// <summary>Why it may not come again yet; null when it may.</summary>
         public string Refuses(IStationEvent stationEvent, float now)
@@ -48,7 +66,16 @@ namespace SS3D.Systems.Director
                 return "it was here not long ago";
             }
 
-            return _noTargetUntil.TryGetValue(stationEvent.Id, out float until) && now < until ? "it found nothing to hit just now" : null;
+            return _leftOut.TryGetValue(stationEvent.Id, out (float Until, string Why) left) && now < left.Until ? left.Why : null;
+        }
+
+        private static void Restore<T>(Dictionary<string, T> all, Dictionary<string, T> real)
+        {
+            all.Clear();
+            foreach ((string family, T value) in real)
+            {
+                all[family] = value;
+            }
         }
     }
 

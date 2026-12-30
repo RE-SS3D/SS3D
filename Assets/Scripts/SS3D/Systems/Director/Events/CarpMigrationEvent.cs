@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Tile;
+using SS3D.Utils;
 using UnityEngine;
 using Random = System.Random;
 
@@ -61,7 +62,7 @@ namespace SS3D.Systems.Director.Events
             float shortest = float.PositiveInfinity;
             StationHull hull = StationHull.Read();
             List<HullSpot> windows = hull?.Windows() ?? new List<HullSpot>();
-            StationRooms.Shuffle(windows, random);
+            windows.Shuffle(random);
             foreach (HullSpot window in windows)
             {
                 foreach (Vector3 person in people)

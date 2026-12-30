@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Utils;
 
 namespace SS3D.Systems.Roles
 {
@@ -35,7 +36,7 @@ namespace SS3D.Systems.Roles
 
             foreach (JobPriority tier in Tiers)
             {
-                Shuffle(unassigned, random);
+                unassigned.Shuffle(random);
                 for (int i = unassigned.Count - 1; i >= 0; i--)
                 {
                     string player = unassigned[i];
@@ -154,15 +155,6 @@ namespace SS3D.Systems.Roles
             }
 
             return job != null;
-        }
-
-        private static void Shuffle<T>(IList<T> list, Random random)
-        {
-            for (int i = list.Count - 1; i > 0; i--)
-            {
-                int j = random.Next(i + 1);
-                (list[i], list[j]) = (list[j], list[i]);
-            }
         }
     }
 }

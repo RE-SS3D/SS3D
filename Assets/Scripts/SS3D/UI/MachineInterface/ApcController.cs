@@ -57,9 +57,10 @@ namespace SS3D.UI.MachineInterface
         // For the screen on the wall, on every peer: only the server knows what the grid gives. Missing while the panel is dead.
         private readonly SyncVar<ApcBatteryState> _cellState = new(ApcBatteryState.NotCharging);
 
-        // Server: when the breaker fails, and when it comes back by itself; 0 for no failure.
-        private float _powerFailsAt;
-        private float _powerReturnsAt;
+        // Server: electricity seconds until the breaker fails, and until it comes back by itself; 0 for no failure. That clock
+        // stops while the round is paused.
+        private float _powerFailsIn;
+        private float _powerReturnsIn;
 
         private bool _cellTookCharge;
 
@@ -111,11 +112,12 @@ namespace SS3D.UI.MachineInterface
                 return;
             }
 
+            _powerReturnsIn = 0f; // This one stays off until someone resets it.
             _mainBreaker.Value = false;
             Sparks.ServerEmit(transform.position, this);
         }
 
-        public bool PowerFails => _powerReturnsAt > 0f;
+        public bool PowerFails => _powerReturnsIn > 0f;
 
         public void ServerFailPower(float seconds, float delay = 0f)
         {
@@ -124,30 +126,32 @@ namespace SS3D.UI.MachineInterface
                 return;
             }
 
-            _powerFailsAt = Time.time + delay;
-            _powerReturnsAt = _powerFailsAt + seconds;
+            _powerFailsIn = delay;
+            _powerReturnsIn = delay + seconds;
         }
 
         /// <summary>Server: the switch on the panel. Whoever moves it ends a power failure.</summary>
         public void ServerSetMainBreaker(bool on)
         {
-            _powerReturnsAt = 0f;
+            _powerReturnsIn = 0f;
             _mainBreaker.Value = on;
         }
 
         // Once an electricity tick.
         private void ServerStepPowerFailure()
         {
-            if (!PowerFails)
+            if (!PowerFails || !SubSystems.TryGet(out ElectricitySubSystem electricity))
             {
                 return;
             }
 
-            if (Time.time >= _powerReturnsAt)
+            _powerFailsIn -= electricity.TickSeconds;
+            _powerReturnsIn -= electricity.TickSeconds;
+            if (_powerReturnsIn <= 0f)
             {
                 ServerSetMainBreaker(true);
             }
-            else if (MainBreakerOn && Time.time >= _powerFailsAt)
+            else if (MainBreakerOn && _powerFailsIn <= 0f)
             {
                 _mainBreaker.Value = false;
             }
