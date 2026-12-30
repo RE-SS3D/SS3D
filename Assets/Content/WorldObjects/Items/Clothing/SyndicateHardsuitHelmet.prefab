@@ -23,6 +23,7 @@ GameObject:
   - component: {fileID: 7763699816829767472}
   - component: {fileID: 6014818452664349012}
   - component: {fileID: 4593055256955589637}
+  - component: {fileID: 2184408612878261619}
   m_Layer: 10
   m_Name: SyndicateHardsuitHelmet
   m_TagString: Untagged
@@ -375,6 +376,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8eabfa6266d6a594290fbb650a634b86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.HelmetLightItemExtension
+--- !u!114 &2184408612878261619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2601952054522247362}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e874dd48d3c044cc9d0d6bbff008659f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.SenseProtectionItemExtension
+  _eyes: 2
+  _ears: 0
 --- !u!1 &3991874373845538367
 GameObject:
   m_ObjectHideFlags: 0

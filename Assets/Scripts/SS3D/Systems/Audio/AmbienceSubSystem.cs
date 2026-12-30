@@ -256,11 +256,14 @@ namespace SS3D.Systems.Audio
             _inactiveSource = outgoing;
         }
 
+        /// <summary>How much of the ambience gets through: the air where the player stands, and their ears.</summary>
+        private float Heard => _air.Air * LocalHearing.Factor;
+
         private void DriveCrossfade()
         {
             float step = CrossfadeVolumePerSecond * Time.deltaTime;
             bool bedRunning = _currentProfile != null && (_equipmentPowered || !_currentProfile.PowerGated);
-            float activeTarget = bedRunning ? _currentProfile.BedVolume * _air.Air : 0f;
+            float activeTarget = bedRunning ? _currentProfile.BedVolume * Heard : 0f;
 
             _activeSource.volume = Mathf.MoveTowards(_activeSource.volume, activeTarget, step);
             _inactiveSource.volume = Mathf.MoveTowards(_inactiveSource.volume, 0f, step);
@@ -275,7 +278,7 @@ namespace SS3D.Systems.Audio
         private void DriveAirBed()
         {
             AmbienceProfileCatalog catalog = AmbienceProfileCatalog.Instance;
-            float target = _listenerTarget != null ? catalog.AirBedVolume * _air.Air : 0f;
+            float target = _listenerTarget != null ? catalog.AirBedVolume * Heard : 0f;
             _airSource.volume = Mathf.MoveTowards(_airSource.volume, target, CrossfadeVolumePerSecond * Time.deltaTime);
             SyncLoop(_airSource, catalog.AirBed);
         }
@@ -287,7 +290,7 @@ namespace SS3D.Systems.Audio
             int layers = Mathf.Min(_windSources.Length, catalog.WindLayers.Length);
             for (int i = 0; i < layers; i++)
             {
-                _windSources[i].volume = AudioAirState.WindGain(i, _air.WindSpeed) * catalog.WindVolume * _air.Air;
+                _windSources[i].volume = AudioAirState.WindGain(i, _air.WindSpeed) * catalog.WindVolume * Heard;
                 SyncLoop(_windSources[i], catalog.WindLayers[i]);
             }
         }
@@ -297,7 +300,7 @@ namespace SS3D.Systems.Audio
         {
             AmbienceProfileCatalog catalog = AmbienceProfileCatalog.Instance;
             bool adrift = InOpenSpace && !_inArea && !_nearStation && _air.Air <= SpaceBedAir;
-            _spaceSource.volume = Mathf.MoveTowards(_spaceSource.volume, adrift ? catalog.SpaceBedVolume : 0f,
+            _spaceSource.volume = Mathf.MoveTowards(_spaceSource.volume, adrift ? catalog.SpaceBedVolume * LocalHearing.Factor : 0f,
                 CrossfadeVolumePerSecond * Time.deltaTime);
             if (_spaceSource.volume <= 0f)
             {
@@ -350,7 +353,7 @@ namespace SS3D.Systems.Audio
         /// <summary>One clock across rooms, so a walk through short rooms can't keep putting a sound off.</summary>
         private void DriveOccasionalSounds()
         {
-            _occasionalSource.volume = _occasionalVolume * _air.Air;
+            _occasionalSource.volume = _occasionalVolume * Heard;
 
             if (_currentProfile == null || _occasionalSource.isPlaying
                 || !_scheduler.TryPick(Time.time, _currentProfile.Occasional.Length, out int index))
@@ -361,7 +364,7 @@ namespace SS3D.Systems.Audio
             AudioClip clip = _currentProfile.Occasional[index];
             _occasionalSource.clip = clip;
             _occasionalVolume = _currentProfile.OccasionalVolume;
-            _occasionalSource.volume = _occasionalVolume * _air.Air;
+            _occasionalSource.volume = _occasionalVolume * Heard;
             _occasionalSource.Play();
             _scheduler.ScheduleAfter(Time.time + clip.length);
         }

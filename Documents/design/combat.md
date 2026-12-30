@@ -97,6 +97,16 @@ Knockdown is always legible: the victim sees themselves fall and sees when they 
 
 **Taser.** The baton's ranged counterpart, and the other half of security's non-lethal kit. A hit on an unarmored body knocks it down as above and drains most of its stamina; it does no brute or burn damage and never harms structures. Unlike the baton, it is stopped by rigid armor: the prongs can't reach skin through a hardsuit, so a hit on a zone covered by an intact hardsuit piece only drains part of the stamina. A spent piece (`armor.md` §2: integrity at zero) no longer stops it, and a hardsuit without its helmet leaves the head open. So against an operative the taser is a follow-up once the suit has been damaged, not an opener. Stunning at range is strong, so the taser is limited by charges rather than fire rate: a few shots, enough for one engagement with a miss or a second target, then a long recharge. Repeated hits keep a body down for the knockdown time but do not stack it. Its exact numbers are a playtest question; the interim values live in the weapon's profile.
 
+**Flashbang.** /tg/'s (`code/game/objects/items/grenades/flashbang.dm`): it takes the sight and hearing of everyone who can see it, and floors those close by, without wounding anyone. Use it in hand or throw it, and it goes off five seconds later wherever it is, in a hand or a bag too; a screwdriver sets the fuse to three seconds, or back. Primed, it glows red as far as it will knock people down, and it goes off once. A wall or a shut door between you and it saves you completely; a window doesn't, and neither does turning your back.
+
+| How near | Flash (`health.md` §5a) | Deafness | Body |
+|---|---|---|---|
+| Up to 3 m | Full, 5 s | Full, 12 s | Falls for 5 s next to it, down to 2 s at 3 m |
+| 3 to 7 m | Half the strength and half the time at the edge | 60 % at the edge, for 4 s | A stagger |
+| In a hand or a bag, or lying on it | As up close | As up close | Falls for 5 s |
+
+Everyone it reaches drops what they hold. **What you wear decides it:** sunglasses or a welding mask stop the flash, and a security headset stops the bang from a metre out. Nearer than a metre it takes half off, and in your own hand a quarter. The fall is as long as the worse of the two that got through, so sunglasses alone don't keep you up, and both together leave you standing with your weapon in hand: security throws it and walks in. In a vacuum only the flash carries, unless you hold it. The dead, and anyone shut away inside something, are left alone. The falls are shorter than /tg/'s 6 to 20 seconds, to sit with the baton's 5. It sparks as it goes off, as /tg/'s does, so it is no toy in a plasma leak.
+
 ## 6. Friendly fire and telling sides apart
 
 Friendly fire is **always on**, as in SS13. A bullet doesn't know whose side you're on, and a crowded corridor is genuinely dangerous to shoot into — that's part of the ranged-combat read in §3.

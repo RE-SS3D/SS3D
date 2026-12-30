@@ -70,11 +70,11 @@ namespace SS3D.Systems.Comms
         }
 
         /// <summary>
-        /// The best tier a listener in this health can hear: nothing while unconscious or dying, garbled while critical.
+        /// The best tier a listener in this health can hear: nothing while unconscious, dying or deafened, garbled while critical.
         /// </summary>
         public static AudibilityTier HearingCap(HealthSnapshot health)
         {
-            if (health.State == HealthState.Dead || health.IsCardiacArrest || !health.IsConscious)
+            if (health.State == HealthState.Dead || health.IsCardiacArrest || !health.IsConscious || Senses.IsDeaf(health))
             {
                 return AudibilityTier.Inaudible;
             }

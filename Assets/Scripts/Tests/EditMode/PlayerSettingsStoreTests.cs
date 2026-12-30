@@ -186,6 +186,7 @@ namespace EditorTests
             settings.Display.ClassicWalls = true;
             settings.Display.ShowHoverHints = true;
             settings.Display.AlternativeCamera = false;
+            settings.Display.DarkFlashes = true;
             new PlayerSettingsStore(SettingsPath).Save(settings);
 
             PlayerDisplaySettings loaded = new PlayerSettingsStore(SettingsPath).Load().Display;
@@ -204,6 +205,7 @@ namespace EditorTests
             Assert.That(loaded.ClassicWalls, Is.True);
             Assert.That(loaded.ShowHoverHints, Is.True, "the opposite of the first-launch default, so the round trip shows");
             Assert.That(loaded.AlternativeCamera, Is.False);
+            Assert.That(loaded.DarkFlashes, Is.True);
         }
 
         [Test]
@@ -238,6 +240,7 @@ namespace EditorTests
             Assert.That(display.ShowLogIndicator, Is.False);
             Assert.That(display.ClassicWalls, Is.False);
             Assert.That(display.ShowHoverHints, Is.False, "hold-to-examine is enough; hints are opt-in");
+            Assert.That(display.DarkFlashes, Is.False);
             Assert.That(display.AlternativeCamera, Is.True);
         }
 

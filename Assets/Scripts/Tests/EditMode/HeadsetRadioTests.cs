@@ -2,8 +2,10 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Systems;
 using SS3D.Systems.Comms;
+using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Tests;
 using UnityEngine;
 
 namespace EditorTests
@@ -128,6 +130,20 @@ namespace EditorTests
 
             Assert.IsTrue(CommsAudience.Hears(false, inventory.gameObject, _generalChannel));
             Assert.IsFalse(CommsAudience.Hears(false, inventory.gameObject, _securityChannel));
+        }
+
+        [Test]
+        public void Deafened_HearNoRadio_ThroughTheirHeadset()
+        {
+            HumanInventory inventory = InventoryWith(ContainerType.EarLeft, CreateHeadset(_general));
+            HumanHealthController health = inventory.gameObject.AddComponent<HumanHealthController>();
+            Assert.IsTrue(CommsAudience.Hears(false, inventory.gameObject, _generalChannel), "with ears that work");
+
+            HealthSnapshot deaf = HealthSnapshot.Default;
+            deaf.Deafness = new SenseLoss(uint.MaxValue, 1f);
+            PrivateFields.Set(health, "_snapshot", deaf);
+
+            Assert.IsFalse(CommsAudience.Hears(false, inventory.gameObject, _generalChannel), "deafened");
         }
 
         [Test]

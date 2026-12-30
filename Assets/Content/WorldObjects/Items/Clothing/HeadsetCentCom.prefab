@@ -131,5 +131,27 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8712940276313799639, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3339102624124246455}
   m_SourcePrefab: {fileID: 100100000, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+--- !u!1 &5049739216948387840 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8712940276313799639, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+  m_PrefabInstance: {fileID: 4539296460133489623}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &3339102624124246455
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5049739216948387840}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e874dd48d3c044cc9d0d6bbff008659f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.SenseProtectionItemExtension
+  _eyes: 0
+  _ears: 1

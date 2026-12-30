@@ -11,7 +11,8 @@ namespace SS3D.Systems.Audio
     /// sound exactly the same way it already blocks a shot, a subtitle bubble, or a wireless
     /// scan). Runs entirely client-side: occlusion depends on the local listener's position, so
     /// it cannot be baked into the server's play RPC. Sound needs air (audio.md §3), so the same
-    /// component also thins every source by the air where the listener stands.
+    /// component also thins every source by the air where the listener stands, and by how well their ears work
+    /// (<see cref="LocalHearing"/>).
     /// </summary>
     [RequireComponent(typeof(AudioSource))]
     public class AudioSourceOcclusion : MonoBehaviour
@@ -206,9 +207,9 @@ namespace SS3D.Systems.Audio
 
         private float HearingNow()
         {
-            return TryGetListenerPosition(out Vector3 listenerPosition)
+            return LocalHearing.Factor * (TryGetListenerPosition(out Vector3 listenerPosition)
                 ? AudioAirState.Hearing(Air, Vector3.Distance(listenerPosition, transform.position))
-                : Air;
+                : Air);
         }
 
         private void Update()
@@ -262,10 +263,10 @@ namespace SS3D.Systems.Audio
             return !LineOfSight.HasLineOfSightInto(origin, end, OcclusionMask);
         }
 
-        /// <summary>Sets the filter and volume from the eased wall muffle and the air between listener and source.</summary>
+        /// <summary>Sets the filter and volume from the eased wall muffle, the air between listener and source, and the listener's ears.</summary>
         private void ApplyHearing(float distance)
         {
-            float hearing = AudioAirState.Hearing(Air, distance);
+            float hearing = AudioAirState.Hearing(Air, distance) * LocalHearing.Factor;
             float cutoff = Mathf.Min(_cutoffCurrent, AudioAirState.CutoffHz(hearing));
 
             // Disable the filter when fully clear — a 22kHz lowpass still colors some clips.

@@ -18,6 +18,7 @@ Composition root for player-facing UI Toolkit surfaces. `UiShellSubSystem` self-
 | Local-speech chips/compose (`LocalSpeechBubbleController`) | Overlay | [chat-audio-screens](chat-audio-screens.md) |
 | Comms feed (`CommsFeedController`) | Hud | [chat-audio-screens](chat-audio-screens.md) |
 | OOC column (`OocColumnController`) | Hud | [chat-audio-screens](chat-audio-screens.md) |
+| A flashbang's white-out (`Systems/Health/SensesView`) | Diegetic, so over every panel of the round | [screen-effects](screen-effects.md) |
 | Lobby shell + Character Creator (`LobbyUiSubSystem`) | Modal | [rounds-lobby](rounds-lobby.md) |
 | Bug report dialog + toast (`BugReportSubSystem` / `BugReportView`) | Modal | [rounds-lobby](rounds-lobby.md) (report records) |
 | Round-end summary + banner (`RoundEndUiSubSystem` / `RoundEndOverlay`) | Overlay | [rounds-lobby](rounds-lobby.md) |
