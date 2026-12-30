@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Atmospherics/, Assets/Scripts/SS3D/Rendering/URP/Atmos*
 > Entry points: AtmosSubSystem, AtmosSimulation, AtmosRendererFeature
 > Status: partial
-> Verified: 96ecf833e — 2026-12-20
+> Verified: b8fc0bbd6 — 2026-12-30
 
 # Atmospherics
 
@@ -50,7 +50,7 @@ Destroyed walls automatically produce wind, because wind is the air speed the ed
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Pipes/AtmosRoomFlood.cs` — the room around a tile, bounded by walls and doors; room air and Map Check share it
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Pipes/AtmosAreaDeviceQuery.cs` — air-alarm / preset queries over indexed area ports (not full registry scan); `AtmosAreaPortIndex.KindOf` says which ports an alarm drives
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Pipes/AirAlarmController.cs` — samples the tile in front of it, or of the `GasSensorController` nearest to it in its area; mode dispatch (`AirAlarmPresetDispatcher` by the `AirAlarmModeRules` table, which the panel predicts with), `WarnsOnUnsafeAir`, smoothed pressure trend; drives the face from a synced `AirAlarmIndicator`: steady green nominal, slow blue blink while low air refills, slow red blink while pressure falls, fast red flash for danger (the siren skips refills)
-- `Assets/Scripts/SS3D/Systems/Atmospherics/Pipes/AirHazard.cs` — the one definition of dangerous air: air alarms and firelocks ([furniture](furniture.md)) both read it; a shut firelock reopens only past a 5% margin
+- `Assets/Scripts/SS3D/Systems/Atmospherics/Pipes/AirHazard.cs` — the one definition of dangerous air: air alarms and firelocks ([furniture](furniture.md)) both read it; a shut firelock reopens only past a 5% margin. Walls and open space are answered from the cell's state, before the slow lookup of what stands on the tile
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Pipes/GasSensorController.cs` — wall sensor an area's alarms read instead of their own tile (`SceneRegistry`); no power or a smashed casing (`StructuralDamage/GasSensorDamageLink`) means no reading. Prefab recipe: `StructuralDamage/Editor/GasSensorSetup.cs`
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Pipes/AirAlarmIndicator.cs` — `AirAlarmIndicatorRules` (pure): trend hysteresis and flags + trend → indicator
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Pipes/AirAlarmStatusText.cs` — panel and examine words from the real flags and trend, worst condition first, the rest listed after "Also:"

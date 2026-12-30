@@ -59,6 +59,7 @@ namespace SS3D.Systems.Paper
         private Rigidbody _body;
         private float _airborneUntil;
         private bool _airborne;
+        private SleepingFixedUpdate _flight;
         private float _flutterSeed;
 
         /// <summary>Client and server: the shape changed (after the visuals are swapped).</summary>
@@ -262,6 +263,12 @@ namespace SS3D.Systems.Paper
 
             _airborne = true;
             _airborneUntil = Time.time + AirborneSeconds;
+            if (_flight == null)
+            {
+                _flight = SleepingFixedUpdate.On(gameObject, Fly);
+            }
+
+            _flight.Wake();
             _flutterSeed = UnityEngine.Random.value * 100f;
             if (_shape.Value == PaperShape.Plane)
             {
@@ -275,17 +282,18 @@ namespace SS3D.Systems.Paper
             }
         }
 
-        private void FixedUpdate()
+        /// <summary>One physics step in the air; false once it is down.</summary>
+        private bool Fly()
         {
             if (!_airborne || _body == null)
             {
-                return;
+                return false;
             }
 
             if (_body.isKinematic || Time.time > _airborneUntil || Item == null || Item.Container != null)
             {
                 _airborne = false;
-                return;
+                return false;
             }
 
             if (_body.useGravity)
@@ -305,6 +313,8 @@ namespace SS3D.Systems.Paper
                 Vector3 side = new(Mathf.PerlinNoise(t, 0f) - 0.5f, 0f, Mathf.PerlinNoise(0f, t) - 0.5f);
                 _body.AddForce(side * 6f, ForceMode.Acceleration);
             }
+
+            return true;
         }
 
         private void OnCollisionEnter(Collision collision) => _airborne = false;

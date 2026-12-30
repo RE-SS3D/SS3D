@@ -4,6 +4,7 @@ using System.Reflection;
 using FishNet.Object.Synchronizing;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Combat;
@@ -515,6 +516,38 @@ namespace SS3D.Tests
             Body.GetComponent<HumanoidLivingController>().CmdReleaseDrag();
             yield return WaitFor(() => !draggable.Dragged, "the dragger lets go");
         }
+
+        // Guards: resting furniture sleeps (SleepingStep), so a push has to wake it, and the seat it runs into, and both have to settle.
+        [UnityTest]
+        public IEnumerator AShovedChair_KnocksTheNextOneOn_AndBothComeToRest()
+        {
+            ChangesRoom = true;
+            var chairSo = (TileObjectSo)Tiles.GetAsset("OfficeChair");
+            Assert.IsTrue(Tiles.CurrentMap.PlaceTileObject(chairSo, new Vector3(-1f, 0f, -2f), Direction.North, true, false, false,
+                out GameObject shoved), "the first chair places");
+            Assert.IsTrue(Tiles.CurrentMap.PlaceTileObject(chairSo, new Vector3(0f, 0f, -2f), Direction.North, true, false, false,
+                out GameObject hit), "the second chair places");
+            yield return Hold(1.5f);
+            Assert.IsFalse(Awake(shoved) || Awake(hit), "chairs nobody touches sleep");
+
+            Vector3 shovedFrom = shoved.transform.position;
+            Vector3 hitFrom = hit.transform.position;
+            float turnedFrom = shoved.transform.eulerAngles.y;
+            Teleport(Body, new Vector3(-1.9f, Body.transform.position.y, -2f));
+            Face(shoved.transform.position);
+            yield return Hold(0.2f);
+            Assert.IsNull(Run(shoved, "ShoveInteraction"), "an empty hand shoves it");
+            yield return WaitFor(() => Planar(hit.transform.position - hitFrom) > 0.1f, "the chair it runs into slides off");
+            Assert.That(Planar(shoved.transform.position - shovedFrom), Is.GreaterThan(0.1f), "the shoved chair slid");
+            yield return WaitFor(() => !Awake(shoved) && !Awake(hit), "both come to rest", 20f);
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(turnedFrom, shoved.transform.eulerAngles.y)), Is.GreaterThan(1f), "the shoved chair spun");
+
+            Vector3 restsAt = shoved.transform.position;
+            yield return Hold(0.5f);
+            Assert.That(Planar(shoved.transform.position - restsAt), Is.LessThan(0.001f), "it stays where it stopped");
+        }
+
+        private static bool Awake(GameObject furniture) => furniture.GetComponentsInChildren<SleepingStep>().Any(step => step.enabled);
 
         [UnityTest]
         public IEnumerator Canister_IsDraggedOntoAConnectorPort_AndFastens()
