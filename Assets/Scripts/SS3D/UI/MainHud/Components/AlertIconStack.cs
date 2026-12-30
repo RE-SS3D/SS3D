@@ -185,6 +185,21 @@ namespace SS3D.UI.MainHud.Components
             }
         }
 
+        /// <summary>
+        /// Every frame: the On fire chip names the resist key only while the key would roll the fire out. In a hold it does something
+        /// else, and floating nothing.
+        /// </summary>
+        public void NameRollKey(bool mayRoll)
+        {
+            foreach (AlertChip chip in _chips)
+            {
+                if (chip.Hazard == AlertHazard.Alight)
+                {
+                    chip.NameRollKey(mayRoll);
+                }
+            }
+        }
+
         private sealed class AlertChip : VisualElement
         {
             private const float BorderPulseDuration = 0.5f;
@@ -202,6 +217,7 @@ namespace SS3D.UI.MainHud.Components
             private Tween _borderTween;
             private float _borderPulse;
             private AlertSeverity _severity;
+            private bool _mayRoll;
 
             public AlertChip(AlertHazard hazard, string label, Sprite icon)
             {
@@ -260,7 +276,7 @@ namespace SS3D.UI.MainHud.Components
                     _glyph.style.backgroundImage = new StyleBackground(InteractionIconLookup.Grab);
                 }
 
-                _label.text = severity == AlertSeverity.Good ? "Full" : gripped ? KeyLabel("resist") : Hazard == AlertHazard.Alight ? KeyLabel("roll") : _name;
+                _label.text = severity == AlertSeverity.Good ? "Full" : gripped ? KeyLabel("resist") : _mayRoll ? KeyLabel("roll") : _name;
 
                 if (severity == AlertSeverity.Critical)
                 {
@@ -269,6 +285,15 @@ namespace SS3D.UI.MainHud.Components
                 else
                 {
                     StopBorderPulse();
+                }
+            }
+
+            public void NameRollKey(bool mayRoll)
+            {
+                if (_mayRoll != mayRoll)
+                {
+                    _mayRoll = mayRoll;
+                    _label.text = mayRoll ? KeyLabel("roll") : _name;
                 }
             }
 

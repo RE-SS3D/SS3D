@@ -228,9 +228,12 @@ namespace SS3D.Systems.Combat
                     else burning.Health.ApplyDamage(burning.Zone, 0f, NapalmPatchSet.BurnPerSecond);
                     burning.DamageCredit -= 1f;
                 }
-                bool rolling = burning.Health != null && burning.Health.TryGetComponent(out FireRoll roll) && roll.IsRolling;
-                burning.Remaining -= rolling ? TickSeconds * FireRollRules.BurnsOutTimes : TickSeconds;
-                if (burning.Remaining <= 0f) { _burning.RemoveAt(i); _dirty = true; }
+                FireRoll roll = burning.Health != null && burning.Health.TryGetComponent(out FireRoll its) && its.IsRolling ? its : null;
+                burning.Remaining -= roll != null ? TickSeconds * FireRollRules.BurnsOutTimes : TickSeconds;
+                if (burning.Remaining > 0f) continue;
+                if (roll != null) roll.ServerBurnedOut();
+                _burning.RemoveAt(i);
+                _dirty = true;
             }
             // Clients count fuel down locally; only starts, refreshes, expiries and surface moves are sent.
             if (!_dirty) return;

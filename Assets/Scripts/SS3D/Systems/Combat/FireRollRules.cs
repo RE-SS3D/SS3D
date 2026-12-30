@@ -1,3 +1,5 @@
+using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Health;
 using UnityEngine;
 
 namespace SS3D.Systems.Combat
@@ -23,14 +25,24 @@ namespace SS3D.Systems.Combat
         /// </summary>
         public const int MostRolls = 5;
 
-        /// <summary>Knockdown kept in hand while rolling (/tg/ <c>tick_interval * 1.2</c>).</summary>
-        public const float StayDownSeconds = RollSeconds * 1.2f;
+        /// <summary>
+        /// Knockdown kept in hand at every physics step of a roll: longer than the longest frame, however fast a stimulant makes it
+        /// pass (<see cref="Nerves.StimulatedKnockdownPace"/>). They lie this much longer once the roll ends.
+        /// </summary>
+        public const float StayDownSeconds = 0.55f;
 
         /// <summary>Which roll a body is on, <paramref name="seconds"/> after it began: 0 for the first.</summary>
         public static int RollAt(float seconds) => Mathf.Max(0, Mathf.FloorToInt(seconds / RollSeconds));
 
         /// <summary>To one side and back again, so that the body stays about where it dropped.</summary>
         public static float Side(int roll) => roll % 2 == 0 ? 1f : -1f;
+
+        /// <summary>
+        /// Awake enough to throw itself down: on its feet or Downed. <see cref="HealthSnapshot.IsConscious"/> stays true in Critical
+        /// and cardiac arrest, whose bodies lie limp, so it can't answer this.
+        /// </summary>
+        public static bool IsAwake(HealthSnapshot snapshot) =>
+            BodyPresentationIntent.FromSnapshot(snapshot) is BodyPresentationState.Locomotion or BodyPresentationState.Downed;
 
         /// <summary>Awake, alight, on a floor and free to throw itself down: not in someone's hold, nor inside something.</summary>
         public static bool MayRoll(bool burning, bool awake, bool held, bool stowed, bool floating) =>
