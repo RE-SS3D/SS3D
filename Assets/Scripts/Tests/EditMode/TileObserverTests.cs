@@ -53,6 +53,37 @@ namespace EditorTests
             Assert.AreEqual(window.Count, sent, "a whole window is there within MostTicks");
         }
 
+        // Guards: nothing is sent while a crossing is looked through, so a look that never ends, or that a second crossing leaves half done, empties the client's rooms.
+        [Test]
+        public void ALookThroughTheStation_EndsInItsTicks_AlsoWhenAnotherCrossingBreaksIn([Values(1, 3, 4, 10, 13001)] int spawned)
+        {
+            ObserverPacer pacer = new();
+            NetworkObject[] objects = new NetworkObject[spawned];
+            pacer.StartLook(objects);
+            Assert.IsTrue(pacer.Holds(400f), "other new objects wait meanwhile");
+            Assert.IsFalse(pacer.TakeDrop(), "and none go");
+            if (spawned >= ObserverPacer.LookTicks)
+            {
+                pacer.LookOneTick(null, Vector3.zero, Vector2Int.zero);
+                Assert.IsTrue(pacer.IsLooking, "not all in one tick");
+            }
+
+            pacer.StartLook(objects);
+            for (int tick = 0; tick < ObserverPacer.LookTicks; tick++)
+                pacer.LookOneTick(null, Vector3.zero, Vector2Int.zero);
+            Assert.IsFalse(pacer.IsLooking, "through in its ticks, from the start again");
+            Assert.IsFalse(pacer.Holds(400f), "and nothing waits any more");
+        }
+
+        [Test]
+        public void OnlyAStepIntoTheNextCell_MayTakeAFewTicksToLook()
+        {
+            Vector2Int here = new(4, 4);
+            Assert.IsTrue(ObserverPacer.IsNextTo(here, new Vector2Int(5, 3)), "walked, round a corner too");
+            Assert.IsFalse(ObserverPacer.IsNextTo(here, new Vector2Int(6, 4)), "teleported");
+            Assert.IsFalse(ObserverPacer.IsNextTo(null, here), "just came to this body");
+        }
+
         [Test]
         public void ABodyThatJustAppeared_IsNotSentMoreATickThanAClientKeepsUpWith()
         {
@@ -63,6 +94,51 @@ namespace EditorTests
             int sent = ObserverPacer.SliceEnd(station, 0, ObserverPacer.LandingPerTick);
             Assert.AreEqual(1300, sent, "what is close by never waits");
             Assert.AreEqual(sent + ObserverPacer.LandingPerTick, ObserverPacer.SliceEnd(station, sent, ObserverPacer.LandingPerTick));
+        }
+
+        [Test]
+        public void AShuttleAboutToArrive_IsSentRightAfterWhatIsCloseBy()
+        {
+            // Its 224 parts are still in hyperspace, 270 m off, while the station's furthest objects in reach are ~45 m away.
+            const int parts = 224;
+            List<(float SqrDistance, bool IsHull)> queue = Enumerable.Range(0, 1300).Select(i => (i * 0.11f, false))
+                .Concat(Enumerable.Range(0, 6000).Select(i => (150f + (i * 0.3f), false)))
+                .Concat(Enumerable.Range(0, parts).Select(i => (ObserverPacer.HullSqrDistance((270f * 270f) + i), true)))
+                .OrderBy(entry => entry.Item1).ToList();
+
+            int closeBy = ObserverPacer.SliceEnd(queue, 0, ObserverPacer.LandingPerTick);
+            Assert.IsFalse(queue.Take(closeBy).Any(entry => entry.IsHull), "what is close by still goes first");
+            int ticks = 0;
+            int sent = closeBy;
+            for (; queue.Take(sent).Count(entry => entry.IsHull) < parts; ticks++)
+                sent = ObserverPacer.SliceEnd(queue, sent, ObserverPacer.LandingPerTick);
+
+            Assert.LessOrEqual(ticks, (parts / ObserverPacer.LandingPerTick) + 1, "then the hull, before the station beyond");
+            Assert.AreEqual(25f, ObserverPacer.HullSqrDistance(25f), "a part that is close by goes with what is close by");
+        }
+
+        [Test]
+        public void TheLandingsPace_LastsUntilItsQueueIsEmpty()
+        {
+            GameObject tile = new("tile");
+            try
+            {
+                NetworkObject far = tile.AddComponent<NetworkObject>();
+                ObserverPacer pacer = new();
+                Assert.IsFalse(pacer.IsLanding, "a body that only walks");
+                pacer.StartLanding();
+                for (int i = 0; i <= ObserverPacer.ObjectsPerTick; i++)
+                    pacer.Queue(far, 400f, observed: false, inReach: true);
+
+                pacer.TakeSlices();
+                Assert.IsTrue(pacer.IsLanding, "one is left");
+                pacer.TakeSlices();
+                Assert.IsFalse(pacer.IsLanding, "all of it is there");
+            }
+            finally
+            {
+                Object.DestroyImmediate(tile);
+            }
         }
 
         [Test]
