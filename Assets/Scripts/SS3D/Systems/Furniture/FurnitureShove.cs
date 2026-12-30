@@ -56,6 +56,9 @@ namespace SS3D.Systems.Furniture
 
         public bool IsSliding => _velocity != Vector3.zero || _glide != Vector3.zero || _jet != Vector3.zero;
 
+        /// <summary>It slides, or something pushing it hasn't run out yet: <see cref="Tick"/> has work to do.</summary>
+        public bool NeedsTick => IsSliding || _jetTarget != Vector3.zero || _jetLeft > 0f;
+
         /// <summary>Server: passing through other loose furniture to clear a wedge (not a throw).</summary>
         public bool IsPassingLoose => Time.time < _throughUntil;
 
@@ -93,6 +96,8 @@ namespace SS3D.Systems.Furniture
             {
                 _velocity = direction * ShoveRules.Speed;
             }
+
+            _draggable.ServerWake();
         }
 
         /// <summary>
@@ -110,6 +115,7 @@ namespace SS3D.Systems.Furniture
             velocity.y = 0f;
             _glide = Vector3.ClampMagnitude(_glide + velocity, cap);
             _glideDecay = decayRate;
+            _draggable.ServerWake();
         }
 
         /// <summary>
@@ -124,6 +130,7 @@ namespace SS3D.Systems.Furniture
             velocity.y = 0f;
             _glide = velocity;
             _glideDecay = decayRate;
+            _draggable.ServerWake();
         }
 
         private void Unrail() => _sweep.OnRails = _sweep.PassesLoose = _flung = false;
@@ -216,9 +223,10 @@ namespace SS3D.Systems.Furniture
             _jetTarget = velocity;
             _jetLeft = seconds;
             _jetGrip = grip;
+            _draggable.ServerWake();
         }
 
-        /// <summary>Server, every frame the furniture isn't dragged: one step of the slide, until it stops or hits something.</summary>
+        /// <summary>Server, every frame it isn't dragged while it <see cref="NeedsTick"/>: one step of the slide, until it stops or hits something.</summary>
         public void Tick(float seconds)
         {
             if (_draggable == null)

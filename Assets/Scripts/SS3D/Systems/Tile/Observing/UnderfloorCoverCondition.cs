@@ -23,6 +23,11 @@ namespace SS3D.Systems.Tile.Observing
         {
             notProcessed = false;
 
+            // Remotes keep the object for occupancy; host visibility is what we gate. First, as a dedicated server asks this of
+            // every pipe, cable and plenum for every player, over and over, and the answer is never anything else.
+            if (connection == null || !connection.IsLocalClient)
+                return true;
+
             if (NetworkObject == null)
                 return true;
 
@@ -35,7 +40,6 @@ namespace SS3D.Systems.Tile.Observing
             if (!TileUnderfloorVisibility.IsUnderfloorLayer(placed.Layer))
                 return true;
 
-            // Remotes keep the NO for occupancy; host visibility is what we gate.
             bool isHostConnection = NetworkObject.IsServerInitialized
                 && NetworkObject.NetworkManager != null
                 && NetworkObject.NetworkManager.ClientManager != null

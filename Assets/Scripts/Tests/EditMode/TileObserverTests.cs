@@ -52,6 +52,37 @@ namespace EditorTests
             Assert.AreEqual(window.Count, sent, "a whole window is there within MostTicks");
         }
 
+        // Guards: nothing is sent while a crossing is looked through, so a look that never ends, or that a second crossing leaves half done, empties the client's rooms.
+        [Test]
+        public void ALookThroughTheStation_EndsInItsTicks_AlsoWhenAnotherCrossingBreaksIn([Values(1, 3, 4, 10, 13001)] int spawned)
+        {
+            ObserverPacer pacer = new();
+            NetworkObject[] objects = new NetworkObject[spawned];
+            pacer.StartLook(objects);
+            Assert.IsTrue(pacer.Holds(400f), "other new objects wait meanwhile");
+            Assert.IsFalse(pacer.TakeDrop(), "and none go");
+            if (spawned >= ObserverPacer.LookTicks)
+            {
+                pacer.LookOneTick(null, Vector3.zero, Vector2Int.zero);
+                Assert.IsTrue(pacer.IsLooking, "not all in one tick");
+            }
+
+            pacer.StartLook(objects);
+            for (int tick = 0; tick < ObserverPacer.LookTicks; tick++)
+                pacer.LookOneTick(null, Vector3.zero, Vector2Int.zero);
+            Assert.IsFalse(pacer.IsLooking, "through in its ticks, from the start again");
+            Assert.IsFalse(pacer.Holds(400f), "and nothing waits any more");
+        }
+
+        [Test]
+        public void OnlyAStepIntoTheNextCell_MayTakeAFewTicksToLook()
+        {
+            Vector2Int here = new(4, 4);
+            Assert.IsTrue(ObserverPacer.IsNextTo(here, new Vector2Int(5, 3)), "walked, round a corner too");
+            Assert.IsFalse(ObserverPacer.IsNextTo(here, new Vector2Int(6, 4)), "teleported");
+            Assert.IsFalse(ObserverPacer.IsNextTo(null, here), "just came to this body");
+        }
+
         [Test]
         public void ALongQueue_IsThroughBeforeTheNextCrossing()
         {
