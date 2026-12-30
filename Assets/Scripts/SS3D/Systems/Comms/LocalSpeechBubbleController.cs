@@ -253,7 +253,7 @@ namespace SS3D.Systems.Comms
             ooc = route.Ooc;
             oocHeader = string.IsNullOrEmpty(route.Target) ? null : "PM " + route.Target;
             isAnnouncement = route.Radio != null && route.Radio.Kind == CommsChannelKind.Announcement;
-            if (IsEmote(route))
+            if (route.IsEmote)
             {
                 // It stays in the room whatever radio is picked, and the box says so.
                 mode = SpeechMode.Emote;
@@ -270,10 +270,6 @@ namespace SS3D.Systems.Comms
                 : route.Radio.ResolveRadioHeader();
             radioColour = route.Radio == null || isAnnouncement ? null : route.Radio.Color;
         }
-
-        /// <summary>A line starting with a star, in character. An announcement may open with stars.</summary>
-        private static bool IsEmote(ComposeRoute route) => !route.Ooc.HasValue
-            && (route.Radio == null || route.Radio.Kind != CommsChannelKind.Announcement) && EmoteParser.IsEmote(route.Body);
 
         private void CycleComposeChannel(bool outOfCharacter)
         {
@@ -321,7 +317,7 @@ namespace SS3D.Systems.Comms
             // The route the draft's frame showed; the server checks who may use which channel.
             ComposeRoute route = _composeTargets.Route(text, _radioWord);
             string body = route.Body.Trim();
-            if (IsEmote(route))
+            if (route.IsEmote)
             {
                 // Closed first: *help opens the wheel, which is no use under a text box.
                 EndCompose(clearText: true);

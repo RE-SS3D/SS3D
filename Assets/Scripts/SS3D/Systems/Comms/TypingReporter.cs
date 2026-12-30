@@ -1,5 +1,4 @@
 using System;
-using SS3D.Systems.Comms.Emotes;
 using SS3D.Systems.Comms.UI;
 using SS3D.Systems.Entities;
 
@@ -44,7 +43,8 @@ namespace SS3D.Systems.Comms
                 _draftChangedAt = now;
             }
 
-            return draft == null || IsCommand(draft)
+            // An emote is no talk: the body does it, and no line is being written.
+            return draft == null || route.IsEmote || IsCommand(draft)
                 ? TypingState.None
                 : StateFor(route, now - _draftChangedAt >= PauseSeconds);
         }
@@ -63,11 +63,10 @@ namespace SS3D.Systems.Comms
 
         /// <summary>
         /// <c>/bug</c>, or a slash word still being typed: "/oo" may become /ooc, so it shows nothing until the word ends and
-        /// the line's route is known. An emote is no talk either: the body does it, and no line is being written.
+        /// the line's route is known.
         /// </summary>
         private static bool IsCommand(string draft) =>
-            EmoteParser.IsEmote(draft)
-            || (draft.Length > 0 && draft[0] == '/' && (draft.IndexOf(' ') < 0 || BugCommand.TryParse(draft, out _)));
+            draft.Length > 0 && draft[0] == '/' && (draft.IndexOf(' ') < 0 || BugCommand.TryParse(draft, out _));
 
         private void Report(Entity speaker, TypingState state)
         {

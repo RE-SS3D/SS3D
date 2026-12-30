@@ -179,12 +179,12 @@ the end the panel cuts off.
 - **Never replace a speech model release's file:** shipped games pin its SHA-256 (`VoiceModelDownload`). A new model gets a new release tag and a new URL and hash.
 - **Starting or stopping the microphone holds up a frame** (about 25 ms, also when a clip fills up by itself), so `VoiceTypingSubSystem` leaves it on for `KeepOnSeconds` after a line.
 - **Text set in the draft field the frame it opens scrolls out of view:** the field is still one narrow line. `LocalSpeechBubbleView.FillDraft` waits for its layout.
-- **A draft that starts with a slash word shows no dots until the word ends** (`TypingReporter`): "/oo" still routes to local speech, so every /ooc line would flash dots.
+- **A draft that starts with a slash word shows no dots until the word ends** (`TypingReporter`): "/oo" still routes to local speech, so every /ooc line would flash dots. An emote shows none either, by the route (`ComposeRoute.IsEmote`, which the box and the send ask too), not by the draft's first letter: `/eng *wave` is one, a starred announcement isn't.
 - **The "stopped typing" change arrives after the line it belongs to** (the `SyncVar` goes out at most every 0.1 s), hence the quiet half second in `LocalSpeechEmitter.Typing`. Don't drop fast reports on the server instead: a lost "none" leaves the dots up for good.
 - **A text field's rounded well goes on the field, never its input:** the input clips its text (the theme's `overflow: hidden`), and a rounded element that clips draws as a white block over the text ([inventory](inventory.md) pitfalls). The OOC field was a white bar with no text until its corners moved to `.ooc-compose__field` (2026-12-16).
 
 - **Free text must not arrive as an emote:** `CommsSubSystem.HandleSpeakRequest` turns `SpeechMode.Emote` into Speak, or a changed client could put any words over its head with no speaker's name. An emote goes by `CmdEmote`.
-- **`RadialMenuFlow` keeps listening after a menu closes without a pick**, so a second flow gets the first one's picks. `EmoteMenu` has one listener of its own and acts only on an `EmoteInteraction`.
+- **`RadialMenuFlow` keeps listening after a menu closes without a pick**, so a second flow gets the first one's picks. `EmoteMenu` has one listener of its own and acts only on an `EmoteInteraction`. It opens nothing while something waits for the next click (`EscapeOrder.State.Aiming`: throw mode, an armed tool, a drop's aim), which would be the pick.
 - **`EmoteText` keys (`emote.*`) are not in the Examine table yet**, so each logs one missing-key warning in the editor and shows its English.
 
 ## Tests

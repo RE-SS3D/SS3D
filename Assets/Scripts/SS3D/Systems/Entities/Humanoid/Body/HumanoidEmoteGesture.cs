@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
@@ -52,6 +53,8 @@ namespace SS3D.Systems.Entities.Humanoid
         private float _elapsed;
         private EmoteGesture _next;
         private HandSide _nextSide;
+        private bool _raisesArms;
+        private bool _nextRaisesArms;
         private float _hold;
         private float _armsFree;
 
@@ -63,14 +66,15 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>How far into it the body is, 0 to 1.</summary>
         public float Weight { get; private set; }
 
-        /// <summary>How far into it the arms are: less than <see cref="Weight"/> while something else needs them.</summary>
-        public float ArmWeight => Weight * _armsFree;
+        /// <summary>How far into it the arms are: less than <see cref="Weight"/> while something else needs them, none if they stay out of it.</summary>
+        public float ArmWeight => _raisesArms ? Weight * _armsFree : 0f;
 
         /// <summary>The arm that does a gesture of one arm.</summary>
         public HandSide Side => _side;
 
         /// <summary>Starts <paramref name="gesture"/>, after the one running has let go. <paramref name="side"/> is the arm, for one of one arm.</summary>
-        public void Play(EmoteGesture gesture, HandSide side)
+        /// <param name="raisesArms">False leaves both arms as they are, and only the shoulders and back do it.</param>
+        public void Play(EmoteGesture gesture, HandSide side, bool raisesArms = true)
         {
             if (gesture == EmoteGesture.None)
             {
@@ -79,6 +83,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             _next = gesture;
             _nextSide = side;
+            _nextRaisesArms = raisesArms;
             if (_gesture == EmoteGesture.None)
             {
                 StartNext();
@@ -87,7 +92,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void StartNext()
         {
-            (_gesture, _side, _next) = (_next, _nextSide, EmoteGesture.None);
+            (_gesture, _side, _raisesArms, _next) = (_next, _nextSide, _nextRaisesArms, EmoteGesture.None);
             _elapsed = 0f;
             _hold = 1f;
             _armsFree = IsArmWanted ? 0f : 1f;
@@ -288,20 +293,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private bool HoldsItem(HandSide side)
         {
-            if (_hands == null || _hands.PlayerHands == null)
-            {
-                return false;
-            }
-
-            foreach (Hand hand in _hands.PlayerHands)
-            {
-                if (hand != null && hand.Side == side)
-                {
-                    return hand.ItemInHand != null;
-                }
-            }
-
-            return false;
+            Hand hand = TwoHandedWeaponRules.FindHand(_hands, side);
+            return hand != null && hand.ItemInHand != null;
         }
     }
 }

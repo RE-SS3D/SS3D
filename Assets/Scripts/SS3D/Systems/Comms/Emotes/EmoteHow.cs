@@ -16,5 +16,8 @@ namespace SS3D.Systems.Comms.Emotes
 
         /// <summary>It can be heard. A choked body acts its emote out in silence.</summary>
         Voiced = 4,
+
+        /// <summary>A gesture of the shoulders and both arms leaves the arms as they are: one is hurt or something has it.</summary>
+        ShouldersOnly = 8,
     }
 }

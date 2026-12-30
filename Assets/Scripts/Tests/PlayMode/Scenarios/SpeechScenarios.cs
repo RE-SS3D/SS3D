@@ -5,10 +5,12 @@ using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Permissions;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Comms.Emotes;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -289,6 +291,44 @@ namespace SS3D.Tests
             {
                 emitter.EmoteReceived -= See;
                 comms.OnLocalSpeechReceived -= Hear;
+            }
+        }
+
+        // A shrug leaves arms alone that can't do it, and the wheel never takes the click a readied throw waits for (comms.md §5a).
+        [UnityTest]
+        public IEnumerator Shrug_WithBothHandsOnAGun_IsTheShouldersOnly_AndNoWheelOpensOverAThrow()
+        {
+            LocalSpeechBubbleController bubbles = Object.FindAnyObjectByType<LocalSpeechBubbleController>();
+            RadialInteractionSubSystem wheel = SubSystems.Get<RadialInteractionSubSystem>();
+            CombatInteractionNetwork combat = Body.GetComponent<CombatInteractionNetwork>();
+            Hands hands = Body.GetComponent<Hands>();
+            // The wheel opens at the cursor, and a batch run may have no mouse.
+            Mouse added = Mouse.current == null ? InputSystem.AddDevice<Mouse>() : null;
+            EmptyHands(Body);
+            Item gun = SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Items.M4, hands.SelectedHand.Container);
+            yield return Hold(0.3f);
+            hands.CmdSetTwoHandGrip(true);
+            yield return WaitFor(() => TwoHandedWeaponRules.TryGetGrippedItem(hands, out _, out _), "both hands are on the gun");
+            bubbles.ComposeWith("*shrug", true);
+            yield return WaitFor(() => Body.TryGetComponent(out HumanoidEmoteGesture shrug) && shrug.Weight > 0.9f, "the shoulders lift");
+            HumanoidEmoteGesture gesture = Body.GetComponent<HumanoidEmoteGesture>();
+            Assert.AreEqual(EmoteGesture.Shrug, gesture.Playing);
+            Assert.AreEqual(0f, gesture.ArmWeight, "and the hands stay on the gun");
+            yield return WaitFor(() => gesture.Playing == EmoteGesture.None, "the shrug is over");
+
+            combat.SetThrowMode(true);
+            Assert.IsTrue(combat.ThrowModeActive, "a throw is readied");
+            bubbles.ComposeWith("*help", true);
+            yield return Hold(0.2f);
+            Assert.IsFalse(wheel.IsOpen, "the click is the throw's");
+            combat.SetThrowMode(false);
+            bubbles.ComposeWith("*help", true);
+            yield return WaitFor(() => wheel.IsOpen, "without it the wheel opens");
+            wheel.Close();
+            gun.Delete();
+            if (added != null)
+            {
+                InputSystem.RemoveDevice(added);
             }
         }
 

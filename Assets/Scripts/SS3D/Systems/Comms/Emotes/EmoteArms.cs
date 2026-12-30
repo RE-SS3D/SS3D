@@ -1,3 +1,4 @@
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Containers;
@@ -17,11 +18,15 @@ namespace SS3D.Systems.Comms.Emotes
             public readonly bool IsEmpty;
             public readonly bool IsSelected;
 
-            public HandState(bool mayRise, bool isEmpty, bool isSelected)
+            /// <summary>It rests on what the other hand holds (<see cref="TwoHandedWeaponRules.IsHandReserved"/>).</summary>
+            public readonly bool IsReserved;
+
+            public HandState(bool mayRise, bool isEmpty, bool isSelected, bool isReserved = false)
             {
                 MayRise = mayRise;
                 IsEmpty = isEmpty;
                 IsSelected = isSelected;
+                IsReserved = isReserved;
             }
         }
 
@@ -41,8 +46,12 @@ namespace SS3D.Systems.Comms.Emotes
                     return OneArm(left, right, preferLeft: left.IsSelected);
                 case EmoteGesture.Salute:
                     return OneArm(left, right, preferLeft: false);
+                case EmoteGesture.Shrug:
+                    return left.MayRise && right.MayRise && !left.IsReserved && !right.IsReserved
+                        ? EmoteHow.Posed
+                        : EmoteHow.Posed | EmoteHow.ShouldersOnly;
                 default:
-                    // The head, back and shoulders are free whatever the hands do.
+                    // The head and back are free whatever the hands do.
                     return EmoteHow.Posed;
             }
         }
@@ -75,16 +84,9 @@ namespace SS3D.Systems.Comms.Emotes
 
         private static HandState StateOf(Hands hands, HandSide side)
         {
-            foreach (Hand hand in hands.PlayerHands)
-            {
-                if (hand != null && hand.Side == side)
-                {
-                    return new HandState(BodyAttention.MayRaiseArm(hands, hand, armFree: true),
-                        hand.ItemInHand == null && !CarryHands.IsTaken(hand), hand == hands.SelectedHand);
-                }
-            }
-
-            return default;
+            Hand hand = TwoHandedWeaponRules.FindHand(hands, side);
+            return hand == null ? default : new HandState(BodyAttention.MayRaiseArm(hands, hand, armFree: true),
+                hand.ItemInHand == null && !CarryHands.IsTaken(hand), hand == hands.SelectedHand, TwoHandedWeaponRules.IsHandReserved(hand, hands));
         }
     }
 }

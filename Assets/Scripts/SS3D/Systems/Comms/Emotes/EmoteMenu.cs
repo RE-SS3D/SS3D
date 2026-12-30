@@ -31,12 +31,6 @@ namespace SS3D.Systems.Comms.Emotes
         /// <summary>The emote key: opens the wheel at the pointer, or takes down whichever menu is up.</summary>
         internal void Toggle(Entity viewer)
         {
-            // An armed throw or tool takes the next click, which would be the pick.
-            if (SubSystems.TryGet(out ArmedInteractionSubSystem armed) && armed.IsArmed)
-            {
-                return;
-            }
-
             if (TryBind() && !_wheel.TryCancel())
             {
                 Open(viewer);
@@ -78,8 +72,9 @@ namespace SS3D.Systems.Comms.Emotes
 
         private void Open(Entity viewer)
         {
-            // A ghost has no voice and no body to wave.
-            if (viewer == null || !viewer.TryGetComponent(out LocalSpeechEmitter _))
+            // A ghost has no voice and no body to wave. A readied throw, an armed tool or a drop's aim takes the next click, which
+            // would be the pick.
+            if (viewer == null || !viewer.TryGetComponent(out LocalSpeechEmitter _) || EscapeOrder.Current().Aiming)
             {
                 return;
             }

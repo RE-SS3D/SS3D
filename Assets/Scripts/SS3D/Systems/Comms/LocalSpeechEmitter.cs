@@ -194,7 +194,7 @@ namespace SS3D.Systems.Comms
             if ((how & EmoteHow.Posed) != 0 && TryGetComponent(out Hands _))
             {
                 HandSide side = (how & EmoteHow.LeftArm) != 0 ? HandSide.Left : HandSide.Right;
-                gameObject.GetOrAddComponent<HumanoidEmoteGesture>().Play(emote.Gesture, side);
+                gameObject.GetOrAddComponent<HumanoidEmoteGesture>().Play(emote.Gesture, side, (how & EmoteHow.ShouldersOnly) == 0);
             }
 
             EmoteReceived?.Invoke(emote, how);

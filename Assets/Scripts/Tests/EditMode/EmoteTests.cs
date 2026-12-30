@@ -84,11 +84,30 @@ namespace SS3D.Tests.EditMode
             StringAssert.Contains("*dance", EmoteText.Refusal(EmoteRefusal.Unknown, word));
         }
 
-        [Test]
-        public void Draft_OfAnEmote_ShowsNoTypingDots()
+        // The dots go by where the line goes, as the box and the send do, not by the draft's first letter.
+        [TestCase("*wav", null, TypingState.None)]
+        [TestCase("/eng *wav", CommsChannelKind.Radio, TypingState.None)]
+        [TestCase("/eng need a welder", CommsChannelKind.Radio, TypingState.RadioTyping)]
+        [TestCase("/announce *** ATTENTION ***", CommsChannelKind.Announcement, TypingState.RadioTyping)]
+        public void Draft_OfAnEmote_ShowsNoTypingDots(string draft, CommsChannelKind? kind, TypingState expected)
         {
-            ComposeRoute local = new(null, null, "*wav");
-            Assert.AreEqual(TypingState.None, new TypingReporter().Read("*wav", local, 0f));
+            CommsChannel channel = null;
+            if (kind.HasValue)
+            {
+                channel = ScriptableObject.CreateInstance<CommsChannel>();
+                channel.Kind = kind.Value;
+            }
+
+            try
+            {
+                ComposeTargets targets = new();
+                targets.Rebuild(true, false, true, System.Array.Empty<CommsChannel>());
+                Assert.AreEqual(expected, new TypingReporter().Read(draft, targets.Route(draft, _ => channel), 0f));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(channel);
+            }
         }
 
         [TestCaseSource(nameof(Every))]
@@ -181,6 +200,13 @@ namespace SS3D.Tests.EditMode
 
             Assert.AreEqual(right, EmoteArms.Choose(EmoteGesture.Clap, true, empty, emptySelected));
             Assert.AreEqual(EmoteHow.None, EmoteArms.Choose(EmoteGesture.Clap, true, full, emptySelected), "a clap takes both");
+
+            EmoteArms.HandState gripping = new(mayRise: true, isEmpty: true, isSelected: false, isReserved: true);
+            const EmoteHow shouldersOnly = EmoteHow.Posed | EmoteHow.ShouldersOnly;
+            Assert.AreEqual(EmoteHow.Posed, EmoteArms.Choose(EmoteGesture.Shrug, true, empty, fullSelected));
+            Assert.AreEqual(shouldersOnly, EmoteArms.Choose(EmoteGesture.Shrug, true, busy, busy), "arms that can't rise stay down");
+            Assert.AreEqual(shouldersOnly, EmoteArms.Choose(EmoteGesture.Shrug, true, empty, busy), "nor does the good one shrug alone");
+            Assert.AreEqual(shouldersOnly, EmoteArms.Choose(EmoteGesture.Shrug, true, gripping, fullSelected), "and a hand stays on what both hold");
 
             Assert.AreEqual(EmoteHow.Posed, EmoteArms.Choose(EmoteGesture.Nod, true, busy, busy));
             Assert.AreEqual(EmoteHow.None, EmoteArms.Choose(EmoteGesture.Nod, false, empty, empty), "not from the floor");
