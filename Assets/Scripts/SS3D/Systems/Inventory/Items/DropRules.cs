@@ -116,7 +116,24 @@ namespace SS3D.Systems.Inventory.Items
         }
 
         /// <summary>
-        /// Whether <paramref name="point"/> lies on top of a wall, window or door frame, where nothing is put down: they fill
+        /// Where a drop aimed at <paramref name="aim"/> lands. Aimed onto a wall (<see cref="IsOnWall"/>), that is at the wall's
+        /// foot, on this side. <paramref name="aimed"/> is the aim itself, within reach, whose height bends the arc.
+        /// </summary>
+        public static Vector3 Landing(Vector3 feet, Vector3 aim, Transform body, out Vector3 aimed)
+        {
+            aimed = Target(feet, aim, body.forward);
+            Vector3 target = OnSurface(feet, aimed, body);
+            if (!IsOnWall(target, feet.y))
+            {
+                return target;
+            }
+
+            aimed = ClearOfWalls(feet, new Vector3(aimed.x, feet.y + 1f, aimed.z), body);
+            return OnSurface(feet, aimed, body);
+        }
+
+        /// <summary>
+        /// Whether <paramref name="point"/> lies on top of a wall, window, glass pane, firelock or door frame, where nothing is put down: they fill
         /// their tile, as /tg/'s closed turfs do. Asks the collider under the point, not its tile, since a wall's trim hangs
         /// over the floor beside it. The floor a body with its feet at <paramref name="feetHeight"/> stands on never counts.
         /// </summary>
@@ -130,7 +147,8 @@ namespace SS3D.Systems.Inventory.Items
             }
 
             PlacedTileObject placed = under.collider.GetComponentInParent<PlacedTileObject>();
-            return placed != null && placed.tileObjectSO != null && BuildChecker.IsSolidTurf(placed.tileObjectSO);
+            return placed != null && placed.tileObjectSO != null
+                && (placed.tileObjectSO.layer is TileLayer.GlassPane or TileLayer.Firelock || BuildChecker.IsSolidTurf(placed.tileObjectSO));
         }
 
         /// <summary>

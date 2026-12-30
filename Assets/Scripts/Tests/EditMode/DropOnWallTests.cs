@@ -28,8 +28,10 @@ namespace SS3D.Tests.EditMode
 
         [TestCase(TileLayer.Turf, TileObjectGenericType.Wall, true)]
         [TestCase(TileLayer.Turf, TileObjectGenericType.Door, true)]
+        [TestCase(TileLayer.GlassPane, TileObjectGenericType.None, true)]
+        [TestCase(TileLayer.Firelock, TileObjectGenericType.None, true)]
         [TestCase(TileLayer.FurnitureBase, TileObjectGenericType.None, false)]
-        public void OnlyAWallOrDoorRefuses(TileLayer layer, TileObjectGenericType type, bool refused)
+        public void OnlyWhatClosesATileRefuses(TileLayer layer, TileObjectGenericType type, bool refused)
         {
             Place(layer, type);
 
@@ -51,6 +53,23 @@ namespace SS3D.Tests.EditMode
 
             Assert.IsFalse(DropRules.IsOnWall(At, 0f), "the floor in an open doorway");
             Assert.IsFalse(DropRules.IsOnWall(At + (Vector3.right * 2f), 0f));
+        }
+
+        [TestCase(TileLayer.Turf, TileObjectGenericType.Wall, true)]
+        [TestCase(TileLayer.GlassPane, TileObjectGenericType.None, true)]
+        [TestCase(TileLayer.FurnitureBase, TileObjectGenericType.None, false)]
+        public void ADropAimedOntoAWall_LandsAtItsFoot_OnThisSide(TileLayer layer, TileObjectGenericType type, bool atItsFoot)
+        {
+            Place(layer, type);
+            Transform body = new GameObject("Body").transform;
+            _made.Add(body.gameObject);
+            Vector3 feet = At + (Vector3.left * 1.2f);
+            body.SetPositionAndRotation(feet, Quaternion.LookRotation(Vector3.right));
+
+            Vector3 landing = DropRules.Landing(feet, At + new Vector3(-0.3f, Top, 0f), body, out Vector3 _);
+
+            Assert.AreEqual(atItsFoot, landing.y < 0.1f, $"lands at {landing - At}");
+            Assert.AreEqual(atItsFoot, landing.x < At.x - 0.59f, $"lands at {landing - At}");
         }
 
         /// <summary>A 2 m block, wider than its tile as a wall's trim is.</summary>
