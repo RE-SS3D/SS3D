@@ -122,7 +122,7 @@ namespace SS3D.Systems.Inventory.Interactions
             // Consider if the surface is facing up
             float angle = Vector3.Angle(interactionEvent.Normal, Vector3.up);
 
-            if (angle > _maxSurfaceAngle)
+            if (angle > _maxSurfaceAngle || DropRules.IsOnWall(interactionEvent.Point, entity.transform.position.y))
             {
                 return false;
             }

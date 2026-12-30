@@ -102,6 +102,13 @@ crew (the operatives) are left out, and a disconnected player's body counts for 
 with only a handful of crew never call on their own, because there one death is already a large share; the
 round timer ends those.
 
+**The dead man's switch.** When the last communications console on the station is destroyed or taken apart, the
+shuttle is called on its own too, so cutting the crew off from CentCom doesn't keep them there (/tg/ `shuttle.dm`,
+`autoEvac`). As in /tg/, it takes two and a half times as long as a crew's call, ignores the early refusal, and is
+recalled like any other from a console built since. A console without power still counts, a station that never had
+one is left alone, and a shuttle already on its way isn't changed. One flying back is waited for,
+then called again. (This replaces decision 17 of the evacuation plan, which left the call out.)
+
 **1. Arrival countdown.** A call starts a visible countdown — at the console, as an alert-stack
 entry, and as a station announcement (`comms.md` §8). **Recall** is available for its whole length,
 at the same console behind the same Command access, plus an admin at any time (§2), unless the
