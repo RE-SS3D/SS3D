@@ -23,7 +23,7 @@ namespace SS3D.Systems.Cleaning
     /// Nothing spills from it while it is sealed (<see cref="SubstanceContainer.IsOpen"/>): a can's tab opens it.
     /// </summary>
     [RequireComponent(typeof(Item), typeof(SubstanceContainer))]
-    public sealed class Spillable : NetworkBehaviour, IThrowReleaseHandler, IInteractionSourceExtension
+    public sealed class Spillable : NetworkBehaviour, IThrowReleaseHandler, IThrownHitHandler, IInteractionSourceExtension
     {
         // Seconds between two spills, so one knock that touches twice spills once.
         private const float Settle = 0.3f;
@@ -193,14 +193,18 @@ namespace SS3D.Systems.Cleaning
             }
         }
 
-        private void OnCollisionEnter(Collision collision)
+        private void OnCollisionEnter(Collision collision) => Knock(collision.relativeVelocity.magnitude);
+
+        void IThrownHitHandler.ServerOnHitBody(float speed) => Knock(speed);
+
+        // Something hit it, or it hit someone, at this speed (m/s).
+        private void Knock(float impact)
         {
             if (!IsServerInitialized || _item.Container != null || _shattered)
             {
                 return;
             }
 
-            float impact = collision.relativeVelocity.magnitude;
             if (ShatterRules.Shatters(_shatterSpeed, impact, _thrown))
             {
                 Shatter();

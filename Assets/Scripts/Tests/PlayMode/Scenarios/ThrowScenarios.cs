@@ -3,8 +3,10 @@ using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.StructuralDamage;
@@ -14,7 +16,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: throw mode's server path (humanoid animation pass Phase 3): the item stays in hand until the clip's release frame, lands where it was aimed or at its weight's range, arms a minibomb at release, and stays in hand when a knockdown interrupts the wind-up · Not cheaper because: the launch runs through the live hand container, rigidbody flight against the room's colliders, the networked trigger and the ragdoll together
+    // Guards: throw mode's server path (humanoid animation pass Phase 3): the item stays in hand until the clip's release frame, lands where it was aimed or at its weight's range, arms a minibomb at release, stays in hand when a knockdown interrupts the wind-up, and jolts whoever it hits without hurting them · Not cheaper because: the launch runs through the live hand container, rigidbody flight against the room's colliders, the networked trigger and the ragdoll together
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Combat)]
     public class ThrowScenarios : ScenarioFixture
@@ -131,6 +133,54 @@ namespace SS3D.Tests
             Assert.IsFalse(Combat.HasPendingThrow, "The cancelled throw is cleared");
             yield return WaitFor(() => ragdoll.Presentation == BodyPresentationState.Locomotion, "the body gets up", 8f);
             bomb.Delete();
+        }
+
+        [UnityTest]
+        public IEnumerator Toolbox_HitsSomeone_WhoFlinchesAndGivesWay_Unhurt_AndDropsAtTheirFeet()
+        {
+            Entity person = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(
+                new Vector3(Stand.x + 2.5f, Body.transform.position.y, Stand.z), Quaternion.Euler(0f, 270f, 0f));
+            Item toolbox = GiveActiveHand(Items.ToolboxBlue, out Hand hand);
+            HumanoidBodyStateMachine state = person.GetComponent<HumanoidBodyStateMachine>();
+            HumanHealthController health = person.GetComponent<HumanHealthController>();
+            yield return Hold(0.5f);
+            Vector3 stood = person.transform.position;
+            float brute = health.Snapshot.WorstZoneBrute;
+            byte oneShots = state.OneShotsApplied;
+
+            Assert.IsTrue(Combat.TryThrowAt(stood + (Vector3.up * 1.2f)), "The toolbox can be thrown");
+            yield return WaitFor(() => hand.ItemInHand != toolbox, "the toolbox leaves the hand", 2f);
+            yield return WaitFor(() => state.OneShotsApplied != oneShots, "they flinch", 1f);
+            yield return Hold(1.5f);
+
+            float pushed = person.transform.position.x - stood.x;
+            float lies = Planar(toolbox.transform.position - person.transform.position);
+            Debug.Log($"[ThrowScenarios] toolbox pushed them {pushed:F2} m and lies {lies:F2} m from them");
+            Assert.That(pushed, Is.InRange(0.05f, 0.4f), "They give way a little, along the throw");
+            Assert.Less(toolbox.transform.position.x, person.transform.position.x, "It bounced off rather than flying through them");
+            Assert.Less(lies, 1.5f, "and lies near their feet");
+            Assert.AreEqual(brute, health.Snapshot.WorstZoneBrute, "It doesn't hurt them");
+            Assert.AreEqual(BodyPresentationState.Locomotion, person.GetComponent<Ragdoll>().Presentation, "nor floor them");
+            toolbox.Delete();
+        }
+
+        [UnityTest]
+        public IEnumerator Toolbox_HitsThePlayer_WhoFlinches_Unhurt()
+        {
+            yield return Hold(0.5f);
+            HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
+            byte oneShots = state.OneShotsApplied;
+            Vector3 chest = Body.transform.position + (Vector3.up * 1.25f);
+            Vector3 from = chest + (Vector3.right * 2.6f) + (Vector3.up * 0.25f);
+            Item toolbox = SubSystems.Get<ItemSubSystem>().SpawnItemAtRest(Items.ToolboxBlue, from, ItemPlacement.YawOf(Vector3.left));
+
+            Assert.IsTrue(toolbox.ServerLaunch(ThrowRules.LaunchVelocity(from, chest, Physics.gravity, 0.35f), Vector3.zero, continuous: true));
+            ThrownItem.ServerBegin(toolbox, null, null);
+            yield return WaitFor(() => state.OneShotsApplied != oneShots, "the player flinches", 1f);
+            yield return Hold(1f);
+
+            Assert.Greater(toolbox.transform.position.x, Body.transform.position.x, "It bounced off rather than flying through them");
+            toolbox.Delete();
         }
 
         [UnityTest]

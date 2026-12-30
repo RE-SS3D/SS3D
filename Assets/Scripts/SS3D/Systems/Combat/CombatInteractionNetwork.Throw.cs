@@ -437,10 +437,7 @@ namespace SS3D.Systems.Combat
                     Vector3.Cross(Vector3.up, heading.normalized) * 6f, continuous: true);
             }
 
-            foreach (IThrowReleaseHandler handler in item.GetComponents<IThrowReleaseHandler>())
-            {
-                handler.ServerOnThrown(SS3D.Systems.Gamemodes.GamemodeEventLog.CkeyOf(hand));
-            }
+            ThrownItem.ServerBegin(item, NetworkObject, SS3D.Systems.Gamemodes.GamemodeEventLog.CkeyOf(hand));
         }
 
         /// <summary>
