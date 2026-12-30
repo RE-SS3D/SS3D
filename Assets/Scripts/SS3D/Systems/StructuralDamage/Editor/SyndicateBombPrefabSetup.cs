@@ -4,11 +4,9 @@ using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Items;
 using UnityEditor;
-using UnityEditor.Localization;
 using UnityEngine;
-using UnityEngine.Localization;
-using UnityEngine.Localization.Tables;
 using DB = UnityEditor.AssetDatabase;
+using SS3D.Localization;
 
 namespace SS3D.Systems.StructuralDamage.Editor
 {
@@ -146,16 +144,12 @@ namespace SS3D.Systems.StructuralDamage.Editor
 
         internal static void WireExamine(GameObject root, string name, string title, string description)
         {
-            StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection("Examine");
-            StringTable table = (StringTable)collection.GetTable(new LocaleIdentifier("en"));
             string key = "items.weapons." + name.ToLowerInvariant();
-            if (table.GetEntry(key + ".name") is { } nameEntry) nameEntry.Value = title; else table.AddEntry(key + ".name", title);
-            if (table.GetEntry(key + ".desc") is { } descEntry) descEntry.Value = description; else table.AddEntry(key + ".desc", description);
-            EditorUtility.SetDirty(table);
-            EditorUtility.SetDirty(table.SharedData);
+            FluentSource.UpsertEnglish(key + ".name", title);
+            FluentSource.UpsertEnglish(key + ".desc", description);
             ExamineData data = ExplosivePrefabSetup.Ensure<ExamineData>("Assets/Content/Data/Examine/String/Items/Weapons/" + name + ".asset");
-            data.Name = new LocalizedString("Examine", key + ".name");
-            data.Description = new LocalizedString("Examine", key + ".desc");
+            data.NameKey = key + ".name";
+            data.DescriptionKey = key + ".desc";
             EditorUtility.SetDirty(data);
             SerializedObject so = new(root.GetComponent<SimpleExaminable>());
             so.FindProperty("key").objectReferenceValue = data;

@@ -16,8 +16,8 @@ namespace SS3D.Systems.Comms
         /// screen or behind the camera, or the host has no layout yet.
         /// </summary>
         /// <remarks>
-        /// Camera pixels are not panel units. The shell's panel is constant physical size (screen dpi / 96) times the
-        /// player's UI scale, so on a high-dpi screen, or with the UI scale off 100 %, raw pixels put the chips far from
+        /// Camera pixels are not panel units. The shell's panel is scaled by the screen's height and the
+        /// player's UI scale, so on a 4K screen, or with the UI scale off 100 %, raw pixels put the chips far from
         /// the head, often off the screen.
         /// </remarks>
         internal static bool TryGetHostPoint(ScreenProjector projector, Camera camera, Entity entity, VisualElement host, out Vector2 point)

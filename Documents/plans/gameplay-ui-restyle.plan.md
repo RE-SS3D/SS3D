@@ -83,7 +83,7 @@ Follows [main-menu-restyle](main-menu-restyle.plan.md) and [lobby-restyle](lobby
 The in-round UI is UI Toolkit but has not been through the bible. Maps: [ui-shell](../architecture/systems/ui-shell.md), [machine-interface](../architecture/systems/machine-interface.md), [inventory](../architecture/systems/inventory.md), [interactions-runtime](../architecture/systems/interactions-runtime.md), [examine](../architecture/systems/examine.md), [chat-audio-screens](../architecture/systems/chat-audio-screens.md), [rounds-lobby](../architecture/systems/rounds-lobby.md) (round end).
 
 - Machine panels, the main HUD and storage panels each own a `UIDocument`; examine, radial, armed, throw, progress ring, speech, comms feed, respawn, round end, construction label and bug report attach to the UiShell.
-- Every panel is constant physical size at 96 dpi: 1 USS px is 1 screen px at UI Scale 1, so the gameplay UI is drawn at 1 : 1 on a 1920 x 1080 frame, unlike the menu and lobby (which `UiReferenceScale` lays out at 1200 x 675).
+- Every panel is constant pixel size: 1 USS px is 1 screen px at UI Scale 1, so the gameplay UI is drawn at 1 : 1 on a 1920 x 1080 frame, unlike the menu and lobby (which `UiReferenceScale` lays out at 1200 x 675).
 - Two local palettes: `ss3d-tokens.uss` (HUD, overlays) and the machines' `diegetic-tokens.uss`. Fonts are Liberation Sans, Gurajada, Spessman, OdeToIdleGaming and SquareDeal.
 - The bible already has old-build specimens for the slot, strip, equipment grid, storage panel, pile picker, search sheet and radial menu.
 

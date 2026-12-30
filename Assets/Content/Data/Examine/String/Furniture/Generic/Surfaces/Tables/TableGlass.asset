@@ -13,24 +13,8 @@ MonoBehaviour:
   m_Name: TableGlass
   m_EditorClassIdentifier: 
   Type: 0
-  Name:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: furniture.surfaces.tables.table_glass.name
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
-  Description:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: furniture.surfaces.tables.table_glass.desc
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
+  NameKey: furniture.surfaces.tables.table_glass.name
+  DescriptionKey: furniture.surfaces.tables.table_glass.desc
   DetailedImageSize: {x: 260, y: 175}
   DetailedImageRange:
     Horizontal: 1.5

@@ -13,7 +13,7 @@ namespace SS3D.UI.Lobby
     /// <summary>
     /// The live character preview behind the lobby card and the character window (lobby effort Phase 5): the local
     /// booth, what it shows (body, look, and the High job's worn clothes, Decision 14) and the head-crop portraits the
-    /// switchers show. <see cref="LobbyUiSubSystem"/> owns it and calls <see cref="Tick"/> each frame.
+    /// switchers show, the other characters' from a <see cref="LobbyPortraitStudio"/>. <see cref="LobbyUiSubSystem"/> owns it and calls <see cref="Tick"/> each frame.
     /// </summary>
     [ProcessScoped("the lobby preview rig, reused between sessions")]
     public sealed class LobbyCharacterPreview
@@ -22,17 +22,20 @@ namespace SS3D.UI.Lobby
 
         private readonly LobbyAssetCatalog _catalog;
         private readonly Dictionary<string, RenderTexture> _portraits = new();
+        private readonly LobbyPortraitStudio _studio;
         private CharacterPreviewBooth _booth;
+        private bool _active;
         private string _characterId;
         private bool _portraitDirty;
         private int _portraitDirtyFrame;
 
-        /// <summary>A portrait was (re)captured; switchers repaint.</summary>
+        /// <summary>Portraits were (re)captured; switchers repaint.</summary>
         public event Action PortraitCaptured;
 
         public LobbyCharacterPreview(LobbyAssetCatalog catalog)
         {
             _catalog = catalog;
+            _studio = new LobbyPortraitStudio(catalog != null ? catalog.PreviewHumanPrefab : null, Dress, PortraitTarget, () => PortraitCaptured?.Invoke());
         }
 
         public Texture Texture => _booth != null ? _booth.PreviewTexture : null;
@@ -44,11 +47,22 @@ namespace SS3D.UI.Lobby
         public void Tick()
         {
             if (_portraitDirty) TryCapturePortrait();
+            if (_active) _studio.Tick();
+        }
+
+        /// <summary>Takes the portraits of every character but the one on the stage, which has its own.</summary>
+        public void QueuePortraits(IEnumerable<SavedCharacter> characters)
+        {
+            foreach (SavedCharacter character in characters)
+            {
+                if (character.Id != _characterId) _studio.Queue(character);
+            }
         }
 
         /// <summary>Creates the booth once, or wakes it; false without a preview texture (no human prefab).</summary>
         public bool Ensure()
         {
+            _active = true;
             if (_booth != null)
             {
                 _booth.SetActive(true);
@@ -72,11 +86,14 @@ namespace SS3D.UI.Lobby
 
         public void SetActive(bool active)
         {
+            _active = active;
+            if (!active) _studio.Close();
             if (_booth != null) _booth.SetActive(active);
         }
 
         public void Dispose()
         {
+            _studio.Close();
             foreach (RenderTexture portrait in _portraits.Values)
             {
                 if (portrait == null) continue;
@@ -92,6 +109,7 @@ namespace SS3D.UI.Lobby
 
         public void ForgetPortrait(string id)
         {
+            _studio.Forget(id);
             if (id == null || !_portraits.Remove(id, out RenderTexture portrait) || portrait == null) return;
             portrait.Release();
             Object.Destroy(portrait);
@@ -101,10 +119,24 @@ namespace SS3D.UI.Lobby
         public void ShowCharacter(SavedCharacter character)
         {
             if (character == null) return;
-            ApplyBody(character);
-            ApplyLook(character);
+            Show(character.Id);
+            Dress(_booth, character);
+        }
+
+        private void Dress(CharacterPreviewBooth booth, SavedCharacter character)
+        {
+            ApplyBody(booth, character);
+            ApplyLook(booth, character);
             string fallback = SubSystems.TryGet(out RoleSubSystem roles) ? roles.FallbackJob : "Assistant";
-            ApplyOutfit(character.Preferences?.HighJob ?? fallback, true);
+            ApplyOutfit(booth, character.Preferences?.HighJob ?? fallback, true);
+        }
+
+        /// <summary>The stage takes this character's portrait from now on, not the studio.</summary>
+        private void Show(string id)
+        {
+            _characterId = id;
+            _studio.Forget(id);
+            MarkPortraitDirty();
         }
 
         /// <summary>Turns the character by dragging it on the lobby's stage; the window's angles reset it.</summary>
@@ -123,10 +155,14 @@ namespace SS3D.UI.Lobby
         public void ApplyBody(SavedCharacter character)
         {
             if (character == null) return;
-            _characterId = character.Id;
-            MarkPortraitDirty();
-            if (_booth == null) return;
-            _booth.ApplyBodyMorphs(
+            Show(character.Id);
+            ApplyBody(_booth, character);
+        }
+
+        private static void ApplyBody(CharacterPreviewBooth booth, SavedCharacter character)
+        {
+            if (booth == null) return;
+            booth.ApplyBodyMorphs(
                 female: character.GetMorph("female", 0f),
                 breasts: character.GetMorph("breasts", 0f),
                 fat: character.GetMorph("fat", 0f),
@@ -139,12 +175,16 @@ namespace SS3D.UI.Lobby
         public void ApplyLook(SavedCharacter character)
         {
             if (character == null) return;
-            _characterId = character.Id;
-            MarkPortraitDirty();
-            if (_booth == null || _catalog == null) return;
-            _booth.ApplyStyle(_catalog.GetHairStyle(character.HairStyleIndex), _catalog.GetBeardStyle(character.BeardStyleIndex),
+            Show(character.Id);
+            ApplyLook(_booth, character);
+        }
+
+        private void ApplyLook(CharacterPreviewBooth booth, SavedCharacter character)
+        {
+            if (booth == null || _catalog == null) return;
+            booth.ApplyStyle(_catalog.GetHairStyle(character.HairStyleIndex), _catalog.GetBeardStyle(character.BeardStyleIndex),
                 _catalog.GetHairColor(character.HairColorIndex), _catalog.GetHairColor(character.BeardColorIndex));
-            _booth.ApplyFace(_catalog.GetSkinColor(character.SkinColorIndex), _catalog.GetEyeColor(character.EyeColorIndex),
+            booth.ApplyFace(_catalog.GetSkinColor(character.SkinColorIndex), _catalog.GetEyeColor(character.EyeColorIndex),
                 _catalog.GetEyebrowStyle(CharacterAppearance.NormalizeEyebrowStyle(character.Eyebrows)),
                 _catalog.GetHairColor(character.EyebrowColorIndex));
         }
@@ -156,7 +196,12 @@ namespace SS3D.UI.Lobby
         public void ApplyOutfit(string job, bool showClothing)
         {
             MarkPortraitDirty();
-            if (_booth == null) return;
+            ApplyOutfit(_booth, job, showClothing);
+        }
+
+        private void ApplyOutfit(CharacterPreviewBooth booth, string job, bool showClothing)
+        {
+            if (booth == null) return;
             List<Cloth> worn = new();
             if (showClothing)
             {
@@ -169,7 +214,7 @@ namespace SS3D.UI.Lobby
                 }
             }
 
-            _booth.ApplyOutfit(worn);
+            booth.ApplyOutfit(worn);
         }
 
         /// <summary>Every item in <paramref name="job"/>'s loadout equipment that shows on the body.</summary>
@@ -196,21 +241,24 @@ namespace SS3D.UI.Lobby
         {
             // The booth camera renders at end of frame: wait one full frame after the change.
             if (_booth == null || Time.frameCount <= _portraitDirtyFrame + 1 || string.IsNullOrEmpty(_characterId)) return;
-            if (!_portraits.TryGetValue(_characterId, out RenderTexture portrait) || portrait == null)
-            {
-                portrait = new RenderTexture(PortraitSize, PortraitSize, 0, RenderTextureFormat.ARGB32)
-                {
-                    name = "CharacterPortraitRT",
-                    filterMode = FilterMode.Bilinear,
-                };
-                portrait.Create();
-                _portraits[_characterId] = portrait;
-            }
-
             // Side/Back angles keep the flag set until the preview returns to Front.
-            if (!_booth.TryCapturePortrait(portrait)) return;
+            if (!_booth.TryCapturePortrait(PortraitTarget(_characterId))) return;
             _portraitDirty = false;
             PortraitCaptured?.Invoke();
+        }
+
+        /// <summary>The texture a character's portrait is kept in, made on first use.</summary>
+        private RenderTexture PortraitTarget(string id)
+        {
+            if (_portraits.TryGetValue(id, out RenderTexture portrait) && portrait != null) return portrait;
+            portrait = new RenderTexture(PortraitSize, PortraitSize, 0, RenderTextureFormat.ARGB32)
+            {
+                name = "CharacterPortraitRT",
+                filterMode = FilterMode.Bilinear,
+            };
+            portrait.Create();
+            _portraits[id] = portrait;
+            return portrait;
         }
     }
 }

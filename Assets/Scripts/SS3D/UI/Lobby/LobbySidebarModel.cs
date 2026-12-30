@@ -120,9 +120,13 @@ namespace SS3D.UI.Lobby
                 return new LobbyRoundStatus("Pre-round", LobbyTone.Info, "Round starts in",
                     Clock(info.AutoStartSecondsLeft), false, "", LobbyTone.Neutral);
             if (info.AutoStartEnabled && info.AutoStartHeld)
-                return new LobbyRoundStatus("Pre-round", LobbyTone.Warning, "Round starts in",
-                    lastCountdownSeconds > 0 ? Clock(lastCountdownSeconds) : "--:--", true,
-                    "Countdown held by an admin", LobbyTone.Warning);
+            {
+                // Someone who joined during the hold never saw the clock, so there is no time to strike through.
+                bool seen = lastCountdownSeconds > 0;
+                return new LobbyRoundStatus("Pre-round", LobbyTone.Warning, seen ? "Round starts in" : "Waiting for an admin",
+                    seen ? Clock(lastCountdownSeconds) : "", true, "Countdown held by an admin", LobbyTone.Warning);
+            }
+
             if (info.AutoStartEnabled)
             {
                 int minimum = info.MinimumConnected < 1 ? 1 : info.MinimumConnected;

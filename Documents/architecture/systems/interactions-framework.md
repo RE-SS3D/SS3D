@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Interactions/
 > Entry points: IInteraction, IInteractionSource, IInteractionTarget, InteractionPipeline, InteractionIdentifier, InteractionId
 > Status: shipped
-> Verified: 77eafc63d — 2026-12-14
+> Verified: 5bd647ee7 — 2026-12-30
 
 # Interactions (framework)
 
@@ -77,6 +77,7 @@ RPCs identify interactions with `InteractionIdentifier` (`InteractionId` + `targ
 - **Unconditional source `Add` pollutes Discover:** any extension that adds for every target lights yellow outlines / menus on every hover when that source is active. Gate at discover time. Historical example: empty-hand `Craft` → `OpenCraftingMenu` (purged with [crafting](crafting.md) / TECH_DEBT 1.6).
 - **A toggle on a multi-target object shows a blank petal:** the radial wheel names and draws every petal against one event target, which on an object with several `IInteractionTarget`s (a machine and its panel controller) may not be the `IToggleable`; `ToggleInteraction.GetName` then returns null and no "Turn on" shows. Set `ToggleInteraction.Device` to the toggled component (`AtmosThermomachineController` does).
 - **Destroyed providers aren't C#-null:** through the interface a despawned target or source still compares non-null, its `gameObject` throws, and an `Actor` returns its cached, destroyed GameObject. Read it with `GetGameObjectOrNull()` / `GetGameObject()`, which return null. UI that keeps an event is where this bites ([interactions-runtime](interactions-runtime.md) Pitfalls).
+- **A source's verb is offered once per target component:** a worn PDA has three, so CPR and every treatment showed three times on it (playtest, 2026-12-30). `FilterAndSort` lists one interaction object once, for its first viable target. An extension that makes a new object per target still doubles: make it once and reuse it.
 - **Outline evaluation reuses the event and may get cached arrays:** `TryEvaluateOutlineInteractability` sets `interactionEvent.Target` in place per candidate (restored on return), and hot targets such as `AirLockOpener` return a cached `IInteraction[]`. `CreateTargetInteractions` / `CanInteract` must not keep the event, and callers must not mutate the returned array.
 
 ## Tests

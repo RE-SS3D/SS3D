@@ -111,6 +111,19 @@ namespace SS3D.Systems.Evacuation
             return true;
         }
 
+        /// <summary>
+        /// The call when the station's last console is gone: slower, at any time of the round, and recalled like any other. False
+        /// when one is under way already.
+        /// </summary>
+        public bool CallWithoutConsole(bool hasDock)
+        {
+            if (!hasDock || Phase != EvacPhase.Idle)
+                return false;
+
+            SetOut(EvacTimes.Arrival * EvacTimes.NoConsoleShare);
+            return true;
+        }
+
         public EvacRefusal Recall()
         {
             EvacRefusal refusal = RecallRefusal();

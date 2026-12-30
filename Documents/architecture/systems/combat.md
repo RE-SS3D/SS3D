@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Combat/, Assets/Scripts/SS3D/Systems/Entities/Humanoid/Body/, Assets/Scripts/SS3D/Utils/LineOfSight.cs
 > Entry points: Harm primary → `CombatInteractionNetwork.TryRunRangedFirePrimary` / `CmdRunRangedFire` (an aimed `RangedWeaponItemExtension`: the right button held) else `TryRunMeleeSwingPrimary` / `CmdRunMeleeSwing`
 > Status: partial
-> Verified: ca1c3aa48 — 2026-12-07
+> Verified: 5bd647ee7 — 2026-12-30
 
 # Combat
 
@@ -103,7 +103,7 @@ stamina drain), projectile travel, thrown-item damage.
 - `Assets/Scripts/SS3D/Systems/Combat/Interactions/BreakActionShotgun.cs` / `BreakActionInteraction.cs` / `IManualFeed.cs` / `ShotgunShell.cs`, `Combat/BreakActionChambers.cs` (+ `ShotgunBlastRules`), `Combat/ShotgunBlast.cs` — the debug double-barrel: chambers, break-open verbs, shell items, sever and gib on a hit; `Combat/Editor/DoubleBarrelShotgunPrefabSetup.cs` builds it (run by `RangedPrefabSetup.SetupAll`) from `Tools/export_double_barrel_shotgun.py` output
 - `Assets/Scripts/SS3D/Systems/Combat/CombatDummyBootstrap.cs` + `spawndummy` — freezes controls. `spawndummy` makes a random crew member (`EntitySubSystem.ServerSpawnRandomDummy`, in `CombatDummySpawner`: a random lobby look, a random job's worn loadout); tests and automation use `ServerSpawnCombatDummy`, which has no look and equips `JumpsuitSecurity` for armor tests
 - `Assets/Scripts/SS3D/Systems/Combat/ArmorProfile.cs` / `ArmorSimulation.cs` / `ArmorItemExtension.cs` — per-zone absorption data, math, per-item integrity
-- `Assets/Scripts/SS3D/Systems/Combat/WornGear.cs` — what a body wears, read from its own slots and not from `HumanInventory`, which a dead player's body loses (`Human.RpcDestroyComponents`; a dummy with no mind keeps it, so test with a player)
+- `Assets/Scripts/SS3D/Systems/Combat/WornGear.cs` — what a body wears, read from its own slots, on a corpse too. A dead player's body loses its `Hands` and controllers (`Human.RpcDestroyComponents`) and a dummy with no mind keeps them, so test with a player
 - `Assets/Scripts/SS3D/Systems/Combat/WornArmor.cs` — what the worn pieces covering a zone do to a hit: absorption and seal wear outermost first, stun blocking, and the share of a blast let through (`BombArmor`). `WornSeal.cs` — what a sealed suit and helmet keep out of the air round the body
 - `Assets/Scripts/SS3D/Systems/Combat/Editor/ArmorPrefabSetup.cs` — armor statics (interim: `JumpsuitSecurity.prefab`; world form via inventory clothing presentation on Grey base)
 - `Assets/Scripts/SS3D/Systems/Health/HumanHealthController.cs` — `LandHit` runs every hit through `WornArmor`

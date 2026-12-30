@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Editor.PrefabKit;
+using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile.Connections;
@@ -304,12 +305,11 @@ namespace SS3D.Systems.Electricity.Editor
                 DB.CopyAsset($"{ExamineFolder}/PowerCell.asset", path);
             }
 
-            Object data = DB.LoadAssetAtPath<Object>(path);
-            SerializedObject so = new(data);
-            so.FindProperty("Name.m_TableEntryReference.m_Key").stringValue = $"items.parts.power_cells.{key}.name";
-            so.FindProperty("Description.m_TableEntryReference.m_Key").stringValue = $"items.parts.power_cells.{key}.desc";
-            so.ApplyModifiedPropertiesWithoutUndo();
-            return data;
+            ExamineData examine = DB.LoadAssetAtPath<ExamineData>(path);
+            examine.NameKey = $"items.parts.power_cells.{key}.name";
+            examine.DescriptionKey = $"items.parts.power_cells.{key}.desc";
+            EditorUtility.SetDirty(examine);
+            return examine;
         }
 
         private static void EnsureTierMapEntry(string name, Object assetReference)

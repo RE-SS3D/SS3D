@@ -27,7 +27,6 @@
         "SS3D.UI.StoragePanel",
         "SS3D.UI.Lobby",
         "SS3D.Localization",
-        "Unity.Localization",
         "Unity.InputSystem",
         "UniTask",
         "Unity.Addressables",
