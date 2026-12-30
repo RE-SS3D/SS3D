@@ -101,9 +101,19 @@ None of these invent new round or objective logic — they're the identical stat
 `persistence-save.md` §5 already commits moderation notes and bans to disk as player meta; this doc is the workflow that writes them.
 
 - **Mute** — silences a player's comms output (`comms.md`) for a duration, logged.
-- **Kick** — disconnects the current session; no persistent record beyond the log line.
-- **Ban** — kicks and blocks reconnection, keyed to the same stable identity `persistence-save.md` §5 already flags. On a server requiring `player-accounts.md` §3's verification, this is a real, reliable ban; on one that doesn't, a ban is only as good as the connection claiming that identity — the identical caveat that doc already states, not a new one invented here.
+- **Kick** — disconnects the current session, with a reason the player reads; no persistent record beyond the log line. They may rejoin at once, into the same character.
+- **Ban** — kicks and blocks reconnection, for a time or for good. A reason and a length are required: the player reads both when they are turned away, with the ban's number and never the admin's name. It works on someone who has already left.
 - **Notes** — a plain, timestamped remark attached to a player's record, visible to Administrators, never player-facing.
+
+**What a ban matches.** The name, ignoring capitals and symbols as BYOND's keys do, or the internet address it last came from. Where names aren't verified (`player-accounts.md` §3), that stops the same person coming back under the same name, or under a new name from the same connection. It does not stop a new name from a new address, and it can catch someone innocent: a sibling on the same connection, or a stranger who uses the same name.
+
+**The address is personal data.** It is kept only with a ban and only while the ban lasts, never shown to anyone, admins included, and not kept at all when another connected player shares it or when it says nothing about who it is (a home network, a server behind a proxy).
+
+**Who may act on whom.** An administrator kicks and bans anyone of a lower role: never an equal or a higher one, never themself, never the host. An administrator who has shown their token (§2) gets past a ban, so a mistake can't lock out the people who would lift it.
+
+**The body stays** where it was, as after any disconnect (`networking.md` §2), for a kick and a ban alike. Other players are told nothing; the other admins are, as on /tg/.
+
+**A damaged ban list never locks the server and never opens it in silence.** What can be read still holds, the server stays open, and every admin who joins is told.
 
 Appeal process, ban-duration conventions, and escalation policy are server policy, not designed here (§11).
 
@@ -142,13 +152,14 @@ No new permanent chrome for ordinary players — this entire doc is admin-facing
 | 2 | An Administrator manually sets the objective to failed | §6's override fires; `objectives.md` §2's record now holds a real, non-ambiguous state again |
 | 3 | Action logs the same as any other admin action | Real, inspectable correction, not a silent database edit |
 
-**D — A ban later found to be ckey-spoofed:**
+**D — A banned player comes back under another name:**
 
 | Step | What happens | Admin-tools state |
 |---|---|---|
-| 1 | An admin bans a player for repeated griefing | Ban keyed to the player's claimed identity, per §7 |
-| 2 | The banned player reconnects under a different claimed ckey | Ban doesn't catch them — the exact limitation `persistence-save.md` §5 already flagged |
-| 3 | Admin notes the evasion; real authentication (`player-accounts.md`) is the actual fix, and even that only raises the cost of evasion rather than eliminating it (`player-accounts.md` §5) | Consistent with the rest of this project's honesty about what it hasn't solved yet |
+| 1 | An admin bans a player for repeated griefing | Ban keyed to the claimed name and the address, per §7 |
+| 2 | They reconnect under another name, from the same connection | Turned away: the address matches |
+| 3 | They reconnect under another name, from another address | The ban doesn't catch them: the limitation `persistence-save.md` §5 flags |
+| 4 | Admin notes the evasion; real authentication (`player-accounts.md`) is the actual fix, and even that only raises the cost of evasion rather than eliminating it (`player-accounts.md` §5) | Consistent with the rest of this project's honesty about what it hasn't solved yet |
 
 ## 10. Integration notes
 
@@ -165,6 +176,7 @@ No new permanent chrome for ordinary players — this entire doc is admin-facing
 | Moderation notes/bans storage | `persistence-save.md` §5 (player meta layer) |
 | Ban reliability caveat | `persistence-save.md` §5's stable-identity limitation, inherited not re-solved |
 | Server settings screen | `round-config.md` §2, §5 |
+| Votes players start, which an admin can cancel or turn off | `round-config.md` §7a |
 
 ## 11. Out of scope for this pass
 

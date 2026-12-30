@@ -60,6 +60,7 @@ namespace SS3D.Systems.PlayerControl
             SceneManager.OnClientLoadedStartScenes += HandleClientLoadedStartScenes;
             SceneManager.OnClientPresenceChangeEnd += HandleClientPresenceChanged;
             ServerManager.OnRemoteConnectionState += HandleRemoteConnectionState;
+            LoadBans();
         }
 
         public override void OnStopServer()
@@ -259,6 +260,8 @@ namespace SS3D.Systems.PlayerControl
                 ConnectionNotices.Disconnect(conn, DisconnectCode.AdminToken);
                 return;
             }
+
+            if (RefuseBanned(conn, ckey)) return;
 
             bool playedHasConnectedAlready = _serverPlayers.TryGetValue(ckey, out Player player) && player != null;
 

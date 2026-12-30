@@ -28,7 +28,7 @@ namespace SS3D.Systems.Rounds
     /// An admin asks once (<see cref="CmdReadServerSettings"/>); after that the server pushes every change to every
     /// admin (P6.6), including saved maps that appear on disk.
     /// </summary>
-    public sealed class ServerSettingsService : NetworkSubSystem
+    public sealed partial class ServerSettingsService : NetworkSubSystem
     {
         /// <summary>How often the server looks for a changed saved-map list while an admin is online.</summary>
         private const float MapScanSeconds = 2f;

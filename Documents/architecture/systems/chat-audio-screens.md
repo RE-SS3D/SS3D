@@ -13,6 +13,8 @@ controllers. Audio has its own map — [audio](audio.md). Camera pose is still m
 
 **Chat command:** `/bug <note>` is intercepted in the server's OOC handler (`CommsSubSystem.Ooc.cs`) and in-round compose forwards it to OOC; it writes `bugs.jsonl` and answers with a notice instead of posting ([rounds-lobby](rounds-lobby.md)). `Comms/BugCommand` parses it and answers one with no note; the rest goes out through `BugReports/BugReportRequests`. Comms depends on BugReports and never the other way: a reference back fails `SystemsFolderCycleTests`. A bare `/bug` never reaches the server: `CommsSubSystem.SendOoc` opens the bug report dialog through `BugReportRequests` ([ui-shell](ui-shell.md)).
 
+**A slash word of another system** (`/vote`): implement `IChatCommand` and register it with `SceneRegistry<IChatCommand>` on every peer (`ChatCommands.cs`). The server's OOC handler runs it before the mute and rate checks, so bound it yourself, and answers only the sender; compose and the typing dots ask `ChatCommands.IsCommand`, so the line is never spoken aloud. Comms knows no system that uses it.
+
 **Comms hub:** `CommsSubSystem` owns local speech (proximity ObserversRpc) and non-positional radio /
 announcements (`CommsMessage` broadcast to `CommsAudience.Of(channel)`: ghosts, and bodies wearing a
 headset that carries the channel, so lobby clients get neither). Legacy `ChatSubSystem` / `Engine.Chat` purged;

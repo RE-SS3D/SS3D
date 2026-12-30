@@ -306,8 +306,8 @@ namespace SS3D.Systems.Comms
             }
 
             CommsSubSystem comms = _commsSubSystem != null ? _commsSubSystem : SubSystems.Get<CommsSubSystem>();
-            // /bug is a chat command handled with OOC, never spoken aloud.
-            if (comms != null && BugCommand.TryParse(text, out _))
+            // /bug, and a word of another system such as /vote, are handled with OOC, never spoken aloud.
+            if (comms != null && (BugCommand.TryParse(text, out _) || ChatCommands.IsCommand(text)))
             {
                 comms.SendOoc(OocChannel.Ooc, text);
                 EndCompose(clearText: true);

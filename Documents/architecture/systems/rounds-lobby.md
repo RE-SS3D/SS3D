@@ -1,4 +1,4 @@
-> Code paths: Assets/Scripts/SS3D/Systems/Rounds/, Assets/Scripts/SS3D/UI/Lobby/
+> Code paths: Assets/Scripts/SS3D/Systems/Rounds/, Assets/Scripts/SS3D/Systems/Votes/, Assets/Scripts/SS3D/UI/Lobby/
 > Entry points: RoundSubSystem, ReadyPlayersSubSystem, RoundSubSystemBase, LobbyUiSubSystem
 > Status: partial
 > Verified: 2c2a3197b — 2026-12-27
@@ -40,6 +40,8 @@ The UITK shell is the sole lobby UI. Do not restore the removed uGUI lobby/custo
 `GameScreens`; the round simulation remains live ([composition policy](../2026-07_agent-first-composition.md)).
 
 **Round end** ([2026-11_round-end-loop](../../archive/architecture/2026-11_round-end-loop.md) P1, [round-end.md](../../design/round-end.md) §2, §5–§6): every trigger (timer, gamemode condition via `GamemodeSubSystem.EndRound`, admin stop, the emergency shuttle's arrival) calls `RoundSubSystem.RequestRoundEnd(RoundEndRequest)`, which fixes a `RoundOutcome` on the spot: trigger, winner, configured vs. resolved mode, reason, duration, and every player who took a body (name, job, alive; a ghost counts as dead). `Nuke.Detonate` ends as an Operatives win with the station destroyed: the server announces it station-wide and every client plays `StationDetonationPresentation` (white-out, shake); the summary opens once the white-out is over. A gamemode gives a timer or admin end its winner through `GamemodeSubSystem.ResolveEnd` (Nuke Ops: [gamemodes-roles-traits](gamemodes-roles-traits.md) `NukeOpsRules`). Default round length is 30 minutes (Decision 20); the round clock stands still while an admin's map editor pause holds (`RoundHolds.ClockHeld`, [map-editor-systems-views](map-editor-systems-views.md)). [Evacuation](evacuation.md) sets the other two flags of `RoundSubSystem.Holds`: `TimeLimitHeld` (the time limit waits for a called shuttle) and `ArrivalsClosed` (no late join or respawn once it has left). Ending posts the result to OOC, appends round history, sends the outcome to every client (buffered `ObserversRpc`, so latecomers get it) and runs a 30 s beat (`RoundEndBeat`) that an admin can hold and resume from Server Settings. The world keeps running during the beat. `RoundEndUiSubSystem` paints the summary over living and ghost players on the shell's Overlay layer; Tab or the chevron collapses it to a banner. The lobby shell keeps the outcome as a **Last Round** tab until the next round ends. `AutoStart` defaults on for a dedicated server (`NetworkType.DedicatedServer`) and waits for `MinimumConnected` connected players, then counts down `CountdownSeconds` (120 s); the admin form edits all three. Ready only decides who spawns.
+
+**Player votes** ([round-config.md](../../design/round-config.md) §7a): `/vote` in chat restarts the round or picks the next map. `Votes/VoteSubSystem` is process-wide and not networked: the server holds the one `Ballot`, `VoteRules` (pure) decides, and everything players see is a system line in OOC. It registers the word with chat as an `IChatCommand` ([chat-audio-screens](chat-audio-screens.md)). A passed restart is an ordinary `RequestRoundEnd`; the voted map is the Map setting (`ServerSettingsService.Votes.cs`), and a voted map that fails to load is dropped for the one before it, so auto-start isn't left held with nobody there. Off by default with `-sandbox`; the console's `vote cancel|off|on` is the admin's side.
 
 **Stopped** despawns the crew (`EntitySubSystem`) and then `RoundSubSystem.UnloadStation`
 clears the station over frames (`StationUnload` → `TileMap.ClearRoutine`, 192 despawns a frame, then load state `NotLoaded`;
@@ -237,6 +239,8 @@ original) and tells admins in Admin chat. Unloading resets the editor's history 
 - `MapValidationTests` covers mode/job requirements, combined failures, repair, warnings and the scrollable save report.
 - The lifecycle pilot creates temporary invalid/valid station copies, checks a failed Start lists all missing jobs without countdown/spawn (under the map picker, with Edit Map Anyway offered), then repairs the file and retries. Remote smoke uses the valid copy; original templates are untouched. `server-settings-validation.png` captures the failure list.
 - The lifecycle pilot edits a spawn during the first round, checks that Stop opens the prompt (`map-stop-unsaved.png`) and that Cancel keeps the round and edits, then that the timed round end autosaves. Later rounds check a player stop request with Discard and stop (no autosave) and Save and stop (template overwritten). `LobbyMapStopPromptTests` covers the name draft and choice submission.
+
+- **Player votes:** `VoteRulesTests` (EditMode) covers who may start one, counting, majority and ties; `VoteScenarios` (PlayMode) types `/vote` in the say box and ends a round with it.
 
 ## Depends on / Used by
 

@@ -66,7 +66,8 @@ namespace SS3D.Systems.Comms
         /// the line's route is known.
         /// </summary>
         private static bool IsCommand(string draft) =>
-            draft.Length > 0 && draft[0] == '/' && (draft.IndexOf(' ') < 0 || BugCommand.TryParse(draft, out _));
+            ChatCommands.IsCommand(draft)
+            || (draft.Length > 0 && draft[0] == '/' && (draft.IndexOf(' ') < 0 || BugCommand.TryParse(draft, out _)));
 
         private void Report(Entity speaker, TypingState state)
         {

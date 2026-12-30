@@ -21,6 +21,9 @@ namespace SS3D.Permissions
 
         public static string FilePath => Paths.GetPath(GamePaths.Config, true) + "/" + FileName;
 
+        /// <summary>An admin name means something here: nobody can claim one without its token.</summary>
+        public static bool AreEnforced(bool isDedicatedServer) => isDedicatedServer || File.Exists(FilePath);
+
         /// <summary>
         /// Whether a remote login may use <paramref name="ckey"/>, which holds <paramref name="role"/>.
         /// </summary>

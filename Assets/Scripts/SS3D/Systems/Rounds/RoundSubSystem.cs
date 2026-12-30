@@ -147,8 +147,8 @@ namespace SS3D.Systems.Rounds
             Log.Warning(this, "Round start aborted: {reason}", Logs.ServerOnly, message);
             SettingsService.SetStatusNotice(message);
             _stationLoadState.Value = state;
-            // Retrying the same broken map every countdown would only spam the log.
-            SetAutoStartHeld(true, "the station failed to load");
+            // Retrying the same broken map every countdown would only spam the log. A voted one gives way to the map before it.
+            SetAutoStartHeld(!SettingsService.DropVotedMap(), "the station failed to load");
             RoundState = RoundState.Stopped;
             RoundSeconds = 0;
         }
