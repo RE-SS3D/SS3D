@@ -46,6 +46,7 @@ namespace SS3D.Systems.Entities.Character
         [SerializeField] private int _textureHeight = 2048;
         [SerializeField] private int _antiAliasing = 8;
 
+        private Vector3 _offset;
         private GameObject _dummy;
         private RenderTexture _renderTexture;
         private int _angleIndex;
@@ -60,8 +61,18 @@ namespace SS3D.Systems.Entities.Character
 
         public GameObject Dummy => _dummy;
 
-        public void Initialize(GameObject humanPrefab)
+        /// <param name="humanPrefab">The body to show.</param>
+        /// <param name="offset">Metres from the usual spot, for a second booth beside the first.</param>
+        /// <param name="textureHeight">Render height in pixels, the width in proportion; 0 for full size.</param>
+        public void Initialize(GameObject humanPrefab, Vector3 offset = default, int textureHeight = 0)
         {
+            _offset = offset;
+            if (textureHeight > 0)
+            {
+                _textureWidth = _textureWidth * textureHeight / _textureHeight;
+                _textureHeight = textureHeight;
+            }
+
             if (humanPrefab != null)
             {
                 _humanPrefab = humanPrefab;
@@ -421,7 +432,7 @@ namespace SS3D.Systems.Entities.Character
                 transform.SetParent(null, false);
             }
 
-            transform.position = BoothOrigin;
+            transform.position = BoothOrigin + _offset;
             transform.rotation = Quaternion.identity;
             transform.localScale = Vector3.one;
         }

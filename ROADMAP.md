@@ -116,7 +116,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 |---|---|---|---|
 | 🟡 | **Moving** | Walk, run, crawl, sit, and push off and drift in zero-g | ✅✅✅✅🟡 |
 | ✅ | **Hands and storage** | Pick up, use, throw, wear and stow things in bags, lockers and crates | ✅✅✅✅✅✅✅✅ |
-| 🟡 | **Dragging and shoving** | Pull bodies, crates and furniture, and shove people into walls (breaking free is by walking off) | ✅✅✅✅🟡🟡 |
+| 🟡 | **Dragging and shoving** | Pull bodies, crates and furniture, and shove people into walls (breaking free is by walking off) | ✅✅✅✅🟡🟡🟡 |
 | 🟡 | **Fighting** | Shoot, swing and stun, with armor and limbs that matter (no spare magazines yet) | ✅✅✅🟡🟡🟡⬜⬜⬜⬜⬜ |
 | ✅ | **Wounds and dying** | Bleed, break bones, go into shock and die, unless someone treats you in time | ✅✅✅✅✅✅✅✅✅✅ |
 | ✅ | **Searching someone** | Take things off a body, or put them on it | ✅✅✅ |
@@ -144,6 +144,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Hands and storage | Radial verb menu for extra actions |
 | ✅ | Dragging and shoving | Pull and drag a body or object |
 | 🟡 | Dragging and shoving | Shove: right-click in combat mode to push, knock down against a wall, make someone drop a held item |
+| 🟡 | Dragging and shoving | Grab: tighten a drag into a hold, then a choke; throw the person or slam them on a table |
 | 🟡 | Dragging and shoving | Resist: break a pull or grab, unbuckle, slip out of cuffs, stop-drop-roll |
 | ✅ | Dragging and shoving | Drag a patient or body back to medbay |
 | ✅ | Dragging and shoving | Deliver: drag the crate through the station to the department |

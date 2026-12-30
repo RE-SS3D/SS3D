@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using SS3D.Attributes;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Utils;
 using UnityEngine;
 
 namespace SS3D.Systems.Furniture
@@ -150,7 +151,7 @@ namespace SS3D.Systems.Furniture
                     continue;
                 }
 
-                if (!TryGetLocalBounds(solid, out Bounds local))
+                if (!solid.TryGetLocalBounds(out Bounds local))
                 {
                     Solids.Clear();
                     return false;
@@ -161,30 +162,6 @@ namespace SS3D.Systems.Furniture
             }
 
             return any;
-        }
-
-        private static bool TryGetLocalBounds(Collider solid, out Bounds bounds)
-        {
-            switch (solid)
-            {
-                case BoxCollider box:
-                    bounds = new Bounds(box.center, box.size);
-                    return true;
-                case SphereCollider sphere:
-                    bounds = new Bounds(sphere.center, Vector3.one * (sphere.radius * 2f));
-                    return true;
-                case CapsuleCollider capsule:
-                    Vector3 size = Vector3.one * (capsule.radius * 2f);
-                    size[capsule.direction] = Mathf.Max(capsule.height, capsule.radius * 2f);
-                    bounds = new Bounds(capsule.center, size);
-                    return true;
-                case MeshCollider mesh when mesh.convex && mesh.sharedMesh != null:
-                    bounds = mesh.sharedMesh.bounds;
-                    return true;
-                default:
-                    bounds = default;
-                    return false;
-            }
         }
 
         private static void Grow(ref Bounds bounds, ref bool any, Bounds local, Matrix4x4 matrix)

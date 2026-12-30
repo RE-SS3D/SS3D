@@ -1,4 +1,5 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
@@ -10,7 +11,7 @@ namespace SS3D.Systems.Entities.Shoving
     /// A body's side of the shove (<see cref="ShoveRules.BodyOutcome"/>), offered by <see cref="BodyDraggable"/>. Standing,
     /// it is pushed about a tile through the server's movement step, or knocked down when something solid stands within
     /// that tile behind it (/tg/'s <c>SHOVE_BLOCKED</c>); on the floor it is pushed along and drops what its selected
-    /// hand holds (/tg/: a target lying down is disarmed). The push is <see cref="Ragdoll.ServerApplyBlast"/>'s one
+    /// hand holds (/tg/: a target lying down is disarmed). Whoever it holds slips back to a plain drag. The push is <see cref="Ragdoll.ServerApplyBlast"/>'s one
     /// velocity change, which moves a body in every state the right way (its step, its controller or its bones).
     /// </summary>
     public sealed class BodyShove : IShoveTarget
@@ -47,6 +48,9 @@ namespace SS3D.Systems.Entities.Shoving
                 return;
             }
 
+            // Read before the grip slips: whoever they held stands right in front of them, and is no wall to be knocked down against.
+            GameObject held = BodyGrab.PartnerOf(_body);
+            BodyGrab.ServerLoosenGripOf(_body);
             if (ServerKnockOutOfSeat(_body.gameObject, shover))
             {
                 return;
@@ -59,7 +63,7 @@ namespace SS3D.Systems.Entities.Shoving
 
             bool lying = ragdoll.Presentation != BodyPresentationState.Locomotion;
             Collider blocker = null;
-            switch (ShoveRules.BodyOutcome(lying, !lying && IsBlocked(direction, out blocker)))
+            switch (ShoveRules.BodyOutcome(lying, !lying && IsBlocked(direction, held, out blocker)))
             {
                 case ShoveOutcome.KnockDown:
                     // Shoved against a disposal unit, the body goes in it rather than down beside it.
@@ -106,9 +110,10 @@ namespace SS3D.Systems.Entities.Shoving
 
         /// <summary>
         /// Whether a wall, a closed door, furniture or another body stands within <see cref="ShoveRules.Distance"/> along
-        /// <paramref name="direction"/>: the body's capsule, lifted off the floor, cast that far. Items don't count.
+        /// <paramref name="direction"/>: the body's capsule, lifted off the floor, cast that far. Items don't count, nor does
+        /// <paramref name="held"/>, the person it was holding.
         /// </summary>
-        private bool IsBlocked(Vector3 direction, out Collider blocker)
+        private bool IsBlocked(Vector3 direction, GameObject held, out Collider blocker)
         {
             blocker = null;
             if (!_body.TryGetComponent(out CharacterController controller))
@@ -140,7 +145,8 @@ namespace SS3D.Systems.Entities.Shoving
             {
                 RaycastHit candidate = Hits[i];
                 // A cast reports what it starts inside at distance 0: the body's own colliders, or a wall it leans on.
-                if (candidate.collider == null || candidate.distance <= 0f || candidate.collider.transform.IsChildOf(root))
+                if (candidate.collider == null || candidate.distance <= 0f || candidate.collider.transform.IsChildOf(root)
+                    || (held != null && candidate.collider.transform.IsChildOf(held.transform)))
                 {
                     continue;
                 }

@@ -348,6 +348,7 @@ namespace EditorTests
                 AssemblyNodes.WoodLog,
                 AssemblyNodes.WoodPlank,
                 AssemblyNodes.MachineFinished,
+                AssemblyNodes.WallFace,
                 AssemblyNodes.Bucket,
             };
 

@@ -21,6 +21,25 @@ namespace EditorTests.Npc
             Assert.Greater(position.z, 4f, "The wall doesn't hold it");
         }
 
+        /// <summary>A rat under a player's control runs 0.167 m a tick on a body 0.15 m round, and ran through every wall (playtest 2026-12).</summary>
+        [TestCase(1f, 0f)]
+        [TestCase(-1f, 0f)]
+        [TestCase(0f, 1f)]
+        [TestCase(1f, 1f, Description = "into the corner of a room")]
+        public void AStepLongerThanItsBody_DoesntCarryItIntoAWall(float x, float z)
+        {
+            const float ratRadius = 0.15f;
+            Vector3 way = new Vector3(x, 0f, z).normalized;
+            Vector3 position = Vector3.zero;
+            for (int i = 0; i < 60; i++)
+            {
+                position = NpcClearance.Keep(position + (way * (5f / 30f)), way, ratRadius, 1f / 30f, cell => cell == Vector2Int.zero,
+                    null, position);
+                Assert.LessOrEqual(Mathf.Max(Mathf.Abs(position.x), Mathf.Abs(position.z)), 0.5f - ratRadius + 0.001f,
+                    $"step {i}: its middle at {position}");
+            }
+        }
+
         [TestCase(1f)]
         [TestCase(-1f)]
         public void NoseAndTail_EaseOutOfAWall(float facing)

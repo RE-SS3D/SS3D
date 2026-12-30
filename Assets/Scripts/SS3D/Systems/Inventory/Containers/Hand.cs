@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Inventory.Restraints;
@@ -15,6 +16,7 @@ using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Entities.Grabbing;
 using System.Collections.Generic;
 
 namespace SS3D.Systems.Inventory.Containers
@@ -64,6 +66,7 @@ namespace SS3D.Systems.Inventory.Containers
 
         /// <summary>The empty hand's Place, built once: the click's discovery asks for it on every hover probe.</summary>
         private DragPlaceInteraction _placeDragged;
+        private SlamOnTableInteraction _slamHeld;
 
         /// <summary>
         /// the hands script controlling this hand.
@@ -81,7 +84,7 @@ namespace SS3D.Systems.Inventory.Containers
                     _restraint = GetComponentInParent<BodyRestraint>();
                 }
 
-                if (_restraint != null && _restraint.IsCuffed)
+                if (_restraint != null && BodyGrab.HandsBound(_restraint))
                 {
                     return false;
                 }
@@ -224,6 +227,11 @@ namespace SS3D.Systems.Inventory.Containers
             if (DragPlaceInteraction.IsOfferedBy(this))
             {
                 entries.Add(InteractionEntry.SourceOnly(_placeDragged ??= new DragPlaceInteraction()));
+            }
+
+            if (SlamOnTableInteraction.IsOfferedBy(this))
+            {
+                entries.Add(InteractionEntry.SourceOnly(_slamHeld ??= new SlamOnTableInteraction()));
             }
 
             if (CarryHands.TryGet(this, out ICarriedLoad load))
@@ -381,8 +389,7 @@ namespace SS3D.Systems.Inventory.Containers
 
             Transform body = HandsController != null ? HandsController.transform : transform.root;
             Vector3 feet = body.position;
-            Vector3 aimed = DropRules.Target(feet, aim, body.forward);
-            Vector3 target = DropRules.OnSurface(feet, aimed, body);
+            Vector3 target = DropRules.Landing(feet, aim, body, out Vector3 aimed);
             DumpHeldItem();
             if (!item.TryGetComponent(out Rigidbody physical) || physical.isKinematic || !physical.useGravity)
             {

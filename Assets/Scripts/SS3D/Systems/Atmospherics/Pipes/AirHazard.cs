@@ -1,3 +1,4 @@
+using SS3D.Systems.Atmospherics.Jobs;
 using SS3D.Systems.Tile;
 
 namespace SS3D.Systems.Atmospherics.Pipes
@@ -24,7 +25,11 @@ namespace SS3D.Systems.Atmospherics.Pipes
         /// </summary>
         public static bool TileIsDangerous(AtmosSimulation simulation, TileCoord coord, bool withMargin)
         {
-            if (simulation == null || !simulation.TryGetCellIndex(coord, out int _))
+            if (simulation == null || !simulation.TryGetCellIndex(coord, out int cell))
+                return false;
+
+            // Walls and open space, two of the four sides of any doorway: never dangerous, and slow to look up below.
+            if (simulation.GetCellState(cell) is AtmosCellState.Blocked or AtmosCellState.Vacuum)
                 return false;
 
             // The air first: it is cheap to read and nearly always safe, and what stands on the tile isn't.

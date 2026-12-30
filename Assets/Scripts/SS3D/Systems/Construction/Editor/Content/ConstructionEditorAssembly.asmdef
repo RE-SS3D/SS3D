@@ -14,8 +14,7 @@
         "Unity.ResourceManager",
         "Coimbra",
         "ContainerEditorAssembly",
-        "Unity.Localization",
-        "Unity.Localization.Editor"
+        "SS3D.Localization"
     ],
     "includePlatforms": [
         "Editor"

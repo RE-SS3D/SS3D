@@ -1,5 +1,6 @@
 using System;
 using NUnit.Framework;
+using SS3D.Interactions;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Procedural;
@@ -24,6 +25,9 @@ namespace EditorTests
 
         /// <summary>When the probe's punch starts, after its warm-up.</summary>
         private const float PunchAt = 0.5f;
+
+        /// <summary>The hand's reach from a standing body's shoulder (<c>Hand</c>).</summary>
+        private static readonly SwingReach Reach = new(new Vector3(0.2f, 1.4f, 0f), new RangeLimit(1.5f, 2f));
 
         private GameObject _human;
 
@@ -133,11 +137,11 @@ namespace EditorTests
                 Physics.SyncTransforms();
                 Vector3 head = new(0f, 1.6f, 0f);
 
-                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, new Vector3(0f, 0f, 0.8f), 1.1f, out Vector3 target));
+                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, new Vector3(0f, 0f, 0.8f), Reach, out Vector3 target, out _));
                 Assert.That(Vector3.Distance(target, new Vector3(0f, 0f, 0.8f)), Is.LessThan(0.01f), "The swing missed the floor it aimed at.");
-                Assert.IsFalse(SwingTarget.TryFind(body.transform, head, new Vector3(0f, 0f, 2.5f), 1.1f, out _),
+                Assert.IsFalse(SwingTarget.TryFind(body.transform, head, new Vector3(0f, 0f, 2.5f), Reach, out _, out _),
                     "The floor beyond reach was struck.");
-                Assert.IsFalse(SwingTarget.TryFind(body.transform, head, head + (Vector3.forward * 10f), 1.1f, out _),
+                Assert.IsFalse(SwingTarget.TryFind(body.transform, head, head + (Vector3.forward * 10f), Reach, out _, out _),
                     "A swing at nothing struck something.");
             }
             finally
@@ -172,15 +176,15 @@ namespace EditorTests
                 other.transform.localScale = Vector3.one * 0.2f;
                 Physics.SyncTransforms();
 
-                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, aim, 1.1f, out Vector3 target));
+                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, aim, Reach, out Vector3 target, out _));
                 Assert.That(Vector3.Distance(target, aim), Is.LessThan(0.01f), "The swing stopped on the swinger's own hand.");
 
                 other.transform.position = onTheWay;
                 Physics.SyncTransforms();
-                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, aim, 1.1f, out target));
+                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, aim, Reach, out target, out _));
                 Assert.That(Vector3.Distance(target, onTheWay), Is.LessThan(0.15f), "The swing went through what stood in front of it.");
 
-                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, aim, 1.1f, out target, out _, other.transform));
+                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, aim, Reach, out target, out _, other.transform));
                 Assert.That(Vector3.Distance(target, aim), Is.LessThan(0.01f), "The swing stopped on what the swinger rides.");
             }
             finally
@@ -188,6 +192,85 @@ namespace EditorTests
                 Object.DestroyImmediate(body);
                 Object.DestroyImmediate(other);
                 Object.DestroyImmediate(floor);
+            }
+        }
+
+        /// <summary>
+        /// Guards: a person's zones are triggers, so a blow at one was taken for a blow at nothing, with no hold and no kick; and the
+        /// capsule around them stopped the fist short of the body.
+        /// </summary>
+        [Test]
+        public void SwingTarget_StrikesAPersonOnTheBody()
+        {
+            GameObject body = new("Swinger");
+            _human = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(HumanPath));
+            try
+            {
+                _human.transform.SetPositionAndRotation(new Vector3(0f, 0f, 0.95f), Quaternion.Euler(0f, 180f, 0f));
+                Physics.SyncTransforms();
+                Vector3 head = new(0f, 1.6f, 0f);
+                Vector3 chest = new(0f, 1.25f, 0.95f);
+
+                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, chest, Reach, out Vector3 target, out StruckKind struck));
+                Assert.AreEqual(StruckKind.Body, struck);
+                Assert.That(Array.Exists(_human.GetComponentsInChildren<Collider>(),
+                    zone => zone.isTrigger && Vector3.Distance(zone.ClosestPoint(target), target) < 0.01f), "The blow stopped short of the body.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+            }
+        }
+
+        /// <summary>Guards: the blow landed on the server and played as a miss, its reach measured from the feet and 0.3 m shorter.</summary>
+        [Test]
+        public void SwingTarget_StrikesAPersonAtTheEdgeOfTheHandsReach()
+        {
+            GameObject body = new("Swinger");
+            _human = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(HumanPath));
+            try
+            {
+                Vector3 head = new(0f, 1.6f, 0f);
+                _human.transform.SetPositionAndRotation(new Vector3(0f, 0f, 1.35f), Quaternion.Euler(0f, 180f, 0f));
+                Physics.SyncTransforms();
+                Assert.IsTrue(SwingTarget.TryFind(body.transform, head, new Vector3(0f, 1.25f, 1.35f), Reach, out _, out StruckKind struck));
+                Assert.AreEqual(StruckKind.Body, struck);
+
+                _human.transform.position = new Vector3(0f, 0f, 2.2f);
+                Physics.SyncTransforms();
+                Assert.IsFalse(SwingTarget.TryFind(body.transform, head, new Vector3(0f, 1.25f, 2.2f), Reach, out _, out struck));
+                Assert.AreEqual(StruckKind.Nothing, struck);
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+            }
+        }
+
+        /// <summary>Guards: the cursor on someone beyond a wall made a blow on the wall a blow at them, out of reach: a miss.</summary>
+        [TestCase(4f)]
+        [TestCase(1.2f)]
+        public void SwingTarget_StrikesTheWallInFrontOfWhoTheCursorIsOn(float personAt)
+        {
+            GameObject body = new("Swinger");
+            GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _human = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(HumanPath));
+            try
+            {
+                wall.transform.position = new Vector3(0f, 1.2f, 0.75f);
+                wall.transform.localScale = new Vector3(2f, 2.4f, 0.1f);
+                _human.transform.SetPositionAndRotation(new Vector3(0f, 0f, personAt), Quaternion.Euler(0f, 180f, 0f));
+                Physics.SyncTransforms();
+
+                Assert.IsTrue(SwingTarget.TryFind(body.transform, new Vector3(0f, 1.6f, 0f), new Vector3(0f, 1.25f, personAt), Reach,
+                    out Vector3 target, out StruckKind struck));
+                Assert.AreEqual(StruckKind.Solid, struck);
+                Assert.That(target.z, Is.EqualTo(0.7f).Within(0.01f), "The blow went through the wall.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+                Object.DestroyImmediate(wall);
             }
         }
 
@@ -217,12 +300,66 @@ namespace EditorTests
             Assert.That(nearest, Is.LessThan(0.04f), "The fist never reached what it struck.");
         }
 
+        [Test]
+        public void PunchTime_CocksTheFistEarly_AndLandsOnTheStrike()
+        {
+            const float strike = 0.25f;
+            Assert.AreEqual(0f, ActionClock.PunchTime(0f, strike, 0.33f), 1e-6f);
+            Assert.AreEqual(strike * ActionClock.PunchCocked, ActionClock.PunchTime(strike * 0.33f, strike, 0.33f), 1e-5f, "The fist was not cocked in time.");
+            Assert.AreEqual(strike, ActionClock.PunchTime(strike, strike, 0.33f), 1e-6f, "The strike moved off the server's hit.");
+            Assert.AreEqual(0.4f, ActionClock.PunchTime(0.4f, strike, 0.33f), 1e-6f, "The follow-through was retimed.");
+            Assert.AreEqual(0.1f, ActionClock.PunchTime(0.1f, strike, 0f), 1e-6f, "A swing that is no punch was retimed.");
+        }
+
+        /// <summary>The fist draws back, then is seen to go in: it once crossed two thirds of its way in the frame before the strike.</summary>
+        [TestCase(0.7f)]
+        [TestCase(1.35f)]
+        public void Punch_DrawsBack_ThenDrivesInOverSeveralFrames(float away)
+        {
+            Vector3 target = new(0.1f, 1.3f, away);
+            using ProceduralBodyProbe probe = new();
+            for (int punch = 1; punch <= Punches; punch++)
+            {
+                byte sequence = (byte)punch;
+                float rest = 0f;
+                float back = 0f;
+                float largest = 0f;
+                float way = 0f;
+                Vector3 last = default;
+                probe.Run(new ProceduralBodyProbe.Script
+                {
+                    Name = "PunchDraw",
+                    Seconds = PunchAt + FistWindup + 0.05f,
+                    CombatAt = time => Punching(time, true, target, sequence),
+                    Observe = (time, body) =>
+                    {
+                        Vector3 fist = Knuckle(body.Rig);
+                        if (time < PunchAt - 0.01f)
+                        {
+                            rest = fist.z;
+                        }
+                        else
+                        {
+                            back = Mathf.Max(back, rest - fist.z);
+                            largest = Mathf.Max(largest, Vector3.Distance(fist, last));
+                            way = Mathf.Max(way, Vector3.Distance(fist, target));
+                        }
+
+                        last = fist;
+                    },
+                });
+                Assert.That(back, Is.GreaterThan(0.08f), $"Punch {punch} never drew its fist back.");
+                Assert.That(largest / way, Is.LessThan(0.6f), $"Punch {punch} crossed to its target in one frame.");
+            }
+        }
+
         /// <summary>
         /// The bow comes in over the windup: it once came whole in the frame before the strike. It leaves as smoothly, though the
         /// take's own torso springs back meanwhile.
         /// </summary>
         [TestCase(0.15f, 0f, 0.55f, TestName = "Punch_BowsToTheFloorOverTheWindup")]
         [TestCase(0.1f, 1.3f, 0.8f, TestName = "Punch_BowsToAChestOutOfReachOverTheWindup")]
+        [TestCase(0.1f, 1.3f, 1.35f, TestName = "Punch_BowsToAChestAtTheEdgeOfReachOverTheWindup")]
         public void Punch_BowsOverTheWindup(float x, float y, float z)
         {
             Vector3 target = new(x, y, z);
@@ -303,6 +440,7 @@ namespace EditorTests
             ActionWindup = FistWindup,
             HasActionTarget = hasTarget,
             ActionTarget = target,
+            Contact = hasTarget ? new SwingContact(target, StruckKind.Nothing) : default,
         };
 
         /// <summary>The knuckle a fist strikes with (StrikePull's).</summary>

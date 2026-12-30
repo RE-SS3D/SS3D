@@ -94,6 +94,8 @@ namespace SS3D.Systems.StructuralDamage
 
             _applied = stage;
             UpdateOverlaySync();
+            if (TryGetComponent(out MachineGlass glass))
+                glass.Apply(stage);
 
             if (_damagedPieces is { Length: > 0 } && _crackedPieces is { Length: > 0 }
                 && TryGetComponent(out MeshRenderer surface))

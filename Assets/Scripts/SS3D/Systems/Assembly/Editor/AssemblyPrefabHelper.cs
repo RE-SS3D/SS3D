@@ -164,20 +164,8 @@ namespace SS3D.Systems.Assembly.Editor
                 return null;
             }
 
-            SerializedObject so = new(data);
-            SerializedProperty nameProp = so.FindProperty("Name.m_TableEntryReference.m_Key");
-            SerializedProperty descProp = so.FindProperty("Description.m_TableEntryReference.m_Key");
-            if (nameProp != null)
-            {
-                nameProp.stringValue = nameKey;
-            }
-
-            if (descProp != null)
-            {
-                descProp.stringValue = descKey;
-            }
-
-            so.ApplyModifiedPropertiesWithoutUndo();
+            data.NameKey = nameKey;
+            data.DescriptionKey = descKey;
             EditorUtility.SetDirty(data);
             return data;
         }

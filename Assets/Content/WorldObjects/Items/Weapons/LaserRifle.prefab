@@ -83,6 +83,7 @@ GameObject:
   - component: {fileID: 4173397973592644625}
   - component: {fileID: 2531530422986384897}
   - component: {fileID: 5881934660607067240}
+  - component: {fileID: 3520627775851649}
   m_Layer: 10
   m_Name: LaserRifle
   m_TagString: Untagged
@@ -445,3 +446,20 @@ MonoBehaviour:
   _componentIndexCache: 2
   _addedNetworkObject: {fileID: 3705697856645950051}
   _networkObjectCache: {fileID: 3705697856645950051}
+--- !u!114 &3520627775851649
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4945023127613724458}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 1
+    Glass: 0
+    Plasma: 0
+    Wood: 0

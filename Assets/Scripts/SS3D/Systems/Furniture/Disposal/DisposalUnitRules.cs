@@ -82,13 +82,16 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>The pump switch. On does nothing to a unit already at pressure.</summary>
         public void SetPump(bool on) => Charging = on && !Full;
 
-        /// <summary>A delivery chute's flush, which waits for no handle (/tg/ <c>delivery_chute</c>).</summary>
-        public void FlushNow()
+        /// <summary>A delivery chute's flush, which waits for no handle (/tg/ <c>delivery_chute</c>). False when one is already on.</summary>
+        public bool FlushNow()
         {
-            if (Full && !Flushing)
+            if (!Full || Flushing)
             {
-                StartFlush();
+                return false;
             }
+
+            StartFlush();
+            return true;
         }
 
         /// <summary>The handle stays down until the unit can flush; it can be lifted again until a flush starts.</summary>

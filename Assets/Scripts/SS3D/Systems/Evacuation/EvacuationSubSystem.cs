@@ -9,6 +9,8 @@ using SS3D.Logging;
 using SS3D.Systems.Area;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
+using SS3D.Data.Persistence;
+using SS3D.Systems.Persistence;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Rounds.Events;
 using SS3D.Systems.Shuttles;
@@ -36,9 +38,11 @@ namespace SS3D.Systems.Evacuation
 
         private readonly EvacStateMachine _machine = new();
         private readonly EscapeRoster _roster = new();
+        private readonly EvacConsoleWatch _consoles = new();
 
         private EvacShuttle _shuttle;
         private Coroutine _building;
+        private PersistenceSubSystem _persistence;
         private TileGroup _template;
         private bool _templateRead;
 
@@ -70,11 +74,15 @@ namespace SS3D.Systems.Evacuation
             TimeManager.OnTick += ServerTick;
             AddHandle(RoundTickUpdated.AddListener(HandleRoundTick));
             AddHandle(RoundStateUpdated.AddListener(HandleRoundStateUpdated));
+            SubSystems.WhenRegistered<PersistenceSubSystem>(this, WatchMapLoads);
         }
 
         public override void OnStopServer()
         {
             TimeManager.OnTick -= ServerTick;
+            if (_persistence != null)
+                _persistence.OnBeforeRestore -= HandleBeforeRestore;
+            _persistence = null;
             ServerReset();
             base.OnStopServer();
         }
@@ -224,6 +232,53 @@ namespace SS3D.Systems.Evacuation
 
         private void HandleRoundTick(ref EventContext context, in RoundTickUpdated e)
         {
+            WatchConsoles();
+            WatchCrew();
+        }
+
+        private void WatchMapLoads(PersistenceSubSystem persistence)
+        {
+            if (!IsServerStarted || _persistence == persistence)
+                return;
+
+            _persistence = persistence;
+            _persistence.OnBeforeRestore += HandleBeforeRestore;
+        }
+
+        /// <summary>A map loaded mid-round takes the old one's consoles away, and a small one is there before the next round tick.</summary>
+        private void HandleBeforeRestore(PersistenceLayer layer)
+        {
+            if (layer == PersistenceLayer.StationTemplate)
+                _consoles.Reset();
+        }
+
+        /// <summary>The last console is gone: nobody can call the shuttle any more, so it is called (/tg/ <c>autoEvac</c>).</summary>
+        private void WatchConsoles()
+        {
+            if (!TryGetRound(out _))
+                return;
+
+            // A longer load is still at it: the old map's consoles may yet stand (HandleBeforeRestore).
+            if (_persistence != null && _persistence.IsRestoringStationTemplate)
+            {
+                _consoles.Reset();
+                return;
+            }
+
+            int standing = 0;
+            foreach (IEvacConsole console in SceneRegistry<IEvacConsole>.All)
+                standing += console.IsOnStation ? 1 : 0;
+
+            if (!_consoles.IsDue(standing, _machine.Phase) || !_machine.CallWithoutConsole(TryGetDock(out TileEdge dock)))
+                return;
+
+            SendShuttle(dock);
+            Announce(EvacText.CalledWithoutConsole(_machine.SecondsLeft), CommsAudioTrackIds.ShuttleCalled);
+            Publish();
+        }
+
+        private void WatchCrew()
+        {
             if (_machine.RecallLocked || _machine.Phase is not (EvacPhase.Idle or EvacPhase.Called) || !TryGetRound(out _)
                 || !SubSystems.TryGet(out ServerSettingsService settings))
             {
@@ -266,6 +321,7 @@ namespace SS3D.Systems.Evacuation
             if (this.RefuseOnClient()) return;
             _machine.Reset();
             _roster.Clear();
+            _consoles.Reset();
             _templateRead = false;
             _template = null;
             RemoveShuttle();

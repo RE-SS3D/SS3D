@@ -540,6 +540,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: BlastDoor
+    Mode: 0
+    Subcategory: 102
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - doors
   - AssetName: Blender
     Mode: 0
     Subcategory: 105
@@ -1314,6 +1322,22 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: ConveyorBelt
+    Mode: 0
+    Subcategory: 105
+    Heading: Disposal
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
+  - AssetName: ConveyorLever
+    Mode: 0
+    Subcategory: 105
+    Heading: Disposal
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: Crowbar
     Mode: 2
     Subcategory: 300
@@ -1533,6 +1557,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: DoorButton
+    Mode: 0
+    Subcategory: 103
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - wall mounts
   - AssetName: DoubleBarrelShotgun
     Mode: 2
     Subcategory: 306
@@ -3101,6 +3133,14 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - subfloor
+  - AssetName: LaunchConsole
+    Mode: 0
+    Subcategory: 103
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - wall mounts
   - AssetName: LawyerPDA
     Mode: 2
     Subcategory: 305
@@ -3710,6 +3750,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: MassDriver
+    Mode: 0
+    Subcategory: 105
+    Heading: Disposal
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: MatterBin
     Mode: 2
     Subcategory: 301
@@ -5076,6 +5124,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: Recycler
+    Mode: 0
+    Subcategory: 105
+    Heading: Disposal
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: ResearchDirectorPDA
     Mode: 2
     Subcategory: 305
@@ -5598,6 +5654,22 @@ MonoBehaviour:
     SearchTags:
     - item
     - food & drink
+  - AssetName: StackingConsole
+    Mode: 0
+    Subcategory: 103
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - wall mounts
+  - AssetName: StackingMachine
+    Mode: 0
+    Subcategory: 105
+    Heading: Disposal
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: Stamp
     Mode: 2
     Subcategory: 307

@@ -129,6 +129,7 @@ namespace SS3D.UI.MachineInterface
 
         private static void WriteTrayItem(Writer writer, VendingTrayItemSnapshot trayItem)
         {
+            writer.WriteInt32(trayItem.Id);
             writer.WriteString(trayItem.Name);
             writer.WriteString(trayItem.ItemId);
         }
@@ -137,6 +138,7 @@ namespace SS3D.UI.MachineInterface
         {
             return new VendingTrayItemSnapshot
             {
+                Id = reader.ReadInt32(),
                 Name = reader.ReadStringAllocated(),
                 ItemId = reader.ReadStringAllocated(),
             };

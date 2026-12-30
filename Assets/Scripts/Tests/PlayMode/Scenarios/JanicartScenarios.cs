@@ -13,6 +13,7 @@ using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Gravity;
 using SS3D.Systems.Interactions;
+using SS3D.Systems.Furniture.TrashRoom;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Liquids;
@@ -73,6 +74,162 @@ namespace SS3D.Tests
             yield return Hold(0.5f);
             Assert.Less(Vector3.Distance(left, cart.transform.position), 0.05f, "It stays where it was left");
             Assert.IsTrue(cart.MayDrive, "The key stays in it");
+        }
+
+        [UnityTest]
+        public IEnumerator ItDrivesOverAConveyorBelt_AndDownAgain()
+        {
+            RiddenVehicle cart = PlaceCart(new Vector3(-1f, 0f, -1f), Vector3.right);
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            Assert.IsTrue(tiles.Construction.TryPlaceTile((TileObjectSo)tiles.GetAsset("ConveyorBelt"), new Vector3(1f, 0f, -1f),
+                Direction.North, replaceExisting: false).Success, "a belt goes there");
+            PutKeyIn(cart);
+            yield return Ride(cart);
+            float floor = cart.transform.position.y;
+            float onIt = floor;
+            float apart = 0f;
+            Steer(Vector3.right);
+            yield return WaitFor(() =>
+            {
+                if (Mathf.Abs(cart.transform.position.x - 1f) < 0.15f)
+                {
+                    onIt = cart.transform.position.y;
+                    apart = Mathf.Abs(onIt - Body.transform.position.y);
+                }
+
+                return cart.transform.position.x > 1.6f;
+            }, "it drives over the belt", 6f);
+            Release();
+            yield return Hold(0.6f);
+            Assert.AreEqual(floor + ConveyorBelt.Top, onIt, 0.01f, "with its wheels on top, not sunk in");
+            Assert.Less(apart, 0.06f, "as high as its rider stands");
+            Assert.AreEqual(floor, cart.transform.position.y, 0.01f, "and is down on the floor after it");
+        }
+
+        [UnityTest]
+        public IEnumerator BoardedFromTheFloor_OnABelt_ItsRiderIsAsHighAsTheBelt([Values("Janicart", "OfficeChair")] string asset)
+        {
+            float floor = Body.transform.position.y;
+            Vector3 belt = new(1f, 0f, -1f);
+            GameObject seat = asset == "Janicart" ? PlaceCart(new Vector3(-1f, 0f, -1f), Vector3.right).gameObject
+                : Place("OfficeChair", new Vector3(-1f, 0f, -1f));
+            Place("ConveyorBelt", belt);
+            ChangesRoom = true;
+            seat.transform.position = belt + (Vector3.up * (floor + ConveyorBelt.Top));
+            Teleport(Body, new Vector3(belt.x - 0.9f, floor, belt.z));
+            yield return Hold(0.4f);
+            HumanoidBodyStateMachine body = Body.GetComponent<HumanoidBodyStateMachine>();
+            ISeat place = seat.GetComponentInChildren<ISeat>();
+            body.ServerTrySit(place);
+            yield return WaitFor(() => place.Phase == SeatPhase.Seated, "the body gets on");
+            yield return Hold(0.3f);
+            Assert.AreEqual(floor + ConveyorBelt.Top, Body.transform.position.y, 0.05f, "on the belt, which carries it now");
+            Assert.AreEqual(floor + ConveyorBelt.Top, seat.transform.position.y, 0.02f, "and what it rides hasn't sunk in");
+
+            Teleport(Body, new Vector3(-1f, floor, -1f));
+            yield return Hold(0.6f);
+            Assert.AreEqual(floor, seat.transform.position.y, 0.02f, "off the belt it comes down");
+            Teleport(Body, belt + (Vector3.up * (floor + ConveyorBelt.Top)));
+            yield return Hold(0.6f);
+            Assert.AreEqual(floor + ConveyorBelt.Top, seat.transform.position.y, 0.02f, "and goes up again with its sitter");
+        }
+
+        [UnityTest]
+        public IEnumerator GotOnWhileTheBeltRuns_ItStaysWithItsRider_OffTheEndToo([Values("Janicart", "OfficeChair")] string asset)
+        {
+            float floor = Body.transform.position.y;
+            Vector3 cell = new(-1f, 0f, -1f);
+            GameObject seat = asset == "Janicart" ? PlaceCart(cell + Vector3.left, Vector3.right).gameObject : Place(asset, cell + Vector3.left);
+            ConveyorBelt[] belts = { Place("ConveyorBelt", cell, Direction.East).GetComponent<ConveyorBelt>(),
+                Place("ConveyorBelt", cell + Vector3.right, Direction.East).GetComponent<ConveyorBelt>() };
+            foreach (ConveyorBelt belt in belts)
+            {
+                belt.ServerSetRun(1, 0.5f);
+            }
+
+            ChangesRoom = true;
+            yield return WaitFor(() => belts.All(belt => belt.Run == 1), "the belts have power", 10f);
+            Vector3 start = cell + (Vector3.up * (floor + ConveyorBelt.Top)) + (Vector3.left * 0.3f);
+            seat.transform.position = start;
+            Teleport(Body, start);
+            ISeat place = seat.GetComponentInChildren<ISeat>();
+
+            // It rides the belt empty first.
+            yield return Hold(0.2f);
+            Teleport(Body, seat.transform.position);
+            Body.GetComponent<HumanoidBodyStateMachine>().ServerTrySit(place);
+            RiderDrawn drawn = seat.AddComponent<RiderDrawn>();
+            (drawn.Rider, drawn.Seat) = (Body.transform, place);
+            yield return Hold(4f);
+            Debug.Log($"[Cart] {asset} got on a running belt: {drawn.Apart:F3} m apart, {drawn.Over:F3} m over, ends at {seat.transform.position - cell}, {drawn.Frames} frames");
+            Assert.Greater(drawn.Frames, 0);
+            Assert.AreEqual(SeatPhase.Seated, place.Phase);
+            Assert.Greater(seat.transform.position.x, cell.x + 1.3f, "the belt takes both to its end");
+            Assert.Less(drawn.Apart, 0.12f, "it is never left behind");
+            Assert.Less(drawn.Over, 0.08f, "and never sinks under its rider");
+        }
+
+        [UnityTest]
+        public IEnumerator ABeltTakesItNoFurtherThanItHasRoom()
+        {
+            // The last belt before the east wall, away from the airlock in it.
+            float door = Object.FindObjectsByType<AirLockOpener>(FindObjectsSortMode.None).Single().transform.position.z;
+            Vector3 cell = new(ScenarioAtmos.MainRoom.xMax - 1f, 0f, door > -1f ? -2f : 0f);
+            ConveyorBelt belt = Place("ConveyorBelt", cell, Direction.East).GetComponent<ConveyorBelt>();
+            RiddenVehicle cart = PlaceCart(new Vector3(-1f, 0f, -1f), Vector3.right);
+            float floor = Body.transform.position.y;
+            cart.transform.position = cell + new Vector3(-0.45f, floor + ConveyorBelt.Top, 0f);
+            Teleport(Body, new Vector3(cell.x - 1.2f, floor, cell.z));
+            yield return Hold(0.4f);
+            Body.GetComponent<HumanoidBodyStateMachine>().ServerTrySit(cart);
+            yield return WaitFor(() => cart.Phase == SeatPhase.Seated, "the body gets on");
+            Assert.AreEqual(0, cart.Room.Blocked(cart.transform.position, 90f));
+            float from = cart.transform.position.x;
+            belt.ServerSetRun(1);
+            yield return WaitFor(() => belt.Run == 1, "the belt has power", 10f);
+            yield return Hold(2f);
+            Debug.Log($"[Cart] the belt took it {cart.transform.position.x - from:F3} m");
+            Assert.Greater(cart.transform.position.x, from + 0.01f, "it is carried");
+            Assert.Less(cart.transform.position.x, cell.x + 0.3f, "until the wall");
+            Assert.AreEqual(0, cart.Room.Blocked(cart.transform.position, cart.transform.eulerAngles.y), "its nose isn't in the wall");
+        }
+
+        /// <summary>The rider sits still, or has nobody behind them, as one whose player left.</summary>
+        [UnityTest]
+        public IEnumerator ABeltTakesItOffItsEnd_WithItsRider([Values(true, false)] bool owned)
+        {
+            Vector3 cell = new(0f, 0f, -1f);
+            ConveyorBelt belt = Place("ConveyorBelt", cell, Direction.East).GetComponent<ConveyorBelt>();
+            RiddenVehicle cart = PlaceCart(new Vector3(-1f, 0f, -1f), Vector3.right);
+            float floor = Body.transform.position.y;
+            GameObject rider = owned ? Body.gameObject : SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(
+                new Vector3(cell.x, floor, cell.z + 1f), Quaternion.identity).gameObject;
+            cart.transform.position = cell + (Vector3.up * (floor + ConveyorBelt.Top));
+
+            // Beside it: some jobs start out of its reach.
+            Teleport(rider.GetComponent<Entity>(), new Vector3(cell.x, floor, cell.z + 1f));
+            yield return Hold(0.4f);
+            rider.GetComponent<HumanoidBodyStateMachine>().ServerTrySit(cart);
+            yield return WaitFor(() => cart.Phase == SeatPhase.Seated, "the rider gets on");
+            belt.ServerSetRun(1);
+            yield return WaitFor(() => cart.transform.position.x > cell.x + 0.45f, "the belt takes the cart along", 10f);
+            yield return Hold(1f);
+            Debug.Log($"[Cart] off the end at {cart.transform.position - cell}, its rider at {rider.transform.position - cell}");
+            Assert.Less(Mathf.Abs(rider.transform.position.y - cart.transform.position.y), 0.06f, "the cart is as high as its rider");
+
+            // On past the belt both come down.
+            Teleport(rider.GetComponent<Entity>(), rider.transform.position + (Vector3.right * 0.6f));
+            yield return Hold(1f);
+            Assert.AreEqual(floor, rider.transform.position.y, 0.05f, "the rider is down");
+            Assert.AreEqual(floor, cart.transform.position.y, 0.05f, "and the cart");
+        }
+
+        private static GameObject Place(string asset, Vector3 cell, Direction facing = Direction.North)
+        {
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            PlaceResult placed = tiles.Construction.TryPlaceTile((TileObjectSo)tiles.GetAsset(asset), cell, facing, replaceExisting: false);
+            Assert.IsTrue(placed.Success, asset + " goes there");
+            return placed.Instance;
         }
 
         [UnityTest]
@@ -444,5 +601,31 @@ namespace SS3D.Tests
         private void Press(Key key) => InputSystem.QueueStateEvent(_keyboard, new KeyboardState(key));
 
         private void Release() => InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
+
+        /// <summary>
+        /// How far a rider was ever drawn from its seat: LateUpdate puts both in place, and batch mode never reaches
+        /// WaitForEndOfFrame, so a scenario that waits for it hangs there.
+        /// </summary>
+        [DefaultExecutionOrder(10000)]
+        private sealed class RiderDrawn : MonoBehaviour
+        {
+            public Transform Rider { get; set; }
+
+            public ISeat Seat { get; set; }
+
+            public float Apart { get; private set; }
+
+            public float Over { get; private set; }
+
+            public int Frames { get; private set; }
+
+            private void LateUpdate()
+            {
+                Vector3 off = Rider.position - Seat.RootPosition;
+                Apart = Mathf.Max(Apart, new Vector2(off.x, off.z).magnitude);
+                Over = Mathf.Max(Over, Mathf.Abs(Rider.position.y - transform.position.y));
+                Frames++;
+            }
+        }
     }
 }

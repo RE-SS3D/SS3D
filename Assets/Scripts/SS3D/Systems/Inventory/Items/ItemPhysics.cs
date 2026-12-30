@@ -149,8 +149,11 @@ namespace SS3D.Systems.Inventory.Items
                 return;
             }
 
-            StationBoundsRescue.LogRescue(item, position, body.linearVelocity, rescue);
-            body.linearVelocity = Vector3.zero;
+            // Over open space only its height is put right: it drifts on, or what is thrown out would hang by the door.
+            Vector3 velocity = body.linearVelocity;
+            bool isInSpace = HumanoidSpaceSupport.IsUnsupportedAt(position) && rescue.x == position.x && rescue.z == position.z;
+            StationBoundsRescue.LogRescue(item, position, velocity, rescue);
+            body.linearVelocity = isInSpace ? new Vector3(velocity.x, 0f, velocity.z) : Vector3.zero;
             body.angularVelocity = Vector3.zero;
             ItemUtility.Place(item, rescue, item.transform.rotation);
         }

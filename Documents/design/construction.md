@@ -117,7 +117,7 @@ A window blocks movement and air and lets light and sight through. Plain glass o
 
 **A broken dual-grid window leaves its frame** (owner, 2026-12-05; on the dual-grid walls, which every map uses since 2026-12-24). Its glass and its frame take damage separately, by where a hit lands (`explosives-destruction.md` §3). When the glass breaks, the empty frame stays: it still blocks movement, but air passes, so the room vents through it. This is SS13's broken window that leaves its grille behind. Glass sheets on a plain frame glaze it again, the girder's step at the girder's cost. A reinforced frame can't be glazed, since nothing builds a reinforced window; it is cut away instead (§9). On classic maps a window still breaks whole.
 
-**A glass pane is a thin window on one side of a tile** (owner, 2026-12-24: "a glass panel that sits in an empty tile, in any of 4 directions"), like /tg/'s directional window. The tile stays open floor: people stand on it, furniture and machines fit beside the glass, and it takes up to four panes, one a side. A pane stops people, creatures, reach, shots, liquid and air on its own side only, and sight passes. It never shares a tile with a wall, window or airlock; a firelock on open floor may have panes beside it. Hits crack it, and a cracked pane lets air through; the next stage shatters it and leaves a glass shard. **Crew can only smash one for now:** panes come with the map, and nobody can build, unscrew or move them in a round (§14).
+**A glass pane is a thin window on one side of a tile** (owner, 2026-12-24: "a glass panel that sits in an empty tile, in any of 4 directions"), like /tg/'s directional window. The tile stays open floor: people stand on it, furniture and machines fit beside the glass, and it takes up to four panes, one a side. A pane stops people, creatures, reach, shots, liquid and air on its own side only, and sight passes. It never shares a tile with a wall, window or airlock; a firelock on open floor may have panes beside it. Hits crack it, and a cracked pane lets air through; the next stage shatters it and leaves a glass shard. One glass sheet used on open floor puts a pane up on the side of the tile that was clicked, in two seconds; a crowbar lifts it out again and hands the sheet back, nothing if it was cracked. Moving one is taking it out and putting it up elsewhere.
 
 ## 8. Salvage
 
@@ -127,7 +127,7 @@ Destroyed structures drop real salvage you can pick up (`explosives-destruction.
 - **Devastating blasts** (at least 1.5 times the wall's full integrity) obliterate the girder too and vaporize epicenter salvage; moderate blasts on other structures stay bounded to a single primary salvage item (up to 24 salvage spawns per blast wave) and strip floor tiles to bare plating without dropping loose floor tiles.
 - **Non-blast destruction** of girders, window frames, doors, firelocks, grilles, furniture, and machines drops degraded salvage (half clean dismantling yield rounded down, minimum 1; glass sheets shatter into shards; violent machine destruction loses circuit boards and delicate stock parts).
 
-Materials are finite: a loadout's stacks plus a stocked engineering closet. Salvage is the only other source, so an operative breach feeds the crew's repairs, and "do we fix the vault wall or the corridor floor first?" is a real choice.
+Materials are finite: a loadout's stacks plus a stocked engineering closet. Salvage is one other source, and the recycler (`disposal.md`, "The trash room"), which gives back half of the steel and glass in what is thrown away, the other; so an operative breach feeds the crew's repairs, and "do we fix the vault wall or the corridor floor first?" is a real choice.
 
 ## 9. Repair and deconstruction
 
@@ -144,6 +144,7 @@ Materials are finite: a loadout's stacks plus a stocked engineering closet. Salv
 | Window | Crowbar: lift the pane out | Girder | glass sheets |
 | Girder | Welder: cut it apart | Open | steel sheets |
 | Empty window frame (dual-grid) | Welder: cut it apart | Open | steel sheets |
+| Glass pane | Crowbar: lift it out | Open | its glass sheet |
 
 Deconstruction takes clearly longer than building, and it makes no debris. Anyone can do it, operatives included: quietly cutting through a side wall instead of blowing it is fair play.
 
@@ -363,7 +364,7 @@ A paper engineering quick reference in the engineering closet is a possible late
 - **The bluespace RPED**, and better parts' effects on the machines that have no gameplay for them yet (§9a)
 - **New deck into space**: lattice, catwalks, plating beyond the station's existing floor, hull extensions
 - **Reinforced walls and windows**: building or deconstructing them (repairing them is in)
-- **Glass panes**: building, unscrewing and moving them, as /tg/ does with its directional windows (§7)
+- **Glass panes**: unscrewing one and pushing it about loose, as /tg/ does with its directional windows (§7), and repairing a cracked one
 - **Grilles**
 - **Screwdriver, rod and wrench steps** in walls, windows and ordinary floors (reinforced floors have theirs, §4)
 - **A build menu, blueprints or multi-tile templates**, and RCD-style instant building

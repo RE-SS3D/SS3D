@@ -90,17 +90,10 @@ namespace SS3D.UI.MachineInterface
             }
 
             _nextLiveUpdate = Time.time + LiveInterval;
-            var viewers = new List<NetworkConnection>(_patients.Keys);
-            foreach (NetworkConnection conn in viewers)
+            foreach (NetworkConnection conn in Viewers)
             {
-                HumanHealthController patient = _patients[conn];
-                if (!conn.IsValid || patient == null)
-                {
-                    _patients.Remove(conn);
-                    continue;
-                }
-
-                if (Vector3.Distance(patient.transform.position, transform.position) <= LiveRange)
+                if (_patients.TryGetValue(conn, out HumanHealthController patient) && patient != null
+                    && Vector3.Distance(patient.transform.position, transform.position) <= LiveRange)
                 {
                     _scans[conn] = BuildSnapshot(patient, true);
                 }
@@ -111,6 +104,16 @@ namespace SS3D.UI.MachineInterface
             }
 
             base.OnInterfaceTick();
+        }
+
+        /// <summary>
+        /// On a disconnect this is the last chance: FishNet then resets the connection's id, which is its hash, so an entry
+        /// left behind can be neither found nor removed.
+        /// </summary>
+        protected override void OnViewerRemoved(NetworkConnection conn)
+        {
+            _patients.Remove(conn);
+            _scans.Remove(conn);
         }
 
         private static HealthScanSnapshot WithLive(HealthScanSnapshot snapshot, bool live)

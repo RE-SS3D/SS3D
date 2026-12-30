@@ -72,7 +72,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public ViewerTwinTwist TwinTwist { get; private set; }
         public ViewerActionCapture ActionCapture { get; private set; }
         public ViewerInjuryCapture InjuryCapture { get; private set; }
-        public ViewerDownedCapture DownedCapture { get; private set; }
         public ViewerStanceCapture StanceCapture { get; private set; }
         public ViewerTimingCheck TimingCheck { get; private set; }
         internal ViewerPanel Panel { get; private set; }
@@ -195,7 +194,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             TwinTwist = new ViewerTwinTwist(this);
             ActionCapture = new ViewerActionCapture(this);
             InjuryCapture = new ViewerInjuryCapture(this);
-            DownedCapture = new ViewerDownedCapture(this);
             StanceCapture = new ViewerStanceCapture(this);
             TimingCheck = new ViewerTimingCheck(this);
             Panel = new ViewerPanel(this);

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Tile.Connections;
@@ -85,6 +86,19 @@ namespace SS3D.Systems.Electricity
         }
 
         public PowerChannel Channel => PowerChannel.Equipment;
+
+        /// <summary>Server: a cable on its tile feeds it instead of its room's APC (/tg/ conveyor <c>wire_mode</c>).</summary>
+        public bool PrefersCable { get; private set; }
+
+        public void ServerPreferCable(bool prefers)
+        {
+            if (this.RefuseOnClient()) return;
+            PrefersCable = prefers;
+            if (SubSystems.TryGet(out ElectricitySubSystem electricity))
+            {
+                electricity.InvalidateAreaConsumerIndex();
+            }
+        }
 
         public override void OnStartClient()
         {

@@ -176,11 +176,7 @@ namespace SS3D.UI.MachineInterface
 
                     break;
                 case MachineInterfaceControlIds.Vending.TakeTrayItem:
-                    if (value >= 0 && value < vending.TrayItems.Count)
-                    {
-                        vending.TrayItems.RemoveAt(value);
-                    }
-
+                    vending.TrayItems.RemoveAll(item => item.Id == value);
                     break;
             }
         }

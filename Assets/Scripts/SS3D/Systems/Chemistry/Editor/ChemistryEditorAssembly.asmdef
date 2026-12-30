@@ -13,8 +13,7 @@
         "ContainerEditorAssembly",
         "SS3D.Data",
         "SS3D.Examine.Editor",
-        "Coimbra",
-        "Unity.Localization"
+        "Coimbra"
     ],
     "includePlatforms": [
         "Editor"

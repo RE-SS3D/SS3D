@@ -63,13 +63,13 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 - The diff command and commit list.
 - The standards-source files from step 3, **plus the smell baseline** pasted in full.
-- The brief: "Report, per file/hunk, (a) every place the diff violates a documented standard: cite the file and rule; and (b) any baseline smell: name it and quote the hunk. Distinguish hard violations (AGENTS.md rules, documented conventions) from judgement calls (baseline smells). Skip anything the analyzer enforces. Under 400 words."
+- The brief: "Report, per file/hunk, (a) every place the diff violates a documented standard: cite the file and rule; and (b) any baseline smell: name it and quote the hunk. Distinguish hard violations (AGENTS.md rules, documented conventions) from judgement calls (baseline smells). Skip anything the analyzer enforces. Report every finding, one or two lines each, with no preamble."
 
 **Spec sub-agent prompt** includes:
 
 - The diff command and commit list.
 - The spec paths from step 2.
-- The brief: "Report: (a) requirements or plan todos that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but wrong; (d) silent deviations from a design doc section: a deviation is fine only when the effort doc states it ('deviates from X §N because'). Quote the spec line for each finding. Under 400 words."
+- The brief: "Report: (a) requirements or plan todos that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but wrong; (d) silent deviations from a design doc section: a deviation is fine only when the effort doc states it ('deviates from X §N because'). Quote the spec line for each finding. Report every finding, one or two lines each, with no preamble."
 
 If no spec exists, skip the Spec sub-agent and say so in the final report.
 

@@ -4,6 +4,7 @@ using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using UnityEditor;
 using UnityEngine;
+using SS3D.Localization;
 
 namespace SS3D.Systems.StructuralDamage.Editor
 {
@@ -43,17 +44,11 @@ namespace SS3D.Systems.StructuralDamage.Editor
 
         public static int SetupFloors()
         {
-            UnityEditor.Localization.StringTableCollection collection = UnityEditor.Localization.LocalizationEditorSettings.GetStringTableCollection("Examine");
-            if (collection != null && collection.GetTable(new UnityEngine.Localization.LocaleIdentifier("en")) is UnityEngine.Localization.Tables.StringTable table)
-            {
-                table.AddEntry(ExamineStructuralIntegrityKeys.FracturedFloor, ExamineStructuralIntegrityKeys.FracturedFloorFallback);
-                table.AddEntry(ExamineStructuralIntegrityKeys.DamagedPlating, ExamineStructuralIntegrityKeys.DamagedPlatingFallback);
-                // Construction next-step lines (2026-11_construction-mvp1); the examinable is the same component.
-                foreach ((string key, string english) in ExamineConstructionKeys.All)
-                    table.AddEntry(key, english);
-                EditorUtility.SetDirty(table);
-                EditorUtility.SetDirty(table.SharedData);
-            }
+            FluentSource.UpsertEnglish(ExamineStructuralIntegrityKeys.FracturedFloor, ExamineStructuralIntegrityKeys.FracturedFloorFallback);
+            FluentSource.UpsertEnglish(ExamineStructuralIntegrityKeys.DamagedPlating, ExamineStructuralIntegrityKeys.DamagedPlatingFallback);
+            // Construction next-step lines (2026-11_construction-mvp1); the examinable is the same component.
+            foreach ((string key, string english) in ExamineConstructionKeys.All)
+                FluentSource.UpsertEnglish(key, english);
             int updated = 0;
             foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new string[] { "Assets/Content/WorldObjects/Structures/Floors" }))
             {

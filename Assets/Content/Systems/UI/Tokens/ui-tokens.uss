@@ -180,6 +180,7 @@
     --ui-type-label: 11px;
     --ui-type-body: 12px;
     /* Machine panels, small to large */
+    --ui-type-fine: 8px;     /* a name too long for its line at any other size */
     --ui-type-tag: 9px;      /* model plate, section header, tag, switch */
     --ui-type-note: 10px;    /* hints and small print */
     --ui-type-state: 13px;   /* the state chip's headline */

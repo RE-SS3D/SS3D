@@ -37,6 +37,12 @@ namespace EditorTests
         }
 
         [Test]
+        public void CtrlOverThePersonYouDragShowsTheClosedHandWhileTheGripCanGetTighter()
+        {
+            Assert.AreEqual(HoverHand.Closed, HoverHandRules.Resolve(dragModifierHeld: true, dragging: true, canGrab: false, canDrag: true, canTighten: true));
+        }
+
+        [Test]
         public void AClickThatWouldOpenAPanelShowsThePressingFinger()
         {
             Assert.AreEqual(HoverHand.Use, HoverHandRules.Resolve(dragModifierHeld: false, dragging: false, canGrab: false, canDrag: false, canUse: true));

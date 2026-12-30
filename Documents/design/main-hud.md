@@ -42,7 +42,7 @@ Visual language matches the diagnostic interface and radial menu work already do
 | Right edge, lower | Vitals column — health, body, internals (§5), under the out-of-character column | Yes |
 | Bottom-right | Intent module — one square showing help or harm, docked on the right edge (§7) | Yes |
 
-Nothing else is persistent. **A machine's screen replaces the HUD while it's open.** Using an APC, an air alarm or a vending machine puts its diegetic screen at the center and hides this layout until you step away — there's nothing else you should be doing with your hands at that moment, and two layers of UI would just compete.
+Nothing else is persistent. **A machine's screen replaces the HUD while it's open.** Using an APC, an air alarm or a vending machine puts its diegetic screen at the center and hides this layout until you step away — there's nothing else you should be doing with your hands at that moment, and two layers of UI would just compete. The station stays visible around the screen, not darkened, and the screen can be dragged aside by its header (owner, 2026-12-28).
 
 ## 5. Vitals column — health, body, internals
 
@@ -85,7 +85,7 @@ Direct world-space aiming: you point at the part of the body you mean, and that'
 
 ## 7. Intent & combat verbs
 
-SS13's four-way intent selector (help / harm / disarm / grab) collapses to a two-state help/harm toggle, and disarm becomes a shove on its own key, in either intent, instead of a menu. On screen the toggle is one square showing the intent there is, an open palm on green or a fist on red, docked on the screen's right edge like the OOC tab so it comes in from outside the screen, and a change morphs one icon into the other (owner, 2026-12-15). Grab is gone as a verb; what it did is split between dragging and handcuffs (below):
+SS13's four-way intent selector (help / harm / disarm / grab) collapses to a two-state help/harm toggle, and disarm becomes a shove on its own key, in either intent, instead of a menu. On screen the toggle is one square showing the intent there is, an open palm on green or a fist on red, docked on the screen's right edge like the OOC tab so it comes in from outside the screen, and a change morphs one icon into the other (owner, 2026-12-15). Grab isn't an intent either: it is what a drag of a person tightens into (below):
 
 | Input | Result |
 |---|---|
@@ -93,10 +93,10 @@ SS13's four-way intent selector (help / harm / disarm / grab) collapses to a two
 | Tap 2 | Flips persistent help/harm state |
 | F | Shove what is under the cursor: a person, a loose item or unbolted furniture |
 | Alt + click | Open the container under the cursor, in the world or in an inventory slot; again closes it |
-| Ctrl + click | Drag the body or object under the cursor; Ctrl + click again, anywhere, lets go |
+| Ctrl + click | Drag the body or object under the cursor. Ctrl + click again lets go, except on the person you drag, whom it takes into a hold, and then, in harm, a choke |
 | Click the floor next to you while dragging, in help | Put what you drag on that tile, round you if it's on your other side; the drag goes on |
 | Middle click | Point at the spot under the cursor, in help or harm |
-| Tap R, then click | Throw the active hand's item at the clicked point |
+| Tap R, then click | Throw the active hand's item at the clicked point, or, in harm with that hand empty, the person you hold |
 | Hold right mouse, with a gun wielded | Aim: the gun is raised and fires, in harm, for as long as it's held; letting go lowers it and returns to help, unless harm was already on |
 | Hold right mouse, in help with no gun wielded | Look at the spot under the cursor for as long as it's held; let go on a verb of the interaction menu to run it |
 
@@ -116,7 +116,25 @@ A plain click never starts a drag, on a body, furniture or an item; only Ctrl + 
 
 /tg/ only shoves mobs: an object is pushed there by walking into it. Shoving items and furniture is the owner's addition, so one key means "push that" whatever it is. Shoving someone into an open locker, and a staggered target dropping its gun to a shove (both in /tg/), are not in this pass.
 
-**No grab verb: dragging moves people, handcuffs hold them.** SS13's grab did two jobs, moving someone and stopping them, and stacked hidden escalation states on one input to do it. Here each job has its own plain interaction:
+**A grab is a drag that tightens; handcuffs are what lasts** (owner, 2026-12-29; it replaces "no grab verb"). As on /tg/station, where the pull is the grab's first stage (`grabbedby`, `grippedby`), Ctrl + click on the person you already drag takes a firmer grip. This doc used to leave the grab out because SS13 stacks hidden states on one input. In 3D no stage is hidden: each is its own pose of both bodies, and everyone near reads a line when it changes.
+
+| Stage | How you get there | What it does | How they get out |
+|---|---|---|---|
+| **Drag** | Ctrl + click, help or harm | They trail behind you, their hands their own | Walk away |
+| **Hold** | Ctrl + click them again, help or harm; about half a second | Pulled in close, an arm round them. They can't walk off, and their hands do nothing, though they keep what they hold. You walk at about 60% of your pace | Resist (C) for about 3 seconds |
+| **Choke** | Ctrl + click them again, in harm; 3 seconds standing still | Your arm round their neck: they can't breathe (`health.md` §2). You walk at about 30% of your pace | Resist (C) for about 10 seconds |
+
+- **Only the choke needs harm.** A hold hurts nobody, so an officer can walk a suspect along and a doctor can steady a patient in help. /tg/ draws the same line: a pacifist there can take an aggressive grab but no tighter one. In help, Ctrl + click on someone you hold does nothing, so forgetting the toggle never drops a prisoner. Going back to help while choking eases it to a hold.
+- **Letting go** is Ctrl + click anywhere but on them, or the Drop key on the holding hand, at any stage. Objects and items have no second stage, so Ctrl + click on what you drag still lets go of those.
+- **It takes one hand.** The other is free, to cuff the person you hold or keep a gun on them.
+- **Getting out is work, not a roll.** /tg/ rolls 60% every two seconds, divided by the stage. Here resisting takes a set time that comes to about the same, shown to both of you, and it wears the resister's stamina (`stamina.md`). Someone exhausted takes twice as long. Someone cuffed, stunned or limp can't, and C works at the cuffs instead when there are any. So a choke rarely works alone on someone fresh; it finishes someone tired, stunned or cuffed.
+- **Others can break it.** A shove (F) on the holder loosens a hold or choke to a drag, as a shove does on /tg/, and knocking the holder down ends it.
+- **Anyone can be held,** standing, Downed or limp. A limp body is held under the arms. Someone choked until they pass out stays in the choke until you let go or ease off.
+- **Throwing them.** With a hold or a choke, in harm and with the active hand empty, R and a click throw them about three metres, a little further out of a choke, and they land knocked down (`combat.md` §5).
+- **Slamming them on a table.** With a hold or a choke, in harm and with the active hand empty, a click on a table next to you puts them on it hard (`combat.md` §5).
+- The held player sees a **Held** or **Choked** alert (§9) that names the resist key.
+
+The other two ways to move and stop someone are unchanged:
 
 - **Moving someone is a drag** (Ctrl + click) — the same drag that moves a crate, a locker or any loose item, offered on any body (`health.md` §4). A loose item trails behind on its rope under physics, as SS13 lets you pull any unanchored object. A drag starts on what is in front of you, within about 60° of where you face, or on anything within 1.2 m whatever the facing, the same for bodies and furniture (owner hand test 2026-12-05); SS13 pulls from any adjacent tile. A conscious, standing person breaks free just by moving away; a cuffed one can't.
 - **Restraining someone is handcuffs.** Handcuffs (or cable restraints, the improvised version) are an item used on a person. Cuffing takes a few seconds of standing next to them, so a suspect on their feet can step away and cancel it; a stunned, knocked-down or Downed one can't (`combat.md` §5). Once cuffed:
@@ -127,7 +145,7 @@ A plain click never starts a drag, on a body, furniture or an item; only Ctrl + 
   - **Anyone can uncuff them** with a few seconds' work, the same as taking any other worn item. It is on the prisoner's right-click menu, not a plain click, which searches them.
   - The **Restrained** alert (§9) shows for as long as they're cuffed.
 
-No hidden state changes what a click means: a click with cuffs in hand cuffs, a drag drags, and nothing escalates.
+Handcuffs are for keeping someone; a hold lasts only as long as you stand there with a hand on them. No hidden state changes what a click means: a click with cuffs in hand cuffs, and a grip only tightens on a second Ctrl + click on the same person.
 
 **Harm doesn't turn or slow you** (owner, 2026-12-25; it replaces the choice of 2026-12-08, when Harm faced the cursor and slowed the walk). You face where you go at your everyday speed, and a click turns you to what you clicked for half a second (`combat.md` §2). An aimed gun and an armed throw still face the cursor.
 
@@ -167,7 +185,7 @@ An ability is a verb the thing you control grants you: a ghost's jump to a playe
 
 ## 9. Alerts
 
-Top-right icon stack, 20 px from the top like the HUD's other edges (owner, 2026-12-16; it was 48). Restyled only — same underlying set as SS13 (pressure, temperature, fire, radiation, hunger/thirst, pulling, restrained), plus the acute health alerts **Bleeding**, **Shock** and **Cardiac arrest** (`health.md` §7), **Knocked down** (`combat.md` §5), and two for a suited player: a **seal breach** and a **low tank** (`armor.md` §3). Icons are hidden, not grayed out, when inactive, so the stack is empty on a healthy, unencumbered character and only fills in with what's actually true.
+Top-right icon stack, 20 px from the top like the HUD's other edges (owner, 2026-12-16; it was 48). Restyled only — same underlying set as SS13 (pressure, temperature, fire, radiation, hunger/thirst, pulling, restrained, held or choked (§7)), plus the acute health alerts **Bleeding**, **Shock** and **Cardiac arrest** (`health.md` §7), **Knocked down** (`combat.md` §5), and two for a suited player: a **seal breach** and a **low tank** (`armor.md` §3). Icons are hidden, not grayed out, when inactive, so the stack is empty on a healthy, unencumbered character and only fills in with what's actually true.
 
 **Two severities.** An alert can be a **warning** (act soon — light bleeding, pressure dropping) or **critical** (act now — heavy bleeding, a stopped heart, vacuum). The colour says which, so the stack reads at a glance without opening anything. Hunger alone has an orange step between them, and a green one that is no danger and makes no sound: too full to eat (`hunger.md` §5).
 

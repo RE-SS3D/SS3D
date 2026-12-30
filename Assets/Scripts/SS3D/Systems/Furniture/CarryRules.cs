@@ -37,9 +37,14 @@ namespace SS3D.Systems.Furniture
         /// <summary>A tile next to the body's, with nobody on it and no wall between, where the tile rules let <paramref name="machine"/> stand.</summary>
         public static bool CanPutDown(TileMap map, PlacedTileObject machine, Vector3 feet, Vector2Int cell, Direction facing)
         {
+            return machine != null && CanReach(map, feet, cell) && FreeTile.IsFree(map, machine.tileObjectSO, World(cell), facing);
+        }
+
+        /// <summary>Whether <paramref name="cell"/> is next to the body, with no wall between.</summary>
+        public static bool CanReach(TileMap map, Vector3 feet, Vector2Int cell)
+        {
             Vector2Int own = DragPlaceRules.TileOf(feet);
-            return map != null && machine != null && cell != own && DragPlaceRules.IsWithinReach(own, cell)
-                && FreeTile.IsFree(map, machine.tileObjectSO, World(cell), facing) && !IsWallBetween(feet, cell, BarrierTest(map), PaneTest(map));
+            return map != null && cell != own && DragPlaceRules.IsWithinReach(own, cell) && !IsWallBetween(feet, cell, BarrierTest(map), PaneTest(map));
         }
 
         /// <summary>

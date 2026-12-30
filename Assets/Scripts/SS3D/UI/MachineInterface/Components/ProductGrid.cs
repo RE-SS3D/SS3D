@@ -5,9 +5,16 @@ using UnityEngine.UIElements;
 
 namespace SS3D.UI.MachineInterface.Components
 {
+    /// <summary>What a vending machine sells, in rows of three compartments. There are always two rows, and the last is filled up with empty ones.</summary>
     [UxmlElement]
     public partial class ProductGrid : VisualElement
     {
+        /// <summary>Compartments in a row. ProductCard.uss gives each its share of the width.</summary>
+        internal const int Columns = 3;
+
+        /// <summary>A machine with little to sell still has a case as tall as its control panel.</summary>
+        private const int FewestRows = 2;
+
         public event Action<int> ProductSelected;
 
         private readonly VisualElement _grid;
@@ -51,6 +58,14 @@ namespace SS3D.UI.MachineInterface.Components
                 card.Clicked += index => ProductSelected?.Invoke(index);
                 _grid.Add(card);
                 card.SetProduct(product, vendingProductIndex == product.Index);
+            }
+
+            for (int i = products.Count; i < Columns * FewestRows || i % Columns != 0; i++)
+            {
+                VisualElement blank = new();
+                blank.AddToClassList("product-card");
+                blank.AddToClassList("product-card--blank");
+                _grid.Add(blank);
             }
         }
 

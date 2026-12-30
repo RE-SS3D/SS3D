@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T12:12:29.878502+00:00",
+  "generated_at": "2026-12-29T12:01:20.003801+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1939,
+  "count": 1936,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -8329,15 +8329,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Security/Turrets/FloorTurret.blend"
     },
     {
-      "name": "Conveyors.blend",
-      "stem": "conveyors",
-      "extension": "blend",
-      "category": "Models/Furniture/Machines/Supply",
-      "ss3d_art_path": "Assets/Models/Furniture/Machines/Supply/Conveyors.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Machines/Supply/Conveyors.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Supply/Conveyors.blend"
-    },
-    {
       "name": "OreRedemptionMachine.blend",
       "stem": "oreredemptionmachine",
       "extension": "blend",
@@ -8345,15 +8336,6 @@
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Supply/OreRedemptionMachine.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Supply/OreRedemptionMachine.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Supply/OreRedemptionMachine.blend"
-    },
-    {
-      "name": "Recycler.blend",
-      "stem": "recycler",
-      "extension": "blend",
-      "category": "Models/Furniture/Machines/Supply",
-      "ss3d_art_path": "Assets/Models/Furniture/Machines/Supply/Recycler.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Machines/Supply/Recycler.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Supply/Recycler.blend"
     },
     {
       "name": "VodaMachine.blend",
@@ -9821,6 +9803,15 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Storage/Objects/LeatherPouch.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Objects/LeatherPouch.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Objects/LeatherPouch.blend"
+    },
+    {
+      "name": "Packages.blend",
+      "stem": "packages",
+      "extension": "blend",
+      "category": "Models/Items/Functional/Storage/Objects",
+      "ss3d_art_path": "Assets/Models/Items/Functional/Storage/Objects/Packages.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Objects/Packages.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Objects/Packages.blend"
     },
     {
       "name": "Beakers.blend",
@@ -11614,6 +11605,15 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Weapons/Throwing/Shuriken.blend"
     },
     {
+      "name": "Airlocks.blend",
+      "stem": "airlocks",
+      "extension": "blend",
+      "category": "Models/Structures/Doors",
+      "ss3d_art_path": "Assets/Models/Structures/Doors/Airlocks.blend",
+      "import_target_path": "Assets/Art/Models/Structures/Doors/Airlocks.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Doors/Airlocks.blend"
+    },
+    {
       "name": "CentcomAirlock.blend",
       "stem": "centcomairlock",
       "extension": "blend",
@@ -11767,15 +11767,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Pipes/TransitTubes.blend"
     },
     {
-      "name": "AirlockSensor.blend",
-      "stem": "airlocksensor",
-      "extension": "blend",
-      "category": "Models/Structures/WallMounts",
-      "ss3d_art_path": "Assets/Models/Structures/WallMounts/AirlockSensor.blend",
-      "import_target_path": "Assets/Art/Models/Structures/WallMounts/AirlockSensor.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/AirlockSensor.blend"
-    },
-    {
       "name": "DefibrillatorCabinet.blend",
       "stem": "defibrillatorcabinet",
       "extension": "blend",
@@ -11839,15 +11830,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/PeppersprayDispenser.blend"
     },
     {
-      "name": "RequestConsole.blend",
-      "stem": "requestconsole",
-      "extension": "blend",
-      "category": "Models/Structures/WallMounts",
-      "ss3d_art_path": "Assets/Models/Structures/WallMounts/RequestConsole.blend",
-      "import_target_path": "Assets/Art/Models/Structures/WallMounts/RequestConsole.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/RequestConsole.blend"
-    },
-    {
       "name": "SecurityCamera.blend",
       "stem": "securitycamera",
       "extension": "blend",
@@ -11900,15 +11882,6 @@
       "ss3d_art_path": "Assets/Models/Structures/WallMounts/Urinal.blend",
       "import_target_path": "Assets/Art/Models/Structures/WallMounts/Urinal.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/Urinal.blend"
-    },
-    {
-      "name": "WallButton.blend",
-      "stem": "wallbutton",
-      "extension": "blend",
-      "category": "Models/Structures/WallMounts",
-      "ss3d_art_path": "Assets/Models/Structures/WallMounts/WallButton.blend",
-      "import_target_path": "Assets/Art/Models/Structures/WallMounts/WallButton.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/WallButton.blend"
     },
     {
       "name": "WallSafe.blend",

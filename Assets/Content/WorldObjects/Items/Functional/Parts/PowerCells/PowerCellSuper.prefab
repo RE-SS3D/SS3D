@@ -80,6 +80,10 @@ PrefabInstance:
       propertyPath: m_Mesh
       value: 
       objectReference: {fileID: -7141671054165642332, guid: 5b9b9483a120ee94092d4591630d9cfe, type: 3}
+    - target: {fileID: 3694593282746604, guid: de67200a4c96d444f800399a033ddfef, type: 3}
+      propertyPath: _amounts.Glass
+      value: 0.07
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

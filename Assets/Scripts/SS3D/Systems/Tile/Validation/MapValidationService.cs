@@ -35,9 +35,19 @@ namespace SS3D.Systems.Tile.Validation
             }
 
             TileMap map = tiles.CurrentMap;
-            PlacedTileObject[] tileObjects = map.GetAllChunks().SelectMany(chunk => chunk.GetAllTilePlacedObjects())
-                .Where(placed => placed != null).ToArray();
-            bool hasNuke = tileObjects.Any(placed => placed.GetComponentInChildren<Nuke>(true) != null);
+            List<PlacedTileObject> tileObjects = map.GetAllChunks().SelectMany(chunk => chunk.GetAllTilePlacedObjects()).ToList();
+            // Every object of a kind is the same prefab, so one is asked for all of them: Firststation has 12,000 of 210 kinds.
+            Dictionary<TileObjectSo, RoomDeviceKind?> deviceKinds = new();
+            bool hasNuke = false;
+            foreach (PlacedTileObject placed in tileObjects)
+            {
+                if (deviceKinds.ContainsKey(placed.tileObjectSO))
+                    continue;
+
+                deviceKinds.Add(placed.tileObjectSO, TryGetRoomDeviceKind(placed, out RoomDeviceKind kind) ? kind : null);
+                hasNuke |= placed.GetComponentInChildren<Nuke>(true) != null;
+            }
+
             bool hasDisk = map.PlacedItems.Any(placed => placed != null
                 && placed.GetComponentInChildren<NukeCard>(true) != null);
             string[] jobs = SubSystems.TryGet(out RoleSubSystem roles)
@@ -59,7 +69,7 @@ namespace SS3D.Systems.Tile.Validation
                 }
             }
             CheckEvacDocks(report, map, tiles.SpawnPoints.Records);
-            CheckRoomDevices(report, tiles, map, tileObjects);
+            CheckRoomDevices(report, tiles, tileObjects, deviceKinds);
             CheckTabletops(report, map, tileObjects);
             CheckGasMarkerRooms(report, tiles, map);
             if (SubSystems.TryGet(out PersistenceSubSystem persistence))
@@ -119,7 +129,8 @@ namespace SS3D.Systems.Tile.Validation
             }
         }
 
-        private static void CheckRoomDevices(MapValidationReport report, TileSubSystem tiles, TileMap map, IEnumerable<PlacedTileObject> tileObjects)
+        private static void CheckRoomDevices(MapValidationReport report, TileSubSystem tiles, IEnumerable<PlacedTileObject> tileObjects,
+            IReadOnlyDictionary<TileObjectSo, RoomDeviceKind?> deviceKinds)
         {
             if (!SubSystems.TryGet(out AreaSubSystem areas))
                 return;
@@ -127,7 +138,7 @@ namespace SS3D.Systems.Tile.Validation
             List<RoomDeviceRecord> devices = new();
             foreach (PlacedTileObject placed in tileObjects)
             {
-                if (!TryGetRoomDeviceKind(placed, out RoomDeviceKind kind))
+                if (deviceKinds[placed.tileObjectSO] is not { } kind)
                     continue;
 
                 // The same lookup these devices use at runtime, so a wall mount counts for the room it faces.

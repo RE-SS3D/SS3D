@@ -21,7 +21,7 @@ namespace SS3D.Interactions
         /// <summary>
         /// The delay in seconds before performing the interaction
         /// </summary>
-        protected float Delay { get; init; }
+        protected float Delay { get; set; }
 
         public float ClientDelay => Delay;
 

@@ -9,10 +9,8 @@ using SS3D.Systems.Tile.Editor;
 using SS3D.Systems.Tile.MapEditor;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
-using UnityEditor.Localization;
 using UnityEngine;
-using UnityEngine.Localization;
-using UnityEngine.Localization.Tables;
+using SS3D.Localization;
 
 namespace SS3D.Systems.Construction.Editor
 {
@@ -225,29 +223,16 @@ namespace SS3D.Systems.Construction.Editor
         /// <summary>Sets English entries of the Examine table, counting the ones that changed.</summary>
         private static int SetEnglish(params (string Key, string Text)[] entries)
         {
-            StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection("Examine");
-            if (collection == null || collection.GetTable(new LocaleIdentifier("en")) is not StringTable table)
-            {
-                throw new InvalidOperationException("Missing Examine English table");
-            }
-
             int changed = 0;
             foreach ((string key, string text) in entries)
             {
-                StringTableEntry entry = table.GetEntry(key);
-                if (entry != null && entry.Value == text)
+                if (LocalizedTextService.GetEnglishString(key) == text)
                 {
                     continue;
                 }
 
-                table.AddEntry(key, text);
+                FluentSource.UpsertEnglish(key, text);
                 changed++;
-            }
-
-            if (changed > 0)
-            {
-                EditorUtility.SetDirty(table);
-                EditorUtility.SetDirty(table.SharedData);
             }
 
             return changed;

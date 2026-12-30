@@ -1,6 +1,4 @@
 ﻿using System.Collections.Generic;
-using Coimbra.Services.Events;
-using Coimbra.Services.PlayerLoopEvents;
 using FishNet.Component.Transforming;
 using FishNet.Connection;
 using FishNet.Object;
@@ -12,22 +10,24 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Interactions;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Selection;
 using SS3D.Systems.Tile;
 using UnityEngine;
 using SS3D.Systems.Inventory.Containers;
-using SS3D.Systems.Inventory.Restraints;
 
 /// <summary>
 /// Put this script on things that can be dragged by a player, such as unbolted furnitures.
 /// </summary>
 [RequireComponent(typeof(Selectable))]
-public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, IDragTarget, IDragPlaceable, IMovableTileObject
+public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, IDragTarget, IDragPlaceable, IMovableTileObject, IDeckRaised
 {
     [SerializeField]
     private Transform _dragger;
@@ -65,6 +65,16 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     {
         base.OnStartNetwork();
         SceneRegistry<Draggable>.Register(this);
+    }
+
+    public override void OnStartServer()
+    {
+        base.OnStartServer();
+        if (SettlesOnDeckStep && DeckSteps.TryGetTop(FootprintPosition, out _))
+        {
+            _raised = true;
+            ServerWake();
+        }
     }
 
     /// <summary>Client: each pose the server sends says what it is relative to, so a piece pushed aboard changes both at once.</summary>
@@ -144,6 +154,38 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     }
 
     private FurnitureShove _shove;
+
+    /// <summary>Server: it stands on a low step (<see cref="IDeckStep"/>), or hasn't come back down off one yet. Shared with any seat or vehicle on this object.</summary>
+    private bool _raised;
+
+    public bool Raised => _raised;
+
+    /// <summary>Moves this piece toward the <see cref="IDeckStep"/> under it, or back down to the deck, sharing <see cref="Raised"/>.</summary>
+    public void SettleDeck(float seconds, float heldAt = float.NegativeInfinity)
+    {
+        DeckSteps.Settle(transform, ref _raised, seconds, heldAt);
+        if (_raised)
+            ServerWake();
+    }
+
+    /// <summary>Living creatures settle in <c>NpcMover</c> and draggable items ride in <c>BeltRide</c>; plain furniture and corpses settle here.</summary>
+    private bool SettlesOnDeckStep => !TryGetComponent(out Item _) && (!TryGetComponent(out ICreatureHealth health) || health.IsDead);
+
+    /// <summary>Server: a belt or the like appeared under resting furniture; settle whatever stands over it.</summary>
+    public static void ServerWakeOver(IDeckStep step)
+    {
+        IReadOnlyList<Draggable> all = SceneRegistry<Draggable>.All;
+        for (int i = 0; i < all.Count; i++)
+        {
+            Draggable piece = all[i];
+            if (piece != null && piece.IsServerInitialized && piece.SettlesOnDeckStep && step.TryGetTop(piece.FootprintPosition, out _))
+            {
+                piece._raised = true;
+                piece.ServerWake();
+            }
+        }
+    }
+
     private ShoveInteraction _shoveInteraction;
 
     /// <summary>The shove's slide (server), built at first use.</summary>
@@ -151,6 +193,9 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
 
     /// <summary>Server: the furniture is sliding from a shove or a hit.</summary>
     public bool ServerSliding => _shove != null && _shove.IsSliding;
+
+    /// <summary>Server: passing through other loose furniture to clear a wedge on a conveyor.</summary>
+    internal bool ServerPassingLoose => _shove != null && _shove.IsPassingLoose;
 
     /// <summary>
     /// Server: slides the furniture with <paramref name="velocity"/> from a hit (a chair bumped by another,
@@ -166,6 +211,16 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
         return true;
     }
 
+    /// <summary>Server: a mass driver throws it (<see cref="FurnitureShove.ServerFling"/>); false while it is dragged or bolted down.</summary>
+    public bool ServerFling(Vector3 velocity, float decayRate)
+    {
+        if (!IsServerInitialized || Dragged || IsLocked)
+            return false;
+
+        Shove.ServerFling(velocity, decayRate);
+        return true;
+    }
+
     /// <summary>
     /// Server: gas jetting from its holes slides it at <paramref name="velocity"/> until the next call or half a second passes;
     /// ignored while it is dragged or fastened.
@@ -176,19 +231,27 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
             Shove.ServerSetJet(velocity);
     }
 
+    /// <summary>Server: a belt carries it along (<see cref="FurnitureShove.ServerCarryAlong"/>); ignored like a jet, and with somebody in it, whom the belt carries.</summary>
+    public void ServerCarryAlong(Vector3 velocity, float seconds, float grip, bool wayIsClear = false)
+    {
+        if (NetworkObject != null && IsServerInitialized && !Dragged && !IsLocked && !IsOccupied)
+            Shove.ServerCarryAlong(velocity, seconds, grip, wayIsClear);
+    }
+
     /// <summary>Server: ends a slide where it is.</summary>
     public void ServerStopSlide() => _shove?.Stop();
 
     /// <summary>True when a sibling <see cref="IDragLock"/> forbids starting a drag.</summary>
     public bool IsLocked => TryGetComponent(out IDragLock dragLock) && dragLock.DragLocked;
 
-    protected override void OnStart()
-    {
-        AddHandle(UpdateEvent.AddListener(HandleUpdate));
-    }
+    /// <summary>Someone sits in it, or is getting in or out: it goes where they go, and stands as high.</summary>
+    private bool IsOccupied => TryGetComponent(out ISeat seat) && seat.Phase != SeatPhase.Empty;
 
     /// <summary>The rope: its length, the snag timer and the swept box (<see cref="RopeDrag"/>).</summary>
     private readonly RopeDrag _rope = new();
+
+    private SleepingUpdate _sliding;
+    private SleepingLateUpdate _trailing;
 
     protected override void OnAwake()
     {
@@ -196,19 +259,33 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
         _draggerObject.OnChange += OnDraggerObjectChanged;
     }
 
-    /// <summary>Server: it slides from a shove, while nobody drags it.</summary>
-    private void HandleUpdate(ref EventContext context, in UpdateEvent e)
+    /// <summary>Server: something set it moving or raised it, so <see cref="ServerSlide"/> runs until it rests. A station's furniture nearly all lies still.</summary>
+    internal void ServerWake()
     {
+        if (_sliding == null)
+            _sliding = SleepingUpdate.On(gameObject, ServerSlide);
+        else
+            _sliding.Wake();
+    }
+
+    /// <summary>Server: it slides from a shove, while nobody drags it; false once it rests.</summary>
+    private bool ServerSlide()
+    {
+        // Letting go of it wakes this again (ServerTrail).
         if (!IsServerInitialized || Dragged)
-            return;
+            return false;
 
         bool sliding = ServerSliding;
         _shove?.Tick(Time.deltaTime);
+        if ((sliding || _raised) && !IsOccupied)
+            DeckSteps.Settle(transform, ref _raised, Time.deltaTime);
         if (sliding)
             ServerFollowDeck();
 
         if (sliding && !ServerSliding)
             ServerCameToRest?.Invoke();
+
+        return _raised || (_shove != null && _shove.NeedsTick);
     }
 
     /// <summary>
@@ -217,15 +294,25 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     /// the end rules here too (Decision 13). In LateUpdate, for the dragger's root is only where it is drawn from then on: in
     /// Update it is a step ahead on the frames with a tick, which shook the furniture.
     /// </summary>
-    private void LateUpdate()
+    private bool ServerTrail()
     {
+        // Let go, or whoever dragged it left the round: raised, it still has to come down.
         if (!IsServerInitialized || !Dragged)
-            return;
+        {
+            ServerWake();
+            return false;
+        }
 
         if (_rope.Advance(transform, _dragger, Time.deltaTime) != DragEndReason.None)
+        {
             ApplyDrag(false, null);
-        else
-            ServerFollowDeck();
+            ServerWake();
+            return false;
+        }
+
+        DeckSteps.Settle(transform, ref _raised, Time.deltaTime);
+        ServerFollowDeck();
+        return true;
     }
 
     /// <summary>
@@ -266,7 +353,7 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
             return;
 
         // It takes a hand to start; letting go takes none.
-        if (drag && BodyRestraint.Holds(entity))
+        if (drag && BodyGrab.HandsBound(entity))
             return;
 
         if (!MayChangeDrag(drag, entity.transform, Dragged ? _dragger : null, transform.position))
@@ -304,5 +391,9 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
         }
 
         _rope.Begin(transform, _dragger, _turnsToPull);
+        if (_trailing == null)
+            _trailing = SleepingLateUpdate.On(gameObject, ServerTrail);
+        else
+            _trailing.Wake();
     }
 }

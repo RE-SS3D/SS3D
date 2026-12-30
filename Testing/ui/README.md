@@ -104,6 +104,10 @@ Unity MCP**; validate then reads the Hub's `%LOCALAPPDATA%\Unity\Editor\Editor.l
 - The dialog watchdog lists the editor's other windows by title, without a capture.
 - With the editor closed, `Tools/run_editmode_tests.sh` and `Tools/run_playmode_tests.sh` run batchmode
   (EditMode with graphics, PlayMode against Win64) and accept `--filter`.
+- Only one PlayMode run at a time on a machine, whichever worktree it is in: both host on the same port, and the second
+  fails with "Lobby (Game scene) not loaded". EditMode runs may overlap, one per worktree.
+- `WaitForEndOfFrame` never comes in a batchmode editor, so a PlayMode test waiting for it hangs past its timeout. Use
+  `yield return null`.
 - A script that stops at `$'\r': command not found` was checked out with CRLF before `.gitattributes` kept
   `*.sh` at LF. Check them out again: `git ls-files -z '*.sh' | xargs -0 rm -- && git checkout -- '*.sh'`.
 

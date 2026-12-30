@@ -215,6 +215,11 @@ namespace SS3D.Systems.Assembly
                 return ActionMessageKeys.WelderOff;
             }
 
+            if (host is ITileAssemblyHost tile && CanRun(host, step, input, out _) && tile.RefusalOf(step) is { } tileRefusal)
+            {
+                return tileRefusal;
+            }
+
             // Said before the work starts, so nobody spends the time on a thing that can't be made, such as a bot past the cap (bots.md §2).
             if (step is { Outcome: AssemblyOutcomeKind.BecomeThing } && AssemblySpawns.Refusal(step.ResultAssetName) is { } refusal)
             {

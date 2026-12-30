@@ -251,23 +251,11 @@ namespace SS3D.Tests
         }
 
         /// <summary>Waits until <paramref name="condition"/> holds; fails after <paramref name="timeout"/> seconds.</summary>
-        protected static IEnumerator WaitFor(System.Func<bool> condition, string what, float timeout = 5f)
-        {
-            float start = Time.time;
-            while (!condition())
-            {
-                Assert.Less(Time.time - start, timeout, $"Within {timeout}s: {what}");
-                yield return null;
-            }
-        }
+        protected static IEnumerator WaitFor(System.Func<bool> condition, string what, float timeout = 5f) =>
+            TestHelpers.WaitFor(condition, what, timeout);
 
         /// <summary>Waits <paramref name="seconds"/> of game time, for checks that something does not happen.</summary>
-        protected static IEnumerator Hold(float seconds)
-        {
-            float start = Time.time;
-            while (Time.time - start < seconds)
-                yield return null;
-        }
+        protected static IEnumerator Hold(float seconds) => TestHelpers.Hold(seconds);
 
         /// <summary>
         /// Puts the body into critical state at once with one toxin-loaded health tick. No console command

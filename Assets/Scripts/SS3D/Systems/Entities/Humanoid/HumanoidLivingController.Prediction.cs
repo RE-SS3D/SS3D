@@ -30,7 +30,8 @@ namespace SS3D.Systems.Entities.Humanoid
         private TickHandlers _ticks;
         private GridRider _rider;
 
-        private bool _carried; // this step put a stowed body where its holder is
+        private bool _carried; // this step put a stowed body where its holder is, or a belt took one getting up along
+        private BodyCarriers.CarryFade _carryFade;
         private bool _spendsGear; // this step is the server's own, not a replay: it may spend gear
         /// <summary>Where the last step, its own or a replay, left the root: anything else moved it since.</summary>
         private Vector3 _steppedPosition;
@@ -131,6 +132,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _serverPushes.Reset();
             _serverStepped = false;
             HeldDownByServer = false;
+            _carryFade.Reset();
             _rootSmoother.Stop(transform);
             RememberStepped();
         }
@@ -187,18 +189,13 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 input = OwnerMoveInput();
                 BodyGridFrame.ToGrid(ref input, _rider);
-                if (Time.time - _rider.ChangedAt < 1f) _rootSmoother.Absorb(transform);
+                _carryFade.AbsorbIfNeeded(gameObject, _rootSmoother, _rider.ChangedAt);
             }
 
             Move(input);
-            if (!StepMovesRoot && !_carried)
-            {
-                _rootSmoother.Stop(transform);
-            }
-            else
-            {
-                _rootSmoother.EndStep(transform);
-            }
+            if (_carried && BodyRagdoll != null && BodyRagdoll.IsGettingUp) _carryFade.NoteRose();
+            if (StepMovesRoot || _carried) _rootSmoother.EndStep(transform);
+            else _rootSmoother.Stop(transform);
         }
 
         private void HandlePostTick()
@@ -325,23 +322,24 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             bool server = !IsOwner;
+            uint doorSeenTick = input.SeenTick;
             if (server)
             {
                 input = _serverInputs.Take(input, state.ContainsCreated(), (float)TimeManager.TickDelta);
-                // An owner can only have seen the past: a later claim would let it through leaves still shut here.
-                input.SeenTick = System.Math.Min(input.SeenTick, TimeManager.Tick);
+                doorSeenTick = System.Math.Min(input.SeenTick, TimeManager.Tick); // doors cap from above only: an older tick only holds them shut longer
+                input.SeenTick = BodyMoveReplicate.BoundSeenTick(input.SeenTick, TimeManager.Tick);
             }
 
             BodyGridFrame.ToWorld(ref input);
             float deltaTime = (float)TimeManager.TickDelta;
-            _carried = StowedStep.Take(transform, BodyRagdoll, ref _move); // before start: being carried isn't walking
+            _carried = StowedStep.Take(transform, BodyRagdoll, ref _move) || (!state.ContainsReplayed() && BodyCarriers.TakeRising(BodyRagdoll, _characterController, IsServerInitialized && IsOwner ? TimeManager.Tick : input.SeenTick, deltaTime, ref _move)); // before start: being carried isn't walking
             if (BodyRagdoll == null || !BodyRagdoll.IsRagdollPhase) BodyGridFrame.Follow(_rider, ref _move, transform.position, deltaTime); // a ragdoll's bones change grids themselves
             Vector3 start = transform.position;
             float sprint = 0f;
             bool sideEffects = IsOwner && !state.ContainsReplayed();
             _spendsGear = IsServerInitialized && !state.ContainsReplayed();
             _stepHungerFactor = _hunger != null ? _hunger.SpeedFactorAt(IsServerInitialized && IsOwner ? TimeManager.Tick : input.SeenTick) : 1f;
-            if (!(IsServerInitialized && IsOwner)) BodyStepHolds.Begin(start, input.SeenTick); // the host's own body sees what the server sees
+            if (!(IsServerInitialized && IsOwner)) BodyStepHolds.Begin(start, doorSeenTick); // the host's own body sees what the server sees
             if (enabled && !RootIsRagdolls)
             {
                 TakePushes(input, state.ContainsReplayed(), deltaTime);
@@ -370,14 +368,15 @@ namespace SS3D.Systems.Entities.Humanoid
 
                 if (!_move.Floating)
                 {
-                    PushStep(deltaTime);
+                    PushStep(input, deltaTime);
                 }
             }
 
             BodyStepHolds.End();
-            if (IsServerInitialized && StepMovesRoot)
+            if (StepMovesRoot)
             {
-                ServerOnlyMovers(deltaTime);
+                if (IsServerInitialized) ServerOnlyMovers(deltaTime);
+                PaneStep.Hold(transform, start, ref _move);
             }
 
             BodyExertion.Step(_staminaController, sprint, deltaTime);
@@ -472,15 +471,15 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Wind and a blast's shove move an upright body (one lying ragdolled feels them in its bones, on the owner); in a
+        /// Wind, a blast's shove and a running belt (<see cref="BodyCarriers"/>) move an upright body (one lying ragdolled feels them in its bones, on the owner); in a
         /// rolling seat the shove glides on (<see cref="SeatRules.GlideDecayRate"/>) and the seat rolls along with it.
         /// </summary>
-        private void PushStep(float deltaTime)
+        private void PushStep(in BodyMoveReplicate input, float deltaTime)
         {
-            Vector3 push = BodyPushStep.TakePush(ref _move, true, deltaTime, SeatedStep.ShoveDecayRate(gameObject));
+            Vector3 push = BodyPushStep.TakePush(ref _move, true, deltaTime, SeatedStep.ShoveDecayRate(gameObject)) + BodyCarriers.MoveOf(transform, IsServerInitialized && IsOwner ? TimeManager.Tick : input.SeenTick, deltaTime);
             if (BodyRagdoll == null || BodyRagdoll.TakesUprightPushes)
             {
-                MoveController(push);
+                if (!VehicleStep.TryCarry(transform, _characterController, push, false, ref _move, deltaTime)) MoveController(push);
             }
         }
 
@@ -516,17 +515,17 @@ namespace SS3D.Systems.Entities.Humanoid
                 BodyGround.Step(_characterController, transform, deltaTime);
             }
 
-            bool facesAim = input.Has(BodyMoveFlags.FacesAim);
+            bool held = Grabbing.BodyGrab.IsHeld(this), facesAim = !held && input.Has(BodyMoveFlags.FacesAim); // the holder turns them
             bool running = RunsWith(input.Has(BodyMoveFlags.Run));
             bool rolls = SeatRegistry.IsRolling(gameObject);
             Vector3 intent = Vector3.ClampMagnitude(new Vector3(input.Intent.x, 0f, input.Intent.z),
                 running ? RunAnimatorValue : WalkAnimatorValue);
             BodyMoveInput step = new()
             {
-                Intent = intent,
+                Intent = held ? Vector3.zero : intent,
                 // A rolling seat goes where the keys point and spins round on its own (SeatSpinYaw), so the way doesn't follow the facing.
                 TurnsWithHeading = !facesAim && !input.Has(BodyMoveFlags.FacesSwing) && !IsDragging && !rolls,
-                Facing = input.Facing,
+                Facing = held ? BodyFacing.Keep : input.Facing,
                 FacingYaw = input.FacingYaw,
                 Crawls = _healthController != null && _healthController.Snapshot.State == HealthState.Downed,
             };

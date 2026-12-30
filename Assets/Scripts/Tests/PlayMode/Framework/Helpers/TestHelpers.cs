@@ -8,6 +8,7 @@ using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Rounds;
+using System;
 using System.Collections;
 using System.Linq;
 using UnityEngine;
@@ -38,6 +39,27 @@ namespace SS3D.Tests
             bool result = ((a - b) * (a - b)) < 0.001f;
 
             return result;
+        }
+
+        /// <summary>Waits until <paramref name="condition"/> holds; fails after <paramref name="timeout"/> seconds of game time.</summary>
+        public static IEnumerator WaitFor(Func<bool> condition, string what, float timeout = 5f)
+        {
+            float start = Time.time;
+            while (!condition())
+            {
+                Assert.Less(Time.time - start, timeout, $"Within {timeout}s: {what}");
+                yield return null;
+            }
+        }
+
+        /// <summary>Waits <paramref name="seconds"/> of game time.</summary>
+        public static IEnumerator Hold(float seconds)
+        {
+            float start = Time.time;
+            while (Time.time - start < seconds)
+            {
+                yield return null;
+            }
         }
 
         // Round flow goes through the server (ServerHelpers), not lobby buttons: these tests cover

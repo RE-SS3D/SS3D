@@ -41,7 +41,7 @@ For every question it asks, answer with one tag:
 | `SS3D` | a design doc section settles it | the section |
 | `tg` | SS3D is silent, /tg/station settles how it plays | the /tg/ code path and proc or type |
 | `SS14` | SS3D and /tg/ are silent on a list, kit or number, SS14 settles it | the SS14 path or prototype id |
-| `adaptation` | the /tg/ or SS14 answer is 2D-bound or clashes with a 3D rule (`vision.md` §3) | the SS14 rule and why it changes |
+| `adaptation` | the /tg/ or SS14 answer is 2D-bound or clashes with a 3D rule (`vision.md` §3) | the /tg/ or SS14 rule and why it changes |
 | `taste` | feel, look, numbers players notice, scope cuts | your recommendation |
 | `low-confidence` | sources conflict or say nothing | your recommendation and what would settle it |
 

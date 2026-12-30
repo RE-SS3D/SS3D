@@ -113,8 +113,11 @@ namespace SS3D.Systems.Npc
 
         public NpcBrainState BrainState => _brain?.State ?? NpcBrainState.Idle;
 
-        /// <summary>Server: it thinks and moves with nobody near (a bot that is switched on, a player in it, or a carp on its way in).</summary>
-        public bool StaysAwake => (_mind != null && _mind.StaysAwake) || IsDriven || _brain is { IsMigrating: true };
+        /// <summary>
+        /// Server: it thinks and moves with nobody near (a bot that is switched on, a player in it, a carp on its way in,
+        /// or a creature thrown into space).
+        /// </summary>
+        public bool StaysAwake => (_mind != null && _mind.StaysAwake) || IsDriven || _brain is { IsMigrating: true } || (_mover != null && _mover.IsFlung);
 
         /// <summary>Server: a player moves it, not its brain.</summary>
         public bool IsDriven => _body != null && _body.IsDriven;

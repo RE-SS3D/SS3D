@@ -8,6 +8,7 @@ using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Furniture.TrashRoom;
 using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Npc;
@@ -153,6 +154,24 @@ namespace SS3D.Tests
                 "the vacuum takes 1.6 a second", 4f);
             Assert.IsFalse(ian.IsDead, "about 20 s to die, not 3");
             Assert.AreNotEqual(NpcBrainState.Scurry, ian.BrainState, "bad air is nothing to run from");
+        }
+
+        [UnityTest]
+        public IEnumerator Ian_WalksOnTopOfABelt()
+        {
+            ChangesRoom = true;
+            Vector3 cell = new(0f, 0f, -1f);
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            Assert.IsTrue(tiles.Construction.TryPlaceTile((TileObjectSo)tiles.GetAsset("ConveyorBelt"), cell, Direction.East, replaceExisting: false).Success);
+            NpcActor ian = Spawn("ian", cell);
+            yield return WaitFor(() => ian.transform.position.y > ConveyorBelt.Top - 0.01f, "he is up on it", 1f);
+            Assert.IsTrue(ian.Health.ServerApplyHit(new CreatureHit(1f, 0f, 0f, 0f, cell + Vector3.left)));
+
+            // Whichever way, he keeps away from the player too.
+            yield return WaitFor(() => Mathf.Max(Mathf.Abs(ian.transform.position.x - cell.x), Mathf.Abs(ian.transform.position.z - cell.z)) > 0.7f,
+                "a hit sends him running off it", 5f);
+            yield return Hold(0.3f);
+            Assert.AreEqual(0f, ian.transform.position.y, 0.01f, "and is back down");
         }
 
         private static NpcActor Spawn(string id, Vector3 at)

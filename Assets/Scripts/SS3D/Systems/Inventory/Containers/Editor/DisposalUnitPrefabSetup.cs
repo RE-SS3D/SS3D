@@ -2,6 +2,7 @@
 using System;
 using System.Linq;
 using SS3D.Data.AssetDatabases;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Inventory.Items;
 using UnityEditor;
@@ -14,7 +15,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     /// <summary>
     /// Tier-B recipe for the disposal unit (design disposal.md §2) and the trash bag that empties into it (cleaning.md §5).
     /// The unit: the bin prefab gets a hidden container, <see cref="DisposalUnit"/>, its power draw, its lamps and its window.
-    /// The delivery chute: a copy of that unit, in chute mode, with the chemical dispenser's model until it has its own.
+    /// The delivery chute: a copy of that unit, in chute mode, with its own model from <c>Tools/export_trash_room.py</c>.
     /// The bag: a copy of the survival box with its own mesh, material and container. Idempotent. No MenuItem: call
     /// <see cref="SetupAll"/>, or <c>-executeMethod SS3D.Systems.Inventory.Containers.Editor.DisposalUnitPrefabSetup.SetupAll</c>.
     /// Its examine lines are seeded by <c>ExamineIdentificationKeySetup.AddExamineFeedbackKeys</c>.
@@ -32,6 +33,13 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string ChuteName = "DeliveryChute";
         private const string ChutePath = "Assets/Content/WorldObjects/Furniture/Machines/Supply/DeliveryChute.prefab";
         private const string OutletPath = "Assets/Content/WorldObjects/Furniture/Machines/Supply/DisposalOutlet.prefab";
+        private const string ChuteModel = "Assets/Art/Models/Furniture/Machines/Supply/DeliveryChute.fbx";
+        private const string ChuteAnimatorPath = "Assets/Content/WorldObjects/Furniture/Machines/Supply/DeliveryChute.controller";
+        private const string ChuteOpenClip = "Assets/Content/WorldObjects/Furniture/Machines/Supply/DeliveryChuteOpen.anim";
+        private const string ChuteShutClip = "Assets/Content/WorldObjects/Furniture/Machines/Supply/DeliveryChuteShut.anim";
+
+        // Its doors open this wide, degrees: no wider than its body, for a glass pane may stand at either side.
+        private const float DoorsOpen = 90f;
         private const string UnitTiles = "Assets/Content/Data/TileMap/Resources/Furniture/Machines/Disposal/";
         private const string ChuteExamine = "Assets/Content/Data/Examine/String/Furniture/Machines/Supply/DeliveryChute.asset";
 
@@ -193,14 +201,14 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private static void BuildChute()
         {
             ObjectAssetReference reference = ImportedItemPrefab.EnsurePrefab(UnitPath, ChutePath, ChuteName);
-            // It wears the outlet's body and doors, which show which way it faces.
+            // The outlet lends its materials and what plays the doors on clients.
             GameObject outlet = DB.LoadAssetAtPath<GameObject>(OutletPath);
 
             GameObject root = PrefabUtility.LoadPrefabContents(ChutePath);
             try
             {
                 root.name = ChuteName;
-                foreach (string lid in new[] { "LidLeft", "LidRight" })
+                foreach (string lid in new[] { "LidLeft", "LidRight", "DoorLeft", "DoorRight" })
                 {
                     Transform found = root.transform.Find(lid);
                     if (found != null)
@@ -222,15 +230,24 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                     UnityEngine.Object.DestroyImmediate(hook.gameObject);
                 }
 
-                root.GetComponent<MeshFilter>().sharedMesh = outlet.GetComponent<MeshFilter>().sharedMesh;
-                root.GetComponent<MeshRenderer>().sharedMaterials = outlet.GetComponent<MeshRenderer>().sharedMaterials;
+                Material[] palette = outlet.GetComponent<MeshRenderer>().sharedMaterials;
+                MeshFilter body = ChutePart("DeliveryChute");
+                root.GetComponent<MeshFilter>().sharedMesh = body.sharedMesh;
+                root.GetComponent<MeshRenderer>().sharedMaterials = MaterialsOf(body, palette);
                 BoxCollider box = root.GetComponent<BoxCollider>();
-                BoxCollider shape = outlet.GetComponent<BoxCollider>();
-                box.center = shape.center;
-                box.size = shape.size;
-                CopyPart(root, outlet.transform.Find("DoorLeft"));
-                CopyPart(root, outlet.transform.Find("DoorRight"));
+                box.center = body.sharedMesh.bounds.center;
+                box.size = body.sharedMesh.bounds.size;
+                foreach (string from in new[] { "DeliveryChuteDoorL", "DeliveryChuteDoorR" })
+                {
+                    // Left and right as seen by someone standing behind it, facing the way it does. Shut here, so a loose
+                    // piece and a map editor's preview are no bigger than its body.
+                    MeshFilter door = ChutePart(from);
+                    ImportedItemPrefab.EnsureMeshChild(root, door.transform.position.x < 0f ? "DoorLeft" : "DoorRight", door.sharedMesh,
+                        MaterialsOf(door, palette), door.transform.position);
+                }
+
                 CopyDoorAnimation(root, outlet);
+                root.GetComponent<Animator>().runtimeAnimatorController = ChuteAnimator();
 
                 SerializedObject unit = new(root.GetComponent<DisposalUnit>());
                 unit.FindProperty("_chute").boolValue = true;
@@ -249,31 +266,72 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 UnitTiles + ChuteName + ".asset");
         }
 
-        /// <summary>A child of <paramref name="root"/> looking and sitting as <paramref name="source"/> does.</summary>
-        private static void CopyPart(GameObject root, Transform source)
+        private static MeshFilter ChutePart(string name) =>
+            DB.LoadAssetAtPath<GameObject>(ChuteModel).GetComponentsInChildren<MeshFilter>(true)
+                .Single(filter => filter.sharedMesh.name == name);
+
+        private static Material[] MaterialsOf(MeshFilter part, Material[] palette)
         {
-            Transform part = ImportedItemPrefab.EnsureChild(root, source.name);
-            part.gameObject.layer = source.gameObject.layer;
-            part.SetLocalPositionAndRotation(source.localPosition, source.localRotation);
-            part.localScale = source.localScale;
-            if (!part.TryGetComponent(out MeshFilter filter))
-            {
-                filter = part.gameObject.AddComponent<MeshFilter>();
-            }
-
-            if (!part.TryGetComponent(out MeshRenderer renderer))
-            {
-                renderer = part.gameObject.AddComponent<MeshRenderer>();
-            }
-
-            filter.sharedMesh = source.GetComponent<MeshFilter>().sharedMesh;
-            MeshRenderer from = source.GetComponent<MeshRenderer>();
-            renderer.sharedMaterials = from.sharedMaterials;
-            renderer.lightProbeUsage = from.lightProbeUsage;
-            renderer.reflectionProbeUsage = from.reflectionProbeUsage;
+            static bool Glows(Material material) => material.name.Contains("Emission", StringComparison.Ordinal);
+            return part.GetComponent<MeshRenderer>().sharedMaterials
+                .Select(slot => palette.First(material => Glows(material) == Glows(slot))).ToArray();
         }
 
-        /// <summary>The outlet's animator, so the doors slide, and what tells clients to.</summary>
+        /// <summary>Shut is where it rests; what goes in plays the other, which ends shut.</summary>
+        private static AnimatorController ChuteAnimator()
+        {
+            AnimationClip shut = DoorClip(ChuteShutClip, new Keyframe(0f, 0f), new Keyframe(0.1f, 0f));
+            AnimationClip open = DoorClip(ChuteOpenClip, new Keyframe(0f, 0f), new Keyframe(DisposalDoors.ChuteOpenBy, 1f),
+                new Keyframe(DisposalDoors.ChuteShutFrom, 1f), new Keyframe(DisposalDoors.ChuteShutBy, 0f));
+            AnimatorController controller = DB.LoadAssetAtPath<AnimatorController>(ChuteAnimatorPath);
+            if (controller != null)
+            {
+                return controller;
+            }
+
+            controller = AnimatorController.CreateAnimatorControllerAtPath(ChuteAnimatorPath);
+            AnimatorStateMachine machine = controller.layers[0].stateMachine;
+            AnimatorState rest = machine.AddState(shut.name);
+            rest.motion = shut;
+            machine.defaultState = rest;
+            AnimatorState opening = machine.AddState(open.name);
+            opening.motion = open;
+            AnimatorStateTransition back = opening.AddTransition(rest);
+            back.hasExitTime = true;
+            back.exitTime = 1f;
+            back.duration = 0f;
+            EditorUtility.SetDirty(controller);
+            return controller;
+        }
+
+        /// <summary>Both doors turning on their hinges; the keys go from 0, shut, to 1, open.</summary>
+        private static AnimationClip DoorClip(string path, params Keyframe[] keys)
+        {
+            AnimationClip clip = DB.LoadAssetAtPath<AnimationClip>(path);
+            if (clip == null)
+            {
+                clip = new AnimationClip();
+                DB.CreateAsset(clip, path);
+            }
+
+            clip.ClearCurves();
+            foreach ((string door, float angle) in new[] { ("DoorLeft", -DoorsOpen), ("DoorRight", DoorsOpen) })
+            {
+                Keyframe[] turn = keys.Select(key => new Keyframe(key.time, key.value * angle, 0f, 0f)).ToArray();
+                foreach ((string axis, Keyframe[] keyed) in new[] { ("x", Still(turn)), ("y", turn), ("z", Still(turn)) })
+                {
+                    AnimationUtility.SetEditorCurve(clip,
+                        EditorCurveBinding.FloatCurve(door, typeof(Transform), "localEulerAnglesRaw." + axis), new AnimationCurve(keyed));
+                }
+            }
+
+            EditorUtility.SetDirty(clip);
+            return clip;
+        }
+
+        private static Keyframe[] Still(Keyframe[] keys) => keys.Select(key => new Keyframe(key.time, 0f, 0f, 0f)).ToArray();
+
+        /// <summary>The outlet's animator settings, and what plays its states on clients.</summary>
         private static void CopyDoorAnimation(GameObject root, GameObject outlet)
         {
             if (!root.TryGetComponent(out Animator animator))

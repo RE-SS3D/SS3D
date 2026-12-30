@@ -7,6 +7,7 @@ using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Rendering.URP;
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -174,7 +175,7 @@ namespace SS3D.Systems.Entities.Dragging
             target = null;
             body = hand != null ? hand.GetComponentInParent<Entity>() : null;
             if (body == null || !DragRegistry.TryGetTarget(body.NetworkObject, out object held) || held is not IDragTarget dragged
-                || (dragged is Object alive && alive == null))
+                || (dragged is Object alive && alive == null) || BodyGrab.StageHeldBy(body.NetworkObject) != GrabStage.Drag)
             {
                 return false;
             }

@@ -1048,9 +1048,9 @@ namespace SS3D.Systems.Interactions
         private void CmdRunInventoryInteraction(GameObject target, GameObject sourceObject, uint interactionId, int targetComponentIndex)
         {
             InteractionIdentifier id = new(InteractionId.FromWire(interactionId), targetComponentIndex);
-            if (!TryValidateInventorySource(sourceObject))
+            if (target == null || !TryValidateInventorySource(sourceObject))
             {
-                InteractionRefusalLog.WriteInventory(this, Owner, target, sourceObject, id, InteractionRefusalLog.InvalidInventorySource);
+                InteractionRefusalLog.WriteInventory(this, Owner, target, sourceObject, id, target == null ? InteractionRefusalLog.TargetGone : InteractionRefusalLog.InvalidInventorySource);
                 TargetRejectInteraction(Owner);
                 return;
             }

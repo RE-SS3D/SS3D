@@ -128,7 +128,7 @@ namespace SS3D.Systems.StructuralDamage
 
                     // Dragged furniture comes off the map at the tile it is registered on, not where it stands.
                     TileCoord home = turf ? coord : DraggedFurniture.HomeTile(piece.Placed);
-                    applied |= TryApplyStructuralDamage(piece, home, force, source, kind, out bool cleared);
+                    applied |= TryApplyStructuralDamage(piece, home, force, source, kind, Vector3.zero, out bool cleared);
                     turfCleared |= turf && cleared;
                 }
             }
@@ -137,12 +137,12 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         public bool TryApplyStructuralDamage(StructuralHitTarget target, TileCoord coord, float force,
-            StructuralDamageSource source, StructuralDamageKind kind = StructuralDamageKind.Blunt) =>
-            TryApplyStructuralDamage(target, coord, force, source, kind, out _);
+            StructuralDamageSource source, StructuralDamageKind kind = StructuralDamageKind.Blunt, Vector3 along = default) =>
+            TryApplyStructuralDamage(target, coord, force, source, kind, along, out _);
 
         /// <param name="replaced">Whether the hit took <paramref name="target"/>'s object off the map (destroyed, or its glass broke).</param>
         private bool TryApplyStructuralDamage(StructuralHitTarget target, TileCoord coord, float force,
-            StructuralDamageSource source, StructuralDamageKind kind, out bool replaced)
+            StructuralDamageSource source, StructuralDamageKind kind, Vector3 along, out bool replaced)
         {
             replaced = false;
             PlacedTileObject placed = target.Placed;
@@ -155,6 +155,7 @@ namespace SS3D.Systems.StructuralDamage
             float max = StructuralIntegrityRules.ResolveMaxIntegrity(placed.tileObjectSO);
             EnsureInitialized(placed, max);
 
+            float blow = force;
             force = StructuralIntegrityRules.ResolveLandedForce(placed.tileObjectSO, force, source, kind);
             float remaining = Mathf.Max(0f, placed.IntegrityRemaining - force);
             StructuralIntegrityStage previous = placed.IntegrityStage;
@@ -178,6 +179,7 @@ namespace SS3D.Systems.StructuralDamage
                 NotifyTileStateChanged(coord);
             }
 
+            MachineShake.ServerShow(placed, previous, stage, along, blow, source);
             return true;
         }
 

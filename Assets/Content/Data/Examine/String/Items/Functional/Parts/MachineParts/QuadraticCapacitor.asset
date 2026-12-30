@@ -13,24 +13,8 @@ MonoBehaviour:
   m_Name: QuadraticCapacitor
   m_EditorClassIdentifier: 
   Type: 0
-  Name:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: items.parts.machine_parts.quadratic_capacitor.name
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
-  Description:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: items.parts.machine_parts.quadratic_capacitor.desc
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
+  NameKey: items.parts.machine_parts.quadratic_capacitor.name
+  DescriptionKey: items.parts.machine_parts.quadratic_capacitor.desc
   DetailedImageSize: {x: 260, y: 175}
   references:
     version: 2
