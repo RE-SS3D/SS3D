@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using FishNet.Component.Observing;
+using FishNet.Connection;
 using FishNet.Object;
 using NUnit.Framework;
 using SS3D.Systems.Networking;
@@ -84,6 +85,101 @@ namespace EditorTests
         }
 
         [Test]
+        public void ABodyThatJustAppeared_IsNotSentMoreATickThanAClientKeepsUpWith()
+        {
+            // Firststation: ~1,300 objects within 12 m and ~6,000 beyond.
+            List<(float SqrDistance, int Object)> station = Enumerable.Range(0, 1300).Select(i => (i * 0.1f, i))
+                .Concat(Enumerable.Range(0, 6000).Select(i => (400f + i, i))).ToList();
+
+            int sent = ObserverPacer.SliceEnd(station, 0, ObserverPacer.LandingPerTick);
+            Assert.AreEqual(1300, sent, "what is close by never waits");
+            Assert.AreEqual(sent + ObserverPacer.LandingPerTick, ObserverPacer.SliceEnd(station, sent, ObserverPacer.LandingPerTick));
+        }
+
+        [Test]
+        public void AShuttleAboutToArrive_IsSentRightAfterWhatIsCloseBy()
+        {
+            GameObject made = new("tiles");
+            try
+            {
+                NetworkObject Part(string name)
+                {
+                    GameObject part = new(name);
+                    part.transform.SetParent(made.transform);
+                    return part.AddComponent<NetworkObject>();
+                }
+
+                NetworkObject closeBy = Part("close by");
+                NetworkObject station = Part("station");
+                NetworkObject hull = Part("hull");
+                NetworkObject hullCloseBy = Part("hull close by");
+                ObserverPacer pacer = new();
+
+                // The hull is still in hyperspace, 270 m off, while the station's nearest beyond the close ones is 13 m away.
+                pacer.Queue(station, 13f * 13f, observed: false, inReach: true);
+                pacer.Queue(hull, 270f * 270f, observed: false, inReach: true, isHull: true);
+                pacer.Queue(closeBy, 11f * 11f, observed: false, inReach: true);
+                pacer.Queue(hullCloseBy, 25f, observed: false, inReach: true, isHull: true);
+                pacer.SortQueues();
+
+                CollectionAssert.AreEqual(new[] { hullCloseBy, closeBy, hull, station }, pacer.Waiting.ToArray());
+            }
+            finally
+            {
+                Object.DestroyImmediate(made);
+            }
+        }
+
+        [Test]
+        public void ALanding_SendsNoMoreATickThanItsCap()
+        {
+            GameObject tile = new("tile");
+            try
+            {
+                const int beyond = 3000;
+                NetworkObject far = tile.AddComponent<NetworkObject>();
+                ObserverPacer pacer = new();
+                pacer.StartLanding();
+                for (int i = 0; i < beyond; i++)
+                    pacer.Queue(far, 400f + i, observed: false, inReach: true);
+
+                int ticks = 0;
+                for (; pacer.IsLanding; ticks++)
+                    pacer.TakeSlices();
+
+                Assert.AreEqual(beyond / ObserverPacer.LandingPerTick, ticks, "without the cap it is through in MostTicks");
+            }
+            finally
+            {
+                Object.DestroyImmediate(tile);
+            }
+        }
+
+        [Test]
+        public void TheLandingsPace_LastsUntilItsQueueIsEmpty()
+        {
+            GameObject tile = new("tile");
+            try
+            {
+                NetworkObject far = tile.AddComponent<NetworkObject>();
+                ObserverPacer pacer = new();
+                Assert.IsFalse(pacer.IsLanding, "a body that only walks");
+                pacer.StartLanding();
+                for (int i = 0; i <= ObserverPacer.ObjectsPerTick; i++)
+                    pacer.Queue(far, 400f, observed: false, inReach: true);
+
+                pacer.TakeSlices();
+                Assert.IsTrue(pacer.IsLanding, "one is left");
+                pacer.TakeSlices();
+                Assert.IsFalse(pacer.IsLanding, "all of it is there");
+            }
+            finally
+            {
+                Object.DestroyImmediate(tile);
+            }
+        }
+
+        [Test]
         public void ALongQueue_IsThroughBeforeTheNextCrossing()
         {
             // Metastation: a walker leaves up to ~3,500 objects at a cell edge, and is at the next one 3.5 s later.
@@ -161,6 +257,31 @@ namespace EditorTests
             finally
             {
                 Object.DestroyImmediate(grid.gameObject);
+            }
+        }
+
+        [Test]
+        public void APlayerInTheLobby_IsSentNothingOfTheStation()
+        {
+            GameObject lobbyPlayer = new("Player");
+            GameObject tile = new("tile");
+            HysteresisGridCondition condition = ScriptableObject.CreateInstance<HysteresisGridCondition>();
+            try
+            {
+                // Both at the origin: only that the first object is no body keeps the tile away.
+                NetworkConnection connection = new();
+                typeof(NetworkConnection).GetProperty(nameof(NetworkConnection.FirstObject))!
+                    .SetValue(connection, lobbyPlayer.AddComponent<NetworkObject>());
+                condition.Initialize(tile.AddComponent<NetworkObject>());
+
+                Assert.IsNotNull(connection.FirstObject);
+                Assert.IsFalse(condition.ConditionMet(connection, currentlyAdded: false, out _));
+            }
+            finally
+            {
+                Object.DestroyImmediate(condition);
+                Object.DestroyImmediate(tile);
+                Object.DestroyImmediate(lobbyPlayer);
             }
         }
 
