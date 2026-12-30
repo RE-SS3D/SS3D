@@ -89,7 +89,7 @@ namespace SS3D.Tests.EditMode
             view.Show(settings, true);
             Assert.IsFalse(view.Root.Q<Toggle>("server-event-space-dust").value);
             Assert.IsTrue(view.Root.Q<Toggle>("server-event-carp-migration").value);
-            Assert.AreEqual("EVENTS · 7 OF 8 ON", view.Root.Q<Label>("server-events-count").text);
+            Assert.AreEqual("EVENTS · 8 OF 9 ON", view.Root.Q<Label>("server-events-count").text);
             Assert.AreEqual("server-storyteller-random", view.Root.Q(className: "lobby-admin__teller--on").name);
             Assert.AreEqual(System.Enum.GetValues(typeof(Storyteller)).Length, view.Root.Query(className: "lobby-admin__teller").ToList().Count);
             Assert.IsTrue(Shown(view.Root.Q("server-events-used")));

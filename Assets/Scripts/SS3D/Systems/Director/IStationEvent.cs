@@ -18,6 +18,9 @@ namespace SS3D.Systems.Director
         /// <summary>What comes in from outside. Apart from <see cref="Vents"/>: a few rats mustn't keep a school of carp away.</summary>
         Space,
         Gravity,
+
+        /// <summary>The bulbs, apart from <see cref="Power"/>: a room nobody relights mustn't keep breakers from tripping.</summary>
+        Lights,
     }
 
     /// <summary>Something Central Command tells the station.</summary>

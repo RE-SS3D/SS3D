@@ -79,6 +79,7 @@ A good event gives work to several jobs in a chain, happens somewhere so that pe
 | **Burst pipe** | Small | A pipe tears open, and the room and its line trade air until it is welded: a waste line draws the room's air out, a line under pressure blows into it. Never a line at the room's own pressure, where nobody would notice ([atmospherics](atmospherics.md) §8) | **Engineer** | No |
 | **Space dust** | Small | A speck of debris opens a small breach in the hull ([explosives-destruction](explosives-destruction.md) §4). /tg/ `dust.dm` | **Engineer**, Doctor | No |
 | **Vent infestation** | Small; medium with hostile rats | Rats climb out of a vent ([npcs](npcs.md) §8). /tg/ `vent_clog.dm` | **Janitor**; hostile: **Security**, Doctor | No |
+| **Blown lights** | Small | The lights of one room blow, up to eight of them, and it is dark until they are replaced ([electricity](electricity.md)). A quieter cousin of /tg/ `electrical_storm.dm`, which breaks every light within 25 tiles and says so (owner, 2026-12-30) | **Janitor** | No |
 | **Gas leak** | Medium | A pipe leaks plasma or CO₂ into a room. See below | **Engineer**, Doctor | No |
 | **Gravity outage** | Medium | The gravity generator's breaker trips and the station floats until it is reset and has spun up again ([gravity](gravity.md) §1). Once a round. /tg/ `gravity_generator_blackout.dm` | **Engineer**, everyone | Yes |
 | **Grid check** | Medium | The whole station loses power. Each room gets it back by itself after 1–4 minutes, or sooner when someone resets its APC ([electricity](electricity.md) §4). The main engine's rooms and the gravity generator's keep theirs. Once a round. /tg/ `grid_check.dm` (owner, 2026-12-28) | **Engineer**, everyone | Yes, and when it is over |
@@ -157,6 +158,6 @@ Central Command, seven crew: Captain, Engineer, Doctor, Chemist, Bartender, Jani
 - Antagonists created by the director. /tg/'s Dynamic does this; it waits until the traitor exists.
 - Help for a struggling crew.
 - Players voting on the storyteller.
-- A second set of events: an **electrical storm** that blows an area's lights (/tg/ `electrical_storm.dm`), a **stray supply pod** (/tg/ `stray_cargo.dm`), **engine trouble** (/tg/ `supermatter_surge.dm`).
+- A second set of events: a **stray supply pod** (/tg/ `stray_cargo.dm`), **engine trouble** (/tg/ `supermatter_surge.dm`).
 - Disease, and anything that destroys an APC or a cable, until the crew can treat or repair it.
 - Exact weights, gaps, caps and thresholds. The numbers here are starting points, to be tuned in shadow mode.

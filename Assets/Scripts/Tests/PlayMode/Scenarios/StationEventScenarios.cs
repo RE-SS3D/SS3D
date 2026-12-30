@@ -132,6 +132,26 @@ namespace SS3D.Tests
             Assert.IsNotNull(trip.Start(plan), "it is dark already");
         }
 
+        // Guards: fixtures hang on walls, whose tiles are in no room or another one; and a room relit must end the event.
+        [UnityTest]
+        public IEnumerator BlownLights_DarkenOneRoom_AndAreOverOnceReplaced()
+        {
+            yield return null;
+            List<LightFixtureBulb> whole = LightFixtureBulb.All.Where(light => light.IsIntact).ToList();
+            (IStationEvent blown, EventPlan plan) = Begin("blown-lights");
+            List<LightFixtureBulb> broken = whole.Where(light => light.State == LightBulbState.Broken).ToList();
+            Assert.That(broken.Count, Is.InRange(2, 8));
+            Assert.IsTrue(broken.All(light => StationRooms.NameAt(TileMaps.TileUnder(light.FrontPoint)) == plan.Where), plan.ToString());
+            Assert.IsNotNull(blown.Start(plan), "they are out already");
+            foreach (LightFixtureBulb light in broken)
+            {
+                Assert.IsFalse(blown.IsOver(plan), "until the last is replaced");
+                Assert.IsTrue(light.ServerFit());
+            }
+
+            Assert.IsTrue(blown.IsOver(plan));
+        }
+
         // Guards: a station-wide cut that takes the gravity or the engine with it, or a room that stays dark, would wreck the round.
         [UnityTest]
         public IEnumerator GridCheck_DarkensTheStation_AndEveryRoomComesBack()

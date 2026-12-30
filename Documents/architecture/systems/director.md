@@ -54,7 +54,7 @@ The folder is a leaf: only the console, the lobby and `SystemsBootstrap` use it,
 
 ## Depends on / Used by
 
-- Depends on: Rounds, Entities, Roles (manifest), Health, Area, Atmospherics (`PipeFaults`, `AirHazard`), Electricity (`IApcMainBreaker`), Gravity, Npc (`ServerSpawn`, `ServerMigrate`), StructuralDamage, Evacuation, Comms (announcements).
+- Depends on: Rounds, Entities, Roles (manifest), Health, Area, Atmospherics (`PipeFaults`, `AirHazard`), Electricity (`IApcMainBreaker`, `LightFixtureBulb`), Gravity, Npc (`ServerSpawn`, `ServerMigrate`), StructuralDamage, Evacuation, Comms (announcements).
 - Used by: IngameConsoleSystem, the lobby, Bootstrap.
 
 ## Related docs
