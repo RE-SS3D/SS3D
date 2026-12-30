@@ -29,13 +29,17 @@ namespace SS3D.UI.MachineInterface
         private const float LitresPerUnit = 1000f;
 
         private readonly GameObject _object;
-        private readonly Vector3 _point;
 
-        private GasAnalyzerSubject(GasAnalyzerSubjectKind kind, GameObject target, Vector3 point)
+        /// <summary>The tile whose air it reads, and the spot in that grid's own coordinates: a shuttle's moves with it.</summary>
+        private readonly TileCoord _tile;
+        private readonly Vector3 _spot;
+
+        private GasAnalyzerSubject(GasAnalyzerSubjectKind kind, GameObject target, TileCoord tile = default, Vector3 spot = default)
         {
             Kind = kind;
             _object = target;
-            _point = point;
+            _tile = tile;
+            _spot = spot;
         }
 
         public GasAnalyzerSubjectKind Kind { get; }
@@ -43,9 +47,13 @@ namespace SS3D.UI.MachineInterface
         /// <summary>False once what it was pointed at is gone; the air over a tile never is.</summary>
         public bool Exists => Kind == GasAnalyzerSubjectKind.Air || _object != null;
 
-        public Vector3 Position => _object != null ? _object.transform.position : _point;
+        public Vector3 Position => _object != null ? _object.transform.position : TileMaps.FrameOf(_tile.MapId).ToWorld(_spot);
 
-        public static GasAnalyzerSubject AirAt(Vector3 point) => new(GasAnalyzerSubjectKind.Air, null, point);
+        public static GasAnalyzerSubject AirAt(Vector3 point)
+        {
+            TileCoord tile = TileMaps.TileUnder(point);
+            return new GasAnalyzerSubject(GasAnalyzerSubjectKind.Air, null, tile, TileMaps.FrameOf(tile.MapId).ToMap(point));
+        }
 
         /// <summary>
         /// The gas <paramref name="target"/> holds, or null when it holds none of its own. Works on a client too, which knows
@@ -65,7 +73,7 @@ namespace SS3D.UI.MachineInterface
             else if (held.TryGetComponent(out IAtmosPipeElement _) || TryGetPipe(held, out PlacedTileObject _))
                 kind = GasAnalyzerSubjectKind.Line;
 
-            return kind == null ? null : new GasAnalyzerSubject(kind.Value, held, held.transform.position);
+            return kind == null ? null : new GasAnalyzerSubject(kind.Value, held);
         }
 
         /// <summary>Server: fills what the snapshot says about the gas. An empty or missing gas reads zero.</summary>
@@ -166,16 +174,14 @@ namespace SS3D.UI.MachineInterface
             snapshot.Subject = "Air";
             snapshot.VolumeLitres = AtmosConstants.CellVolume * LitresPerUnit;
             if (!SubSystems.TryGet(out AtmosSubSystem atmos) || atmos.Simulation == null
-                || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null
-                || !atmos.Simulation.TryGetCellTemperature(TileCoord.At(_point, tiles.CurrentMap.MapId), out float kelvin))
+                || !atmos.Simulation.TryGetCellTemperature(_tile, out float kelvin))
                 return 0f;
 
-            TileCoord coord = TileCoord.At(_point, tiles.CurrentMap.MapId);
             for (int i = 0; i < rows.Length; i++)
-                moles[i] = atmos.Simulation.GetMoles(coord, new GasId(rows[i].Id));
+                moles[i] = atmos.Simulation.GetMoles(_tile, new GasId(rows[i].Id));
 
             snapshot.TemperatureKelvin = kelvin;
-            return atmos.Simulation.GetCellPressure(coord);
+            return atmos.Simulation.GetCellPressure(_tile);
         }
 
         private static bool TryGetPipe(GameObject held, out PlacedTileObject pipe) =>
@@ -200,8 +206,7 @@ namespace SS3D.UI.MachineInterface
             }
 
             return TryGetPipe(held, out PlacedTileObject pipe)
-                && atmos.PipeRegistry.TryGetNetworkForSegment(
-                    new GasPipeSegmentKey(TileCoord.At(held.transform.position, pipe.MapId), pipe.Layer, pipe.SpecificType), out _, out line);
+                && atmos.PipeRegistry.TryGetNetworkForSegment(GasPipeSegmentKey.From(pipe), out _, out line);
         }
 
         private static void Copy(float[] from, float[] to, GasPanelRow[] rows)

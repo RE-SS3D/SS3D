@@ -111,7 +111,7 @@ namespace SS3D.Systems.Testing
                     (nearest, nearerAt) = (float.MaxValue, Time.realtimeSinceStartup);
                 }
 
-                devices.Press(KeysFor(to));
+                devices.Press(WalkLineFinder.KeysFor(to));
                 yield return null;
             }
 
@@ -119,6 +119,7 @@ namespace SS3D.Systems.Testing
         }
 
         /// <summary>Fires the held rifle in bursts at whatever stands at <paramref name="target"/>, reloading as it runs dry.</summary>
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0018:Hang UI on the world through ScreenProjector", Justification = "Aims a test mouse; places no UI.")]
         public IEnumerator Shoot(Vector3 target, float seconds, Func<bool> stop)
         {
             if (!TryGetOwn(out Entity own))
@@ -156,23 +157,6 @@ namespace SS3D.Systems.Testing
         private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
 
         private static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
-
-        /// <summary>The one or two movement keys whose way is nearest <paramref name="to"/>, as the camera stands now.</summary>
-        private static Key[] KeysFor(Vector3 to)
-        {
-            float angle = Mathf.DeltaAngle(WalkLineFinder.KeyYaw(), Quaternion.LookRotation(to).eulerAngles.y);
-            return ((Mathf.RoundToInt(angle / 45f) + 8) % 8) switch
-            {
-                0 => new[] { Key.W },
-                1 => new[] { Key.W, Key.D },
-                2 => new[] { Key.D },
-                3 => new[] { Key.S, Key.D },
-                4 => new[] { Key.S },
-                5 => new[] { Key.S, Key.A },
-                6 => new[] { Key.A },
-                _ => new[] { Key.W, Key.A },
-            };
-        }
 
         /// <summary>A keyboard and a mouse the game listens to without focus, let go and gone when disposed.</summary>
         private sealed class Devices : IDisposable

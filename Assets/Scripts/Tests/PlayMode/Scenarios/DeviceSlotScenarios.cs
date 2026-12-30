@@ -143,7 +143,7 @@ namespace SS3D.Tests
             yield return WaitFor(() => pda.ItemIn(DeviceSlotKind.Card) == card, "a drag onto the PDA puts it in");
 
             Inventory.ClientTransferItem(card, Vector2Int.zero, Selected.Container);
-            Inventory.ClientDropItem(card);
+            Inventory.ClientPlaceItemInWorld(card, Body.transform.position + (Body.transform.forward * 0.6f), Vector3.up);
             yield return Hold(1f);
             Assert.AreSame(cardSlot, card.Container, "and no transfer or drop takes it out again");
 
@@ -154,6 +154,8 @@ namespace SS3D.Tests
             far.GetComponent<DeviceSlots>().ClientDrop(loose);
             yield return Hold(0.5f);
             Assert.AreSame(Selected.Container, loose.Container, "a drag only reaches a PDA the body carries");
+            Inventory.ClientPlaceItemInWorld(loose, Body.transform.position + (Body.transform.forward * 0.6f), Vector3.up);
+            yield return WaitFor(() => loose.Container == null, "the same drag to the floor does take a card out of a hand");
         }
 
         [UnityTest]
@@ -228,7 +230,7 @@ namespace SS3D.Tests
         private void Pick(DeviceSlots pda, string name)
         {
             InteractionEvent context = new(Selected, null, Selected.transform.position, Vector3.up);
-            InteractionEntry entry = InteractionDiscovery.InHandEntries(context, pda.gameObject, null, false, IntentType.Help)
+            InteractionEntry entry = InteractionDiscovery.InHandEntries(context, pda.gameObject, null, false)
                 .Find(candidate => candidate.Interaction.Id.Name == name);
             Assert.IsNotNull(entry.Interaction, name + " is in the menu");
             Assert.IsInstanceOf<IMenuOnlyInteraction>(entry.Interaction, "and never the click");

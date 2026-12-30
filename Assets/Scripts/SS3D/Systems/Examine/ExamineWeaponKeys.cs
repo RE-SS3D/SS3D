@@ -4,16 +4,16 @@ namespace SS3D.Systems.Examine
     public static class ExamineWeaponKeys
     {
         public const string Rounds = "examine.weapon.rounds";
-        public const string RoundsFallback = "Rounds: {0}.";
+        public const string RoundsFallback = "Rounds: <k=amount>{0}</k>.";
         public const string RoundsEmpty = "examine.weapon.rounds_empty";
         public const string RoundsEmptyFallback = "Magazine <k=warn>empty</k>.";
         public const string Charge = "examine.weapon.charge";
-        public const string ChargeFallback = "Charge: {0} shots.";
+        public const string ChargeFallback = "Charge: <k=amount>{0} shots</k>.";
         public const string ChargeEmpty = "examine.weapon.charge_empty";
         public const string ChargeEmptyFallback = "Charge <k=warn>empty</k>.";
 
         public const string Fuel = "examine.weapon.fuel";
-        public const string FuelFallback = "Fuel: {0} pulses.";
+        public const string FuelFallback = "Fuel: <k=amount>{0} pulses</k>.";
 
         public const string FireSemi = "examine.weapon.fire_semi";
         public const string FireSemiFallback = "Set to semi-auto.";
@@ -22,7 +22,7 @@ namespace SS3D.Systems.Examine
 
         /// <summary>The debug double-barrel shotgun's barrels (<c>BreakActionShotgun</c>): live and spent shells in them.</summary>
         public const string Shells = "examine.weapon.shells";
-        public const string ShellsFallback = "Shells: {0} live, {1} spent.";
+        public const string ShellsFallback = "Shells: <k=amount>{0} live</k>, {1} spent.";
         public const string BrokenOpen = "examine.weapon.broken_open";
         public const string BrokenOpenFallback = "Broken <k=warn>open</k>.";
 
@@ -32,7 +32,7 @@ namespace SS3D.Systems.Examine
         public const string BatonOff = "examine.weapon.baton_off";
         public const string BatonOffFallback = "It is switched off.";
         public const string BatonCharge = "examine.weapon.baton_charge";
-        public const string BatonChargeFallback = "It is {0}% charged.";
+        public const string BatonChargeFallback = "It is <k=amount>{0}%</k> charged.";
         public const string BatonNoCell = "examine.weapon.baton_no_cell";
         public const string BatonNoCellFallback = "It has <k=warn>no power cell</k>.";
 

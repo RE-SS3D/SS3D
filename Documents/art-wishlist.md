@@ -72,9 +72,6 @@ Importing is developer work, not art work; it's listed here so nobody models the
 
 | Model | Where | What it's for |
 |---|---|---|
-| `consoles` | SS3D-Art | Captain: call, and recall, the evacuation shuttle (CAP6)<br>Captain: make a station announcement from the communications console (CAP5)<br>Captain: grant or revoke a crew member's access at the ID console (CAP8)<br>Medical Doctor: find the injured: crew monitor console reading suit sensors (DOC7)<br>Station Engineer: see which rooms lack power from a console (ENG13) |
-| `cablerestraints` | SS3D-Art | security: handcuff someone (C7)<br>Security Officer: handcuff a downed or stunned suspect (SEC3) |
-| `handcuffs` | SS3D-Art | security: handcuff someone (C7)<br>Security Officer: handcuff a downed or stunned suspect (SEC3) |
 | `bulldogshotgun` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
 | `Cargo Cap.fbx` | *old Google Drive* | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |
 | `Cargo Technician Jumpsuit.fbx` | *old Google Drive* | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |
@@ -84,9 +81,9 @@ Importing is developer work, not art work; it's listed here so nobody models the
 | `Officer_Pistol_Pack.blend` | *old Google Drive* | spare magazines in the kit (N2) |
 | `riotshield` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
 | `windoor` | SS3D-Art | Security Officer: lock a prisoner in a brig cell (SEC6) |
+| `consoles` | SS3D-Art | Captain: make a station announcement from the communications console (CAP5)<br>Captain: grant or revoke a crew member's access at the ID console (CAP8)<br>Medical Doctor: find the injured: crew monitor console reading suit sensors (DOC7)<br>Station Engineer: see which rooms lack power from a console (ENG13) |
 | `flash` | SS3D-Art | security: flash (C9)<br>Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9)<br>Security Officer: blind or stun with a flash (SEC8) |
 | `disabler` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9)<br>Security Officer: ranged non-lethal: disabler, or the taser (SEC9) |
-| `shuttleseat` | SS3D-Art | buckle to a chair or bed (U23)<br>call the emergency shuttle and evacuate; the round ends when it leaves (U36) |
 | `captainslasergun` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9) |
 | `consolecmd` | SS3D-Art | captain: station announcement from a console (C4) |
 | `Corgi-Unity` | SS3D-Art | pets and vermin: Ian the corgi wanders and can be petted; rats scurry from people, hostile rats bite (U41) |
@@ -95,6 +92,6 @@ Importing is developer work, not art work; it's listed here so nobody models the
 | `pills` | SS3D-Art | Medical Doctor: emergency medipen; painkiller and stimulant (DOC11) |
 | `Rat-Unity` | SS3D-Art | pets and vermin: Ian the corgi wanders and can be petted; rats scurry from people, hostile rats bite (U41) |
 | `requestconsole` | SS3D-Art | captain: station announcement from a console (C4) |
-| `shuttle` | SS3D-Art | call the emergency shuttle and evacuate; the round ends when it leaves (U36) |
+| `shuttleseat` | SS3D-Art | buckle to a chair or bed (U23) |
 | `stools` | SS3D-Art | buckle to a chair or bed (U23) |
 | `surgicaltools` | SS3D-Art | Medical Doctor: operate on a patient: fix a broken bone, internal bleeding or a failed organ on an operating table (DOC14) |

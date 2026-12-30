@@ -3,6 +3,7 @@ using Coimbra;
 using System.Collections;
 using System.Collections.Generic;
 using SS3D.Rendering.URP;
+using SS3D.Systems.Tile;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -11,7 +12,7 @@ namespace SS3D.Systems.StructuralDamage
     /// <summary>
     /// A brief sheet of flame over every tile a blast reached (<see cref="BlastFlameTiles"/>), catching outward from the
     /// epicenter one tile per <see cref="BlastFlameTiles.HopSeconds"/>. It follows the blast's real shape, so fire
-    /// runs down a corridor and stops at a wall that held. Client presentation only.
+    /// runs down a corridor and stops at a wall that held. Aboard a shuttle it flies and turns with the deck. Client presentation only.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class BlastFlameFront : MonoBehaviour
@@ -25,18 +26,19 @@ namespace SS3D.Systems.StructuralDamage
         private static Material SharedMaterial;
         private ParticleSystem _particles;
 
-        public static void Spawn(Vector3 epicenter, byte[] packedTiles)
+        public static void Spawn(Vector3 epicenter, byte[] packedTiles, MapFrame frame)
         {
             List<BlastFlameTiles.Flame> flames = BlastFlameTiles.Unpack(packedTiles);
             if (flames.Count == 0 || !EnsureMaterial())
                 return;
 
             GameObject root = new("BlastFlameFront");
-            root.transform.position = epicenter;
-            root.AddComponent<BlastFlameFront>().Play(epicenter, flames);
+            root.transform.SetPositionAndRotation(epicenter, frame.ToWorld(Quaternion.identity));
+            frame.Adopt(root.transform);
+            root.AddComponent<BlastFlameFront>().Play(flames);
         }
 
-        private void Play(Vector3 epicenter, List<BlastFlameTiles.Flame> flames)
+        private void Play(List<BlastFlameTiles.Flame> flames)
         {
             flames.Sort((a, b) => a.Delay.CompareTo(b.Delay));
             _particles = gameObject.AddComponent<ParticleSystem>();
@@ -45,7 +47,7 @@ namespace SS3D.Systems.StructuralDamage
             var main = _particles.main;
             main.playOnAwake = false;
             main.loop = false;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
             main.maxParticles = flames.Count * ParticlesPerTile;
             main.gravityModifier = -0.12f;
 
@@ -66,10 +68,10 @@ namespace SS3D.Systems.StructuralDamage
             FlameParticleStyle.Paint(GetComponent<ParticleSystemRenderer>(), SharedMaterial, FlameParticleStyle.Kind.Jet);
 
             _particles.Play();
-            StartCoroutine(Ignite(epicenter, flames));
+            StartCoroutine(Ignite(flames));
         }
 
-        private IEnumerator Ignite(Vector3 epicenter, List<BlastFlameTiles.Flame> flames)
+        private IEnumerator Ignite(List<BlastFlameTiles.Flame> flames)
         {
             float start = Time.time;
             int next = 0;
@@ -77,7 +79,7 @@ namespace SS3D.Systems.StructuralDamage
             {
                 float elapsed = Time.time - start;
                 while (next < flames.Count && flames[next].Delay <= elapsed)
-                    EmitTile(epicenter, flames[next++]);
+                    EmitTile(flames[next++]);
                 yield return null;
             }
 
@@ -85,11 +87,11 @@ namespace SS3D.Systems.StructuralDamage
             gameObject.Dispose(true);
         }
 
-        private void EmitTile(Vector3 epicenter, BlastFlameTiles.Flame flame)
+        private void EmitTile(BlastFlameTiles.Flame flame)
         {
             // Weak edge tiles get smaller, shorter flames, so the fire thins out where the blast ran out.
             float strength = Mathf.Sqrt(flame.Strength);
-            Vector3 centre = epicenter + new Vector3(flame.Offset.x, 0f, flame.Offset.y);
+            Vector3 centre = new(flame.Offset.x, 0f, flame.Offset.y);
             for (int i = 0; i < ParticlesPerTile; i++)
             {
                 var emit = new ParticleSystem.EmitParams

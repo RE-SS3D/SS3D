@@ -166,6 +166,7 @@ namespace SS3D.UI.MachineInterface
         private static StatusTone DeriveTemperatureTone(float temperatureKelvin)
         {
             return temperatureKelvin > AirAlarmConstants.HighTemperatureKelvin
+                || temperatureKelvin < AirAlarmConstants.LowTemperatureKelvin
                 ? StatusTone.Warning
                 : StatusTone.Success;
         }

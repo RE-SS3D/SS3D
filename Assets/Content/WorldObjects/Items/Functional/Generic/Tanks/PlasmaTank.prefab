@@ -24,6 +24,7 @@ GameObject:
   - component: {fileID: 2461598235066896904}
   - component: {fileID: 4241153573490436780}
   - component: {fileID: 3590334462899740235}
+  - component: {fileID: 3776214089608290}
   m_Layer: 10
   m_Name: PlasmaTank
   m_TagString: Untagged
@@ -328,9 +329,9 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 8767567404870203102}
   _contents:
     OxygenMoles: 0
-    PlasmaMoles: 45
+    PlasmaMoles: 120
     Kelvin: 0
-  _volume: 0.361
+  _volume: 0.963
 --- !u!114 &5576167570157325932
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -433,3 +434,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 6104867219766065872}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3776214089608290
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 1
+    Glass: 0
+    Plasma: 0
+    Wood: 0

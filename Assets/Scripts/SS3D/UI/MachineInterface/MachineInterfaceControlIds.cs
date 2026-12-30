@@ -30,6 +30,7 @@ namespace SS3D.UI.MachineInterface
         {
             public const byte SelectProduct = 0;
 
+            /// <summary>Its value is the item's id (<see cref="VendingTrayItemSnapshot.Id"/>), not its place on the list.</summary>
             public const byte TakeTrayItem = 1;
 
             public const byte ReadId = 2;
@@ -110,6 +111,12 @@ namespace SS3D.UI.MachineInterface
             public const byte Destination = 0;
         }
 
+        public static class Panel
+        {
+            /// <summary>Press the button with this number (Systems/Furniture/TrashRoom PanelButton).</summary>
+            public const byte Press = 0;
+        }
+
         public static class Uplink
         {
             /// <summary>Buy the listing at this catalog index. One click, no confirmation.</summary>
@@ -126,6 +133,16 @@ namespace SS3D.UI.MachineInterface
 
             /// <summary>Deny the pending order with this id.</summary>
             public const byte Deny = 2;
+        }
+
+        /// <summary>The communications console; the server checks the actor's ID for both (round-end.md §3).</summary>
+        public static class Comms
+        {
+            /// <summary>Call the emergency shuttle.</summary>
+            public const byte Call = 0;
+
+            /// <summary>Recall it.</summary>
+            public const byte Recall = 1;
         }
 
         /// <summary>The wire panel. Each packs the wire index in the low byte and where along it was clicked in the next.</summary>
@@ -179,6 +196,8 @@ namespace SS3D.UI.MachineInterface
 
             /// <summary>An air alarm's switch for warning on unsafe air.</summary>
             public const byte Warnings = 15;
+
+            public const byte Overclock = 16;
         }
     }
 }

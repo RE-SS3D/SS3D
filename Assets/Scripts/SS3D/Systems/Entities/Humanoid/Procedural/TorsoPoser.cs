@@ -1,3 +1,4 @@
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -20,6 +21,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _leadSide.Reset();
             _torsoFollow.Reset(hips);
             _torsoLag = Vector3.zero;
+        }
+
+        /// <summary>The moving grid under the body took it along.</summary>
+        public void Carry(in GridShift shift)
+        {
+            _torsoFollow.Carry(shift);
+            _upperTurn.Carry(shift.Degrees);
         }
 
         /// <summary>

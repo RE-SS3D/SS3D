@@ -203,6 +203,7 @@ namespace SS3D.Systems.Tile.MapEditor
             if (_document == null)
                 _document = GetComponent<UIDocument>();
             MapEditorSubstances.Bind(() => _active ? CurrentSubcategory : null, () => SetupTracker?.AnyEditing == true);
+            ScreenProjector.EachFrame(this, screen => { if (_active) _view?.PlaceWorldMarks(screen, PickCamera, _areaOverlay, _systemsViewClient, _selectTool); });
         }
 
         protected override void OnStart()
@@ -658,8 +659,6 @@ namespace SS3D.Systems.Tile.MapEditor
 
             bool showAreas = _viewModel.IsLayerCategoryVisible(TileLayerCategory.Areas);
             _areaOverlay.SetVisible(showAreas);
-            SubSystems.TryGet(out AreaSubSystem labelAreas);
-            _view?.UpdateAreaLabels(_areaOverlay.LabelPositions, labelAreas?.FloorVisualCache, PickCamera, showAreas);
             UpdateSystemsViewClient();
 
             UpdatePendingValidation();

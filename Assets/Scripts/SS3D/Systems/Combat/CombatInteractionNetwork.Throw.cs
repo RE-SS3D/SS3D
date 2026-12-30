@@ -6,11 +6,13 @@ using FishNet.Object.Synchronizing;
 using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using InputSubSystem = SS3D.Systems.Inputs.InputSubSystem;
@@ -37,7 +39,6 @@ namespace SS3D.Systems.Combat
     {
         /// <summary>Extra facing hold after the release, so the follow-through does not swing away.</summary>
         private const float FacingHoldAfterRelease = 0.15f;
-        private const float ReleaseClearanceRadius = 0.08f;
         /// <summary>A cursor closer to the feet than this says nothing about the way, metres.</summary>
         private const float AimDeadZone = 0.35f;
         /// <summary>The aim's facing is asked for this long each frame of throw mode, seconds.</summary>
@@ -58,7 +59,7 @@ namespace SS3D.Systems.Combat
         private float _pendingThrowAt = -1f;
         private Hand _pendingThrowHand;
         private Item _pendingThrowItem;
-        private Vector3 _pendingThrowTarget;
+        private GridPoint _pendingThrowTarget;
         private int _pendingThrowVariant;
 
         public bool ThrowModeActive => _throwModeActive;
@@ -158,6 +159,12 @@ namespace SS3D.Systems.Combat
             bool canAct = !TryGetComponent(out HumanoidBodyStateMachine body) || body.CanPerformAction();
             if (item == null || (canAct && !CanThrow(hand, item, out _)))
             {
+                // An empty hand throws the person the body holds, if it holds one (main-hud.md §7).
+                if (item == null && TryGetThrowAim(out Vector3 personAim))
+                {
+                    BodyThrow.OwnerThrow(this, personAim);
+                }
+
                 SetThrowMode(false);
                 return true;
             }
@@ -202,7 +209,7 @@ namespace SS3D.Systems.Combat
             }
 
             // CmdThrow first: the server must hold the pending throw when the telegraph's trigger arrives.
-            CmdThrow(aimPoint);
+            CmdThrow(GridPoint.At(aimPoint));
             if (TryGetComponent(out HumanoidCombatController combat))
             {
                 combat.RequestAttack(AnimationTriggerId.Throw, 0f, (byte)variant);
@@ -262,6 +269,10 @@ namespace SS3D.Systems.Combat
                     body.SubmitAim(_ownerAimYaw, _ownerAimPitch);
                 }
             }
+            else if (item == null && _throwHotkeys.ThrowMode.enabled && TryGetThrowAim(out Vector3 personAim))
+            {
+                BodyThrow.OwnerAim(this, personAim, AimFacingSeconds);
+            }
 
             PublishThrowReady(ready);
         }
@@ -317,9 +328,6 @@ namespace SS3D.Systems.Combat
             _syncedThrowReady.Value = default;
         }
 
-        /// <summary>Shared hit buffer for the wall check (no array per throw).</summary>
-        private static readonly RaycastHit[] ThrowHits = new RaycastHit[32];
-
         private static int _defaultLayerMask = -1;
 
         /// <summary>Resolved on first use; <see cref="LayerMask.GetMask"/> can't run in a static initializer.</summary>
@@ -342,7 +350,7 @@ namespace SS3D.Systems.Combat
 
         [AuthorityCheck(AuthorityKind.Revalidated, "RpcInput + ThrowRules.ClampToRange")]
         [ServerRpc]
-        private void CmdThrow(Vector3 aimPoint)
+        private void CmdThrow(GridPoint aimPoint)
         {
             if (HasPendingThrow || !RpcInput.IsFinite(aimPoint))
             {
@@ -358,7 +366,7 @@ namespace SS3D.Systems.Combat
 
             _pendingThrowHand = hand;
             _pendingThrowItem = item;
-            _pendingThrowTarget = ResolveLandingPoint(aimPoint, range, out _);
+            _pendingThrowTarget = GridPoint.At(ResolveLandingPoint(aimPoint, range, out _));
             int variant = ChooseThrowVariant(item, _pendingThrowTarget);
             _pendingThrowVariant = variant;
             _pendingThrowAt = Time.time + ThrowAnimation.ReleaseSeconds(variant);
@@ -385,7 +393,7 @@ namespace SS3D.Systems.Combat
             bool underhand = _pendingThrowVariant == ThrowAnimation.Underhand;
             ClearPendingThrow();
 
-            if (!IsThrowStillValid(hand, item))
+            if (!IsThrowStillValid(hand, item) || !RpcInput.IsFinite(target))
             {
                 return;
             }
@@ -415,7 +423,7 @@ namespace SS3D.Systems.Combat
                 heading = transform.forward;
             }
 
-            Vector3 origin = ClearReleasePoint(feet, ThrowRules.ReleasePoint(feet, heading, hand.Side == HandSide.Left, underhand));
+            Vector3 origin = ThrowRelease.Clear(transform, DefaultLayerMask, feet, ThrowRules.ReleasePoint(feet, heading, hand.Side == HandSide.Left, underhand));
             float thrownWeight = ThrowRules.ThrownWeight(item);
             hand.PlaceHeldItemOutOfHand(origin, ItemPlacement.WorldRotation(item, ItemPlacement.YawOf(heading)), NetworkObject);
             ServerPushFloatingThrower(heading, thrownWeight);
@@ -448,33 +456,6 @@ namespace SS3D.Systems.Combat
             }
 
             controller.ServerAddCoastImpulse(ZeroGravityRules.ThrowRecoil(heading, thrownWeight));
-        }
-
-        /// <summary>Pulls the release point back toward the chest when a wall stands in front of the thrower.</summary>
-        private Vector3 ClearReleasePoint(Vector3 feet, Vector3 release)
-        {
-            Vector3 chest = new(feet.x, release.y, feet.z);
-            Vector3 toRelease = release - chest;
-            float distance = toRelease.magnitude;
-            if (distance < 0.001f)
-            {
-                return release;
-            }
-
-            Vector3 direction = toRelease / distance;
-            int count = Physics.SphereCastNonAlloc(chest, ReleaseClearanceRadius, direction, ThrowHits, distance,
-                DefaultLayerMask, QueryTriggerInteraction.Ignore);
-            float clear = distance;
-            for (int i = 0; i < count; i++)
-            {
-                RaycastHit hit = ThrowHits[i];
-                if (hit.transform != null && !hit.transform.IsChildOf(transform) && hit.distance < clear)
-                {
-                    clear = Mathf.Max(0f, hit.distance - 0.01f);
-                }
-            }
-
-            return chest + direction * clear;
         }
 
         /// <summary>

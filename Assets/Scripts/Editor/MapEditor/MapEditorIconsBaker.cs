@@ -63,6 +63,22 @@ namespace SS3D.Editor.MapEditor
                 }
             }
 
+            string[] symbolPaths = Systems.Tile.MapEditor.MapEditorIconsSo.Paths.SpawnJobSymbols.ToArray();
+            SerializedProperty jobSymbols = serialized.FindProperty("_jobSymbols");
+            jobSymbols.arraySize = symbolPaths.Length;
+            for (int i = 0; i < symbolPaths.Length; i++)
+            {
+                Sprite symbol = AssetDatabase.LoadAssetAtPath<Sprite>(symbolPaths[i]);
+                SerializedProperty element = jobSymbols.GetArrayElementAtIndex(i);
+                element.FindPropertyRelative("Path").stringValue = symbolPaths[i];
+                element.FindPropertyRelative("Image").objectReferenceValue = symbol;
+                if (symbol == null)
+                {
+                    missing++;
+                    Debug.LogWarning($"Could not load job symbol at {symbolPaths[i]}.");
+                }
+            }
+
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(icons);
             AssetDatabase.SaveAssets();
@@ -107,11 +123,8 @@ namespace SS3D.Editor.MapEditor
             ("_modeItems", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.ModeItems),
             ("_modeScripting", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.ModeScripting),
             ("_modeSubstances", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.ModeSubstances),
-            ("_spawnAssistant", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.SpawnAssistant),
-            ("_spawnSecurity", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.SpawnSecurity),
             ("_spawnTraitor", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.SpawnTraitor),
             ("_spawnMalfunctioningAI", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.SpawnMalfunctioningAI),
-            ("_spawnNuclearOperatives", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.SpawnNuclearOperatives),
         };
     }
 }

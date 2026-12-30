@@ -82,7 +82,7 @@ namespace SS3D.Systems.Tile.Connections
         public List<PlacedTileObject> GetNeighbours()
         {
             Setup();
-            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+            TileMap map = TileMaps.MapOf(_placedObject);
             return GetNeighbours(map);
         }
 
@@ -94,7 +94,7 @@ namespace SS3D.Systems.Tile.Connections
                 return new List<PlacedTileObject>();
 
             IEnumerable<PlacedTileObject> neighbours = map.GetCardinalNeighbourPlacedObjects(
-                _placedObject.Layer, _placedObject.transform.position);
+                _placedObject.Layer, TileFootprint.Position(map, _placedObject));
 
             return neighbours.Where(x => x != null &&
                 x.TryGetComponent<DirectionalAdjacencyConnector>(out _)).ToList();
@@ -109,7 +109,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             Setup();
 
-            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+            TileMap map = TileMaps.MapOf(_placedObject);
             if (map == null)
                 return;
 
@@ -121,7 +121,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             Setup();
 
-            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+            TileMap map = TileMaps.MapOf(_placedObject);
             if (map == null)
                 return false;
 

@@ -127,6 +127,9 @@ namespace SS3D.Systems.Assembly
         /// <summary>Client + server dry-run validation for tile/cell placement or removal rules.</summary>
         bool CanApplyTileStep(AssemblyStepRule step, AssemblyInputInfo input);
 
+        /// <summary>Why a step it could otherwise run can't go here, an action message key to tell the builder; null when it can.</summary>
+        string RefusalOf(AssemblyStepRule step) => null;
+
         /// <summary>Server: places a tile on the cell (hull hole, floor tile, girder, machine frame).</summary>
         bool TryPlaceTile(AssemblyStepRule step, IAssemblyInput input, Hand actorHand);
 

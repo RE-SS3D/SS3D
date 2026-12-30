@@ -17,8 +17,8 @@ runs side by side, and regular public playtests try out whatever is new.
 |------|---------------------------|----------|
 | [A working station](#a-working-station) | Keep air, power, fire and structure in check, and take apart, rebuild or sabotage any of it | 5 of 12 done, 7 partial |
 | [Bodies and senses](#bodies-and-senses) | Move, fight, carry and get hurt as a physical body, and know only what you can see and hear | 3 of 10 done, 7 partial |
-| [Crew life](#crew-life) | Hold a job other people rely on, get paid, eat, drink, trade and keep the place running | 2 of 10 done, 8 partial |
-| [The story of a round](#the-story-of-a-round) | Traitors and operatives, arrests, disasters, and an evacuation that ends it | 2 of 9 done, 4 partial |
+| [Crew life](#crew-life) | Hold a job other people rely on, get paid, eat, drink, trade and keep the place running | 2 of 11 done, 9 partial |
+| [The story of a round](#the-story-of-a-round) | Traitors and operatives, arrests, disasters, and an evacuation that ends it | 3 of 9 done, 4 partial |
 | [Playing together](#playing-together) | Download a release, join a server that's always up, and build your own station | 3 of 8 done, 4 partial |
 
 What already works, system by system, is in the
@@ -34,7 +34,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 |---|---|---|---|
 | ✅ | **Air and breaches** | A hole in the hull vents the room and drags people with it; patch it and the air comes back | ✅✅✅✅✅✅ |
 | 🟡 | **Gas network** | Run pumps, valves, filters and canisters, and re-route the pipes (all but laying new pipe works) | ✅✅🟡🟡🟡 |
-| 🟡 | **Power and light** | Start the generators, keep rooms lit, swap power cells and bulbs; a cut cable darkens a department (cable can't be laid yet) | ✅✅✅✅✅🟡🟡⬜⬜⬜ |
+| 🟡 | **Power and light** | Start the generators, keep rooms lit, swap power cells and bulbs; a cut cable darkens a department until someone lays a new length | ✅✅✅✅✅✅✅🟡⬜⬜ |
 | ✅ | **Supermatter engine** | Start a supermatter engine and keep it from blowing up | ✅✅ |
 | 🟡 | **Fire** | Plasma burns, people catch fire, firelocks close and extinguishers put it out (rolling on the floor doesn't yet) | ✅✅🟡 |
 | 🟡 | **Building and repair** | Build and take apart walls, floors, windows, furniture and machines, and craft from what you find | ✅✅✅🟡 |
@@ -64,11 +64,11 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Power and light | Fuel a generator (load sheets; it runs dry) |
 | 🟡 | Power and light | Set up and aim a solar array (tracker or by hand) |
 | ✅ | Power and light | Check SMES and APC charge; set an APC's channels and breakers |
-| ⬜ | Power and light | Lay cable with a coil; cut it with wirecutters |
+| ✅ | Power and light | Lay cable with a coil; cut it with wirecutters |
 | ⬜ | Power and light | Repair or replace a broken APC |
 | ✅ | Power and light | Replace broken light bulbs |
 | ⬜ | Power and light | See which rooms lack power from a console |
-| 🟡 | Power and light | Live cable and powered machines shock; insulated gloves protect |
+| ✅ | Power and light | Live cable and powered machines shock; insulated gloves protect |
 | ✅ | Power and light | Pry an APC's cover, swap its power cell, and refill a drained cell in a cell charger |
 | ✅ | Supermatter engine | Start the supermatter: fill the loop with nitrogen, set its pump, filter and freezer, switch on the emitters |
 | ✅ | Supermatter engine | Start and keep a main engine running (the station's long-term power) |
@@ -116,7 +116,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 |---|---|---|---|
 | 🟡 | **Moving** | Walk, run, crawl, sit, and push off and drift in zero-g | ✅✅✅✅🟡 |
 | ✅ | **Hands and storage** | Pick up, use, throw, wear and stow things in bags, lockers and crates | ✅✅✅✅✅✅✅✅ |
-| 🟡 | **Dragging and shoving** | Pull bodies, crates and furniture, and shove people into walls (breaking free is by walking off) | ✅✅✅✅🟡🟡 |
+| 🟡 | **Dragging and shoving** | Pull bodies, crates and furniture, and shove people into walls (breaking free is by walking off) | ✅✅✅✅🟡🟡🟡 |
 | 🟡 | **Fighting** | Shoot, swing and stun, with armor and limbs that matter (no spare magazines yet) | ✅✅✅🟡🟡🟡⬜⬜⬜⬜⬜ |
 | ✅ | **Wounds and dying** | Bleed, break bones, go into shock and die, unless someone treats you in time | ✅✅✅✅✅✅✅✅✅✅ |
 | ✅ | **Searching someone** | Take things off a body, or put them on it | ✅✅✅ |
@@ -144,6 +144,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Hands and storage | Radial verb menu for extra actions |
 | ✅ | Dragging and shoving | Pull and drag a body or object |
 | 🟡 | Dragging and shoving | Shove: right-click in combat mode to push, knock down against a wall, make someone drop a held item |
+| 🟡 | Dragging and shoving | Grab: tighten a drag into a hold, then a choke; throw the person or slam them on a table |
 | 🟡 | Dragging and shoving | Resist: break a pull or grab, unbuckle, slip out of cuffs, stop-drop-roll |
 | ✅ | Dragging and shoving | Drag a patient or body back to medbay |
 | ✅ | Dragging and shoving | Deliver: drag the crate through the station to the department |
@@ -207,6 +208,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Maintenance tunnels** | Scavenge the tunnels for odd gear (only posters so far) | 🟡⬜ |
 | 🟡 | **Animals and bots** | Pet Ian, chase rats, fight space carp and let a Cleanbot do the mopping | ✅🟡🟡 |
 | 🟡 | **Heads of staff** | Lead a department (not yet) | 🟡🟡⬜⬜⬜⬜⬜ |
+| 🟡 | **Riding the janicart** | Drive the janitor's cart round the station, cleaning as you go | 🟡 |
 
 <details><summary>Everything in this goal, piece by piece</summary>
 
@@ -284,6 +286,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ⬜ | Heads of staff | Head role: Command plus all Engineering access, Command and Engineering channels |
 | ⬜ | Heads of staff | Head role: Command plus all Medical access, Command and Medical channels |
 | ⬜ | Heads of staff | Join as Quartermaster with cargo-budget approval access |
+| 🟡 | Riding the janicart | Ride the janicart: put the key in, drive it, hook a trash bag on, fit a floor buffer or a vacuum |
 
 </details>
 
@@ -300,8 +303,8 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | **Nuclear Operatives** | Breach the station, take the disk and arm the nuke, or stop those who try | ✅✅✅✅✅✅✅✅✅✅✅✅✅ |
 | 🟡 | **Operatives in depth** | Squad roles, a fuller uplink and a declaration of war (a first uplink stock works) | 🟡🟡⬜⬜⬜⬜ |
 | ⬜ | **Traitor** | Someone in the crew has secret orders and an uplink | ⬜ |
-| 🟡 | **Arrest and the brig** | Cuff a suspect, search them and lock them up (no cuffs yet) | 🟡🟡🟡⬜⬜⬜⬜⬜⬜⬜⬜ |
-| ⬜ | **Evacuation** | Call the shuttle, get to it in time, and the round ends when it reaches CentCom | ⬜⬜ |
+| 🟡 | **Arrest and the brig** | Cuff a suspect, search them and lock them up (no cells yet) | ✅✅✅🟡🟡⬜⬜⬜⬜⬜⬜ |
+| ✅ | **Evacuation** | Call the shuttle, get to it in time, and the round ends when it reaches CentCom | ✅✅ |
 | 🟡 | **Alerts and announcements** | The whole station hears when something is wrong, and the Captain can address the crew (only the nuke does so far) | 🟡🟡⬜⬜ |
 | ⬜ | **Station events** | Power failures, meteors and stranger things break up a quiet shift | ⬜ |
 | ✅ | **Ghosts** | Watch the rest of the round after you die, and jump to any player | ✅✅ |
@@ -331,9 +334,9 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ⬜ | Operatives in depth | Start off-station and travel in (shuttle) |
 | 🟡 | Operatives in depth | The disk can't leave the station: thrown into space or destroyed, it reappears on the station |
 | ⬜ | Traitor | Be a target: the Captain's ID, gun and disk are traitor steal objectives |
-| ⬜ | Arrest and the brig | Security: handcuff someone |
-| ⬜ | Arrest and the brig | Handcuff a downed or stunned suspect |
-| 🟡 | Arrest and the brig | Lead or drag a cuffed prisoner; they can't use their hands and can struggle free over time |
+| ✅ | Arrest and the brig | Security: handcuff someone |
+| ✅ | Arrest and the brig | Handcuff a downed or stunned suspect |
+| ✅ | Arrest and the brig | Lead or drag a cuffed prisoner; they can't use their hands and can struggle free over time |
 | 🟡 | Arrest and the brig | Lock a prisoner in a brig cell |
 | ⬜ | Arrest and the brig | Security belt holding the baton and two pairs of cuffs |
 | ⬜ | Arrest and the brig | Carry a self-defence weapon: flash in the bag, disabler in the locker |
@@ -342,8 +345,8 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | Arrest and the brig | Book a prisoner: store their belongings in a locker, give them back on release |
 | ⬜ | Arrest and the brig | Criminal records console: Wanted, Detained, Released, with a reason and crime history |
 | ⬜ | Arrest and the brig | Hold the armory and issue lethal weapons when needed |
-| ⬜ | Evacuation | Call, and recall, the evacuation shuttle |
-| ⬜ | Evacuation | Call the emergency shuttle and evacuate; the round ends when it leaves |
+| ✅ | Evacuation | Call, and recall, the emergency shuttle |
+| ✅ | Evacuation | Call the emergency shuttle and evacuate; the round ends when it reaches CentCom |
 | 🟡 | Alerts and announcements | Station alert level on nuke arm |
 | ⬜ | Alerts and announcements | Captain: station announcement from a console |
 | 🟡 | Alerts and announcements | Make a station announcement from the communications console |
@@ -379,9 +382,9 @@ job worth playing, **full shift** what an SS13 player expects of it.
 
 | Job | Basics | Full shift |
 |---|---|---|
-| Captain | ✅✅⬜ | ✅✅🟡🟡⬜⬜⬜ |
-| Security Officer | ✅✅✅✅🟡🟡⬜ | ✅🟡🟡⬜⬜ |
-| Station Engineer | ✅✅✅✅✅⬜ | ✅✅✅✅✅🟡🟡🟡🟡⬜⬜⬜ |
+| Captain | ✅✅✅ | ✅✅🟡🟡⬜⬜⬜ |
+| Security Officer | ✅✅✅✅✅✅🟡 | ✅🟡🟡⬜⬜ |
+| Station Engineer | ✅✅✅✅✅✅ | ✅✅✅✅✅✅🟡🟡🟡⬜⬜⬜ |
 | Medical Doctor | ✅✅✅✅✅ | ✅✅⬜⬜⬜⬜⬜ |
 | Cargo Technician | ✅✅✅🟡🟡⬜ | ✅🟡⬜⬜⬜ |
 | Janitor | ✅✅🟡 | ✅✅✅✅✅✅✅✅🟡🟡 |

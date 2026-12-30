@@ -27,8 +27,11 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   (`BodyStepHolds`, `DoorwayHold`). The owner runs ahead of the server by its queued inputs but sees the world where
   the server was, so this is what keeps the two on the same side of a door and a draught (`mppm:wind-door`).
   `BodyRootSmoother` draws the owner's root eased between steps.
+  When the body changes grids it draws that frame on from the last one, since the step leaves the grid before the frame's carry, and
+  fades what that frame and the reconcile's jump put it off by (never pulling harder than 24 m/s²).
   A drunk's drift (`Drunkenness.Stray`, chemistry.md §8a) is turned into the owner's input before it is sent, from the
   replicated `HealthSnapshot.Drunk`; the server steps the input as sent and doesn't re-apply it, so a modified client can walk straight.
+  `BodyMoveFlags.FacesAim` strafes at the combat speeds (an aimed gun, a throw), `FacesSwing` at the everyday ones (a swing).
   How the body turns is part of the input (`BodyFacing`, resolved by `HumanoidController.ResolveFacing`): `Keep`, `Movement`,
   `Aim` (a combat stance), `Throw`, `Held`, and `Look`, a standing body easing round after the cursor it looks at
   ([inventory](inventory.md) Looking).
@@ -74,10 +77,12 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 - `Humanoid/BodyTimeline.cs` (+ `.Events`, `.Motion`, `.Pose`) — the streams and the render clock; `BodySpawnCopy` gives a late joiner the state with its spawn.
 - `Humanoid/HumanoidLivingController.Prediction.cs`, `BodyMoveStep.cs`, `BodyMoveNet.cs` (wire types), `BodyMoveServer.cs` (server intake) — predicted walking.
 - `Humanoid/BodyPushStep.cs` — float, coast, wind and shove inside the step.
+- `Humanoid/BodyCarriers.cs` — what carries a standing body along (`IBodyCarrier`, a conveyor belt). Added to the push in the owner's step at the tick it has seen, so prediction and server agree, and in `UnownedStep`. A body getting up, whose walk is off, goes along too (`TakeRising`, not in replays, holding it off glass panes with `PaneStep.Hold`). Its owner sees a get-up or a seat phase change late, so the first reconcile once it stands or finishes sitting is ahead by what the belt ran meanwhile and is faded in (`BodyRootSmoother.Absorb`); one getting in or out of a seat waits, as its seat does.
 - `Humanoid/BodyWindSeen.cs` — the wind a remote owner's step follows as the owner felt it: on the server, the broadcast atlas at the input's `SeenTick` sampled where the body is (`AtmosSentWind`), else its held target at that tick; the owner's recorded target in a replay.
 - `Humanoid/BodyStepHolds.cs` — world objects held solid for a remote owner's step as it saw them at `SeenTick` (`IBodyStepHold`; airlocks register theirs).
+- `Humanoid/PaneStep.cs` — the last thing in a step, on both sides: it puts a body back that went through a glass pane, which a crate pushing it can press it through.
 - `Humanoid/BodyMover.cs` — `ServerTeleport`, the one way the server moves a standing body; `SlipUnder` moves the root under bones that stay put (the get-up).
-- `Humanoid/UnownedStep.cs` — the server's step for a body nobody owns (disconnected, a dummy): a stow, the wind, a shove and a drag's pull, once a tick, eased between ticks.
+- `Humanoid/UnownedStep.cs` — the server's step for a body nobody owns (disconnected, a dummy): a stow, the wind, a shove, a belt, a drag's pull and gravity (not in a seat or afloat), once a tick, eased between ticks.
 - `Humanoid/CharacterControllerOwnership.cs` — the one writer of `CharacterController.enabled`: on for the owner while it walks, else only for the length of a move (`using … On(controller)`).
 - `Humanoid/StowedStep.cs` with `Body/StowRegistry.cs` — a body held inside something (`IBodyStow`: a disposal unit and its pipes, or in the open a stasis bed, [health](health.md)). The stow is a reason the step reads: it puts the root where the holder says, on the owner and on the server (an unowned body too), walks nowhere, and the walking controller stays off. Whether it is shut under a cover is the holder's say (`IBodyStow.UnderCover`): its hands are no use (`Hand.CanUseHand`) and nothing reaches it (`IOutOfReach` on `BodyDraggable`).
 - `Humanoid/Body/BodyPhysics.cs` — on each peer, the one writer of the bones' `isKinematic` and the body's `Collider.enabled`, from reasons: not simulated here, resting, stowed, severed, gibbed. Added on first use, not in the prefab. `Body/BodyLight.cs` does the same for a lamp a body wears or holds, and `Body/BodyAnimator.cs` for the Animator being on and its layer weights.
@@ -105,13 +110,14 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 
 ## Pitfalls
 
+- **A body aboard a [shuttle](shuttles.md) is sent relative to it.** Anything new in the input, state, reconcile or timeline samples that is a position, direction or velocity must go through `BodyGridFrame`, and state kept in world terms must move in `GridRider`'s carry, or it drifts at the shuttle's speed.
 - **The owner lives a quarter second ahead of the world it sees, even with no lag:** it predicts its body ahead of the
   server by its queued inputs (up to `ServerInputQueueCap` ticks at 30 Hz) plus the round trip, but doors and the atmos
   atlas reach it where the server was. Anything the step collides with or is pushed by that changes in that window
   disagrees: an airlock opening while the owner ran at it let the server's copy through first, and the replay threw the
   owner 1.1 m forward (1.9 m at 75 ms each way); a draught reaching it threw it 0.5–1 m (`mppm:wind-door`, 2026-12-14).
   A world object a body's step meets must be judged as it was at the input's `SeenTick`, on the owner, in its replays and
-  on the server alike: `DoorwayHold` for doors, `BodyWindSeen` for wind, `HungerPace` for hunger's slowdown. A replay that reads the world as it is now
+  on the server alike: `DoorwayHold` for doors, `BodyWindSeen` for wind, `HungerPace` for hunger's slowdown, `BodyCarriers` for conveyor belts. The server takes no claim older than `BodyMoveReplicate.MaxTicksBack` (16 ticks) or later than its own tick for belts, wind and hunger; doors cap from above only, since an older tick only holds a door shut longer and keeps laggy players in step with their own client. A replay that reads the world as it is now
   undoes that, so the owner records what it felt per tick. The server's own 5 Hz sample, held from where the body stood up
   to a quarter second before, differed from the owner's atlas read by up to 1.2 m/s in a doorway's draught, which pushed
   the two copies apart until one clipped the frame; the server now reads the broadcast atlas instead (`AtmosSentWind`). The server's `wind off` switch and its 5 Hz hold aren't on the
@@ -133,7 +139,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 - **A death destroys the living controller without `OnStopNetwork`:** its tick handlers stay on the `TimeManager`, throw, and stall every later handler. FishNet still calls `OnOwnershipClient`/`OnStopNetwork` on the destroyed component, which must check `this == null`.
 - **FishNet 4 drops RPCs sent from `OnSpawnServer`** (they arrive before the spawn): the timeline's spawn state goes in `WritePayload`/`ReadPayload` (`BodySpawnCopy`).
 - **The pose stream decides whether it receives after the frame's events apply** (`PoseUpdate`): deciding before showed a collapse's pose a frame late, frozen on the last animated frame.
-- **Direct transform writes on a server ragdoll:** `RagdollSmoothing` stops drawing when a bone is neither where it drew it nor at its rigidbody pose, so physics takes a scenario's or rescue's write. Comparing with the drawn pose alone tripped on physics' own write after each step.
+- **Direct transform writes on a server ragdoll:** `RagdollSmoothing` stops drawing when a bone is neither where it drew it nor at its rigidbody pose, so physics takes a scenario's or rescue's write. Comparing with the drawn pose alone tripped on physics' own write after each step. A moving grid is the exception: `BeforeCarry` and `AfterCarry` take the drawing along ([shuttles](shuttles.md)).
 - **Lying ragdolls never sleep:** `Ragdoll.AlignToHips` writes the root and the hips each frame, which moves every bone and keeps each ragdoll's island awake. 16 lying bodies cost the editor host 18.5 ms/s more physics time than 16 standing ones (16.2 → 34.6 ms/s; about 6 ms/s of it is `RagdollSmoothing`'s writes), and body update time went 1.9 → 12.6 ms/s. See [TECH_DEBT §2](../TECH_DEBT.md#2-hot-path-gc--performance-debt-tracked-partially-paid-down).
 
 ## Tests

@@ -56,6 +56,7 @@ GameObject:
   - component: {fileID: 8370582548493484685}
   - component: {fileID: 4392018876652310457}
   - component: {fileID: 8640019794071181294}
+  - component: {fileID: 70147948443221}
   m_Layer: 10
   m_Name: SodaCanGeneric
   m_TagString: Untagged
@@ -352,7 +353,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 5958074810027370513}
   _networkObjectCache: {fileID: 5958074810027370513}
   _initialMixture:
-  - ReagentId: space_cola
+  - ReagentId: soda_water
     VolumeMl: 330
   _defaultVolumeMl: 330
   _poursByHand: 1
@@ -444,6 +445,8 @@ MonoBehaviour:
   _mouth: {x: 0, y: 0.14, z: 0.023}
   _tipAngle: 65
   _sloshSpeed: 2.5
+  _throwsOut: 1
+  _shatterSpeed: 0
   _reach: 0.25
   _kick: {x: 0.5, y: 0.9}
   _knockSpeed: {x: 2, y: 3.5}
@@ -461,3 +464,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.ItemHoldStyle
   _style: 5
+--- !u!114 &70147948443221
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8423412686940963211}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 0.2
+    Glass: 0
+    Plasma: 0
+    Wood: 0

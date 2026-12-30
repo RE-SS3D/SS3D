@@ -23,9 +23,9 @@ namespace SS3D.Systems.Electricity.Editor
                 if (!root.TryGetComponent(out BreakableDevice device)) device = root.AddComponent<BreakableDevice>();
                 SerializedObject so = new(device);
                 so.FindProperty("_maxIntegrity").floatValue = ApcMaxIntegrity;
-                SerializedProperty emissive = so.FindProperty("_emissiveRenderers");
-                emissive.arraySize = 1;
-                emissive.GetArrayElementAtIndex(0).objectReferenceValue = root.GetComponent<MeshRenderer>();
+                // ApcIndicators darkens its own lamps.
+                so.FindProperty("_emissiveRenderers").arraySize = 0;
+                so.FindProperty("_darkensGlow").boolValue = false;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 // The collider was authored at floor level inside the wall, under the panel drawn at chest height,
                 // so rounds and swings never reached it. Fit it to the panel.

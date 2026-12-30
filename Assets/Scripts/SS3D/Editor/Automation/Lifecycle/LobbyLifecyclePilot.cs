@@ -671,7 +671,7 @@ namespace SS3D.Editor.Automation
                 Until = () => ChatLines().Contains("host <b>probe</b> line"),
                 Verify = () =>
                 {
-                    OocChatMessage line = SubSystems.Get<CommsSubSystem>().OocLog.Last(m => !m.IsSystem);
+                    OocChatMessage line = SubSystems.Get<CommsSubSystem>().OocLog.Last(m => m.Channel == OocChannel.Ooc && !m.IsSystem);
                     Require(line.Sender == SS3D.Core.Settings.LocalPlayer.Ckey, "Server attributes the line to the sender's ckey");
                     Require(Shell().Query<Label>(className: "lobby-chat__text").ToList().All(l => !l.enableRichText),
                         "Chat text renders tags literally");

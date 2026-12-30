@@ -65,7 +65,7 @@ namespace SS3D.Systems.Cleaning
             _primed.Value = true;
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSource(AudioType.Sfx, _primeSound, transform.position, NetworkObject, false, 0.6f, 1.15f, 1f, 10f);
+                audio.PlayAudioSource(AudioType.Sfx, _primeSound, transform.position, NetworkObject, false, 0.6f, 1.15f * SoundPitch.Vary(), 1f, 10f);
             }
 
             if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
@@ -105,22 +105,22 @@ namespace SS3D.Systems.Cleaning
                 at = holder != null ? holder.transform.position : _item.Container.transform.position;
             }
 
-            if (CleanerFoam.ServerBurst(at, out float floor, out Vector2Int[] tiles, out byte[] steps, out byte[] walled))
+            if (CleanerFoam.ServerBurst(at, out float floor, out int mapId, out Vector2Int[] tiles, out byte[] steps, out byte[] walled))
             {
-                RpcFoam(floor, tiles, steps, walled);
+                RpcFoam(floor, mapId, tiles, steps, walled);
             }
 
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSource(AudioType.Sfx, FloorLiquidAudio.Splash, at, null, false, 0.9f, 0.8f, 1f, 14f);
+                audio.PlayAudioSource(AudioType.Sfx, FloorLiquidAudio.Splash, at, null, false, 0.9f, 0.8f * SoundPitch.Vary(), 1f, 14f);
             }
 
             ItemLifecycle.ServerDelete(_item);
         }
 
         [ObserversRpc]
-        private void RpcFoam(float floor, Vector2Int[] tiles, byte[] steps, byte[] walled) =>
-            CleanerFoamView.Play(floor, tiles, steps, walled);
+        private void RpcFoam(float floor, int mapId, Vector2Int[] tiles, byte[] steps, byte[] walled) =>
+            CleanerFoamView.Play(floor, mapId, tiles, steps, walled);
 
         private static NetworkObject ActorOf(InteractionEvent interactionEvent)
         {

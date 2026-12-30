@@ -1,3 +1,5 @@
+using System.IO;
+
 namespace SS3D.Data.Persistence
 {
     public static class PersistencePaths
@@ -24,9 +26,16 @@ namespace SS3D.Data.Persistence
         public static string OfficialRevisions => OfficialMaps + "/" + Persistence.MapManifest.ReleaseFileName;
         /// <summary>The map editor's saved templates (rooms and shuttles), shared by every map. Gitignored.</summary>
         public const string TileGroups = "/TileGroups";
-        /// <summary>The templates that ship with the game: committed, and written only from the Unity Editor. A release carries
-        /// them beside the official maps, so the updater replaces them with those.</summary>
-        public static string OfficialTemplates => UnityEngine.Application.isEditor ? "/Templates" : PlayerOfficialMaps + "/Templates";
+        /// <summary>The templates that ship with the game: committed, and written only from the Unity Editor.</summary>
+        public static string OfficialTemplates => OfficialTemplatesIn(
+            Paths.GetPath(GamePaths.Data, true), UnityEngine.Application.isEditor);
+
+        /// <summary>
+        /// A release carries them beside the official maps, so the updater replaces them with those. A player built
+        /// straight from the Unity Editor isn't packaged and has no such folder: it reads the committed ones, as the Editor does.
+        /// </summary>
+        public static string OfficialTemplatesIn(string dataRoot, bool isEditor) =>
+            isEditor || !Directory.Exists(dataRoot + PlayerOfficialMaps) ? "/Templates" : PlayerOfficialMaps + "/Templates";
         public const string ServerMeta = "/ServerMeta";
         public const string ServerMetaPermissions = ServerMeta + "/permissions";
         public const string RoundHistory = ServerMeta + "/round-history";

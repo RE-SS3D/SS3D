@@ -1,9 +1,9 @@
 /*
- * SS3D UI bible: what a computer shows on its monitor while nobody uses it (SS13's animated `icon_screen` sprites).
+ * SS3D UI bible: what a machine shows on its own screen while nobody uses it (SS13's animated `icon_screen` sprites).
  *
  * Each screen is a short loop of whole frames, so the game can play it as a flipbook: one texture sheet and a shader that
- * picks the frame from the time (StationScreen.shader). `draw(ctx, f, live)` paints frame f on a 640 × 520 canvas, the
- * shape of the ClassicComputerGrey monitor; with `live` it leaves out the panels, which is what glows. Flat shapes and
+ * picks the frame from the time (StationScreen.shader). `draw(ctx, f, live)` paints frame f on a canvas of the screen's own
+ * shape (`canvas`); with `live` it leaves out the panels, which is what glows. Flat shapes and
  * made-up letters, as on the supply console (Art/Videos/Consoles).
  *
  * As on the SMES terminal (gameplay/wt.css), what is live glows and what changes lingers. The background fills the glass;
@@ -13,8 +13,6 @@
 window.GpScreens = (() => {
     'use strict';
 
-    const W = 640;
-    const H = 520;
     const SIZE = 0.9; // the contents' share of the glass
     const AFTERGLOW = { frames: 3, strength: 0.7 };
 
@@ -48,9 +46,9 @@ window.GpScreens = (() => {
     function shuttle(ctx, f, live) {
         const panel = (colour, ...at) => { ctx.fillStyle = live ? '#000' : colour; ctx.fillRect(...at); };
         // The background runs past the picture's edges, into the padding.
-        panel('#38cfe8', -W, -H, W * 3, H * 3);
-        panel('#1f9fbd', 372, -H, W * 2, H * 3);
-        panel('#17829c', 364, -H, 16, H * 3);
+        panel('#38cfe8', -640, -520, 1920, 1560);
+        panel('#1f9fbd', 372, -520, 1280, 1560);
+        panel('#17829c', 364, -520, 16, 1560);
 
         // The window: stars pass a shuttle that rocks one step up and down.
         ctx.save();
@@ -104,11 +102,59 @@ window.GpScreens = (() => {
         panel('#0c5f74', 462, 412, 130, 16);
     }
 
+    // The APC's, one loop for each thing its cell can be doing (/tg/'s apco3-2, -1 and -0): the wall says it by colour, the
+    // battery by what its cells do. On the right, what the room draws.
+    const APC = {
+        full: { back: '#33cc61', edge: '#1c9a45', panel: '#0a3d1c', dim: '#14602f', lit: '#b9ffd0' },
+        charging: { back: '#5a92ea', edge: '#3567b8', panel: '#10294f', dim: '#1d4580', lit: '#c4e2ff' },
+        idle: { back: '#e04a48', edge: '#a62a2b', panel: '#4a1012', dim: '#742022', lit: '#ffd0c4' },
+    };
+    const WAVE = [30, 58, 88, 104, 88, 58, 30, 18];
+    const apc = state => (ctx, f, live) => {
+        const c = APC[state];
+        const panel = (colour, ...at) => { ctx.fillStyle = live ? '#000' : colour; ctx.fillRect(...at); };
+        const light = (on, ...at) => { if (on) { ctx.fillStyle = c.lit; ctx.fillRect(...at); } else panel(c.dim, ...at); };
+        panel(c.back, -640, -392, 1920, 1176);
+        panel(c.edge, 0, 0, 640, 392);
+        panel(c.panel, 14, 14, 612, 364);
+        ctx.translate(0, 20);
+
+        // The battery: full, a gleam runs along it; charging, it fills from the left; neither, its last cell blinks.
+        ctx.fillStyle = c.lit;
+        [[44, 92, 330, 14], [44, 286, 330, 14], [44, 92, 14, 208], [360, 92, 14, 208], [374, 156, 20, 80]].forEach(at => ctx.fillRect(...at));
+        for (let i = 0; i < 4; i++) {
+            const on = state === 'full' ? true : state === 'charging' ? i < 1 + Math.floor(f / 4) : i === 0 && f % 8 < 5;
+            light(on, 72 + i * 71, 120, 61, 152);
+            if (state === 'full' && f - 4 === i) { ctx.fillStyle = '#ffffff'; ctx.fillRect(72 + i * 71, 120, 61, 152); }
+        }
+
+        // The room's draw, a wave that passes; with a cell that isn't charging, low and slow.
+        for (let i = 0; i < 6; i++) {
+            const tall = WAVE[(i + (state === 'idle' ? f >> 2 : f >> 1)) % 8] * (state === 'idle' ? 0.8 : 2);
+            light(true, 430 + i * 30, 300 - tall, 22, tall);
+        }
+        panel(c.dim, 430, 306, 172, 8);
+
+        // A line of letters, and a lamp that blinks each second.
+        word(ctx, state === 'full' ? [1, 5, 2, 0] : state === 'charging' ? [7, 1, 3, 2] : [0, 7, 5, 6], 44, 38, 7, c.lit);
+        light(f % 8 < 4, 562, 40, 40, 30);
+    };
+    const apcLoop = (state, title) => ({ draw: apc(state), frames: 16, fps: 8, canvas: [640, 392], cell: 128, title, picture: 'renders/gameplay/apc.png', size: [540, 440],
+        scale: 1000, origin: [-0.27, 1.65], box: APC_BOX, corners: APC_CORNERS });
+    // The screen on the model (Tools/export_apc.py), px: front-on, 1000 px to the metre.
+    const APC_BOX = [-0.1628, 1.3655, 0.103, 1.5283];
+    const APC_CORNERS = [[-0.146, 1.5283], [0.089, 1.5283], [0.102, 1.515], [0.102, 1.379], [0.089, 1.3655], [-0.146, 1.3655], [-0.159, 1.379], [-0.159, 1.515]];
+
     const SCREENS = {
         // The monitor's corners on the picture of the computer, px: front-on, 600 px to the metre (504 × 864).
-        'escape-shuttle': { draw: shuttle, frames: 16, fps: 8, picture: 'renders/gameplay/shuttle-computer.png', size: [504, 864], box: [-0.2565, 0.9113, 0.2565, 1.3246],
+        'escape-shuttle': { draw: shuttle, frames: 16, fps: 8, canvas: [640, 520], cell: 256, title: 'On the computer', scale: 600, origin: [-0.42, 1.42], picture: 'renders/gameplay/shuttle-computer.png', size: [504, 864], box: [-0.2565, 0.9113, 0.2565, 1.3246],
             corners: [[-0.195, 1.3246], [0.195, 1.3246], [0.238, 1.308], [0.2565, 1.267], [0.2565, 0.969], [0.238, 0.928], [0.195, 0.9113], [-0.195, 0.9113], [-0.238, 0.928], [-0.2565, 0.969], [-0.2565, 1.267], [-0.238, 1.308]] },
+        'apc-full': apcLoop('full', 'On the wall: the cell is full'),
+        'apc-charging': apcLoop('charging', 'On the wall: the cell is charging'),
+        'apc-idle': apcLoop('idle', 'On the wall: the cell isn’t charging'),
     };
+    // A page with more than one loop.
+    const LOOPS = { 'apc-wt': ['apc-full', 'apc-charging', 'apc-idle'] };
 
     const surface = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
@@ -116,6 +162,7 @@ window.GpScreens = (() => {
     function frame(s, f) {
         s.made = s.made || [];
         if (s.made[f]) return s.made[f];
+        const [W, H] = s.canvas;
         const small = live => {
             const c = surface(W, H);
             const ctx = c.getContext('2d');
@@ -141,8 +188,9 @@ window.GpScreens = (() => {
     }
 
     // The flipbook sheet: square cells left to right, then down. Its size is a power of two, so the game can compress it.
-    function sheet(id, cell = 256) {
+    function sheet(id) {
         const s = SCREENS[id];
+        const cell = s.cell;
         const across = Math.ceil(Math.sqrt(s.frames));
         const c = surface(across * cell, across * cell);
         const ctx = c.getContext('2d');
@@ -153,8 +201,7 @@ window.GpScreens = (() => {
 
     // Runs while its canvas is on the page and the page's animations are on.
     function play(canvas, s) {
-        canvas.width = W;
-        canvas.height = H;
+        [canvas.width, canvas.height] = s.canvas;
         const ctx = canvas.getContext('2d');
         let seen = false;
         const tick = now => {
@@ -177,19 +224,26 @@ window.GpScreens = (() => {
         tick(0);
     }
 
-    // The computer with its screen running, and the screen alone. Null for a screen with no loop.
+    // The machine with its screen running, and the screen alone, for each of the page's loops. Null for a page with none.
     function block(id) {
+        const loops = (LOOPS[id] || [id]).filter(loop => SCREENS[loop]);
+        if (!loops.length) return null;
+        const all = document.createElement('div');
+        all.append(...loops.map(one));
+        return all;
+    }
+
+    function one(id) {
         const s = SCREENS[id];
-        if (!s) return null;
         const el = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });
-        const px = ([x, z]) => [(x + 0.42) * 600, (1.42 - z) * 600];
+        const px = ([x, z]) => [(x - s.origin[0]) * s.scale, (s.origin[1] - z) * s.scale];
         const [left, bottom] = px([s.box[0], s.box[1]]);
         const [right, top] = px([s.box[2], s.box[3]]);
         const wide = right - left;
         const high = bottom - top;
 
         const machine = el('div', 'gp-monitor__machine');
-        const picture = Object.assign(el('img', ''), { src: s.picture, alt: 'The computer from the front' });
+        const picture = Object.assign(el('img', ''), { src: s.picture, alt: 'The machine from the front' });
         const onMachine = el('canvas', '');
         const share = (n, of) => n / of * 100 + '%';
         Object.assign(onMachine.style, {
@@ -211,8 +265,8 @@ window.GpScreens = (() => {
             a.click();
             setTimeout(() => URL.revokeObjectURL(a.href), 1000);
         }));
-        wrap.append(Object.assign(el('h3', ''), { textContent: 'On the computer' }),
-            Object.assign(el('p', 'sec-lede'), { textContent: `What the monitor plays while nobody uses it: ${s.frames} frames, ${s.fps} a second.` }), row, save);
+        wrap.append(Object.assign(el('h3', ''), { textContent: s.title }),
+            Object.assign(el('p', 'sec-lede'), { textContent: `What the screen plays while nobody uses it: ${s.frames} frames, ${s.fps} a second.` }), row, save);
         return wrap;
     }
 

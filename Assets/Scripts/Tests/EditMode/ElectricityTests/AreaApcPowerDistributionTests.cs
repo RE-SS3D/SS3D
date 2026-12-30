@@ -11,56 +11,38 @@ namespace EditorTests
         private const float Tolerance = 0.0001f;
 
         [Test]
-        public void PowerAreaConsumers_GridCoversDemand_PowersAllConsumers()
+        public void PowerRoom_GridCoversDemand_PowersAllConsumers()
         {
             TestConsumer consumer = new TestConsumer(5f, PowerChannel.Lighting);
             TestApcStorage apc = new TestApcStorage(storedEnergyKwh: 5f, maxCapacityKwh: 5f, maxDischargeRateKw: 5f);
 
-            AreaApcPowerDistribution.PowerAreaConsumers(
-                apc,
-                apc,
-                gridSupplyKw: 10f,
-                new[] { consumer },
-                new[] { consumer },
-                TestTickSeconds);
+            AreaApcPowerDistribution.PowerRoom(apc, gridSupplyKw: 10f, new PowerLoad(new[] { consumer }), ApcControlFlags.All, TestTickSeconds);
 
             Assert.AreEqual(PowerStatus.Powered, consumer.PowerStatus);
             Assert.That(apc.StoredEnergyKwh, Is.EqualTo(5f).Within(Tolerance));
         }
 
         [Test]
-        public void PowerAreaConsumers_GridDeficit_DrainsApcCell()
+        public void PowerRoom_GridDeficit_DrainsApcCell()
         {
             // Ensure the APC cell can fully cover the consumer demand so the test asserts a drain, not load shedding.
             TestConsumer consumer = new TestConsumer(4f, PowerChannel.Lighting);
             TestApcStorage apc = new TestApcStorage(storedEnergyKwh: 5f, maxCapacityKwh: 5f, maxDischargeRateKw: 5f);
 
-            AreaApcPowerDistribution.PowerAreaConsumers(
-                apc,
-                apc,
-                gridSupplyKw: 0f,
-                new[] { consumer },
-                new[] { consumer },
-                TestTickSeconds);
+            AreaApcPowerDistribution.PowerRoom(apc, gridSupplyKw: 0f, new PowerLoad(new[] { consumer }), ApcControlFlags.All, TestTickSeconds);
 
             Assert.AreEqual(PowerStatus.Powered, consumer.PowerStatus);
             Assert.That(apc.StoredEnergyKwh, Is.LessThan(5f));
         }
 
         [Test]
-        public void PowerAreaConsumers_GridDeficit_ShedsEquipmentBeforeLighting()
+        public void PowerRoom_GridDeficit_ShedsEquipmentBeforeLighting()
         {
             TestConsumer lighting = new TestConsumer(2f, PowerChannel.Lighting);
             TestConsumer equipment = new TestConsumer(2f, PowerChannel.Equipment);
             TestApcStorage apc = new TestApcStorage(storedEnergyKwh: 5f, maxCapacityKwh: 5f, maxDischargeRateKw: 2f);
 
-            AreaApcPowerDistribution.PowerAreaConsumers(
-                apc,
-                apc,
-                gridSupplyKw: 0f,
-                new[] { lighting, equipment },
-                new[] { lighting, equipment },
-                TestTickSeconds);
+            AreaApcPowerDistribution.PowerRoom(apc, gridSupplyKw: 0f, new PowerLoad(new[] { lighting, equipment }), ApcControlFlags.All, TestTickSeconds);
 
             Assert.AreEqual(PowerStatus.Powered, lighting.PowerStatus);
             Assert.AreEqual(PowerStatus.Inactive, equipment.PowerStatus);
@@ -68,20 +50,14 @@ namespace EditorTests
         }
 
         [Test]
-        public void PowerAreaConsumers_PartialBudget_RestoresLightingBeforeEquipment()
+        public void PowerRoom_PartialBudget_RestoresLightingBeforeEquipment()
         {
             TestConsumer lighting = new TestConsumer(2f, PowerChannel.Lighting);
             TestConsumer equipment = new TestConsumer(2f, PowerChannel.Equipment);
             // No cell contribution: only grid supply is available for this tick.
             TestApcStorage apc = new TestApcStorage(storedEnergyKwh: 0f, maxCapacityKwh: 5f, maxDischargeRateKw: 0f);
 
-            AreaApcPowerDistribution.PowerAreaConsumers(
-                apc,
-                apc,
-                gridSupplyKw: 2f,
-                new[] { lighting, equipment },
-                new[] { lighting, equipment },
-                TestTickSeconds);
+            AreaApcPowerDistribution.PowerRoom(apc, gridSupplyKw: 2f, new PowerLoad(new[] { lighting, equipment }), ApcControlFlags.All, TestTickSeconds);
 
             Assert.AreEqual(PowerStatus.Powered, lighting.PowerStatus);
             Assert.AreEqual(PowerStatus.Inactive, equipment.PowerStatus);
@@ -93,7 +69,8 @@ namespace EditorTests
             var stats = AreaApcPowerDistribution.BuildApcStats(
                 gridSupplyKw: 10f,
                 apcCell: new TestApcStorage(1f, 5f, 5f),
-                new[] { new TestConsumer(2f, PowerChannel.Lighting), new TestConsumer(3f, PowerChannel.Equipment) });
+                new PowerLoad(new[] { new TestConsumer(2f, PowerChannel.Lighting), new TestConsumer(3f, PowerChannel.Equipment) }),
+                ApcControlFlags.All);
 
             Assert.AreEqual(5f, stats.TotalDemandKw);
             Assert.AreEqual(2f, stats.LightingLoadKw);
@@ -108,13 +85,7 @@ namespace EditorTests
             TestGridOnly charger = new TestGridOnly(4f);
             TestApcStorage apc = new TestApcStorage(storedEnergyKwh: 5f, maxCapacityKwh: 5f, maxDischargeRateKw: 5f);
 
-            AreaApcPowerDistribution.PowerAreaConsumers(
-                apc,
-                apc,
-                gridSupplyKw: 6f,
-                new IPowerConsumer[] { lighting, charger },
-                new IPowerConsumer[] { lighting, charger },
-                TestTickSeconds);
+            AreaApcPowerDistribution.PowerRoom(apc, gridSupplyKw: 6f, new PowerLoad(new IPowerConsumer[] { lighting, charger }), ApcControlFlags.All, TestTickSeconds);
 
             Assert.AreEqual(PowerStatus.Powered, lighting.PowerStatus);
             Assert.AreEqual(PowerStatus.Powered, charger.PowerStatus);
@@ -130,13 +101,7 @@ namespace EditorTests
             TestApcStorage apc = new TestApcStorage(storedEnergyKwh: 5f, maxCapacityKwh: 5f, maxDischargeRateKw: 5f);
 
             // The grid covers the light and nothing more; a full cell with 5 kW to give must not be spent on the charger.
-            AreaApcPowerDistribution.PowerAreaConsumers(
-                apc,
-                apc,
-                gridSupplyKw: 2f,
-                new IPowerConsumer[] { lighting, charger },
-                new IPowerConsumer[] { lighting, charger },
-                TestTickSeconds);
+            AreaApcPowerDistribution.PowerRoom(apc, gridSupplyKw: 2f, new PowerLoad(new IPowerConsumer[] { lighting, charger }), ApcControlFlags.All, TestTickSeconds);
 
             Assert.AreEqual(PowerStatus.Powered, lighting.PowerStatus);
             Assert.AreEqual(PowerStatus.Inactive, charger.PowerStatus);
@@ -151,13 +116,7 @@ namespace EditorTests
             TestGridOnly charger = new TestGridOnly(1f);
             TestApcStorage apc = new TestApcStorage(storedEnergyKwh: 5f, maxCapacityKwh: 5f, maxDischargeRateKw: 5f);
 
-            AreaApcPowerDistribution.PowerAreaConsumers(
-                apc,
-                apc,
-                gridSupplyKw: 0f,
-                new IPowerConsumer[] { lighting, charger },
-                new IPowerConsumer[] { lighting, charger },
-                TestTickSeconds);
+            AreaApcPowerDistribution.PowerRoom(apc, gridSupplyKw: 0f, new PowerLoad(new IPowerConsumer[] { lighting, charger }), ApcControlFlags.All, TestTickSeconds);
 
             Assert.AreEqual(PowerStatus.Powered, lighting.PowerStatus);
             Assert.AreEqual(PowerStatus.Inactive, charger.PowerStatus, "a machine that runs only on the grid has none");
@@ -172,13 +131,7 @@ namespace EditorTests
             TestApcStorage apc = new TestApcStorage(storedEnergyKwh: 1f, maxCapacityKwh: 5f, maxDischargeRateKw: 5f);
 
             // 5 kW of grid: the light takes 2, the charger's 10 doesn't fit, and the 3 left tops the cell up.
-            AreaApcPowerDistribution.PowerAreaConsumers(
-                apc,
-                apc,
-                gridSupplyKw: 5f,
-                new IPowerConsumer[] { lighting, charger },
-                new IPowerConsumer[] { lighting, charger },
-                TestTickSeconds);
+            AreaApcPowerDistribution.PowerRoom(apc, gridSupplyKw: 5f, new PowerLoad(new IPowerConsumer[] { lighting, charger }), ApcControlFlags.All, TestTickSeconds);
 
             Assert.AreEqual(PowerStatus.Inactive, charger.PowerStatus);
             Assert.That(apc.StoredEnergyKwh, Is.EqualTo(4f).Within(Tolerance));
@@ -190,13 +143,7 @@ namespace EditorTests
             TestGridOnly charger = new TestGridOnly(2f);
             TestApcStorage apc = new TestApcStorage(storedEnergyKwh: 1f, maxCapacityKwh: 5f, maxDischargeRateKw: 5f);
 
-            AreaApcPowerDistribution.PowerAreaConsumers(
-                apc,
-                apc,
-                gridSupplyKw: 3f,
-                new IPowerConsumer[] { charger },
-                new IPowerConsumer[] { charger },
-                TestTickSeconds);
+            AreaApcPowerDistribution.PowerRoom(apc, gridSupplyKw: 3f, new PowerLoad(new IPowerConsumer[] { charger }), ApcControlFlags.All, TestTickSeconds);
 
             Assert.AreEqual(PowerStatus.Powered, charger.PowerStatus);
             Assert.That(charger.FundedKw, Is.EqualTo(2f).Within(Tolerance));
@@ -219,13 +166,7 @@ namespace EditorTests
             List<IPowerConsumer> room = new(regular) { first, second };
             TestApcStorage apc = new TestApcStorage(storedEnergyKwh: 5f, maxCapacityKwh: 5f, maxDischargeRateKw: 10f);
 
-            AreaApcPowerDistribution.PowerAreaConsumers(
-                apc,
-                apc,
-                gridSupplyKw: AreaApcPowerDistribution.SumPowerNeeded(room),
-                room,
-                room,
-                TestTickSeconds);
+            AreaApcPowerDistribution.PowerRoom(apc, gridSupplyKw: AreaApcPowerDistribution.SumPowerNeeded(room), new PowerLoad(room), ApcControlFlags.All, TestTickSeconds);
 
             Assert.AreEqual(PowerStatus.Powered, first.PowerStatus, "the first idle charger");
             Assert.AreEqual(PowerStatus.Powered, second.PowerStatus, "the second idle charger");
@@ -240,7 +181,8 @@ namespace EditorTests
             CircuitStats stats = AreaApcPowerDistribution.BuildApcStats(
                 gridSupplyKw: 3f,
                 apcCell: new TestApcStorage(5f, 5f, 5f),
-                new IPowerConsumer[] { lighting, charger });
+                new PowerLoad(new IPowerConsumer[] { lighting, charger }),
+                ApcControlFlags.All);
 
             Assert.AreEqual(12f, stats.TotalDemandKw);
             Assert.AreEqual(10f, stats.EquipmentLoadKw);

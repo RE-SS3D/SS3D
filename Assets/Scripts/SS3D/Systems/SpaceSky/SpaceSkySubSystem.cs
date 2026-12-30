@@ -36,6 +36,7 @@ namespace SS3D.Systems.SpaceSky
         private bool _lightPublished;
         private TileMap _builtMap;
         private int _builtVersion = -1;
+        private int _builtLayout = -1;
         private float _nextRebuild;
 
         /// <summary>The sky being drawn.</summary>
@@ -63,6 +64,18 @@ namespace SS3D.Systems.SpaceSky
             _previewBody = null;
             Roll(CurrentRoundSeed());
             return _look.Description;
+        }
+
+        /// <summary>
+        /// Shows hyperspace outside instead of the round's sky, on this client: 0 not at all, 1 altogether.
+        /// <paramref name="heading"/> is the way the shuttle flies.
+        /// </summary>
+        public void ShowHyperspace(float amount, Vector3 heading)
+        {
+            if (_material != null)
+            {
+                SpaceSkyMaterial.SetHyperspace(_material, amount, heading);
+            }
         }
 
         protected override void OnAwake()
@@ -117,6 +130,7 @@ namespace SS3D.Systems.SpaceSky
         {
             _lookDirty = true;
             _builtVersion = -1;
+            _builtLayout = -1;
         }
 
         private static int CurrentRoundSeed()
@@ -148,17 +162,20 @@ namespace SS3D.Systems.SpaceSky
                 return;
             }
 
-            bool changed = map != _builtMap || map.StructureVersion != _builtVersion;
+            int layout = tiles.Maps.Chart.Version;
+            int version = tiles.Maps.StructureVersion;
+            bool changed = map != _builtMap || version != _builtVersion || layout != _builtLayout;
             if (!changed || Time.unscaledTime < _nextRebuild)
             {
                 return;
             }
 
             SpaceSkyTuning tuning = SpaceSkySettings.Current;
-            _builder.Fill(map, _field, tuning.SpillRange, tuning.SpillFalloff);
+            _builder.Fill(tiles.Maps, _field, tuning.SpillRange, tuning.SpillFalloff);
             Upload();
             _builtMap = map;
-            _builtVersion = map.StructureVersion;
+            _builtVersion = version;
+            _builtLayout = layout;
             _nextRebuild = Time.unscaledTime + RebuildInterval;
             Publish();
         }
@@ -200,6 +217,7 @@ namespace SS3D.Systems.SpaceSky
         {
             _builtMap = null;
             _builtVersion = -1;
+            _builtLayout = -1;
             if (!_lightPublished)
             {
                 return;

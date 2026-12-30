@@ -121,6 +121,22 @@ namespace EditorTests
             Assert.IsTrue(mask.IsShown);
         }
 
+        // Guards: a crowbar deleted in the hand left the body holding a weapon, so its next punch played the overhead chop.
+        [Test]
+        public void AnItemDeletedInAHand_IsReportedAsGone()
+        {
+            AttachedContainer hand = CreateContainer("Hand", attachItems: true, hideItems: false);
+            Item crowbar = CreateItem(out _, out _);
+            Holds(crowbar, hand);
+            List<Item> gone = new();
+            hand.OnItemDetached += (_, item) => gone.Add(item);
+
+            ItemPlacementApplier.Forget(crowbar);
+            ItemPlacementApplier.Forget(crowbar);
+
+            Assert.AreEqual(new List<Item> { crowbar }, gone);
+        }
+
         // Guards: an item in someone's hand, whose colliders are off, can be pointed at by name, and one inside a bag
         // can't, even when the bag itself is in a hand (the server names only what is in plain view).
         [Test]
@@ -304,6 +320,55 @@ namespace EditorTests
 
             Assert.AreEqual(ItemHolds.None, charge.Holds, "Storing lets go of every hold");
             Assert.IsFalse(charge.Anchored, "and it no longer reads as fixed");
+        }
+
+        // Guards: a shuttle's cargo list and an item's holder arrive in either order, and the holder wins: a rifle picked up
+        // off a deck used to be pulled out of the hand by the late deck message.
+        [TestCase(true)]
+        [TestCase(false)]
+        public void AHeldItem_StaysInTheHand_WhateverItsDeck(bool attachItems)
+        {
+            Transform deck = Track(new GameObject("Deck")).transform;
+            AttachedContainer hand = CreateContainer("Hand", attachItems, hideItems: false);
+            Item rifle = CreateItem(out _, out _);
+            ItemPlacementApplier.SetDeck(rifle, deck);
+            Assert.AreEqual(deck, rifle.transform.parent, "loose aboard");
+
+            Holds(rifle, hand);
+            Transform held = rifle.transform.parent;
+            Assert.AreEqual(attachItems ? hand.transform : null, held, "off the deck, in the hand");
+
+            ItemPlacementApplier.SetDeck(rifle, null);
+            Assert.AreEqual(held, rifle.transform.parent, "the deck's late remove");
+            ItemPlacementApplier.SetDeck(rifle, deck);
+            Assert.AreEqual(held, rifle.transform.parent, "the deck's early add");
+
+            Holds(rifle, null);
+            Assert.AreEqual(deck, rifle.transform.parent, "let go aboard");
+        }
+
+        // Guards: an item the map keeps goes back under it when it leaves the deck; one spawned aboard has nowhere else to go.
+        [Test]
+        public void LeavingADeck_GoesHome()
+        {
+            Transform map = Track(new GameObject("Map")).transform;
+            Transform deck = Track(new GameObject("Deck")).transform;
+            Transform ownMap = new GameObject("OwnMap").transform;
+            ownMap.SetParent(deck, false);
+            Item kept = CreateItem(out _, out _);
+            Item aboard = CreateItem(out _, out _);
+            kept.transform.SetParent(map, true);
+            aboard.transform.SetParent(ownMap, true);
+
+            ItemPlacementApplier.SetDeck(kept, deck);
+            ItemPlacementApplier.SetDeck(aboard, deck);
+            Assert.AreEqual(deck, kept.transform.parent);
+            Assert.AreEqual(deck, aboard.transform.parent);
+
+            ItemPlacementApplier.SetDeck(kept, null);
+            ItemPlacementApplier.SetDeck(aboard, null);
+            Assert.AreEqual(map, kept.transform.parent);
+            Assert.IsNull(aboard.transform.parent);
         }
 
         private static ItemHolder RoundTrip(ItemHolder holder)

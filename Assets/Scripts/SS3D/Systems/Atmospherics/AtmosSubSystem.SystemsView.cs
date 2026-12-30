@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using FishNet.Connection;
 using SS3D.Core;
 using SS3D.Rendering.URP;
@@ -57,16 +58,10 @@ namespace SS3D.Systems.Atmospherics
             if (!IsServerInitialized || conn == null || conn.IsLocalClient || _simulation == null || _chunkResync.IsStarted(conn.ClientId))
                 return;
 
-            _chunkResync.Begin(conn.ClientId, AllChunkKeys());
+            _chunkResync.Begin(conn.ClientId, AllChunks());
         }
 
-        private List<UnityEngine.Vector2Int> AllChunkKeys()
-        {
-            List<UnityEngine.Vector2Int> chunks = new(_simulation.Chunks.Count);
-            foreach (TileChunkRef chunk in _simulation.Chunks)
-                chunks.Add(chunk.ChunkKey);
-            return chunks;
-        }
+        private IEnumerable<int> AllChunks() => Enumerable.Range(0, _simulation.Chunks.Count);
 
         /// <summary>Server: Room air went off, or its editor closed or left.</summary>
         public void EndChunkResync(int clientId) => _chunkResync.End(clientId);
@@ -84,17 +79,16 @@ namespace SS3D.Systems.Atmospherics
             if (_chunkResync.HasRestarts && IsReady)
             {
                 foreach (int clientId in _chunkResync.TakeRestarts())
-                    _chunkResync.Begin(clientId, AllChunkKeys());
+                    _chunkResync.Begin(clientId, AllChunks());
             }
 
             if (!_chunkResync.HasWork)
                 return;
 
-            _chunkResync.Drain(MaxResyncChunksPerCall, (clientId, chunkKey) =>
+            _chunkResync.Drain(MaxResyncChunksPerCall, (clientId, chunkIndex) =>
             {
-                if (ServerManager.Clients.TryGetValue(clientId, out NetworkConnection conn) && conn.IsActive
-                    && _simulation.TryGetChunkIndex(chunkKey, out int chunkIndex))
-                    TargetApplyChunkPatch(conn, _patchBroadcaster.Builder.Build(_simulation, chunkIndex, chunkKey, advanceFire: false));
+                if (ServerManager.Clients.TryGetValue(clientId, out NetworkConnection conn) && conn.IsActive)
+                    TargetApplyChunkPatch(conn, _patchBroadcaster.Builder.Build(_simulation, chunkIndex, advanceFire: false));
             });
         }
 

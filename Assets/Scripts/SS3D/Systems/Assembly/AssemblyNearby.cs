@@ -24,8 +24,8 @@ namespace SS3D.Systems.Assembly
         private static readonly List<Item> Scratch = new(64);
 
         /// <summary>
-        /// Fills <paramref name="found"/> with one item per unit of each part (never <paramref name="host"/>). False when
-        /// the builder is missing any, and <paramref name="found"/> is then empty.
+        /// Fills <paramref name="found"/> with the items and stacks that make up every part (never <paramref name="host"/>).
+        /// False when the builder is missing any, and <paramref name="found"/> is then empty.
         /// </summary>
         public static bool TryGather(IInteractionSource source, Item host, IReadOnlyList<AssemblyPartRequirement> parts,
             List<Item> found)
@@ -55,7 +55,7 @@ namespace SS3D.Systems.Assembly
                             && IsToHand(item, body))
                         {
                             found.Add(item);
-                            missing--;
+                            missing -= UnitsOf(item);
                         }
                     }
 
@@ -74,7 +74,10 @@ namespace SS3D.Systems.Assembly
             }
         }
 
-        private static Transform BodyOf(IInteractionSource source)
+        private static int UnitsOf(Item item) => item.IsStackable ? Mathf.Max(1, item.StackCount) : 1;
+
+        /// <summary>The body behind a hand or held item; null when there is none.</summary>
+        internal static Transform BodyOf(IInteractionSource source)
         {
             HumanInventory inventory = source?.GetActorComponent<HumanInventory>();
             if (inventory != null)
@@ -120,8 +123,15 @@ namespace SS3D.Systems.Assembly
         public sealed class Input : IAssemblyInput
         {
             private readonly List<Item> _items;
+            private readonly IReadOnlyList<AssemblyPartRequirement> _parts;
 
-            public Input(List<Item> items) => _items = items;
+            /// <param name="items">What <see cref="TryGather"/> found.</param>
+            /// <param name="parts">What it was asked for.</param>
+            public Input(List<Item> items, IReadOnlyList<AssemblyPartRequirement> parts)
+            {
+                _items = items;
+                _parts = parts;
+            }
 
             public AssemblyInputInfo Info => AssemblyInputInfo.Empty;
 
@@ -136,13 +146,35 @@ namespace SS3D.Systems.Assembly
                     return false;
                 }
 
-                foreach (Item item in _items)
+                foreach (AssemblyPartRequirement part in _parts)
                 {
-                    item.Delete();
+                    int left = part.Count;
+                    foreach (Item item in _items)
+                    {
+                        if (left > 0 && string.Equals(AssemblyToolCheck.ResolveAssetName(item), part.AssetName, System.StringComparison.Ordinal))
+                        {
+                            left -= Spend(item, left);
+                        }
+                    }
                 }
 
                 _items.Clear();
                 return true;
+            }
+
+            private static int Spend(Item item, int units)
+            {
+                int spent = Mathf.Min(units, UnitsOf(item));
+                if (item.IsStackable)
+                {
+                    item.TryConsume(spent);
+                }
+                else
+                {
+                    item.Delete();
+                }
+
+                return spent;
             }
         }
     }

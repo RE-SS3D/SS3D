@@ -5,6 +5,7 @@ using SS3D.Systems.Npc;
 using System.Collections.Generic;
 using UnityEditor;
 using SS3D.Systems.Tile;
+using SS3D.Systems.Vision;
 using UnityEngine;
 
 namespace EditorTests.Npc
@@ -125,6 +126,37 @@ namespace EditorTests.Npc
             Assert.IsFalse(NpcSubSystem.CountsTowardCap(Profile("Ian", "Corgi")));
             Assert.IsFalse(NpcSubSystem.CountsTowardCap(Profile("Corgi", "Corgi")));
             Assert.IsFalse(NpcSubSystem.CountsTowardCap(null));
+        }
+
+        [Test]
+        public void BotsHaveTheirOwnCap_ApartFromTheHostiles()
+        {
+            NpcProfile bot = AssetDatabase.LoadAssetAtPath<NpcProfile>(
+                "Assets/Content/WorldObjects/Entities/Silicon/Cleanbot/CleanbotProfile.asset");
+            NpcProfile carp = Profile("SpaceCarp", "SpaceCarp");
+
+            Assert.IsTrue(NpcSubSystem.HasRoomFor(bot, NpcSubSystem.MaxLiving, NpcSubSystem.MaxLivingBots - 1), "hostiles take no bot's place");
+            Assert.IsFalse(NpcSubSystem.HasRoomFor(bot, 0, NpcSubSystem.MaxLivingBots));
+            Assert.IsTrue(NpcSubSystem.HasRoomFor(carp, NpcSubSystem.MaxLiving - 1, NpcSubSystem.MaxLivingBots), "nor bots a hostile's");
+            Assert.IsFalse(NpcSubSystem.HasRoomFor(carp, NpcSubSystem.MaxLiving, 0));
+            Assert.IsTrue(NpcSubSystem.HasRoomFor(Profile("Ian", "Corgi"), NpcSubSystem.MaxLiving, NpcSubSystem.MaxLivingBots), "a pet counts for neither");
+        }
+
+        [Test]
+        public void ABotNobodyIsNear_TakesFewerTurns_AndACreatureNone()
+        {
+            Assert.AreEqual(1u, NpcSubSystem.StrideOf(isDead: false, isDriven: false, staysAwake: true, anyoneNear: true));
+            Assert.AreEqual(NpcSubSystem.UnwatchedStride, NpcSubSystem.StrideOf(isDead: false, isDriven: false, staysAwake: true, anyoneNear: false));
+            Assert.AreEqual(1u, NpcSubSystem.StrideOf(isDead: false, isDriven: true, staysAwake: true, anyoneNear: false), "a player in it");
+            Assert.AreEqual(1u, NpcSubSystem.StrideOf(isDead: true, isDriven: false, staysAwake: false, anyoneNear: false), "a corpse");
+            Assert.AreEqual(0u, NpcSubSystem.StrideOf(isDead: false, isDriven: false, staysAwake: false, anyoneNear: false), "asleep");
+        }
+
+        [Test]
+        public void ABotTakesEveryTurn_AsFarAsAnyoneSees()
+        {
+            Assert.That(NpcSubSystem.NearRangeOf(staysAwake: true), Is.GreaterThanOrEqualTo(VisionSubSystem.ViewRange));
+            Assert.AreEqual(NpcSubSystem.SleepRange, NpcSubSystem.NearRangeOf(staysAwake: false));
         }
 
         [Test]

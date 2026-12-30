@@ -109,6 +109,7 @@ GameObject:
   - component: {fileID: 8116249443143624234}
   - component: {fileID: 4511943170967192178}
   - component: {fileID: 4662993252421047849}
+  - component: {fileID: 4292265038756493}
   m_Layer: 10
   m_Name: PipeItemSurfaceBlue
   m_TagString: Untagged
@@ -413,3 +414,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 6104867219766065872}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90}
+--- !u!114 &4292265038756493
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 1
+    Glass: 0
+    Plasma: 0
+    Wood: 0

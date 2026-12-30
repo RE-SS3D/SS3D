@@ -41,7 +41,7 @@ namespace SS3D.Systems.Furniture
             bool forced = playSound && opener != null && (stateInfo.IsName(Opening) || stateInfo.IsName(Closing)) && opener.ServerTakeForcedMotion();
             if (forced)
             {
-                SubSystems.Get<AudioSubSystem>().PlayAudioSource(AudioType.Sfx, AirlockAudioTrackIds.AirlockForced, position, null);
+                SubSystems.Get<AudioSubSystem>().PlayAudioSource(AudioType.Sfx, AirlockAudioTrackIds.AirlockForced, position, null, pitch: SoundPitch.Vary());
                 playSound = false;
             }
 
@@ -54,7 +54,7 @@ namespace SS3D.Systems.Furniture
 
                 if (playSound)
                 {
-                    SubSystems.Get<AudioSubSystem>().PlayAudioSource(AudioType.Sfx, opener != null ? opener.OpenSoundId : Sounds.AirlockOpen, position, null);
+                    SubSystems.Get<AudioSubSystem>().PlayAudioSource(AudioType.Sfx, opener != null ? opener.OpenSoundId : Sounds.AirlockOpen, position, null, pitch: SoundPitch.Vary());
                 }
             }
 
@@ -67,7 +67,7 @@ namespace SS3D.Systems.Furniture
 
                 if (playSound)
                 {
-                    SubSystems.Get<AudioSubSystem>().PlayAudioSource(AudioType.Sfx, opener != null ? opener.CloseSoundId : Sounds.AirlockClose, position, null);
+                    SubSystems.Get<AudioSubSystem>().PlayAudioSource(AudioType.Sfx, opener != null ? opener.CloseSoundId : Sounds.AirlockClose, position, null, pitch: SoundPitch.Vary());
                 }
             }
         }

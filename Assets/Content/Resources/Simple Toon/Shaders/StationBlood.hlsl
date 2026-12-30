@@ -22,7 +22,7 @@ float4 _SS3DBloodCuts[6];
 #define SS3D_SPATTER_RENDERING_LAYER 16u
 // GibSpatter.MostSpatters.
 #define SS3D_MOST_SPATTERS 16
-// The latest bursts, in any order: where each was (xyz, world) and how far its blood reached (w, metres); count how many.
+// The latest bursts, in any order: where each was (xyz, on the chart of tiles, TileChart.hlsl) and how far its blood reached (w, metres); count how many.
 float4 _SS3DSpatter[SS3D_MOST_SPATTERS];
 float _SS3DSpatterCount;
 // GibSpatterWash.Reach.
@@ -93,6 +93,10 @@ float2 Station_Spatter(float3 positionWS, float3 normalWS)
 {
     if (_SS3DSpatterCount < 0.5 || (GetMeshRenderingLayer() & SS3D_SPATTER_RENDERING_LAYER) == 0u)
         return 0.0;
+
+    float2 heading;
+    positionWS.xz = TileChart_From(positionWS.xz, positionWS.xz - normalWS.xz * 0.1, heading);
+    normalWS.xz = TileChart_Turn(normalWS.xz, heading);
 
     float soak = 0.0;
     float2 tile = round(positionWS.xz + normalWS.xz * 0.4);

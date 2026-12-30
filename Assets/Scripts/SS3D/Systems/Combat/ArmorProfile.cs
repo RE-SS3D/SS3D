@@ -21,6 +21,10 @@ namespace SS3D.Systems.Combat
         /// </summary>
         public bool BlocksStun;
 
+        /// <summary>Share of a blast's force, 0 to 1, kept off the zones it covers while intact (armor.md §2).</summary>
+        [UnityEngine.Range(0f, 1f)]
+        public float BombArmor;
+
         public static ArmorProfile SecurityJumpsuit => new()
         {
             BruteAbsorption = 5f,

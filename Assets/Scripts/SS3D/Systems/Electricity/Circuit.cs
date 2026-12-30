@@ -15,8 +15,12 @@ namespace SS3D.Systems.Electricity
         private List<IPowerProducer> _producers;
         private List<IPowerStorage> _storages;
         private List<IApcChannelSource> _apcChannelSources;
-        private Func<IPowerConsumer, ApcControlFlags> _getEnabledChannelsForConsumer;
         private Func<IPowerConsumer, bool> _includeInCableDistribution;
+
+        // The consumers this circuit feeds itself: those their room feeds are left out (_includeInCableDistribution).
+        private readonly PowerLoad _cableLoad = new();
+        private bool _cableLoadStale = true;
+        private PowerLoads _loads;
 
         private readonly List<IPowerConsumer> _activeConsumersScratch = new();
         private readonly List<IPowerConsumer> _poweredConsumersScratch = new();
@@ -40,17 +44,17 @@ namespace SS3D.Systems.Electricity
             _apcChannelSources = new();
         }
 
-        public void SetConsumerChannelResolver(Func<IPowerConsumer, ApcControlFlags> getEnabledChannelsForConsumer)
-        {
-            _getEnabledChannelsForConsumer = getEnabledChannelsForConsumer;
-        }
-
-        public void SetCableDistributionFilter(Func<IPowerConsumer, bool> includeInCableDistribution)
+        /// <param name="includeInCableDistribution">Whether this circuit feeds the consumer itself, rather than its room.</param>
+        /// <param name="loads">Told which consumers it feeds, so their changed draws reach its sums.</param>
+        internal void SetCableDistributionFilter(Func<IPowerConsumer, bool> includeInCableDistribution, PowerLoads loads = null)
         {
             _includeInCableDistribution = includeInCableDistribution;
+            _loads = loads;
+            _cableLoadStale = true;
         }
 
-        internal ApcControlFlags GetCircuitWideEnabledChannels() => GetEnabledChannels();
+        /// <summary>Which consumers their rooms feed has changed: the circuit asks again before it is next used.</summary>
+        internal void ResortConsumers() => _cableLoadStale = true;
 
         /// <summary>
         /// Add an electric device to the circuit. An electric device can be a consumer and a producer, or
@@ -63,6 +67,7 @@ namespace SS3D.Systems.Electricity
             {
                 case IPowerConsumer consumer:
                     _consumers.Add(consumer);
+                    _cableLoadStale = true;
                     break;
 
                 case IPowerProducer producer:
@@ -91,34 +96,39 @@ namespace SS3D.Systems.Electricity
             };
         }
 
-        public CircuitStats GetStats(IPowerStorage apcCell)
-        {
-            return BuildStats(apcCell, GetActiveConsumers());
-        }
-
-        public CircuitStats GetStatsForConsumers(IPowerStorage apcCell, IReadOnlyCollection<IPowerConsumer> scopedConsumers)
-        {
-            if (scopedConsumers == null || scopedConsumers.Count == 0)
-            {
-                return BuildStats(apcCell, new List<IPowerConsumer>());
-            }
-
-            HashSet<IPowerConsumer> scope = scopedConsumers as HashSet<IPowerConsumer> ?? scopedConsumers.ToHashSet();
-            List<IPowerConsumer> activeConsumers = GetActiveConsumers().Where(consumer => scope.Contains(consumer)).ToList();
-            return BuildStats(apcCell, activeConsumers);
-        }
-
         public IReadOnlyList<IPowerConsumer> GetConsumers() => _consumers;
 
         /// <summary>Something here takes power: a consumer, an SMES or an APC. A producer alone is on no grid.</summary>
         public bool HasLoadOrStorage => _consumers.Count > 0 || _storages.Count > 0 || _apcChannelSources.Count > 0;
 
+        public IReadOnlyList<IApcChannelSource> ApcChannelSources => _apcChannelSources;
+
+        /// <summary>The SMES units here: what they hold, and what they can put out: nothing when off, empty or with their output turned down to 0. An APC's cell feeds its own room only.</summary>
+        public void ReadStorage(float tickSeconds, out float storedKwh, out float capacityKwh, out float outputKw)
+        {
+            storedKwh = 0f;
+            capacityKwh = 0f;
+            outputKw = 0f;
+            foreach (IPowerStorage storage in _storages)
+            {
+                if (IsApcCellStorage(storage))
+                    continue;
+
+                storedKwh += storage.StoredEnergyKwh;
+                capacityKwh += storage.MaxCapacityKwh;
+                if (storage.IsOn)
+                    outputKw += Math.Max(0f, Math.Min(storage.MaxDeliverableKw(tickSeconds), storage.MaxDischargeRateKw));
+            }
+        }
+
         public float GetProducerSupplyKw() => _producers.Sum(producer => producer.PowerProduction);
 
-        private CircuitStats BuildStats(IPowerStorage apcCell, List<IPowerConsumer> activeConsumers)
+        public CircuitStats GetStats(IPowerStorage apcCell)
         {
-            float supplyKw = _producers.Sum(x => x.PowerProduction);
-            float demandKw = activeConsumers.Sum(x => x.PowerNeeded);
+            PowerLoad load = CableLoad();
+            ApcControlFlags channels = GetEnabledChannels();
+            float supplyKw = GetProducerSupplyKw();
+            float demandKw = load.DemandKw(channels);
             float batteryCharge = apcCell != null && apcCell.MaxCapacityKwh > 0f
                 ? apcCell.StoredEnergyKwh / apcCell.MaxCapacityKwh
                 : 0f;
@@ -128,9 +138,9 @@ namespace SS3D.Systems.Electricity
                 TotalSupplyKw = supplyKw,
                 TotalDemandKw = demandKw,
                 ApcBatteryCharge = batteryCharge,
-                LightingLoadKw = SumChannelLoad(activeConsumers, PowerChannel.Lighting),
-                EquipmentLoadKw = SumChannelLoad(activeConsumers, PowerChannel.Equipment),
-                EnvironmentLoadKw = SumChannelLoad(activeConsumers, PowerChannel.Environment),
+                LightingLoadKw = load.DemandKw(channels & ApcControlFlags.Lighting),
+                EquipmentLoadKw = load.DemandKw(channels & ApcControlFlags.Equipment),
+                EnvironmentLoadKw = load.DemandKw(channels & ApcControlFlags.Environment),
                 GridMeetsLoad = supplyKw >= demandKw,
                 BatteryDraining = supplyKw < demandKw && apcCell is { StoredEnergyKwh: > 0f, IsOn: true },
             };
@@ -152,14 +162,64 @@ namespace SS3D.Systems.Electricity
         public void UpdateCableDistributionOnly(float tickSeconds = ElectricityUnits.DefaultTickSeconds)
         {
             _outputKw.Clear();
-            FillActiveConsumers(_activeConsumersScratch);
-            _pendingProducerSurplus = ConsumePower(
-                _activeConsumersScratch,
-                tickSeconds,
-                _poweredConsumersScratch,
-                _storageScratch);
-            UpdateConsumerStatus(_poweredConsumersScratch);
+            float supplyKw = 0f;
+            for (int i = 0; i < _producers.Count; i++)
+            {
+                supplyKw += _producers[i].PowerProduction;
+            }
+
+            FillAvailableNonApcStorages(_storageScratch, tickSeconds);
+            float budgetKw = supplyKw;
+            for (int i = 0; i < _storageScratch.Count; i++)
+            {
+                budgetKw += DeliverableKw(_storageScratch[i], tickSeconds);
+            }
+
+            float spentKw = PowerCableLoad(CableLoad(), budgetKw, tickSeconds);
+            if (spentKw > supplyKw)
+            {
+                SortStoragesByDeliverableAscending(_storageScratch, tickSeconds);
+                DrainBatteries(spentKw - supplyKw, _storageScratch, tickSeconds);
+            }
+
+            _pendingProducerSurplus = Math.Max(0f, supplyKw - spentKw);
+        }
+
+        /// <summary>
+        /// Powers what this circuit feeds itself. Most circuits are a lone light or machine with no source, and most others
+        /// have enough: both only compare sums. Who goes without is worked out machine by machine while a shortage lasts.
+        /// </summary>
+        /// <returns>kW drawn.</returns>
+        private float PowerCableLoad(PowerLoad load, float budgetKw, float tickSeconds)
+        {
+            if (budgetKw <= 0f)
+            {
+                load.PowerChannels(ApcControlFlags.None);
+                return 0f;
+            }
+
+            // No room feeds these consumers, but the APCs on their own circuit still switch their channels.
+            ApcControlFlags channels = GetEnabledChannels();
+            float demandKw = load.DemandKw(channels);
+            if (demandKw <= budgetKw)
+            {
+                load.PowerChannels(channels);
+                load.FundGridOnly(channels, tickSeconds);
+                return demandKw;
+            }
+
+            AreaApcPowerDistribution.FillActiveConsumers(load.Consumers, channels, _activeConsumersScratch);
+            PowerConsumerAllocation.AllocateUnderBudget(_activeConsumersScratch, budgetKw, _poweredConsumersScratch);
+            float spentKw = AreaApcPowerDistribution.SumPowerNeeded(_poweredConsumersScratch);
+            _poweredSetScratch.Clear();
+            for (int i = 0; i < _poweredConsumersScratch.Count; i++)
+            {
+                _poweredSetScratch.Add(_poweredConsumersScratch[i]);
+            }
+
+            load.PowerOnly(_poweredSetScratch);
             FundGridOnlyConsumers(_poweredConsumersScratch, tickSeconds);
+            return spentKw;
         }
 
         // A grid-only machine no APC serves (wired by adjacency) is funded here, or it would draw and gain nothing.
@@ -172,6 +232,28 @@ namespace SS3D.Systems.Electricity
                     consumer.ServerOnFunded(consumer.PowerNeeded, tickSeconds);
                 }
             }
+        }
+
+        private PowerLoad CableLoad()
+        {
+            if (!_cableLoadStale)
+            {
+                return _cableLoad;
+            }
+
+            _cableLoad.Clear();
+            for (int i = 0; i < _consumers.Count; i++)
+            {
+                IPowerConsumer consumer = _consumers[i];
+                if (_includeInCableDistribution == null || _includeInCableDistribution(consumer))
+                {
+                    _cableLoad.Add(consumer);
+                    _loads?.Assign(consumer, _cableLoad);
+                }
+            }
+
+            _cableLoadStale = false;
+            return _cableLoad;
         }
 
         /// <summary>
@@ -233,79 +315,6 @@ namespace SS3D.Systems.Electricity
             }
 
             return requestedKw - remaining;
-        }
-
-        /// <summary>
-        /// Turn on or off consumers, depending on whether they are powered.
-        /// </summary>
-        /// <param name="poweredConsumers">Consumers, that were powered</param>
-        private void UpdateConsumerStatus(List<IPowerConsumer> poweredConsumers)
-        {
-            _poweredSetScratch.Clear();
-            for (int i = 0; i < poweredConsumers.Count; i++)
-            {
-                _poweredSetScratch.Add(poweredConsumers[i]);
-            }
-
-            foreach (IPowerConsumer consumer in _consumers)
-            {
-                if (_includeInCableDistribution != null && !_includeInCableDistribution(consumer))
-                {
-                    continue;
-                }
-
-                PowerStatus target = _poweredSetScratch.Contains(consumer)
-                    ? PowerStatus.Powered
-                    : PowerStatus.Inactive;
-                if (consumer.PowerStatus != target)
-                {
-                    consumer.PowerStatus = target;
-                    PowerStateVersion.Bump();
-                }
-            }
-        }
-
-        /// <summary>
-        /// Try to satisfy consumers with producer output and non-APC storage discharge.
-        /// </summary>
-        /// <returns>Unused producer output in kW</returns>
-        private float ConsumePower(
-            List<IPowerConsumer> activeConsumers,
-            float tickSeconds,
-            List<IPowerConsumer> poweredConsumers,
-            List<IPowerStorage> storageScratch)
-        {
-            float producerSupply = 0f;
-            for (int i = 0; i < _producers.Count; i++)
-            {
-                producerSupply += _producers[i].PowerProduction;
-            }
-
-            FillAvailableNonApcStorages(storageScratch, tickSeconds);
-            float batterySupply = 0f;
-            for (int i = 0; i < storageScratch.Count; i++)
-            {
-                batterySupply += DeliverableKw(storageScratch[i], tickSeconds);
-            }
-
-            float totalBudget = producerSupply + batterySupply;
-
-            PowerConsumerAllocation.AllocateUnderBudget(activeConsumers, totalBudget, poweredConsumers);
-            float poweredDemand = 0f;
-            for (int i = 0; i < poweredConsumers.Count; i++)
-            {
-                poweredDemand += poweredConsumers[i].PowerNeeded;
-            }
-
-            float batteryDraw = Math.Max(0f, poweredDemand - producerSupply);
-
-            if (batteryDraw > 0f)
-            {
-                SortStoragesByDeliverableAscending(storageScratch, tickSeconds);
-                DrainBatteries(batteryDraw, storageScratch, tickSeconds);
-            }
-
-            return Math.Max(0f, producerSupply - poweredDemand);
         }
 
         /// <summary>
@@ -410,46 +419,6 @@ namespace SS3D.Systems.Electricity
             return enabled;
         }
 
-        private List<IPowerConsumer> GetActiveConsumers()
-        {
-            FillActiveConsumers(_activeConsumersScratch);
-            return _activeConsumersScratch;
-        }
-
-        private void FillActiveConsumers(List<IPowerConsumer> results)
-        {
-            results.Clear();
-            if (_getEnabledChannelsForConsumer == null)
-            {
-                ApcControlFlags enabledChannels = GetEnabledChannels();
-                for (int i = 0; i < _consumers.Count; i++)
-                {
-                    IPowerConsumer consumer = _consumers[i];
-                    if (PowerGate.IsChannelEnabled(consumer.Channel, enabledChannels))
-                    {
-                        results.Add(consumer);
-                    }
-                }
-
-                return;
-            }
-
-            for (int i = 0; i < _consumers.Count; i++)
-            {
-                IPowerConsumer consumer = _consumers[i];
-                if (_includeInCableDistribution != null && !_includeInCableDistribution(consumer))
-                {
-                    continue;
-                }
-
-                ApcControlFlags enabledChannels = _getEnabledChannelsForConsumer(consumer);
-                if (PowerGate.IsChannelEnabled(consumer.Channel, enabledChannels))
-                {
-                    results.Add(consumer);
-                }
-            }
-        }
-
         private void FillAvailableNonApcStorages(List<IPowerStorage> results, float tickSeconds)
         {
             results.Clear();
@@ -516,11 +485,6 @@ namespace SS3D.Systems.Electricity
 
                 storages[j + 1] = current;
             }
-        }
-
-        private static float SumChannelLoad(IEnumerable<IPowerConsumer> consumers, PowerChannel channel)
-        {
-            return consumers.Where(consumer => consumer.Channel == channel).Sum(consumer => consumer.PowerNeeded);
         }
 
         private static bool IsApcCellStorage(IPowerStorage storage) => storage is IApcChannelSource;

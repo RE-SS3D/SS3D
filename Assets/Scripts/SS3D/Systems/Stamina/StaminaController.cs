@@ -29,6 +29,9 @@ namespace SS3D.Systems.Stamina
         /// <summary>Oxy debt added per unit of stamina overdraw while pushing past empty.</summary>
         private const float OverdrawOxyDebtScale = 0.02f;
 
+        /// <summary>Seconds between two weighings of what the body carries: that goes through every bag, and was most of this component's cost.</summary>
+        private const float WeighInterval = 0.5f;
+
         [SerializeField] private Entity _entity;
 
         private readonly SyncVar<float> _currentStamina = new();
@@ -39,9 +42,11 @@ namespace SS3D.Systems.Stamina
         private HumanInventory _inventory;
         private Ragdoll _ragdoll;
         private readonly StillnessTracker _stillness = new();
+        private float _carriedWeight;
+        private float _weighIn;
         private float _pendingOxyDebt;
 
-        /// <summary>Server: seconds since the last sprint drain; regen waits <see cref="SprintExertion.RegenDelayAfterSprint"/>.</summary>
+        /// <summary>Server: seconds since the last sprint or strain; regen waits <see cref="SprintExertion.RegenDelayAfterSprint"/>.</summary>
         private float _secondsSinceSprintDrain = float.MaxValue;
 
         /// <summary>Owner on a client: its exertion stepped since the server's last reconcile.</summary>
@@ -113,6 +118,7 @@ namespace SS3D.Systems.Stamina
             }
 
             _stillness.Sample(transform.position, updateEvent.DeltaTime);
+            _weighIn -= updateEvent.DeltaTime;
             RefreshModifiers();
             _secondsSinceSprintDrain += updateEvent.DeltaTime;
             if (SprintExertion.ShouldRegenerate(_secondsSinceSprintDrain))
@@ -140,6 +146,17 @@ namespace SS3D.Systems.Stamina
             _stamina.ConsumeStamina(amountToDeplete);
             ApplyOverdrawOxyDebt();
             PublishState();
+        }
+
+        /// <summary>
+        /// Server: a moment of straining, as in struggling out of a hold. No breath comes back meanwhile, as in a sprint, and it
+        /// goes no further than empty: past that a body goes short of oxygen.
+        /// </summary>
+        public void ServerStrain(float amount)
+        {
+            if (this.RefuseOnClient()) return;
+            _secondsSinceSprintDrain = 0f;
+            ServerDepleteStamina(Mathf.Min(amount, ServerCurrentStaminaAbsolute));
         }
 
         /// <summary>
@@ -218,6 +235,7 @@ namespace SS3D.Systems.Stamina
             float lungs = 1f;
             float blood = 1f;
             float shockCap = 1f;
+            float nerves = 1f;
             bool downed = false;
             if (_health != null)
             {
@@ -227,6 +245,7 @@ namespace SS3D.Systems.Stamina
                 lungs = Mathf.Clamp01(snapshot.LungFunction01);
                 blood = Mathf.Clamp01(snapshot.Pools.BloodVolumeRatio);
                 downed = snapshot.IsDowned;
+                nerves = Addiction.StaminaRecovery(snapshot.Withdrawal);
             }
 
             float healthRegen = Mathf.Clamp01((heart + lungs) * 0.5f * blood);
@@ -235,12 +254,17 @@ namespace SS3D.Systems.Stamina
                 _ragdoll != null && _ragdoll.IsKnockdownTimed,
                 _stillness.IsStill);
 
-            float carried = _inventory != null ? _inventory.CarriedWeight : 0f;
-            float encumbrance = Mathf.Clamp01(carried / ReferenceEncumbranceWeight);
+            if (_weighIn <= 0f)
+            {
+                _weighIn = WeighInterval;
+                _carriedWeight = _inventory != null ? _inventory.CarriedWeight : 0f;
+            }
+
+            float encumbrance = Mathf.Clamp01(_carriedWeight / ReferenceEncumbranceWeight);
             float weightMaxScale = Mathf.Lerp(1f, 0.5f, encumbrance);
             float weightRegenScale = Mathf.Lerp(1f, 0.4f, encumbrance);
 
-            _stamina.ApplyModifiers(weightMaxScale * shockCap, healthRegen * weightRegenScale * postureRegen);
+            _stamina.ApplyModifiers(weightMaxScale * shockCap, healthRegen * weightRegenScale * postureRegen * nerves);
         }
 
         private void PublishState()

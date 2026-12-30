@@ -1,4 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Systems.Selection;
+using SS3D.Systems.Tile;
 using SS3D.Utils;
 using UnityEngine;
 
@@ -8,7 +10,8 @@ namespace SS3D.Systems.Entities.Dragging
     /// The box around a piece of furniture's solid colliders, cast along a move on the deck so the move stops 2 cm short
     /// of a wall, a window or a closed door leaf (<see cref="DragRules.SweptStep"/>). Bodies and items (other layers) and
     /// the furniture's own colliders don't stop it, and a box that starts overlapping something (a chair its sitter rolled
-    /// into a table) may move out of it or along it, never further in. A drag on a rope (<see cref="RopeDrag"/>) and a
+    /// into a table) may move out of it or along it, never further in. It passes over low fittings on the floor
+    /// (<see cref="PassesOver"/>) and goes up onto a low step (<see cref="IDeckStep"/>). A drag on a rope (<see cref="RopeDrag"/>) and a
     /// shove's slide (<c>FurnitureShove</c>) move furniture through it.
     /// </summary>
     public sealed class DeckSweep
@@ -20,6 +23,9 @@ namespace SS3D.Systems.Entities.Dragging
 
         /// <summary>Half as wide as a body, less a little: it passes wherever one walked.</summary>
         private const float HalfWalker = 0.2f;
+
+        /// <summary>Half as wide as is swept of a piece <see cref="OnRails"/>.</summary>
+        private const float HalfRail = 0.2f;
 
         /// <summary>How far to the side each try of a <see cref="Sidestep"/> looks, and how far ahead it must be clear there.</summary>
         private const float SidestepBy = 0.07f;
@@ -50,6 +56,15 @@ namespace SS3D.Systems.Entities.Dragging
         public bool Squeezing { get; private set; }
 
         /// <summary>
+        /// A machine takes it down the middle of a line one tile wide (a conveyor belt, a mass driver): what stands beside the
+        /// line doesn't stop it, so a locker as wide as the tile goes through a gap whose walls bulge a little.
+        /// </summary>
+        public bool OnRails { get; set; }
+
+        /// <summary>Other loose things don't stop it either: a mass driver throws a heap of crates, and none may stay behind.</summary>
+        public bool PassesLoose { get; set; }
+
+        /// <summary>
         /// Takes the box from <paramref name="target"/>'s solid colliders. Call it with the object at rest, so those
         /// colliders' bounds are in step with its transform.
         /// </summary>
@@ -74,6 +89,18 @@ namespace SS3D.Systems.Entities.Dragging
         /// <summary>How far the box reaches from the pivot toward <paramref name="toward"/> on the deck (<see cref="DragRules.BoxReach"/>); 0 without one.</summary>
         public float Reach(Transform target, Vector3 toward) =>
             HasBox ? DragRules.BoxReach(_centreOffset, _extents, Quaternion.Inverse(Facing(target)) * toward) : 0f;
+
+        /// <summary>
+        /// Whether furniture on a deck at height <paramref name="deck"/> passes over <paramref name="thing"/>: fixed, and no
+        /// higher than a step (<see cref="DragRules.StepOverHeight"/>). A canister has to get onto its connector port. What can
+        /// be moved itself is bumped into, however low it is: the janitorial cart's base, a cell charger put down on the floor.
+        /// </summary>
+        public static bool PassesOver(Collider thing, float deck) =>
+            thing.bounds.max.y <= deck + DragRules.StepOverHeight && thing.GetComponentInParent<IDragTarget>() == null
+            && thing.GetComponentInParent<IMovableTileObject>() == null;
+
+        /// <summary>The height of the deck <paramref name="target"/> is on, which one standing on a connector port is above.</summary>
+        internal static float DeckUnder(Transform target) => TileMaps.FrameHolding(target).ToWorld(Vector3.zero).y;
 
         /// <summary>Turns <paramref name="target"/> to <paramref name="facing"/>, off a wall it would swing into; it waits, and this is false, while there is no room.</summary>
         public bool Turn(Transform target, Quaternion facing)
@@ -131,6 +158,10 @@ namespace SS3D.Systems.Entities.Dragging
         private Vector3 CastExtents => Squeezing
             ? new Vector3(Mathf.Min(_extents.x, HalfTile), _extents.y, Mathf.Min(_extents.z, HalfTile)) : _extents;
 
+        private Vector3 RailExtents(Vector3 delta) => Mathf.Abs(delta.x) > Mathf.Abs(delta.z)
+            ? new Vector3(Mathf.Min(_extents.x, HalfTile), _extents.y, Mathf.Min(_extents.z, HalfRail))
+            : new Vector3(Mathf.Min(_extents.x, HalfRail), _extents.y, Mathf.Min(_extents.z, HalfTile));
+
         // Off the floor the piece stands on.
         private static Vector3 Trimmed(Vector3 extents) => new(extents.x, Mathf.Max(0.01f, extents.y - FloorClearance), extents.z);
 
@@ -176,7 +207,7 @@ namespace SS3D.Systems.Entities.Dragging
 
         /// <summary><see cref="TrySweep(Transform, Vector3, out float)"/>, with the normal of the surface it hit first.</summary>
         public bool TrySweep(Transform target, Vector3 delta, out float hitDistance, out Vector3 hitNormal) =>
-            TryCast(target, target.position, Facing(target), delta, CastExtents, out hitDistance, out hitNormal);
+            TryCast(target, target.position, Facing(target), delta, OnRails ? RailExtents(delta) : CastExtents, out hitDistance, out hitNormal);
 
         private bool TryCast(Transform target, Vector3 from, Quaternion facing, Vector3 delta, Vector3 half, out float hitDistance,
             out Vector3 hitNormal)
@@ -203,11 +234,14 @@ namespace SS3D.Systems.Entities.Dragging
                 Mask, QueryTriggerInteraction.Ignore);
 
             bool hit = false;
+            float deck = count > 0 ? DeckUnder(target) : 0f;
             hitDistance = distance;
             for (int i = 0; i < count; i++)
             {
                 RaycastHit candidate = Hits[i];
-                if (candidate.collider == null || candidate.collider.transform.IsChildOf(target))
+                if (candidate.collider == null || candidate.collider.transform.IsChildOf(target) || DeckSteps.IsStep(candidate.collider)
+                    || PassesOver(candidate.collider, deck)
+                    || (PassesLoose && candidate.collider.GetComponentInParent<IDragTarget>() != null))
                 {
                     continue;
                 }

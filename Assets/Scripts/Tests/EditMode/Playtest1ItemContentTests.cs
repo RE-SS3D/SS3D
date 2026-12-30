@@ -159,7 +159,7 @@ namespace SS3D.Tests.EditMode
             MeleeWeaponProfile code = MeleeWeaponProfile.StunBaton;
             Assert.AreEqual(code.KnockdownSeconds, profile.KnockdownSeconds);
             Assert.AreEqual(code.StaminaDamage, profile.StaminaDamage);
-            Assert.That(profile.KnockdownSeconds, Is.InRange(2f, 3f), "A stun baton hit is a knockdown (combat.md §5)");
+            Assert.Greater(profile.KnockdownSeconds, SS3D.Systems.Inventory.Restraints.CuffInteraction.Seconds, "Down long enough to be cuffed (combat.md §5)");
             Assert.Zero(MeleeWeaponProfile.Crowbar.KnockdownSeconds);
             Assert.Zero(MeleeWeaponProfile.Fists.KnockdownSeconds);
         }

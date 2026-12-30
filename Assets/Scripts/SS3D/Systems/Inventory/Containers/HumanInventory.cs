@@ -23,6 +23,7 @@ using System.ComponentModel;
 using static UnityEngine.GraphicsBuffer;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Interactions;
+using SS3D.Systems.Shuttles;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor;
 using SS3D.Utils;
@@ -323,15 +324,6 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         /// <summary>
-        /// Requests the server to drop an item out of a container
-        /// </summary>
-        /// <param name="item">The item to drop</param>
-        public void ClientDropItem(Item item)
-        {
-            CmdDropItem(item.gameObject);
-        }
-
-        /// <summary>
         /// Requests the server to place an inventory item into the world at a point (UI drag-to-world,
         /// same placement rules as <see cref="SS3D.Systems.Inventory.Interactions.DropInteraction"/>).
         /// </summary>
@@ -348,7 +340,7 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            CmdPlaceItemInWorld(item.gameObject, point, surfaceNormal);
+            CmdPlaceItemInWorld(item.gameObject, GridPoint.At(point), surfaceNormal);
         }
 
         /// <summary>
@@ -362,35 +354,7 @@ namespace SS3D.Systems.Inventory.Containers
 
         [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
-        private void CmdDropItem(GameObject gameObject)
-        {
-            if (Hands == null || Hands.SelectedHand == null || !Hands.SelectedHand.CanUseHand)
-                return;
-
-            Item item = gameObject.GetComponent<Item>();
-            if (item == null)
-            {
-                return;
-            }
-
-            AttachedContainer attachedTo = item.Container;
-            if (attachedTo == null)
-            {
-                return;
-            }
-
-            if (!containerViewer.CanModifyContainer(attachedTo))
-            {
-                return;
-            }
-
-            // Taking an item out of a placed locker or crate changes its saved contents (object-setup-persistence Q14).
-            MapEditorSetupTracker.Track(Owner, () => ItemLifecycle.ServerReleaseInPlace(item), attachedTo.gameObject);
-        }
-
-        [AuthorityCheck(AuthorityKind.Revalidated)]
-        [ServerRpc]
-        private void CmdPlaceItemInWorld(GameObject itemObject, Vector3 point, Vector3 surfaceNormal)
+        private void CmdPlaceItemInWorld(GameObject itemObject, GridPoint point, Vector3 surfaceNormal)
         {
             if (!RpcInput.IsInStation(point) || !RpcInput.IsDirection(surfaceNormal))
                 return;
@@ -416,7 +380,7 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            int clip = Entities.Humanoid.Body.InteractionAnimation.ChooseClip(InteractionClip.PutDown, point.y - transform.position.y);
+            int clip = Entities.Humanoid.Body.InteractionAnimation.ChooseClip(InteractionClip.PutDown, point.World.y - transform.position.y);
             interactions.ServerRunHandAction(clip, point,
                 () => item != null && Hands != null && Hands.SelectedHand != null && Hands.SelectedHand.CanUseHand
                     && CanPlaceInventoryItemInWorld(item, point, surfaceNormal, receiver != null),

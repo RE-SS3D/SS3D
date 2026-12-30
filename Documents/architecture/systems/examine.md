@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Examine/, Assets/Scripts/SS3D/UI/Examine/, Assets/Scripts/SS3D/Localization/
 > Entry points: ExamineSubSystem, ExamineOverlaySubSystem, ExamineContentResolver, ExamineKeywordFormatter, PresentedIdentity, CharacterExamineHealthBuilder, SearchInteraction, TakeFromCharacterInteraction
 > Status: partial
-> Verified: 07120be5b — 2026-12-21
+> Verified: 079566a72 — 2026-12-25
 
 # Examine
 
@@ -11,19 +11,19 @@ Hover tooltips and shift-hold detailed examine panels, range-gated off the [sele
 
 Glance examine (hover + Shift-hold) is **not** an `IInteraction` — `ExaminableBase` is read by `ExamineSubSystem` from the current selection. Opening another character's paperdoll **is** the **Search** interaction (`SearchInteraction` / `HandSearchExtension` on hand prefabs; icon `InteractionIcons.Search`).
 
-**Rendering is UI Toolkit** (`ExamineOverlaySubSystem`, `Assets/Scripts/SS3D/UI/Examine/`) — the previous uGUI trio has been deleted, not ported (Phase 0 purge). Surfaces: `GenericExamineHoverView`; `CharacterQuickLookView` / `CharacterExamineWindowView` (character paperdoll).
+**Rendering is UI Toolkit** (`ExamineOverlaySubSystem`, `Assets/Scripts/SS3D/UI/Examine/`) — the previous uGUI trio has been deleted, not ported (Phase 0 purge). Surfaces: `GenericExamineHoverView` (name, detail text, detail image) and `CharacterExamineWindowView` (the search window: `CharacterPaperdollGrid` in a `MachineWindow`). Their look is the UI bible's (`#gameplay/examine-hover`, `#gameplay/examine-window`) on `ui-tokens.uss`, in `Examine.uss` and `MachineWindow.uss`; change it in the bible first.
 
 **Hover hints:** the player can hide the name label that follows the cursor (Display tab "Hover hints", or the Toggle Hints key, H by default; `HoverHints.Enabled`, see [selection](selection.md)). Holding Shift still opens the detailed read, since that is asked for, and the Map Editor's cursor badge (`CursorLabelOverride`) still shows.
 
-**Built against the revised design** ([examine.md](../../design/examine.md), effort [2026-11_examine-and-action-feedback](../2026-11_examine-and-action-feedback.md) phases 1–4): keyword colours (`<k=good|warn|danger|dept:id>` markup in strings, `ExamineKeywordFormatter`), two range bands (`ExamineSection.Band`; beyond `ExamineConfig.CloseRange` the panel drops Close lines, the description and the image), a live panel (held examine re-resolves every 0.1 s; the cache serves hover), the bare-item fallback (`ItemFallbackExaminable`: `Item.Name`, size class, stack count, the item's providers), self-examine by pointing at your own model ("You are presenting…") or by clicking the vitals column's body icon (`VitalsHud.ExamineSelf` pins it through `ExamineSubSystem.ShowDetailedExamine`, [inventory](inventory.md) Main HUD), and Search hiding pockets on conscious targets. The examine cue and action lines are built too ([action-messages](action-messages.md)). Still to build: sound lines, the Actions history, failure reasons, organ condition and department colours (`ExamineKeywordFormatter.DepartmentColors` is empty). Medical scanner (numeric pools) stays out.
+**Built against the revised design** ([examine.md](../../design/examine.md), effort [2026-11_examine-and-action-feedback](../2026-11_examine-and-action-feedback.md) phases 1–4): keyword colours (`<k=good|warn|danger|dept:id|amount|size:x|temp:x|colour:x>` markup in strings, `ExamineKeywordFormatter`; a new kind is a row in its `KindColors`, and a line's wording lives twice: its `Examine…Keys` fallback and `Examine_en.asset`; a line with an amount that can run low goes through `ExamineText.GetAmount`), two range bands (`ExamineSection.Band`; beyond `ExamineConfig.CloseRange` the panel drops Close lines, the description and the image), a live panel (held examine re-resolves every 0.1 s; the cache serves hover), the bare-item fallback (`ItemFallbackExaminable`: `Item.Name`, size class, stack count, the item's providers), self-examine by pointing at your own model ("You are presenting…") or by clicking the vitals column's body icon (`VitalsHud.ExamineSelf` pins it through `ExamineSubSystem.ShowDetailedExamine`, [inventory](inventory.md) Main HUD), and Search hiding pockets on conscious targets. The examine cue and action lines are built too ([action-messages](action-messages.md)). Still to build: sound lines, the Actions history, failure reasons and organ condition. Medical scanner (numeric pools) stays out.
 
 **Character examine** (design §7): no new `Human.prefab` component — `Human.asset` is `Type: CHARACTER`; overlay reads sibling `HumanInventory` / `HumanHealthController`. Do **not** reintroduce `CharacterExaminable` ([TECH_DEBT.md](../TECH_DEBT.md) §1.1).
 
 - **Hover** → name tooltip only. Identity is `PresentedIdentity`: a card in the ID or PDA slot (bare or inside the worn PDA crew spawn with), or a card in hand; otherwise a short look at the outfit. Works on self and others.
 - **Shift (hold)** → name + presented job (others) + `ExamineData` details + health lines (`CharacterExamineDetail`). Tier 0 (self + others): state + one consolidated appearance sentence (`I` vs `he`). Tier 1 (self only): short feel lines (`I feel dizzy`), then "You are presenting: Name, Job". Quiet when healthy. Health rebuilds each frame while held. Does not open the paperdoll.
 - **Shift, no target** → nothing (design §2: nothing under the cursor never means yourself).
-- **Search** (radial petal or **Shift+Click** shortcut) → persistent paperdoll on **other** characters only. Same Discover/`CmdRunInteraction` path; client opens UI via `SearchClientInteraction` → `ExamineSubSystem.RequestCharacterWindow`.
-- **Click-to-take** — `TakeFromCharacterInteraction` on anyone in reach: 1.5 s dead/unconscious, 3 s open, 4.5 s blind into a hidden slot; a conscious victim gets `TakeFromCharacterWarning` (a target-only action line). The window closes out of reach. A click on an **empty** slot while the active hand holds something puts it on (`PutOnCharacterInteraction`, same windups and warning, `action.put_on`); `CharacterExamineWindowView.HoldingItem` gates that click, and the server picks take or put in `CharacterSlotInteractions.TryCreate`.
+- **Search** (radial petal or **Shift+Click** shortcut; never a plain click, it is an `IMenuOnlyInteraction`; owner, 2026-12-26) → persistent paperdoll on **other** characters only. Same Discover/`CmdRunInteraction` path; client opens UI via `SearchClientInteraction` → `ExamineSubSystem.RequestCharacterWindow`.
+- **Click-to-take** — `TakeFromCharacterInteraction` on anyone in reach: 1.5 s dead/unconscious, 3 s open, 4.5 s blind into a hidden slot; a conscious victim gets `TakeFromCharacterWarning` (a target-only action line). The window closes out of reach. A click on an **empty** slot while the active hand holds something puts it on (`PutOnCharacterInteraction`, same windups and warning, `action.put_on`); `CharacterExamineWindowView.HoldingItem` gates that click, and the server picks take or put in `CharacterSlotInteractions.TryCreate`. An inventory drag let go on an empty slot is a put too, of the dragged item from wherever the taker may take it: `CharacterSlotDropTargets` hands the open window's slots to `StoragePanelHost.SetCharacterDropTargets`, and the request goes out flagged as a drop, so it can never turn into a take.
 - **Hidden slots** — on a conscious target, pockets and suit storage show occupied (`InventorySlot.Unknown`, "?") or empty (`BuildSlots(inventory, revealHidden)`). UI-only: the SyncList still reaches every client ([TECH_DEBT](../TECH_DEBT.md) §1.31). Clothing covering other slots is not modelled. Slot↔`ContainerType`: `CharacterExamineSlotContainerMap`.
 
 **Editor:** **SS3D → Data → Rebuild All UI Catalogs** (the Examine builder runs inside the umbrella). Hand Search wiring: `HandsPrefabSetup.Wire` / `HumanPrefabRecipes`.
@@ -60,7 +60,7 @@ Paths are under `Assets/Scripts/SS3D/Systems/` unless they start with `UI/` (`As
 - `SimpleExaminable` / `ImageExaminable` / multiple `IExamineContentProvider`s on one GameObject. An item needs no examinable: any component implementing the provider on the item root is read. Mark fine print `ExamineBand.Close`; tag state words `<k=good|warn|danger>`; add the key with its English to `AddExamineFeedbackKeys`. For a line on things that carry no component of yours, such as any floor tile, register one provider with `ExamineContentResolver.AddEverywhere` (the liquid on a tile, [liquids](liquids.md)).
 - Character health: extend `CharacterExamineHealthBuilder` (no Human prefab component).
 - `ExamineSubSystem.SetCursorLabelOverride(text)`: while non-null the hover badge shows that text and examines nothing (detailed examine off; empty hides the badge). The Map Editor uses it to name what Edit is about to place; it must pass null when it closes.
-- Follow-ups: obscured-slot filtering; restrained loot; StoragePanel foreign-loot; medical scanner (virology).
+- Follow-ups: obscured-slot filtering; StoragePanel foreign-loot; medical scanner (virology).
 
 ## Pitfalls
 
@@ -72,8 +72,12 @@ Paths are under `Assets/Scripts/SS3D/Systems/` unless they start with `UI/` (`As
 - **DDOL overlay vs Online hub / Selection enable order:** bind examine/selection events with `Update` retry.
 - **Hover label off-screen:** UiShell `ConstantPhysicalSize` — use `InputInterface.ScreenToPanel` then `style.left`/`style.top`.
 - **Hover paperdoll blocks Search:** paperdoll is Search/Shift+Click-only; hover is name tooltip.
+- **A plain click on someone opened their inventory by accident:** Search (priority 20) was the default click on a body, and also hid Help up and CPR (priority 0) from it. It is menu-only now, so those get the click. Hit 2026-12-26 (playtest).
 - **Clothing pick hides CHARACTER:** walk ancestors via `CharacterExamineTargetUtility`.
 - **Zone severity for remote examine** reads synced `HealthDebugDetail` (name is historical) — do not expand `HealthSnapshot` just for examine lines.
+- **`word-spacing` is in hundredths of the font size**, whatever its unit says: `-20px` in `Examine.uss` takes 2 px off a gap at 10 px.
+- **Keyword colours fade with their label:** a `<color>` span takes the alpha of the label's own colour, so a label carrying keywords needs an opaque colour (`Examine.uss` uses a grey, not `--ui-text-dim`).
+- **Held detail is shown again every frame:** `GenericExamineHoverView.SetActivePanel` returns early for the plate already up; hiding and showing it would replay its entrance each frame.
 - **No `box-shadow` in USS:** UI Toolkit rejects it.
 - **The pick pass ignores the FOV mask:** selection still reports targets under the black, so anything showing hover information has to ask `VisionSubSystem.IsVisible`. Do not gate examine with `LineOfSight`: it stops at windows, which the FOV sees through, and at furniture, which it doesn't, so it would disagree with the screen.
 

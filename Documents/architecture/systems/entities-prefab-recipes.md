@@ -32,6 +32,7 @@ hand-tool recipes belong to their own domain aggregators.
 - `Assets/Scripts/SS3D/Systems/Inventory/Containers/Editor/IdHoldPrefabSetup.cs` — a `DanglingHold` on Human's `IDHold` (the ID slot's point on the right hip), so the PDA or card swings with the body; leaves a point that has one as tuned ([inventory](inventory.md))
 - `Assets/Scripts/SS3D/Systems/Entities/Editor/RagdollJointLimitsPrefabSetup.cs` — the ragdoll's limb joint limits on Human (upper arms, forearms, thighs, lower legs); `RagdollMuscles` softens them at runtime ([entities](entities.md))
 - `Assets/Scripts/SS3D/Systems/Entities/Editor/FallDownActionPrefabSetup.cs` — `FallDownAction` on Human's root, appended to the NetworkObject's list so no other index moves ([entities](entities.md))
+- `Assets/Scripts/SS3D/Systems/Entities/Editor/MouthPresenterPrefabSetup.cs` — `MouthPresenter` on the mask slot of `HumanHead.prefab`, so a smoke sits between the lips; leaves one that is there as tuned ([smoking](smoking.md))
 - `Assets/Scripts/Tests/EditMode/HumanPrefabIntegrityTests.cs` — committed prefab integrity assertions
 
 ## Extension points

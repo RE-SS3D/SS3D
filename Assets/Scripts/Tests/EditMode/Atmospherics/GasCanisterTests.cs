@@ -141,13 +141,13 @@ namespace EditorTests.Atmospherics
             Assert.AreEqual(0f, CanisterRelease.LeakRate(0.9f, failure, canister, 0), "/tg/ still at 94%, above its 90%");
             Assert.AreEqual((1f - failure) * canister, CanisterRelease.LeakRate(0f, failure, canister, 0), 1e-6f,
                 "at the break /tg/'s integrity is its failure share");
-            Assert.AreEqual(canister * CanisterRelease.HoleLeakShare, CanisterRelease.LeakRate(1f, failure, canister, 1), 1e-6f,
+            Assert.AreEqual(CanisterRelease.HoleLeakRate, CanisterRelease.LeakRate(1f, failure, canister, 1), 1e-6f,
                 "the first hole leaks before the casing wears through");
-            Assert.AreEqual(CanisterRelease.LeakRate(1f, failure, canister, 1),
-                CanisterRelease.LeakRate(1f, failure, canister, CanisterRelease.MaxHoles), "more holes don't raise the floor");
-            Assert.Greater(CanisterRelease.LeakRate(0.2f, failure, canister, CanisterRelease.MaxHoles),
-                CanisterRelease.LeakRate(0.6f, failure, canister, CanisterRelease.MaxHoles),
-                "past the floor, /tg/'s curve still speeds the leak up as the casing wears");
+            Assert.AreEqual(CanisterRelease.LeakRate(1f, failure, canister, 1) * CanisterRelease.MaxHoles,
+                CanisterRelease.LeakRate(1f, failure, canister, CanisterRelease.MaxHoles), 1e-6f, "each hole leaks as much again");
+            Assert.Greater(CanisterRelease.LeakRate(0.2f, failure, canister, 0),
+                CanisterRelease.LeakRate(0.6f, failure, canister, 0),
+                "with no hole, /tg/'s curve speeds the leak up as the casing wears");
         }
 
         [Test]

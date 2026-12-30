@@ -140,9 +140,14 @@ namespace SS3D.Editor
 
             VisualTreeAsset wirePanelTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.WirePanelTemplate, missing);
             StyleSheet wirePanelStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.WirePanelTemplateStyle, missing);
+            VisualTreeAsset machinePanelTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.MachinePanelTemplate, missing);
+            StyleSheet machinePanelStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.MachinePanelTemplateStyle, missing);
 
             VisualTreeAsset supermatterMonitorTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.SupermatterMonitorTemplate, missing);
             StyleSheet supermatterMonitorStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.SupermatterMonitorTemplateStyle, missing);
+
+            VisualTreeAsset commsConsoleTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.CommsConsoleTemplate, missing);
+            StyleSheet commsConsoleStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.CommsConsoleTemplateStyle, missing);
 
             if (missing.Count > 0)
             {
@@ -225,8 +230,12 @@ namespace SS3D.Editor
                 cargoConsoleComponents,
                 wirePanelTemplate,
                 wirePanelStyle,
+                machinePanelTemplate,
+                machinePanelStyle,
                 supermatterMonitorTemplate,
                 supermatterMonitorStyle,
+                commsConsoleTemplate,
+                commsConsoleStyle,
                 dispenserTemplate,
                 dispenserStyle,
                 dispenserComponents,

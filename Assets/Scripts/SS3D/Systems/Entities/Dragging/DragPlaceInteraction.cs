@@ -7,7 +7,9 @@ using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Rendering.URP;
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Tile;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -25,7 +27,7 @@ namespace SS3D.Systems.Entities.Dragging
     public sealed class DragPlaceInteraction : IInteraction, IPlaceInteraction
     {
         /// <summary>A tile is taken when a wall, a door leaf or furniture stands in its middle between these heights above the floor, m ...</summary>
-        private const float TakenFrom = 0.3f;
+        private const float TakenFrom = DragRules.StepOverHeight;
 
         private const float TakenTo = 1.2f;
 
@@ -40,8 +42,8 @@ namespace SS3D.Systems.Entities.Dragging
 
         private static readonly Func<Vector2Int, bool> IsOpenTile = IsOpen;
         private static int TakenMask = -1;
-        private static Transform RouteTarget;
-        private static float RouteFloor;
+        /// <summary>What <see cref="IsOpen"/> looks past, the floor's height and whose tiles they are, while a route is sought.</summary>
+        private static (Transform Target, float Floor, MapFrame Frame) Seeking;
 
         public int Priority => -10;
 
@@ -105,8 +107,9 @@ namespace SS3D.Systems.Entities.Dragging
                 return false;
             }
 
-            Vector3 feet = body.transform.position;
-            Vector3 point = interactionEvent.Point;
+            MapFrame frame = TileMaps.FrameOf(TileMaps.TileUnder(body.transform.position).MapId);
+            Vector3 feet = frame.ToMap(body.transform.position);
+            Vector3 point = frame.ToMap(interactionEvent.Point);
             Vector2Int draggerTile = DragPlaceRules.TileOf(feet);
             Vector2Int clickedTile = DragPlaceRules.TileOf(point);
             if (!DragPlaceRules.IsOnFloor(point.y, feet.y) || !DragPlaceRules.IsWithinReach(draggerTile, clickedTile))
@@ -114,7 +117,7 @@ namespace SS3D.Systems.Entities.Dragging
                 return false;
             }
 
-            Vector3 at = target.FootprintPosition;
+            Vector3 at = frame.ToMap(target.FootprintPosition);
             Vector3 destination = DragPlaceRules.TileMiddle(clickedTile, at.y);
             // An item is small enough to lie at the dragger's feet; a body or furniture is not (/tg/: it is dense).
             if (!DragPlaceRules.MayPlace(clickedTile, draggerTile, !target.ReachedByHand, at, destination))
@@ -134,10 +137,10 @@ namespace SS3D.Systems.Entities.Dragging
                 return false;
             }
 
-            RouteTarget = targetObject.transform;
-            RouteFloor = feet.y;
+            Seeking = (targetObject.transform, feet.y, frame);
             bool routed = DragPlaceRules.TryRoute(at, feet, destination, IsOpenTile, Route);
-            RouteTarget = null;
+            frame.ToWorld(Route);
+            Seeking = default;
             return routed;
         }
 
@@ -152,12 +155,12 @@ namespace SS3D.Systems.Entities.Dragging
                 TakenMask = LayerMask.GetMask("Default", "Walls");
             }
 
-            Vector3 low = new(tile.x, RouteFloor + TakenFrom, tile.y);
-            Vector3 high = new(tile.x, RouteFloor + TakenTo, tile.y);
+            Vector3 low = Seeking.Frame.ToWorld(new Vector3(tile.x, Seeking.Floor + TakenFrom, tile.y));
+            Vector3 high = Seeking.Frame.ToWorld(new Vector3(tile.x, Seeking.Floor + TakenTo, tile.y));
             int count = Physics.OverlapCapsuleNonAlloc(low, high, TakenRadius, Overlaps, TakenMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                if (RouteTarget == null || !Overlaps[i].transform.IsChildOf(RouteTarget))
+                if (Seeking.Target == null || !Overlaps[i].transform.IsChildOf(Seeking.Target))
                 {
                     return false;
                 }
@@ -172,7 +175,7 @@ namespace SS3D.Systems.Entities.Dragging
             target = null;
             body = hand != null ? hand.GetComponentInParent<Entity>() : null;
             if (body == null || !DragRegistry.TryGetTarget(body.NetworkObject, out object held) || held is not IDragTarget dragged
-                || (dragged is Object alive && alive == null))
+                || (dragged is Object alive && alive == null) || BodyGrab.StageHeldBy(body.NetworkObject) != GrabStage.Drag)
             {
                 return false;
             }

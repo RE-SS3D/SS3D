@@ -20,6 +20,11 @@ namespace SS3D.Systems.Rounds
         public int CountdownSeconds;
         /// <summary>Nuclear Operative opt-ins a Nuke Ops round needs among ready players, 1–5; fewer runs Extended (Decision 10).</summary>
         public int MinimumOperatives;
+        /// <summary>
+        /// The emergency shuttle is called on its own once at most this share of the crew is alive, in percent; 0 is off
+        /// (round-config.md §2).
+        /// </summary>
+        public int AutoEvacuationPercent;
         public string ServerName;
         public string Motd;
 
@@ -57,11 +62,12 @@ namespace SS3D.Systems.Rounds
         public bool OocMuted;
 
         public const int DefaultCountdownSeconds = 120;
+        public const int DefaultAutoEvacuationPercent = 20;
 
         public static ServerSettings Default => new()
         {
             Map = "", Mode = "Secret", PlayerCap = 32, RoundLengthMinutes = 30, AllowLateJoin = true, MinimumConnected = 1,
-            CountdownSeconds = DefaultCountdownSeconds, MinimumOperatives = 1,
+            CountdownSeconds = DefaultCountdownSeconds, MinimumOperatives = 1, AutoEvacuationPercent = DefaultAutoEvacuationPercent,
             ServerName = ServerInfoText.DefaultName, Motd = ServerInfoText.DefaultMotd,
             RespawnCooldownSeconds = 30, MapPersistence = true, MinimumReadyForNukeOps = NukeOpsProfile.MinimumReadyPlayers,
         };
@@ -77,6 +83,7 @@ namespace SS3D.Systems.Rounds
             && MinimumConnected is >= 1 and <= 256
             && CountdownSeconds is >= 5 and <= 3600
             && MinimumOperatives is >= 1 and <= Roles.SquadDraw.MaxSize
+            && AutoEvacuationPercent is >= 0 and <= 100
             && RoundLengthMinutes is >= 1 and <= 1440
             && RespawnCooldownSeconds is >= 0 and <= 3600
             && MinimumReadyForNukeOps is >= 1 and <= 256;
@@ -103,7 +110,7 @@ namespace SS3D.Systems.Rounds
     /// <summary><see cref="Unplayable"/>: the map loaded but fails the round-start check (creative-mode §8).</summary>
     public enum StationLoadState { NotLoaded, Loading, Initializing, Ready, Failed, Unplayable }
 
-    public enum ServerSetting { Map, Mode, PlayerCap, RoundLengthMinutes, AllowLateJoin, ServerName, Motd, MinimumConnected, AutoStart, MinimumOperatives, CountdownSeconds, OocMuted }
+    public enum ServerSetting { Map, Mode, PlayerCap, RoundLengthMinutes, AllowLateJoin, ServerName, Motd, MinimumConnected, AutoStart, MinimumOperatives, CountdownSeconds, OocMuted, AutoEvacuationPercent }
 
     /// <summary>
     /// <see cref="EditMapAnyway"/> starts a round on a map that failed the round-start check, so it can be fixed in the

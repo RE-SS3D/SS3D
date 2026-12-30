@@ -1,6 +1,8 @@
 using System;
+using SS3D.Core;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -9,7 +11,7 @@ namespace SS3D.Systems.Health
 {
     /// <summary>
     /// Pure helpers for turf → health exposure: breathability, toxin intake, env burn, alerts.
-    /// Sampling that needs SubSystems lives on <see cref="HumanHealthController"/>.
+    /// The sample of a body's whole environment lives on <see cref="HumanHealthController"/>.
     /// </summary>
     public static class HealthEnvironmentExposure
     {
@@ -49,6 +51,16 @@ namespace SS3D.Systems.Health
                 HealthConstants.OxygenPartialPressureUnbreathableKpa,
                 HealthConstants.OxygenPartialPressureComfortableKpa,
                 po2);
+        }
+
+        /// <summary>
+        /// Server: the moles of tobacco smoke in the tile <paramref name="body"/> stands in (smoking.md §6a). None where no air is
+        /// simulated, nor in a disposal pipe (disposal.md §8).
+        /// </summary>
+        public static float TobaccoSmokeMolesRound(GameObject body)
+        {
+            return !StowRegistry.IsInPipe(body) && SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.Simulation != null
+                && atmos.Simulation.TryGetGasMoles(TileMaps.TileUnder(body.transform.position), AtmosConstants.TobaccoSmoke, out float moles) ? moles : 0f;
         }
 
         /// <summary>
@@ -116,6 +128,10 @@ namespace SS3D.Systems.Health
             float exposed = Math.Min(burn, HealthConstants.MaxEnvironmentalBurnPerZonePerTick);
             return isSealed ? exposed * (1f - Mathf.Clamp01(heatProtection)) : exposed;
         }
+
+        /// <summary>The part of <see cref="EnvironmentalBurnDamage"/> that is heat and fire, without the cold's.</summary>
+        public static float HeatBurnDamage(HealthEnvironmentState env) => EnvironmentalBurnDamage(
+            Mathf.Max(env.TemperatureKelvin, HealthConstants.ColdDamageTemperatureKelvin), env.BurnIntensity, env.IsSealed, env.HeatProtection);
 
         /// <summary>
         /// Lung function drain from vacuum / low / high pressure (barotrauma).

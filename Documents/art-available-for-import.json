@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T16:25:06.962380+00:00",
+  "generated_at": "2026-12-29T12:01:20.003801+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1955,
+  "count": 1936,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -92,6 +92,105 @@
       "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/HumanActionSetDEF.fbx",
       "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/HumanActionSetDEF.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/HumanActionSetDEF.fbx"
+    },
+    {
+      "name": "CHR_DEF_Cigarette_Equip.fbx",
+      "stem": "chr_def_cigarette_equip",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_Equip.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_Equip.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_Equip.fbx"
+    },
+    {
+      "name": "CHR_DEF_Cigarette_HoldPose.fbx",
+      "stem": "chr_def_cigarette_holdpose",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_HoldPose.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_HoldPose.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_HoldPose.fbx"
+    },
+    {
+      "name": "CHR_DEF_Cigarette_Unequip.fbx",
+      "stem": "chr_def_cigarette_unequip",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_Unequip.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_Unequip.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Cigarette_Unequip.fbx"
+    },
+    {
+      "name": "CHR_DEF_CigarettePack_Open.fbx",
+      "stem": "chr_def_cigarettepack_open",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_CigarettePack_Open.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_CigarettePack_Open.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_CigarettePack_Open.fbx"
+    },
+    {
+      "name": "CHR_DEF_CigarettePack_TakeCigarette.fbx",
+      "stem": "chr_def_cigarettepack_takecigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_CigarettePack_TakeCigarette.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_CigarettePack_TakeCigarette.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_CigarettePack_TakeCigarette.fbx"
+    },
+    {
+      "name": "CHR_DEF_Smoke_End.fbx",
+      "stem": "chr_def_smoke_end",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_End.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_End.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_End.fbx"
+    },
+    {
+      "name": "CHR_DEF_Smoke_Loop.fbx",
+      "stem": "chr_def_smoke_loop",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_Loop.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_Loop.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_Loop.fbx"
+    },
+    {
+      "name": "CHR_DEF_Smoke_Start.fbx",
+      "stem": "chr_def_smoke_start",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_Start.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_Start.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Smoke_Start.fbx"
+    },
+    {
+      "name": "CHR_DEF_Zippo_DownLightCigarette.fbx",
+      "stem": "chr_def_zippo_downlightcigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_DownLightCigarette.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_DownLightCigarette.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_DownLightCigarette.fbx"
+    },
+    {
+      "name": "CHR_DEF_Zippo_LightHeldCIgarette.fbx",
+      "stem": "chr_def_zippo_lightheldcigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_LightHeldCIgarette.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_LightHeldCIgarette.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_LightHeldCIgarette.fbx"
+    },
+    {
+      "name": "CHR_DEF_Zippo_UpLightCigarette.fbx",
+      "stem": "chr_def_zippo_uplightcigarette",
+      "extension": "fbx",
+      "category": "Animations/Characters/Humanoid/Actions/SmokingSet/Export",
+      "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_UpLightCigarette.fbx",
+      "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_UpLightCigarette.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Actions/SmokingSet/Export/CHR_DEF_Zippo_UpLightCigarette.fbx"
     },
     {
       "name": "HumanCrouchSet.ma",
@@ -6619,6 +6718,15 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Creatures/Aliens/Gondola.blend"
     },
     {
+      "name": "Rocklicker.blend",
+      "stem": "rocklicker",
+      "extension": "blend",
+      "category": "Models/Entities/Creatures/Aliens",
+      "ss3d_art_path": "Assets/Models/Entities/Creatures/Aliens/Rocklicker.blend",
+      "import_target_path": "Assets/Art/Models/Entities/Creatures/Aliens/Rocklicker.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Creatures/Aliens/Rocklicker.blend"
+    },
+    {
       "name": "KillerTomato.blend",
       "stem": "killertomato",
       "extension": "blend",
@@ -6644,15 +6752,6 @@
       "ss3d_art_path": "Assets/Models/Entities/Creatures/Aliens/Xenobiology/ChangelingHeadCritter.blend",
       "import_target_path": "Assets/Art/Models/Entities/Creatures/Aliens/Xenobiology/ChangelingHeadCritter.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Creatures/Aliens/Xenobiology/ChangelingHeadCritter.blend"
-    },
-    {
-      "name": "KindBeast.blend",
-      "stem": "kindbeast",
-      "extension": "blend",
-      "category": "Models/Entities/Creatures/Aliens/Xenobiology",
-      "ss3d_art_path": "Assets/Models/Entities/Creatures/Aliens/Xenobiology/KindBeast.blend",
-      "import_target_path": "Assets/Art/Models/Entities/Creatures/Aliens/Xenobiology/KindBeast.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Creatures/Aliens/Xenobiology/KindBeast.blend"
     },
     {
       "name": "Spiders.blend",
@@ -8230,15 +8329,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Security/Turrets/FloorTurret.blend"
     },
     {
-      "name": "Conveyors.blend",
-      "stem": "conveyors",
-      "extension": "blend",
-      "category": "Models/Furniture/Machines/Supply",
-      "ss3d_art_path": "Assets/Models/Furniture/Machines/Supply/Conveyors.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Machines/Supply/Conveyors.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Supply/Conveyors.blend"
-    },
-    {
       "name": "OreRedemptionMachine.blend",
       "stem": "oreredemptionmachine",
       "extension": "blend",
@@ -8246,15 +8336,6 @@
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Supply/OreRedemptionMachine.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Supply/OreRedemptionMachine.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Supply/OreRedemptionMachine.blend"
-    },
-    {
-      "name": "Recycler.blend",
-      "stem": "recycler",
-      "extension": "blend",
-      "category": "Models/Furniture/Machines/Supply",
-      "ss3d_art_path": "Assets/Models/Furniture/Machines/Supply/Recycler.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Machines/Supply/Recycler.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Supply/Recycler.blend"
     },
     {
       "name": "VodaMachine.blend",
@@ -8455,33 +8536,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Chemical/Medications/Pills.blend"
     },
     {
-      "name": "CaffeLatte.blend",
-      "stem": "caffelatte",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Drinks",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Drinks/CaffeLatte.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/CaffeLatte.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Drinks/CaffeLatte.blend"
-    },
-    {
-      "name": "DukePurpleTea.blend",
-      "stem": "dukepurpletea",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Drinks",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Drinks/DukePurpleTea.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/DukePurpleTea.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Drinks/DukePurpleTea.blend"
-    },
-    {
-      "name": "HotCocoa.blend",
-      "stem": "hotcocoa",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Drinks",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Drinks/HotCocoa.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/HotCocoa.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Drinks/HotCocoa.blend"
-    },
-    {
       "name": "Juice.blend",
       "stem": "juice",
       "extension": "blend",
@@ -8507,24 +8561,6 @@
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Drinks/Milk.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/Milk.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Drinks/Milk.blend"
-    },
-    {
-      "name": "RobustCoffee.blend",
-      "stem": "robustcoffee",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Drinks",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Drinks/RobustCoffee.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/RobustCoffee.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Drinks/RobustCoffee.blend"
-    },
-    {
-      "name": "Alcohol.blend",
-      "stem": "alcohol",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/Drinks/Alcohol",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/Drinks/Alcohol/Alcohol.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/Drinks/Alcohol/Alcohol.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/Drinks/Alcohol/Alcohol.blend"
     },
     {
       "name": "ManlyDorf.blend",
@@ -8572,15 +8608,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Dairy/Cheese.blend"
     },
     {
-      "name": "Cookies.blend",
-      "stem": "cookies",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Dessert",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Dessert/Cookies.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Dessert/Cookies.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Dessert/Cookies.blend"
-    },
-    {
       "name": "Donuts.blend",
       "stem": "donuts",
       "extension": "blend",
@@ -8626,15 +8653,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Dessert/Muffins.blend"
     },
     {
-      "name": "Apples.blend",
-      "stem": "apples",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Fruit",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Fruit/Apples.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Fruit/Apples.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Fruit/Apples.blend"
-    },
-    {
       "name": "BananaOld.blend",
       "stem": "bananaold",
       "extension": "blend",
@@ -8642,15 +8660,6 @@
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Fruit/BananaOld.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Fruit/BananaOld.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Fruit/BananaOld.blend"
-    },
-    {
-      "name": "Cherries.blend",
-      "stem": "cherries",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Fruit",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Fruit/Cherries.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Fruit/Cherries.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Fruit/Cherries.blend"
     },
     {
       "name": "Grapefruit.blend",
@@ -8671,15 +8680,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Fruit/Grapes.blend"
     },
     {
-      "name": "LemonLimeOrange.blend",
-      "stem": "lemonlimeorange",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Fruit",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Fruit/LemonLimeOrange.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Fruit/LemonLimeOrange.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Fruit/LemonLimeOrange.blend"
-    },
-    {
       "name": "Mango.blend",
       "stem": "mango",
       "extension": "blend",
@@ -8698,15 +8698,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Fruit/Pear.blend"
     },
     {
-      "name": "Pumpkin.blend",
-      "stem": "pumpkin",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Fruit",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Fruit/Pumpkin.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Fruit/Pumpkin.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Fruit/Pumpkin.blend"
-    },
-    {
       "name": "WatermelonV2.blend",
       "stem": "watermelonv2",
       "extension": "blend",
@@ -8714,33 +8705,6 @@
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Fruit/WatermelonV2.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Fruit/WatermelonV2.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Fruit/WatermelonV2.blend"
-    },
-    {
-      "name": "Baguette.blend",
-      "stem": "baguette",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Grain",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Grain/Baguette.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Grain/Baguette.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Grain/Baguette.blend"
-    },
-    {
-      "name": "Bread.blend",
-      "stem": "bread",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Grain",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Grain/Bread.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Grain/Bread.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Grain/Bread.blend"
-    },
-    {
-      "name": "Dough.blend",
-      "stem": "dough",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Grain",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Grain/Dough.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Grain/Dough.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Grain/Dough.blend"
     },
     {
       "name": "RawSpaghetti.blend",
@@ -8752,15 +8716,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Grain/RawSpaghetti.blend"
     },
     {
-      "name": "Tortilla.blend",
-      "stem": "tortilla",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Grain",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Grain/Tortilla.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Grain/Tortilla.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Grain/Tortilla.blend"
-    },
-    {
       "name": "Bacon.blend",
       "stem": "bacon",
       "extension": "blend",
@@ -8770,24 +8725,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Meat/Bacon.blend"
     },
     {
-      "name": "Drumsticks.blend",
-      "stem": "drumsticks",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Meat",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Meat/Drumsticks.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Meat/Drumsticks.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Meat/Drumsticks.blend"
-    },
-    {
-      "name": "Eggs.blend",
-      "stem": "eggs",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Meat",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Meat/Eggs.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Meat/Eggs.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Meat/Eggs.blend"
-    },
-    {
       "name": "FishFillet.blend",
       "stem": "fishfillet",
       "extension": "blend",
@@ -8795,15 +8732,6 @@
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Meat/FishFillet.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Meat/FishFillet.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Meat/FishFillet.blend"
-    },
-    {
-      "name": "MeatPatty.blend",
-      "stem": "meatpatty",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Meat",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Meat/MeatPatty.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Meat/MeatPatty.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Meat/MeatPatty.blend"
     },
     {
       "name": "Salmon.blend",
@@ -8824,15 +8752,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Meat/Sausage.blend"
     },
     {
-      "name": "Steaks.blend",
-      "stem": "steaks",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Meat",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Meat/Steaks.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Meat/Steaks.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Meat/Steaks.blend"
-    },
-    {
       "name": "SteaksV2.blend",
       "stem": "steaksv2",
       "extension": "blend",
@@ -8840,15 +8759,6 @@
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Meat/SteaksV2.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Meat/SteaksV2.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Meat/SteaksV2.blend"
-    },
-    {
-      "name": "4NoRaisins.blend",
-      "stem": "4noraisins",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Snacks",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Snacks/4NoRaisins.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Snacks/4NoRaisins.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Snacks/4NoRaisins.blend"
     },
     {
       "name": "CandyCane.blend",
@@ -8885,24 +8795,6 @@
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Snacks/ChickenWings.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Snacks/ChickenWings.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Snacks/ChickenWings.blend"
-    },
-    {
-      "name": "Chips.blend",
-      "stem": "chips",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Snacks",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Snacks/Chips.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Snacks/Chips.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Snacks/Chips.blend"
-    },
-    {
-      "name": "ChocolateBar.blend",
-      "stem": "chocolatebar",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Snacks",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Snacks/ChocolateBar.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Snacks/ChocolateBar.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Snacks/ChocolateBar.blend"
     },
     {
       "name": "CupRamen.blend",
@@ -8977,33 +8869,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Snacks/PeanutButter.blend"
     },
     {
-      "name": "Popcorn.blend",
-      "stem": "popcorn",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Snacks",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Snacks/Popcorn.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Snacks/Popcorn.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Snacks/Popcorn.blend"
-    },
-    {
-      "name": "SpaceFries.blend",
-      "stem": "spacefries",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Snacks",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Snacks/SpaceFries.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Snacks/SpaceFries.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Snacks/SpaceFries.blend"
-    },
-    {
-      "name": "SpaceTwinkie.blend",
-      "stem": "spacetwinkie",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Snacks",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Snacks/SpaceTwinkie.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Snacks/SpaceTwinkie.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Snacks/SpaceTwinkie.blend"
-    },
-    {
       "name": "Bungo.blend",
       "stem": "bungo",
       "extension": "blend",
@@ -9047,15 +8912,6 @@
       "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Vegetables/Eggplant.blend",
       "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Vegetables/Eggplant.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Vegetables/Eggplant.blend"
-    },
-    {
-      "name": "Potatos.blend",
-      "stem": "potatos",
-      "extension": "blend",
-      "category": "Models/Items/Consumable/Food/General/Vegetables",
-      "ss3d_art_path": "Assets/Models/Items/Consumable/Food/General/Vegetables/Potatos.blend",
-      "import_target_path": "Assets/Art/Models/Items/Consumable/Food/General/Vegetables/Potatos.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Consumable/Food/General/Vegetables/Potatos.blend"
     },
     {
       "name": "Tofu.blend",
@@ -9652,15 +9508,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Generic/Walkman.blend"
     },
     {
-      "name": "ZippoLighter.blend",
-      "stem": "zippolighter",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Generic",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Generic/ZippoLighter.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Generic/ZippoLighter.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Generic/ZippoLighter.blend"
-    },
-    {
       "name": "Bibles.blend",
       "stem": "bibles",
       "extension": "blend",
@@ -9956,6 +9803,15 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Storage/Objects/LeatherPouch.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Objects/LeatherPouch.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Objects/LeatherPouch.blend"
+    },
+    {
+      "name": "Packages.blend",
+      "stem": "packages",
+      "extension": "blend",
+      "category": "Models/Items/Functional/Storage/Objects",
+      "ss3d_art_path": "Assets/Models/Items/Functional/Storage/Objects/Packages.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Objects/Packages.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Objects/Packages.blend"
     },
     {
       "name": "Beakers.blend",
@@ -10541,15 +10397,6 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Security/Flash.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Security/Flash.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Security/Flash.blend"
-    },
-    {
-      "name": "Handcuffs.blend",
-      "stem": "handcuffs",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Tools/Security",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Security/Handcuffs.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Security/Handcuffs.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Security/Handcuffs.blend"
     },
     {
       "name": "Chainsaw.blend",
@@ -11758,6 +11605,15 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Weapons/Throwing/Shuriken.blend"
     },
     {
+      "name": "Airlocks.blend",
+      "stem": "airlocks",
+      "extension": "blend",
+      "category": "Models/Structures/Doors",
+      "ss3d_art_path": "Assets/Models/Structures/Doors/Airlocks.blend",
+      "import_target_path": "Assets/Art/Models/Structures/Doors/Airlocks.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Doors/Airlocks.blend"
+    },
+    {
       "name": "CentcomAirlock.blend",
       "stem": "centcomairlock",
       "extension": "blend",
@@ -11911,15 +11767,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Pipes/TransitTubes.blend"
     },
     {
-      "name": "AirlockSensor.blend",
-      "stem": "airlocksensor",
-      "extension": "blend",
-      "category": "Models/Structures/WallMounts",
-      "ss3d_art_path": "Assets/Models/Structures/WallMounts/AirlockSensor.blend",
-      "import_target_path": "Assets/Art/Models/Structures/WallMounts/AirlockSensor.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/AirlockSensor.blend"
-    },
-    {
       "name": "DefibrillatorCabinet.blend",
       "stem": "defibrillatorcabinet",
       "extension": "blend",
@@ -11983,15 +11830,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/PeppersprayDispenser.blend"
     },
     {
-      "name": "RequestConsole.blend",
-      "stem": "requestconsole",
-      "extension": "blend",
-      "category": "Models/Structures/WallMounts",
-      "ss3d_art_path": "Assets/Models/Structures/WallMounts/RequestConsole.blend",
-      "import_target_path": "Assets/Art/Models/Structures/WallMounts/RequestConsole.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/RequestConsole.blend"
-    },
-    {
       "name": "SecurityCamera.blend",
       "stem": "securitycamera",
       "extension": "blend",
@@ -12044,15 +11882,6 @@
       "ss3d_art_path": "Assets/Models/Structures/WallMounts/Urinal.blend",
       "import_target_path": "Assets/Art/Models/Structures/WallMounts/Urinal.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/Urinal.blend"
-    },
-    {
-      "name": "WallButton.blend",
-      "stem": "wallbutton",
-      "extension": "blend",
-      "category": "Models/Structures/WallMounts",
-      "ss3d_art_path": "Assets/Models/Structures/WallMounts/WallButton.blend",
-      "import_target_path": "Assets/Art/Models/Structures/WallMounts/WallButton.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/WallButton.blend"
     },
     {
       "name": "WallSafe.blend",

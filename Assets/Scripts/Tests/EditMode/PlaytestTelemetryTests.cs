@@ -304,6 +304,29 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void ClientSystemWatch_SendsTheFirstReportAndEachChangeOnceItSettles()
+        {
+            ClientSystemWatch watch = new();
+            ClientSystemReport fsr = new() { Upscaler = "FSR", ScreenWidth = 1440 };
+            Assert.IsFalse(watch.ShouldSend(fsr, 0f));
+            Assert.IsTrue(watch.ShouldSend(fsr, ClientSystemWatch.SettleSeconds), "the first report");
+            Assert.IsFalse(watch.ShouldSend(fsr, 60f), "nothing changed");
+
+            ClientSystemReport stp = fsr;
+            stp.Upscaler = "STP";
+            for (int second = 0; second < 5; second++)
+            {
+                stp.ScreenWidth++;
+                Assert.IsFalse(watch.ShouldSend(stp, 61f + second), "the window is still being dragged");
+            }
+
+            Assert.IsTrue(watch.ShouldSend(stp, 65f + ClientSystemWatch.SettleSeconds), "the change has settled");
+            Assert.IsFalse(watch.ShouldSend(fsr, 70f));
+            Assert.IsFalse(watch.ShouldSend(stp, 71f), "changed back before it settled");
+            Assert.IsFalse(watch.ShouldSend(stp, 80f), "still what was last sent");
+        }
+
+        [Test]
         public void ClientSentStrings_AreClippedBeforeTheServerLogsThem()
         {
             Assert.AreEqual(string.Empty, PlayerSubSystem.Clip(null, 4));

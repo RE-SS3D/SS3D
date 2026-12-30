@@ -113,11 +113,11 @@ namespace SS3D.Systems.Npc
 
         public NpcBrainState BrainState => _brain?.State ?? NpcBrainState.Idle;
 
-        /// <summary>Server: it thinks and moves with nobody near (a bot that is switched on, or a player in it).</summary>
-        public bool StaysAwake => (_mind != null && _mind.StaysAwake) || IsDriven;
+        /// <summary>Server: it thinks and moves with nobody near (a bot that is switched on, a player in it, or a creature thrown into space).</summary>
+        public bool StaysAwake => (_mind != null && _mind.StaysAwake) || IsDriven || (_mover != null && _mover.IsFlung);
 
         /// <summary>Server: a player moves it, not its brain.</summary>
-        private bool IsDriven => _body != null && _body.IsDriven;
+        public bool IsDriven => _body != null && _body.IsDriven;
 
         protected override void OnAwake()
         {
@@ -382,7 +382,7 @@ namespace SS3D.Systems.Npc
         private void Squeak(float now)
         {
             _lastSqueakAt = now;
-            PlaySound(_profile.SqueakSoundIds, 0.6f, maxRange: SqueakRange);
+            PlaySound(_profile.SqueakSoundIds, 0.6f, SoundPitch.Vary(), SqueakRange);
         }
 
         /// <summary>Server: it was gibbed or dusted, so neither its corpse item nor a machine's parts come of it.</summary>
@@ -433,14 +433,14 @@ namespace SS3D.Systems.Npc
         private bool IsAirDangerous()
         {
             return SubSystems.TryGet(out AtmosSubSystem atmos)
-                && AirHazard.TileIsDangerous(atmos.Simulation, TileCoord.At(transform.position), withMargin: false);
+                && AirHazard.TileIsDangerous(atmos.Simulation, TileMaps.TileUnder(transform.position), withMargin: false);
         }
 
         // Only while its tile's gas is alight: hot, cold or thin air alone does nothing to a carp (npcs.md §6).
         private float FireDamage()
         {
             return SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.Simulation != null
-                && atmos.Simulation.TryGetCellDebugInfo(TileCoord.At(transform.position), out AtmosCellDebugInfo info)
+                && atmos.Simulation.TryGetCellDebugInfo(TileMaps.TileUnder(transform.position), out AtmosCellDebugInfo info)
                 && info.BurnIntensity > 0f
                 ? HealthEnvironmentExposure.EnvironmentalBurnDamage(info.Temperature, info.BurnIntensity, coldProtection: 1f)
                 : 0f;

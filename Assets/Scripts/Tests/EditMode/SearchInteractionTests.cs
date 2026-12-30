@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
@@ -20,6 +21,14 @@ namespace EditorTests
             Assert.AreEqual(
                 InteractionTier.Instant,
                 SearchInteraction.Instance.GetTier(default));
+        }
+
+        // Playtest 2026-12-26: a plain click on someone opened their inventory by accident.
+        [Test]
+        public void APlainClickNeverRunsIt()
+        {
+            List<InteractionEntry> onlySearch = new() { new InteractionEntry(null, SearchInteraction.Instance) };
+            Assert.AreEqual(-1, InteractionPipeline.DefaultIndex(onlySearch));
         }
 
         [Test]

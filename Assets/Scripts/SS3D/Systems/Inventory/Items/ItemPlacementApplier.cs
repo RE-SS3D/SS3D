@@ -34,6 +34,14 @@ namespace SS3D.Systems.Inventory.Items
 
         [SingleWriter("SS3D.Systems.Inventory.Items.ItemPlacementApplier")]
         internal bool Shown = true;
+
+        /// <summary>The root of the grid whose deck it lies on: its parent while it is loose.</summary>
+        [SingleWriter("SS3D.Systems.Inventory.Items.ItemPlacementApplier")]
+        internal Transform Deck;
+
+        /// <summary>What it was a child of before it came aboard (the map, for one it keeps).</summary>
+        [SingleWriter("SS3D.Systems.Inventory.Items.ItemPlacementApplier")]
+        internal Transform Home;
     }
 
     /// <summary>
@@ -119,6 +127,47 @@ namespace SS3D.Systems.Inventory.Items
         }
 
         /// <summary>
+        /// Names the grid root the item lies aboard, or null for none (<see cref="GridCargo"/>). A loose item hangs under it;
+        /// a held one stays with its holder, and goes to the deck if it is let go while still named aboard.
+        /// </summary>
+        public static void SetDeck(Item item, Transform deck, bool keepWorldPose = true)
+        {
+            AppliedPlacement state = item.Placement;
+            Transform from = state.Deck;
+            state.Deck = deck;
+            if (item.Holder.Kind != HolderKind.None || state.Kind != HolderKind.None)
+            {
+                return;
+            }
+
+            Transform parent = item.transform.parent;
+            if (deck == null)
+            {
+                Transform home = state.Home != null ? state.Home : null;
+                state.Home = null;
+                if (parent != null && parent == from)
+                {
+                    item.transform.SetParent(home, true);
+                }
+
+                return;
+            }
+
+            if (parent == deck)
+            {
+                return;
+            }
+
+            if (parent == null || parent != from)
+            {
+                // The grid's own map goes where the grid goes: no place to leave an item that is off it.
+                state.Home = parent != null && !parent.IsChildOf(deck) ? parent : null;
+            }
+
+            item.transform.SetParent(deck, keepWorldPose);
+        }
+
+        /// <summary>
         /// Derives the item's shown state again and pushes it to its renderers, inactive ones included, and to what it holds.
         /// For a presenter that starts or stops showing it, and for a swap of the item's own renderers (a paper's shape).
         /// </summary>
@@ -187,6 +236,8 @@ namespace SS3D.Systems.Inventory.Items
             AttachedContainer from = state.Applied;
             state.Applied = null;
             state.Kind = HolderKind.None;
+            state.Deck = null;
+            state.Home = null;
             if (ReferenceEquals(from, null))
             {
                 return;
@@ -198,10 +249,15 @@ namespace SS3D.Systems.Inventory.Items
             // A body's scene still reads as valid there, so IsSceneInstance isn't enough.
             // So does a holder being despawned: a host deletes a cabinet's extinguisher, then the cabinet, and its client
             // only stops the extinguisher once Unity is already destroying it with the cabinet (a map clear, 2026-12-17).
-            if (from != null && from.Presenter != null && item.gameObject.scene.isLoaded
-                && (from.NetworkObject == null || !from.NetworkObject.IsDestroying))
+            if (from != null && item.gameObject.scene.isLoaded && (from.NetworkObject == null || !from.NetworkObject.IsDestroying))
             {
-                from.Presenter.Release(item, null);
+                if (from.Presenter != null)
+                {
+                    from.Presenter.Release(item, null);
+                }
+
+                // An item deleted in a hand (eaten, used up) leaves it as a dropped one does: the arms went on holding a weapon.
+                from.ProcessItemDetached(item);
             }
         }
 
@@ -247,6 +303,11 @@ namespace SS3D.Systems.Inventory.Items
         /// </summary>
         public static void ShowCopy(Item copy, bool wornForm = false)
         {
+            foreach (IIconPose part in copy.GetComponentsInChildren<IIconPose>(true))
+            {
+                part.PoseForIcon();
+            }
+
             if (wornForm && copy.TryGetComponent(out ClothingItemPresentation clothing))
             {
                 clothing.ApplyWornShapedForm();
@@ -300,9 +361,23 @@ namespace SS3D.Systems.Inventory.Items
         private static void Enter(Item item, AppliedPlacement state, ItemHolder holder, AttachedContainer target, AttachedContainer from)
         {
             state.Kind = holder.Kind;
+            if (holder.Kind != HolderKind.None)
+            {
+                state.Home = null;
+                if (state.Deck != null)
+                {
+                    LetGo(item, state.Deck);
+                }
+            }
+
             switch (holder.Kind)
             {
                 case HolderKind.None:
+                    if (state.Deck != null)
+                    {
+                        item.transform.SetParent(state.Deck, true);
+                    }
+
                     item.ApplyRestScale();
                     item.Unfreeze();
                     SetTransformSync(item, true);

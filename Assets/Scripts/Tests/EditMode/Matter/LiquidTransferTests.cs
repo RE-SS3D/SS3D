@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FishNet.Object;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Interactions;
@@ -226,6 +227,38 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.AreEqual(0f, Offer(source, mine).ClientDelay, "into yourself at once");
         }
 
+        // A line that names its reader as the one who did it never reaches them (ActionMessageRecipients).
+        [Test]
+        public void InjectingYourself_IsSaidToYou_AndInjectingSomeoneElse_NamesYou()
+        {
+            SubstanceContainer syringe = Vessel(1200f);
+            Fill(syringe, "space_cola", 1100f);
+            syringe.gameObject.AddComponent<Syringe>();
+            StubSource source = syringe.gameObject.AddComponent<StubSource>();
+            BodyTarget mine = Body("Mine");
+            BodyTarget other = Body("Other");
+            NetworkObject me = Networked(mine);
+            NetworkObject them = Networked(other);
+            syringe.transform.SetParent(mine.transform, false);
+
+            InteractionNarration self = Inject(source, mine);
+            Assert.AreEqual(InjectInteraction.IntoYourself, self.Key);
+            Assert.IsTrue(self.Actor == null, "no actor, or the line is dropped");
+            Assert.AreSame(me, self.Target);
+            Assert.Greater(self.AmountMl, 0f);
+
+            InteractionNarration given = Inject(source, other);
+            Assert.AreEqual(InjectInteraction.IntoOther, given.Key);
+            Assert.AreSame(me, given.Actor);
+            Assert.AreSame(them, given.Target);
+
+            IInjectable blood = other.GetComponent<BodyReagents>();
+            blood.ServerInjectFrom(syringe, blood.BloodRoomMl);
+            InteractionNarration refused = Inject(source, other);
+            Assert.AreEqual(InjectInteraction.BloodFull, refused.Key);
+            Assert.AreSame(me, refused.Target, "the one holding the syringe hears why");
+        }
+
         [Test]
         public void AContainerThatLeavesFull_LeavesTheCensusBalanced()
         {
@@ -389,6 +422,28 @@ namespace SS3D.Tests.EditMode.Matter
             source.GetComponent<Syringe>().GetSourceInteractions(new IInteractionTarget[] { body }, entries, new InteractionEvent(source, null));
             Assert.AreEqual(1, entries.Count, "Inject is offered on the body");
             return (InjectInteraction)entries[0].Interaction;
+        }
+
+        private static NetworkObject Networked(BodyTarget body) =>
+            body.TryGetComponent(out NetworkObject own) ? own : body.gameObject.AddComponent<NetworkObject>();
+
+        /// <summary>The injection once its delay has passed, and the line it narrates.</summary>
+        private static InteractionNarration Inject(StubSource source, BodyTarget body)
+        {
+            InteractionNarration said = default;
+            void Heard(InteractionNarration narration) => said = narration;
+            InteractionNarration.ServerNarrated += Heard;
+            try
+            {
+                typeof(InjectInteraction).GetMethod("StartDelayed", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .Invoke(Offer(source, body), new object[] { new InteractionEvent(source, body), new InteractionReference(1) });
+            }
+            finally
+            {
+                InteractionNarration.ServerNarrated -= Heard;
+            }
+
+            return said;
         }
 
         private sealed class BodyTarget : MonoBehaviour, IInteractionTarget, IGameObjectProvider

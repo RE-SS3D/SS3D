@@ -217,6 +217,7 @@ GameObject:
   - component: {fileID: 2135048510297352084}
   - component: {fileID: 8844287404223158147}
   - component: {fileID: 1392344557297588459}
+  - component: {fileID: 7241853906127735518}
   m_Layer: 12
   m_Name: MaskContainer
   m_TagString: Untagged
@@ -291,6 +292,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _clothType: 0
+--- !u!114 &7241853906127735518
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3164641185267799141}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a22da87f9c4da4a4ab92a33c28b4e88f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Smoking.MouthPresenter
+  _lips: {x: 0, y: 0.018, z: 0.134}
+  _turn: {x: 0, y: 0, z: 0}
 --- !u!1 &3647313004604900237
 GameObject:
   m_ObjectHideFlags: 0
@@ -1166,6 +1181,7 @@ GameObject:
   - component: {fileID: 3065600715364136503}
   - component: {fileID: 1711607012168321612}
   - component: {fileID: 5703614563686345729}
+  - component: {fileID: 4019805023412430667}
   m_Layer: 10
   m_Name: HumanHead
   m_TagString: Untagged
@@ -1463,6 +1479,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 4892245229350837848}
   AttachmentPoint: {fileID: 3842349965181237474}
   AttachmentPointAlt: {fileID: 3842349965181237474}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 0
   _overrideIconRotation: 0
@@ -1500,10 +1517,6 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 4176238770325068939}
   _networkObjectCache: {fileID: 4176238770325068939}
   ViewPoint: {fileID: 0}
-  _mind:
-    NetworkManager: {fileID: 0}
-    NetworkBehaviour: {fileID: 0}
-    _value: {fileID: 1256239026443271520, guid: 06a27ffa07c1c754c9590607a5a80030, type: 3}
   Ghost: {fileID: 2798955099631966591, guid: 7bbb74a7ffc8cae44baa886de43c586b, type: 3}
 --- !u!95 &3065600715364136503
 Animator:
@@ -1787,3 +1800,15 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7769968773620805975, guid: 30794a01d5f4c174a9d20b2c632f2dca, type: 3}
   m_PrefabInstance: {fileID: 7850488231015040912}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &4019805023412430667
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8006468508714419156}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa34d3b64bad64d47b91ed55cb2d1476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.MayHoldMind

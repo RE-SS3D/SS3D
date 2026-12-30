@@ -1,6 +1,6 @@
 /*
- * The comms feed: radio cards middle left, the all-station banner at the top (UI bible #gameplay/comms-feed, ported
- * 2026-12-16). A radio card (300 px wide) is the HUD's near-black float with the channel's colour on its left edge, header and glyph
+ * The comms feed: radio cards middle left, the all-station banner at the top and the action feed under it (at the end
+ * of this sheet). The first two are the UI bible's #gameplay/comms-feed, ported 2026-12-16. A radio card (300 px wide) is the HUD's near-black float with the channel's colour on its left edge, header and glyph
  * (CommsFeedView sets it from the channel asset), the sender's name under the channel in a lighter tone of it. The
  * banner stands apart: a warm dark plate framed in --ui-warn, its title near-black on an amber band across the top
  * between chevrons that chase toward it, the line between two amber megaphone badges that glow, a size smaller when
@@ -123,12 +123,20 @@
     white-space: normal;
 }
 
+/* Centres the banner along the top edge; the view sets its right inset on a screen too narrow to clear the OOC column. */
+.comms-feed__announce-strip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-start;
+}
+
 /* The all-station banner, a thing apart rather than a bigger card (owner, 2026-12-16: "needs to stand out"): hung from
    the top edge, a warm dark plate framed in amber, square on top. */
 .comms-feed__announce {
-    position: absolute;
-    top: 0;
-    /* left set in code: panelWidth/2 - width/2 (avoid USS translate:-50% staleness) */
     min-width: 640px;
     max-width: 1000px;
     flex-direction: column;
@@ -301,3 +309,96 @@
 .comms-feed__announce-job--cargo { color: var(--ui-dept-cargo); }
 .comms-feed__announce-job--service { color: var(--ui-dept-service); }
 .comms-feed__announce-job--civilian { color: var(--ui-dept-civilian); }
+
+/* ── The action feed (action-messages.md §5; ActionFeedView): what people do around you, what is done to you and why
+   something you tried didn't work, down from the top centre, the newest first. The view moves it down by the banner's
+   height while one shows, and gives it the banner strip's right inset. */
+.action-feed {
+    position: absolute;
+    left: 0;
+    top: 20px;
+    right: 0;
+    flex-direction: column;
+    align-items: center;
+    transition-property: translate;
+    transition-duration: 0.3s;
+    transition-timing-function: ease-out-cubic;
+}
+
+/* The icon and the left edge say what a line is to you: pink for what people do, the edge only when it is done to you,
+   red when it is hostile, amber for why something you tried didn't work. */
+.action-line {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    max-width: 560px;
+    margin-bottom: 3px;
+    padding: 3px 10px 3px 8px;
+    background-color: var(--ui-hud-panel);
+    border-left-width: 3px;
+    border-left-color: var(--ui-line-frame);
+    border-radius: var(--ui-cell-radius);
+}
+
+.action-line--aimed { border-left-color: var(--ui-cat-sweet); }
+.action-line--hostile { border-left-color: var(--ui-danger); }
+.action-line--refusal { border-left-color: var(--ui-warn); }
+
+.action-line.ui-enter {
+    opacity: 0;
+    translate: 0 -8px;
+}
+
+.action-line.ui-enter.ui-enter--in {
+    opacity: 1;
+    translate: 0 0;
+    transition-property: opacity, translate;
+    transition-duration: 0.18s, 0.18s;
+    transition-timing-function: ease-out-cubic, ease-out-cubic;
+}
+
+.action-line__icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin-right: 7px;
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Hand.png");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-cat-sweet);
+}
+
+.action-line--hostile .action-line__icon {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ExclamationCircle.png");
+    -unity-background-image-tint-color: var(--ui-danger);
+}
+
+.action-line--refusal .action-line__icon {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Ban.png");
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+.action-line--gesture .action-line__icon {
+    background-image: url("project://database/Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/hand_thin_point.svg");
+}
+
+.action-line__text {
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/ChakraPetchRegularSDF.asset");
+    font-size: var(--ui-type-state);
+    color: var(--ui-text);
+    -unity-text-align: middle-left;
+    white-space: normal;
+}
+
+/* "×3": the same line came again while it was up. */
+.action-line__count {
+    flex-shrink: 0;
+    margin: 0 0 0 8px;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/ChakraPetchSemiBoldSDF.asset");
+    font-size: var(--ui-type-label);
+    color: var(--ui-text-dim);
+    -unity-text-align: middle-right;
+}

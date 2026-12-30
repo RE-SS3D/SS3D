@@ -73,6 +73,13 @@ namespace SS3D.Systems.Examine
 
             if (placed.Layer == TileLayer.Turf && placed.GenericType == TileObjectGenericType.Floor)
             {
+                if (placed.NameString == ConstructionNames.ReinforcedFloor)
+                {
+                    key = ExamineConstructionKeys.FloorReinforced;
+                    fallback = ExamineConstructionKeys.FloorReinforcedFallback;
+                    return true;
+                }
+
                 if (ConstructionObjectRules.IsDamaged(placed) && ConstructionFloorTiles.IsPryable(placed.NameString))
                 {
                     key = ExamineConstructionKeys.FloorDamaged;
@@ -102,13 +109,14 @@ namespace SS3D.Systems.Examine
 
         private static bool IsBare(PlacedTileObject plenum)
         {
-            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null)
+            TileMap map = TileMaps.MapOf(plenum);
+            if (map == null)
             {
                 return false;
             }
 
             // TryGet: examine must not create chunks.
-            return !tiles.CurrentMap.TryGetTileLocation(TileLayer.Turf, ConstructionApply.GridWorld(plenum), out ITileLocation turf)
+            return !map.TryGetTileLocation(TileLayer.Turf, ConstructionApply.GridWorld(plenum), out ITileLocation turf)
                 || turf.IsFullyEmpty();
         }
     }

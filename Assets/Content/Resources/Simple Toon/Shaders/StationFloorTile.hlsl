@@ -92,6 +92,8 @@ float FloorTile_Diamonds(float2 p)
     return lerp(diamond, radius * radius * 0.5, saturate(pDeriv * 2.0 - 1.0));
 }
 
+#include "Assets/Content/Resources/Simple Toon/Shaders/TileChart.hlsl"
+
 // Floor paint, outside UnityPerMaterial: globals set by FloorPaintView, shared by
 // every floor. Unset globals read zero, which is no paint.
 TEXTURE2D(_FloorPaintMap);
@@ -110,6 +112,9 @@ half4 FloorTile_Paint(float3 positionWS)
 {
     if ((GetMeshRenderingLayer() & FLOOR_PAINT_RENDERING_LAYER) == 0u)
         return half4(0.0, 0.0, 0.0, 0.0);
+
+    // Paint is the station's: a shuttle's floor isn't painted by the squares it flies over.
+    positionWS.xz = TileChart_From(positionWS.xz);
 
     // A square is half a tile; tile (x, z) is centred on the integer point (x, z).
     float2 texel = floor((positionWS.xz + 0.5) * 2.0) - _FloorPaintRect.xy;

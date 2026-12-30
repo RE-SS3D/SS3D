@@ -43,6 +43,8 @@ namespace SS3D.Systems.Vision
         private Vector2Int _mesonTile = new(int.MinValue, int.MinValue);
         private Vector2Int _tRayTile = new(int.MinValue, int.MinValue);
         private int _mapVersion = -1;
+        private TileMap _map;
+        private Matrix4x4 _mapPlace;
         private float _mesonBuiltAt;
         private float _tRayBuiltAt;
 
@@ -69,19 +71,26 @@ namespace SS3D.Systems.Vision
                 }
             }
 
-            Vector2Int tile = new(Mathf.FloorToInt(eye.x + 0.5f), Mathf.FloorToInt(eye.z + 0.5f));
-            TileMap map = SubSystems.TryGet(out TileSubSystem tiles) ? tiles.CurrentMap : null;
+            TileCoord under = TileMaps.TileUnder(eye);
+            Vector2Int tile = under.Grid;
+            TileMap map = TileMaps.MapWithId(under.MapId);
             int version = map != null ? map.StructureVersion : -1;
-            if (version != _mapVersion)
+            if (version != _mapVersion || map != _map)
             {
+                _map = map;
                 _mapVersion = version;
                 _structure.Forget();
                 _tRay.Forget();
                 _mesonTile = _tRayTile = new Vector2Int(int.MinValue, int.MinValue);
             }
 
+            // What is drawn is kept where it was in the world, so a shuttle under way needs it again.
+            Matrix4x4 place = TileMaps.FrameOf(under.MapId).Matrix;
+            bool moved = place != _mapPlace;
+            _mapPlace = place;
+
             float now = Time.unscaledTime;
-            if (_wearsMesons && (tile != _mesonTile || now - _mesonBuiltAt > RefreshSeconds))
+            if (_wearsMesons && (moved || tile != _mesonTile || now - _mesonBuiltAt > RefreshSeconds))
             {
                 using (MesonMarker.Auto())
                     _structure.Build(map, tile, VisionAidsRenderContext.Meson, validate: tile == _mesonTile);
@@ -89,7 +98,7 @@ namespace SS3D.Systems.Vision
                 _mesonBuiltAt = now;
             }
 
-            if (tRayOn && (tile != _tRayTile || now - _tRayBuiltAt > RefreshSeconds))
+            if (tRayOn && (moved || tile != _tRayTile || now - _tRayBuiltAt > RefreshSeconds))
             {
                 using (TRayMarker.Auto())
                     _tRay.Build(map, tile, VisionAidsRenderContext.TRay, validate: tile == _tRayTile);
@@ -97,7 +106,8 @@ namespace SS3D.Systems.Vision
                 _tRayBuiltAt = now;
             }
 
-            Vector3 center = new(tile.x, StationBounds.DeckHeight, tile.y);
+            Vector3 center = TileMaps.CentreOf(under);
+            center.y = StationBounds.DeckHeight;
             VisionAidsRenderContext.PublishMeson(_wearsMesons, center, MesonStructureSet.Reach + 0.5f);
             VisionAidsRenderContext.PublishTRay(tRayOn, center, TRayRevealSet.Reach + 0.5f);
             Shader.SetGlobalVector(EyewearAmbientId, _wearsMesons ? MesonAmbient : Vector4.zero);

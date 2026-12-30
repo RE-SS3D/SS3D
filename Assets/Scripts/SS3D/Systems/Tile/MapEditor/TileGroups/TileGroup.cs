@@ -76,7 +76,7 @@ namespace SS3D.Systems.Tile.MapEditor.TileGroups
     /// A piece of a station saved to be placed again, on any map: a room, with its walls, machines, their setup, the items
     /// lying there, and the floor's paint. Positions count from the group's south-west corner. Kept as its own file
     /// (<see cref="TileGroupStore"/>), apart from every map. What belongs to one map stays out: patrol beacons, whose names
-    /// are a map's own, and which room (area) a cell is in, unless the group is a shuttle, whose rooms go where it goes.
+    /// are a map's own, the evac dock, and which room (area) a cell is in, unless the group is a shuttle, whose rooms go where it goes.
     /// The editor calls one a template.
     /// </summary>
     [Serializable]

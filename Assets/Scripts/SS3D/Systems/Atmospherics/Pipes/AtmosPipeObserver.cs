@@ -47,6 +47,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
         {
         }
 
+        public void OnMapRemoved(int mapId)
+        {
+            _pendingRebuild.RemoveWhere(coord => coord.MapId == mapId);
+            _registry.RemoveMap(mapId);
+        }
+
         /// <summary>
         /// Rebuilds around cleared pipes. A pipe tick passes <paramref name="force"/> false and rebuilds at most every
         /// <see cref="RemovalRebuildIntervalTicks"/>; the map editor forces it, so its views see an edit at once.

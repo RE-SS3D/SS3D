@@ -1,3 +1,4 @@
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -142,6 +143,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             StrideFrequency = 0f;
             Left.Landed = false;
             Right.Landed = false;
+        }
+
+        /// <summary>The moving grid under the body took the feet, their steps and the way it goes along.</summary>
+        public void Carry(in GridShift shift)
+        {
+            Left.Carry(shift);
+            Right.Carry(shift);
+            _planarVelocity = shift.Direction(_planarVelocity);
+            _intent = shift.Direction(_intent);
+            _lastRootYaw += shift.Degrees;
         }
 
         /// <summary>The feet are placed afresh: the next tick's facing is not a turn from the last one.</summary>

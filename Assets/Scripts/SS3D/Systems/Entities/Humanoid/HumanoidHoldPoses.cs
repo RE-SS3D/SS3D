@@ -160,7 +160,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             // A readied throw is not a new action, so the last one may still be the drink: the throw's own grip wins.
-            bool keepsGrip = upright && overProcedural && _gameBody != null && _gameBody.PlaysItemAction && _procedural.ThrowWeight <= 0f;
+            bool keepsGrip = upright && overProcedural && _gameBody != null && _gameBody.KeepsGrips && _procedural.ThrowWeight <= 0f;
 
             foreach (Arm arm in _arms)
             {
@@ -219,9 +219,14 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
             }
 
-            if (posed && overProcedural)
+            if (overProcedural)
             {
-                _procedural.RecordPose();
+                // The holds are absolute poses, so an arm still coming back from a swing settles over them.
+                posed |= _procedural.SettleArmsOverHolds();
+                if (posed)
+                {
+                    _procedural.RecordPose();
+                }
             }
 
             ProceduralProfiling.HoldPoses.End();

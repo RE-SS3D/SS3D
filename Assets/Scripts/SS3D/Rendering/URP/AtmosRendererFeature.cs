@@ -33,7 +33,9 @@ namespace SS3D.Rendering.URP
         private static readonly int AtmosPressureId = Shader.PropertyToID("_AtmosPressure");
         private static readonly int AtmosTemperatureId = Shader.PropertyToID("_AtmosTemperature");
         private static readonly int AtmosCompositionId = Shader.PropertyToID("_AtmosComposition");
-        private static readonly int AtmosVapourId = Shader.PropertyToID("_AtmosVapour");
+        private static readonly int AtmosHazeId = Shader.PropertyToID("_AtmosHaze");
+        private static readonly int AtmosTobaccoId = Shader.PropertyToID("_AtmosTobacco");
+        private static readonly int AtmosTobaccoColorId = Shader.PropertyToID("_AtmosTobaccoColor");
         private static readonly int AtmosFireId = Shader.PropertyToID("_AtmosFire");
         private static readonly int AtmosFlowId = Shader.PropertyToID("_AtmosFlow");
         private static readonly int AtmosMaskId = Shader.PropertyToID("_AtmosMask");
@@ -111,6 +113,16 @@ namespace SS3D.Rendering.URP
         [SerializeField] private float _scatterAmountStart = 0.15f;
         [Tooltip("Scattering gas is at full strength from this much of it.")]
         [SerializeField] private float _scatterAmountFull = 0.75f;
+        [Header("Tobacco smoke")]
+        [Tooltip("Moles of smoke in a tile from which it shows. Under 0.05 the pass doesn't run.")]
+        [SerializeField] private float _tobaccoFromMoles = 0.06f;
+        [Tooltip("Moles in a tile at which it is as thick as it gets.")]
+        [SerializeField] private float _tobaccoFullMoles = 0.9f;
+        [Tooltip("How thick that is: 0.2 hides about a third of the floor.")]
+        [SerializeField] [Range(0f, 1f)] private float _tobaccoStrength = 0.2f;
+        [Tooltip("How unevenly it hangs: 0 is an even veil, 1 is banks with clear air between them.")]
+        [SerializeField] [Range(0f, 1f)] private float _tobaccoBanks = 0.6f;
+        [SerializeField] private Color _tobaccoColor = new(0.66f, 0.65f, 0.63f, 1f);
         [Header("Edges")]
         [Tooltip("Gas volume top, at most. Classic (dual-grid) wall height, so gas never shows above a wall.")]
         [SerializeField] private float _ceilingHeight = ClassicWallTop;
@@ -265,7 +277,7 @@ namespace SS3D.Rendering.URP
                     material.SetTexture(AtmosTemperatureId, snapshot.Temperature);
                 if (snapshot.Composition != null)
                     material.SetTexture(AtmosCompositionId, snapshot.Composition);
-                material.SetTexture(AtmosVapourId, snapshot.Vapour != null ? snapshot.Vapour : Texture2D.blackTexture);
+                material.SetTexture(AtmosHazeId, snapshot.Haze != null ? snapshot.Haze : Texture2D.blackTexture);
                 if (snapshot.FireIntensity != null)
                     material.SetTexture(AtmosFireId, snapshot.FireIntensity);
                 if (snapshot.Flow != null)
@@ -331,6 +343,9 @@ namespace SS3D.Rendering.URP
         {
             _scatterMaterial.SetFloat(AtmosScatterStrengthId, _scatterStrength);
             _scatterMaterial.SetColor(AtmosScatterColorId, _scatterColor);
+            float tobaccoFull = Mathf.Max(_tobaccoFullMoles, _tobaccoFromMoles + 0.01f);
+            _scatterMaterial.SetVector(AtmosTobaccoId, new Vector4(_tobaccoFromMoles, tobaccoFull, _tobaccoStrength, _tobaccoBanks));
+            _scatterMaterial.SetColor(AtmosTobaccoColorId, _tobaccoColor);
             _scatterMaterial.SetInt(AtmosDebugViewId, (int)_debugView);
         }
 

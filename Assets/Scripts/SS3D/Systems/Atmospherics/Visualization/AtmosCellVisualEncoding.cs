@@ -1,4 +1,6 @@
+using SS3D.Rendering.URP;
 using SS3D.Systems.Atmospherics.Jobs;
+using SS3D.Systems.Tile;
 using System;
 using Unity.Collections;
 using UnityEngine;
@@ -38,6 +40,15 @@ namespace SS3D.Systems.Atmospherics.Visualization
         public const float VapourHazeMoles = 0.25f;
 
         public const byte VapourHazeByte = 2;
+
+        /// <summary>Moles of tobacco smoke a step of the smoke byte holds: a tenth of vapour's, since a little of it shows.</summary>
+        public const float SmokeMolesPerStep = 0.01f;
+
+        /// <summary>The least smoke byte that can show (0.05 mol): the scatter pass runs from there.</summary>
+        public const byte SmokeHazeByte = 5;
+
+        // Smoke goes out to clients in steps of this many of its byte: a room fills over minutes, tile by tile.
+        private const int SmokeStepsToTell = 2;
 
         public const byte MaskEmpty = 0;
         public const byte MaskSimulated = 1;
@@ -81,13 +92,16 @@ namespace SS3D.Systems.Atmospherics.Visualization
         }
 
         /// <summary>Temperature of the air under a world position (0 K in vacuum); false for walls and unknown cells.</summary>
-        public static bool TryReadTemperature(float[] temperature, byte[] mask, Vector4 atlasBounds, float worldX,
-            float worldZ, out float kelvin)
+        public static bool TryReadTemperature(in AtmosRenderContext.Snapshot snapshot, Vector3 position, out float kelvin)
         {
             kelvin = 0f;
+            float[] temperature = snapshot.TemperatureData;
+            byte[] mask = snapshot.MaskData;
+            Vector4 atlasBounds = snapshot.AtlasBounds;
+            Vector3 chart = MapPoint.Under(position).Chart;
             int width = (int)atlasBounds.z;
-            int x = Mathf.RoundToInt(worldX - atlasBounds.x);
-            int z = Mathf.RoundToInt(worldZ - atlasBounds.y);
+            int x = Mathf.RoundToInt(chart.x - atlasBounds.x);
+            int z = Mathf.RoundToInt(chart.z - atlasBounds.y);
             if (temperature == null || mask == null || x < 0 || z < 0 || x >= width || z >= (int)atlasBounds.w)
                 return false;
 
@@ -238,19 +252,40 @@ namespace SS3D.Systems.Atmospherics.Visualization
         }
 
         /// <summary>
-        /// The vapour texel: a cell's water vapour in steps of <see cref="VapourMolesPerStep"/>, none for a blocked cell (as
-        /// <see cref="EncodeComposition(AtmosSimulation, int, byte)"/>). Vapour is outside the composition, which keeps
-        /// the core four's shares.
+        /// The haze texel: a cell's water vapour in the low byte (<see cref="EncodeVapour"/>) and its tobacco smoke in the high one
+        /// (<see cref="EncodeSmoke"/>), none for a blocked cell (as <see cref="EncodeComposition(AtmosSimulation, int, byte)"/>). Both
+        /// are outside the composition, which keeps the core four's shares.
         /// </summary>
-        public static byte EncodeVapour(AtmosSimulation simulation, int cellIndex, byte mask)
+        public static ushort EncodeHaze(AtmosSimulation simulation, int cellIndex, byte mask) =>
+            mask == MaskBlocked ? (ushort)0 : EncodeHaze(simulation.MolesRead, cellIndex, simulation.GasTypeCount);
+
+        public static ushort EncodeHaze(NativeArray<float>.ReadOnly moles, int cellIndex, int gasTypes)
         {
-            return mask == MaskBlocked || simulation.GasTypeCount <= AtmosConstants.WaterVapour.Value
-                ? (byte)0
-                : EncodeVapour(simulation.MolesRead[GasMixture.GetMoleIndex(cellIndex, AtmosConstants.WaterVapour)]);
+            byte vapour = gasTypes > AtmosConstants.WaterVapour.Value
+                ? EncodeVapour(moles[GasMixture.GetMoleIndex(cellIndex, AtmosConstants.WaterVapour)])
+                : (byte)0;
+            byte smoke = gasTypes > AtmosConstants.TobaccoSmoke.Value
+                ? EncodeSmoke(moles[GasMixture.GetMoleIndex(cellIndex, AtmosConstants.TobaccoSmoke)])
+                : (byte)0;
+            return (ushort)(vapour | (smoke << 8));
+        }
+
+        /// <summary>
+        /// Whether a cell's haze moved enough to send: any step of vapour, which can cross its haze threshold under the pressure
+        /// epsilon, and two of smoke, or the last of it.
+        /// </summary>
+        public static bool HazeMoved(ushort before, ushort now)
+        {
+            int smoke = now >> 8;
+            int smokeBefore = before >> 8;
+            return (byte)now != (byte)before || Mathf.Abs(smoke - smokeBefore) >= SmokeStepsToTell || (smoke == 0 && smokeBefore != 0);
         }
 
         public static byte EncodeVapour(float moles) =>
             (byte)Mathf.Clamp(Mathf.RoundToInt(moles / VapourMolesPerStep), 0, 255);
+
+        public static byte EncodeSmoke(float moles) =>
+            (byte)Mathf.Clamp(Mathf.RoundToInt(moles / SmokeMolesPerStep), 0, 255);
 
         public static byte ToByte(float normalized)
         {

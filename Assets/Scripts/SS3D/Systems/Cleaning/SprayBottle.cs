@@ -121,7 +121,7 @@ namespace SS3D.Systems.Cleaning
             {
                 if (SubSystems.TryGet(out ActionMessageSubSystem messages))
                 {
-                    messages.Narrate(ActionMessageKeys.SprayNotEnough, null, user.NetworkObject, NetworkObject, ActionVisibility.TargetOnly);
+                    messages.Warn(ActionMessageKeys.SprayNotEnough, user.NetworkObject);
                 }
 
                 return false;
@@ -147,7 +147,7 @@ namespace SS3D.Systems.Cleaning
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
                 audio.PlayAudioSource(AudioType.Sfx, FirefightingAudioTrackIds.Spray, nozzle, NetworkObject, false, 0.25f,
-                    Random.Range(1.6f, 1.8f), 1f, 10f);
+                    1.7f * SoundPitch.Vary(), 1f, 10f);
             }
 
             ObserversSpray(nozzle, feet.y, tiles, blocked, wall, colour, cleans, spared != null ? spared.NetworkObject : null);

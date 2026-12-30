@@ -1,3 +1,4 @@
+using SS3D.Systems.Entities.Humanoid.Driving;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -11,13 +12,13 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>It turns to where it moves, no faster than <see cref="MovementFeel.FacingTurnRate"/>.</summary>
         Movement,
 
-        /// <summary>A combat stance: it eases toward the aim's yaw.</summary>
+        /// <summary>A gun aimed: it eases toward the aim's yaw.</summary>
         Aim,
 
         /// <summary>A throw readying or being thrown: it eases round to the throw's yaw.</summary>
         Throw,
 
-        /// <summary>A held facing (an interaction, a throw's release): it eases round to the yaw quickly and stays on it.</summary>
+        /// <summary>A held facing (an interaction, a swing): it eases round to the yaw quickly and stays on it.</summary>
         Held,
 
         /// <summary>A standing body following the cursor it looks at (<c>HeadLookAim</c>): it eases round to the yaw, slower than a throw.</summary>
@@ -83,6 +84,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Seated in a fixed seat, how fast it spins, degrees a second (<see cref="Body.SeatRules.Spin"/>); 0 otherwise.</summary>
         public float SeatSpin;
 
+        /// <summary>Riding a vehicle, how it drives (<see cref="VehicleStep"/>); at rest otherwise.</summary>
+        public DriveState Drive;
+
         /// <summary>
         /// The walk this tick's input asks for, m/s (<see cref="BodyMoveStep.BraceFor"/>). Walking into the wind braces the
         /// body: the wind can't push it back past a share of this (<see cref="AtmosWind.BracedPush"/>). Set from the tick's own
@@ -115,6 +119,7 @@ namespace SS3D.Systems.Entities.Humanoid
             state.Inertia = default;
             state.ThrowTurnRate = 0f;
             state.LookTurnRate = 0f;
+            state.Drive = default;
         }
 
         /// <summary>The server placed the body (<see cref="BodyMover"/>, P4.6): it stands there at rest, with no coast or shove.</summary>

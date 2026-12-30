@@ -96,6 +96,7 @@ namespace SS3D.Systems.Inputs
             Plain("Hotkeys", hotkeys.ThrowMode, "Throw Mode");
             Plain("Hotkeys", _metabolism, "Metabolism", hint: "Pee or poop on what's under the cursor");
             Plain("Hotkeys", _fallDown, "Fall Down", hint: "Again to get up");
+            Plain("Hotkeys", _resist, "Resist", hint: "Struggle out of a hold or handcuffs");
             Plain("Hotkeys", _pourAmountUp, "Pour amount up", hint: "The vessel in your hand pours more");
             Plain("Hotkeys", _pourAmountDown, "Pour amount down", hint: "The vessel in your hand pours less");
 
@@ -119,7 +120,7 @@ namespace SS3D.Systems.Inputs
             Plain("General", _toggleIntent, "Toggle Help/Harm intent");
             Plain("General", _shove, "Shove", hint: "What is under the cursor");
             Plain("General", _detailedExamine, "Examine", hint: "Hold");
-            Plain("General", _dragModifier, "Drag", hint: "Hold and click; click again to let go");
+            Plain("General", _dragModifier, "Drag", hint: "Hold and click; again on a person holds them, elsewhere lets go");
             Plain("General", _openModifier, "Open Container", hint: "Hold and click");
             Plain("General", _toggleHoverHints, "Toggle Hints", hint: "Outline and name under the cursor");
             Plain("General", _toggleRoundSummary, "Round Summary");

@@ -8,6 +8,7 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Selection;
+using SS3D.Systems.Tile.FloorVisuals;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Actor = SS3D.Core.Behaviours.Actor;
@@ -377,7 +378,7 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
-            if (root.name == OutlineObjectName)
+            if (root.name == OutlineObjectName || root.TryGetComponent(out FloorInsetLid _))
             {
                 return;
             }
@@ -408,8 +409,10 @@ namespace SS3D.Systems.Interactions
 
         private void TryAddMeshOutline(MeshRenderer source)
         {
+            // What can't be picked isn't outlined: the goods behind a vending machine's glass.
             MeshFilter meshFilter = source.GetComponent<MeshFilter>();
-            if (meshFilter == null || meshFilter.sharedMesh == null)
+            if (meshFilter == null || meshFilter.sharedMesh == null
+                || (source.renderingLayerMask & SelectionRenderingLayers.ExcludeFromSelectionPick) != 0)
             {
                 return;
             }

@@ -10,6 +10,7 @@ namespace SS3D.Systems.Construction
         // Tile objects
         public const string Plenum = AssemblyNames.Plenum;
         public const string FloorTurf = AssemblyNames.FloorTurf;
+        public const string ReinforcedFloor = AssemblyNames.ReinforcedFloor;
         public const string Girder = AssemblyNames.Girder;
         public const string GirderPlated = AssemblyNames.GirderPlated;
         public const string Wall = AssemblyNames.Wall;

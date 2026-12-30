@@ -58,6 +58,7 @@ namespace SS3D.Systems.Combat.Editor
                 so.FindProperty("_profile.BurnAbsorption").floatValue = profile.BurnAbsorption;
                 so.FindProperty("_profile.MaxIntegrity").floatValue = profile.MaxIntegrity;
                 so.FindProperty("_profile.CoveredZones").intValue = (int)profile.CoveredZones;
+                so.FindProperty("_profile.BombArmor").floatValue = profile.BombArmor;
                 so.ApplyModifiedPropertiesWithoutUndo();
 
                 PrefabUtility.SaveAsPrefabAsset(root, path);

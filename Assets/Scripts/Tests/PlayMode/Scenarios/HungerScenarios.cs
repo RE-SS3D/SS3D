@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
@@ -18,7 +19,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: the health tick makes a body hungrier, a hungry body's gait slows and its HUD warns, food is eaten in bites from the hand and is gone after the last, a banana leaves its peel in the hand, and a full body is refused and keeps its food, and bites, gulps and fullness are heard (hunger.md §2–§5) · Not cheaper because: crosses the health tick, the synced stage, the HUD, the server interaction pipeline, the food prefabs and item spawning into a live hand
+    // Guards: the health tick makes a body hungrier, a hungry body's gait slows and its HUD warns, food is eaten in bites from the hand and is gone after the last, a banana leaves its peel in the hand, and a full body is refused and keeps its food, and bites, gulps and fullness are heard, and a click on food already eaten is refused without kicking its player (hunger.md §2–§5) · Not cheaper because: crosses the health tick, the synced stage, the HUD, the server interaction pipeline, the food prefabs and item spawning into a live hand
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Hunger)]
     public class HungerScenarios : ScenarioFixture
@@ -71,12 +72,14 @@ namespace SS3D.Tests
             Hunger.ServerSet(12);
             EdibleItemExtension pocket = HoldFood(Items.DonkPocket);
             yield return Hold(0.3f);
+            float facing = Body.transform.eulerAngles.y;
             yield return Eat(pocket);
             yield return WaitFor(() => Hunger.ServerValue == 7, "a bite takes five points");
             Assert.AreEqual(1, pocket.BitesLeft);
             EatingCrumbs crumbs = Body.GetComponent<EatingCrumbs>();
             yield return WaitFor(() => crumbs.Dropped > 0, "crumbs fall from the mouth");
             yield return WaitFor(() => CrumbsOnTheFloor() > 0, "and land on the floor");
+            Assert.AreEqual(0f, Mathf.DeltaAngle(facing, Body.transform.eulerAngles.y), 1f, "eating doesn't turn the body");
             yield return WaitFor(() => Heard("Eat"), "it is heard chewing");
             Assert.IsFalse(Heard("Burp"), "only a full body burps");
             Assert.AreEqual(HungerStage.NotHungry, Hunger.Stage);
@@ -110,6 +113,29 @@ namespace SS3D.Tests
             Assert.AreEqual(HungerState.Full, Hunger.ServerValue);
             EmptyHands(Body);
         }
+
+        /// <summary>
+        /// With a high ping a second click leaves for the server before the client learns the food is gone, and arrives there
+        /// with no target: an exception in the RPC kicked the player (playtest 2026-12-29, a banana).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ClickOnFoodAlreadyEaten_IsRefused_AndKeepsThePlayer()
+        {
+            Hunger.ServerSet(3);
+            uint eat = InteractionId.Of<EatInteraction>().Value;
+            Send(Body.GetComponent<InteractionController>(), "CmdRunInventoryInteraction", null, Hand.gameObject, eat, 0);
+            yield return Hold(0.5f);
+
+            // The Editor never kicks its own host, so what fails this test on a throwing command is the exception FishNet logs.
+            EdibleItemExtension pocket = HoldFood(Items.DonkPocket);
+            yield return Eat(pocket);
+            yield return WaitFor(() => pocket.BitesLeft == 1, "and can still eat");
+            EmptyHands(Body);
+        }
+
+        /// <summary>Calls the owner's command as its click does, so it goes through FishNet's reader on the server.</summary>
+        private static void Send(Component on, string command, params object[] arguments) =>
+            on.GetType().GetMethod(command, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(on, arguments);
 
         [UnityTest]
         public IEnumerator Drinking_IsHeard()

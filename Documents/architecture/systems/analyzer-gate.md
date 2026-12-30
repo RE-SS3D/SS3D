@@ -19,7 +19,7 @@ No `?.` on `SubSystems.Get<T>()`: `Get` logs an error on a miss, so `?.` calls t
 `SubSystems.GetOrNull<T>()?.` where a miss is expected, else resolve once and branch.
 
 #### SS3D0002
-A ServerRpc with `RequireOwnership = false`, or a `Vector3`, `Quaternion`, `GameObject`, `NetworkObject` or
+A ServerRpc with `RequireOwnership = false`, or a `Vector3`, `GridPoint`, `Quaternion`, `GameObject`, `NetworkObject` or
 `NetworkBehaviour` parameter (or array of one), carries `[AuthorityCheck(AuthorityKind.…, "reason")]` naming the
 server-side check. Same scope as guardrail G1, which re-checks it by reflection and allows `Unchecked` only for
 Phase 1 items. It doesn't cover client-to-server broadcasts
@@ -186,6 +186,16 @@ the cursor pick) says which grid with `[NotTileKeyed("…")]`, which is the only
 moved, so it has no suppressions and allows none. It misses a static object that holds such a dictionary, and cells
 packed into a number.
 
+#### SS3D0018
+
+UI hung on something in the world is placed through `ScreenProjector` (`Systems/Inputs/ScreenProjector.cs`). In SS3D runtime
+code, `Camera.WorldToScreenPoint`, `RectTransformUtility.WorldToScreenPoint` and `RuntimePanelUtils.CameraTransformWorldToPanel`
+are errors anywhere else. A body is drawn in PreLateUpdate and the camera moves in LateUpdate, so UI placed in `Update` is a step
+behind both and shakes while a body walks: the speech chips (#1660) and the progress ring (#2009) both did.
+`ScreenProjector.EachFrame(owner, place)` calls `place` after both, with the projector; it is a ref struct, so it can't be kept
+for another time. Three suppressions, for one-off reads that hang nothing on the world. It misses `WorldToViewportPoint` (used
+for culling and the character preview) and anything drawn in the world itself. `ScreenProjectorTests` (PlayMode) guards the timing.
+
 #### SS3D0014
 
 UI colours and font sizes come from the USS tokens ([TECH_DEBT §1.45](../TECH_DEBT.md#145-the-ui-has-no-single-design-system),
@@ -204,7 +214,8 @@ in, so the **Growth** check (`Tools/ci/growth_check.py`, `.github/workflows/grow
 the sites per file on the PR's merge commit and fails when a file has more than on develop. As with the class-size check,
 develop is the baseline, not a stored list (contributor-scale debt Decision 3). It also counts, per file, USS colour
 literals, literal font sizes and custom-property definitions outside `Tokens/` (N1), and the item prefabs an editor
-recipe writes, so a new item adds no recipe and joins none (M); the changes to undeclared static readonly collections
+recipe writes, so a new item adds no recipe and joins none (M); the reads of `TileSubSystem.CurrentMap`
+(`station-map`), because what stands on a shuttle is on another map; the changes to undeclared static readonly collections
 (`static-collections`, SS3D0015, `Clear` left out so a reset never counts) and the assignments in a SubSystem's start
 (`start-writes`, SS3D0016); and in total the `[ProcessScoped]` declarations and `ResetExpect.Clears` resets
 (`process-scoped`, `clears-resets`), so a maintainer reads each new reason (E-16). Its total of `GetGenericName()`

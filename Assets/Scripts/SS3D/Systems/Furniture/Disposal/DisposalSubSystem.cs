@@ -12,6 +12,7 @@ using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Furniture.TrashRoom;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.ScreenEffects;
@@ -47,8 +48,10 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private const float UnitThrow = 3f;
 
+        /// <summary>One item after another onto a conveyor belt, where they pass through each other.</summary>
+        private const float LaySeconds = 0.12f;
+
         private DisposalPipeObserver _observer;
-        private TileMap _map;
         private CancellationTokenSource _readinessCts;
 
         /// <summary>A rider knocking about in the pipes is heard at most this often, seconds.</summary>
@@ -79,6 +82,9 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private readonly Dictionary<int, float> _clangedAt = new();
         private readonly List<int> _ended = new();
+
+        /// <summary>Server: the trash room's launches.</summary>
+        internal LaunchSequences Launches { get; } = new();
 
         public event Action WhenReady;
 
@@ -119,6 +125,7 @@ namespace SS3D.Systems.Furniture.Disposal
             _activeCapsules.Clear();
             _stoppedCapsules.Clear();
             _struggleEnds.Clear();
+            Launches.Clear();
         }
 
         private async UniTaskVoid InitializeWhenMapReady()
@@ -138,12 +145,10 @@ namespace SS3D.Systems.Furniture.Disposal
             if (tileSubSystem?.CurrentMap == null)
                 return;
 
-            _map = tileSubSystem.CurrentMap;
-
             if (_observer == null)
             {
                 _observer = new DisposalPipeObserver(OnSegmentCut);
-                tileSubSystem.RegisterTileMutationObserver(_observer);
+                tileSubSystem.Maps.AddObserver(_observer);
             }
 
             IsReady = true;
@@ -166,7 +171,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             TileSubSystem tileSubSystem = SubSystems.Get<TileSubSystem>();
             if (_observer != null)
-                tileSubSystem?.UnregisterTileMutationObserver(_observer);
+                tileSubSystem?.Maps.RemoveObserver(_observer);
 
             _observer = null;
             base.OnDestroyed();
@@ -174,12 +179,15 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private void Update()
         {
-            if (!IsServerInitialized || _map == null)
+            if (!IsServerInitialized || !IsReady)
                 return;
 
+            LetOutOfGoneGrids(_activeCapsules);
+            LetOutOfGoneGrids(_stoppedCapsules);
             TickCapsules(Time.deltaTime);
             TickStruggles();
             DropGoneRiders();
+            Launches.Tick();
         }
 
         private void LateUpdate()
@@ -206,8 +214,29 @@ namespace SS3D.Systems.Furniture.Disposal
             ShowEnclosure();
         }
 
+        /// <summary>A shuttle taken out of play takes its pipes along, not what is in them.</summary>
+        private void LetOutOfGoneGrids(List<DisposalCapsule> loads)
+        {
+            for (int i = loads.Count - 1; i >= 0; i--)
+            {
+                DisposalCapsule load = loads[i];
+                if (TileMaps.MapWithId(load.Cell.MapId) != null)
+                    continue;
+
+                loads.RemoveAt(i);
+                ServerLetOut(load.Items, load.Riders, load.Air, load.CarriedTo, Vector3.zero, 0f, load.Freight);
+            }
+        }
+
         private void TickCapsules(float deltaTime)
         {
+            // A stopped load moves only when its shuttle does.
+            foreach (DisposalCapsule stopped in _stoppedCapsules)
+            {
+                if (stopped.CurrentPosition != stopped.CarriedTo)
+                    Carry(stopped);
+            }
+
             if (_activeCapsules.Count == 0)
                 return;
 
@@ -234,6 +263,7 @@ namespace SS3D.Systems.Furniture.Disposal
         private void Carry(DisposalCapsule capsule)
         {
             Vector3 position = capsule.CurrentPosition;
+            capsule.CarriedTo = position;
             foreach (Item item in capsule.Items)
             {
                 if (item != null)
@@ -259,7 +289,7 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>The load reaches the next tile. True when it is out of the pipes.</summary>
         private bool Arrive(DisposalCapsule capsule)
         {
-            Vector2Int next = DisposalCapsule.Step(capsule.Cell, capsule.Heading);
+            TileCoord next = DisposalCapsule.Step(capsule.Cell, capsule.Heading);
             if (!TryGetPipe(next, out DisposalPipeAdjacencyConnector pipe)
                 || !DisposalPipeRouting.Has(pipe.Ends, TileHelper.GetOpposite(capsule.Heading)))
             {
@@ -291,7 +321,7 @@ namespace SS3D.Systems.Furniture.Disposal
         private bool PassThrough(DisposalCapsule capsule, DisposalPipeAdjacencyConnector pipe)
         {
             if (pipe.VerticalConnection
-                && DisposalPipeConnectionRule.TryGetDisposalElementAbovePipe(_map, pipe.PlacedObject, out IDisposalElement machine))
+                && DisposalPipeConnectionRule.TryGetDisposalElementAbovePipe(TileMaps.MapOf(pipe.PlacedObject), pipe.PlacedObject, out IDisposalElement machine))
             {
                 Deliver(capsule, machine);
                 return true;
@@ -404,7 +434,7 @@ namespace SS3D.Systems.Furniture.Disposal
             Direction placed = pipe.PlacedObject.Direction;
             ((IStructuralBreak)pipe).ServerBrokenByDamage();
             // Taking the pipe off the map spills the load (OnSegmentCut).
-            SubSystems.Get<TileSubSystem>().Construction.TryClearTile(DisposalCapsule.World(load.Cell), TileLayer.Disposal, placed);
+            DisposalBuilding.TryClear(load.Cell, TileLayer.Disposal, placed);
         }
 
         [TargetRpc]
@@ -421,16 +451,14 @@ namespace SS3D.Systems.Furniture.Disposal
                 DelayedProgressFeedback.Clear(key);
         }
 
-        private bool Joins(Vector2Int cell, Direction heading) =>
+        private bool Joins(TileCoord cell, Direction heading) =>
             TryGetPipe(cell, out DisposalPipeAdjacencyConnector pipe)
             && DisposalPipeRouting.Has(pipe.Ends, TileHelper.GetOpposite(heading));
 
-        private bool TryGetPipe(Vector2Int cell, out DisposalPipeAdjacencyConnector pipe)
+        private bool TryGetPipe(TileCoord cell, out DisposalPipeAdjacencyConnector pipe)
         {
             pipe = null;
-            return _map != null
-                && _map.TryGetTileLocation(TileLayer.Disposal, DisposalCapsule.World(cell), out ITileLocation location)
-                && location.TryGetPlacedObject(out PlacedTileObject placed, Direction.North)
+            return DisposalBuilding.TryGet(cell, TileLayer.Disposal, out PlacedTileObject placed)
                 && placed.TryGetComponent(out pipe);
         }
 
@@ -449,7 +477,7 @@ namespace SS3D.Systems.Furniture.Disposal
         }
 
         /// <summary>Out of the end of a run, or a break: thrown the way it was going.</summary>
-        private void Spill(DisposalCapsule capsule, Vector2Int cell, Direction heading)
+        private void Spill(DisposalCapsule capsule, TileCoord cell, Direction heading)
         {
             Vector3 way = (DisposalCapsule.World(DisposalCapsule.Step(cell, heading)) - DisposalCapsule.World(cell)).normalized;
             Vector3 origin = DisposalCapsule.World(cell);
@@ -461,10 +489,11 @@ namespace SS3D.Systems.Furniture.Disposal
 
         /// <summary>
         /// Server: what left the pipes is thrown <paramref name="tiles"/> from <paramref name="origin"/> along
-        /// <paramref name="way"/>, and the flush's air comes with it.
+        /// <paramref name="way"/>, and the flush's air comes with it. With <paramref name="beltsOf"/>, a map, items are laid on a
+        /// conveyor belt at the origin instead, if one is there.
         /// </summary>
         public void ServerLetOut(IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air,
-            Vector3 origin, Vector3 way, float tiles, IReadOnlyList<FurnitureParcel> freight = null)
+            Vector3 origin, Vector3 way, float tiles, IReadOnlyList<FurnitureParcel> freight = null, int? beltsOf = null)
         {
             foreach (FurnitureParcel furniture in freight ?? System.Array.Empty<FurnitureParcel>())
             {
@@ -473,7 +502,8 @@ namespace SS3D.Systems.Furniture.Disposal
                     furniture.ServerLetOut(origin + (way * 0.15f), way, tiles - 1f);
             }
 
-            SpitOut(items, item => DisposalEffects.Toss(item, origin, way, tiles));
+            SpitOut(items, item => beltsOf.HasValue && BeltRide.ServerLay(item, origin, beltsOf.Value)
+                ? LaySeconds : DisposalEffects.Toss(item, origin, way, tiles));
 
             foreach (GameObject rider in riders)
             {
@@ -490,15 +520,14 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>Whether a disposal pipe's trunk is under <paramref name="element"/>.</summary>
         public bool HasPipeUnder(IDisposalElement element) => TryGetTrunk(element, out _, out _);
 
-        private bool TryGetTrunk(IDisposalElement element, out DisposalPipeAdjacencyConnector trunk, out Vector2Int cell)
+        private bool TryGetTrunk(IDisposalElement element, out DisposalPipeAdjacencyConnector trunk, out TileCoord cell)
         {
             trunk = null;
             cell = default;
             if (element == null || element.GameObject == null)
                 return false;
 
-            Vector3 at = element.GameObject.transform.position;
-            cell = new Vector2Int(Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.z));
+            cell = TileMaps.TileOf(element.GameObject.transform);
             return TryGetPipe(cell, out trunk) && trunk.VerticalConnection;
         }
 
@@ -533,7 +562,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             ApplyStows();
 
-            if (!TryGetTrunk(unit.Bin, out DisposalPipeAdjacencyConnector trunk, out Vector2Int cell))
+            if (!TryGetTrunk(unit.Bin, out DisposalPipeAdjacencyConnector trunk, out TileCoord cell))
             {
                 ThrowBack(unit.transform.position, items, riders, air, freight, unit.transform.forward);
                 return;
@@ -807,8 +836,7 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>A pipe was taken up: what was in it comes out there (design disposal.md §3).</summary>
         private void OnSegmentCut(PlacedTileObject cutSegment)
         {
-            Vector3 at = cutSegment.transform.position;
-            Vector2Int cell = new(Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.z));
+            TileCoord cell = new(cutSegment.MapId, cutSegment.WorldOrigin);
             for (int i = _activeCapsules.Count - 1; i >= 0; i--)
             {
                 DisposalCapsule capsule = _activeCapsules[i];

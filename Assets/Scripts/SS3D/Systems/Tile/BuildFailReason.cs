@@ -34,6 +34,8 @@ namespace SS3D.Systems.Tile
         /// <summary>A glass pane on a wall's, window's or door's tile (<see cref="GlassPaneRules"/>).</summary>
         NoPaneInWalls,
         NoWallsOnPane,
+        /// <summary>A vent or scrubber on grass or dirt, or those laid under one (<see cref="TileObjectSo.sitsInFloor"/>).</summary>
+        NaturalGroundBuriesIt,
     }
 
     /// <summary>
@@ -64,6 +66,7 @@ namespace SS3D.Systems.Tile
                 BuildFailReason.NeedsTable => "Goes on a table: place one here first",
                 BuildFailReason.NoPaneInWalls => "Glass panes go on open floor, not in walls or doorways",
                 BuildFailReason.NoWallsOnPane => "A glass pane stands here",
+                BuildFailReason.NaturalGroundBuriesIt => "Vents and scrubbers need a laid floor, not grass or dirt",
                 _ => "Cannot place here",
             };
 

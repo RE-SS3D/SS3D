@@ -6,7 +6,7 @@ Defines how a round ends, what players are shown when it does, and how the serve
 the lobby for the next one. It also spends
 the secrecy `round-config.md` §4 spent the whole round protecting — the resolved gamemode identity
 that stayed server-side is finally disclosed here, at the one moment revealing it costs nothing.
-This pass also closes a second, more specific gap: `shuttles.md` §9 built the evacuation shuttle as
+This pass also closes a second, more specific gap: `shuttles.md` §9 built the emergency shuttle as
 a real physical object but explicitly left its call, countdown, and point-of-no-return to this doc;
 `objectives.md` §7's escape objective has been waiting on that same moment to check against. §3 is
 that mechanism.
@@ -55,10 +55,13 @@ A round ends when one canonical thing becomes true, mirroring the single-trigger
   (Nuclear Operatives: `antagonist-content.md` §6).
 - **The round timer elapses** — every round has one, set by the server's round length
   (`round-config.md` §2). Everyone is warned at five minutes and one minute left, and an admin can add
-  time (`admin-tools.md` §6). A bounded fallback so a stalled round still concludes; the gamemode
+  time (`admin-tools.md` §6). **It waits for a called shuttle** (owner, 2026-12-24): from the call until the
+  shuttle reaches CentCom or is recalled, the timer can't end the round and its warnings are skipped, so a crew
+  that called in time isn't cut off in flight. A recall after time has run out ends the round on the spot.
+  A bounded fallback so a stalled round still concludes; the gamemode
   decides what a timeout means for its outcome. A gamemode may set its own length in a later pass.
 - **An admin ends it** — an out-of-band manual end, always available, invoked through `admin-tools.md` §6.
-- **The evacuation shuttle completes its journey** — arrives at CentCom (`shuttles.md`). This is the
+- **The emergency shuttle completes its journey** — arrives at CentCom (`shuttles.md`). This is the
   common path for any gamemode that resolves through evacuating rather than a bespoke win check. §3
   defines the full call/countdown/arrival sequence this trigger runs on.
 
@@ -70,7 +73,7 @@ Nothing is rolled after the trigger.
 **A nuclear detonation is felt by everyone.** It is announced station-wide and every player's view
 whites out before the summary appears, wherever they are.
 
-## 3. The evacuation shuttle — call, two countdowns, point of no return
+## 3. The emergency shuttle — call, two countdowns, point of no return
 
 Shuttles supplies the physical vehicle (`shuttles.md` §9); this section is what calls it, counts
 down to its arrival and its departure, and defines the instant nothing more can be done about who
@@ -78,41 +81,62 @@ made it aboard. The flow follows SS13's: the shuttle has to come to the station 
 anyone away.
 
 **Calling the shuttle is a physical interaction, not a menu command.** The call is made at the
-**communications console** on the bridge, and the console checks for **Command** access
+**communications console** on the bridge (on a map without one, in the room that serves as its command post: Security on
+Classic MiniStation), and the console checks for **Command** access
 (`id-access.md` §4–6) before it takes a call or a recall. Leaving the station is a command
 decision: the Captain makes it, or a head of department while there's no Captain, or whoever has
 taken a Command card off a body. A crew without a head still has a way out, by breaking into the
-bridge or by the automatic call below.
+bridge or by the automatic call below. The console refuses a call in the first stretch of a round, so
+a shift can't be called off before it has started (/tg/ `code/controllers/subsystem/shuttle.dm`,
+`SHUTTLE_REFUEL_DELAY`), and it refuses one on a map that has no evac dock.
 
 **The automatic call.** When the share of the round's crew still alive falls to a threshold, the
 shuttle is called on its own, with an announcement that it can't be recalled. The threshold is a
 server setting (`round-config.md` §2). If a shuttle is already on its way, it keeps coming, and its
-recall is locked. This is the station's last resort: a massacre always ends in an evacuation, even
-with nobody left who can reach the console.
+recall is locked. An automatic call comes in faster than a crew's, and speeds up one already on its
+way (/tg/ `shuttle.dm`, `CheckAutoEvac`). It ignores the early refusal above. This is the station's last
+resort: a massacre always ends in an evacuation, even with nobody left who can reach the console.
+
+The share counts the **crew who spawned this round**, one per player: hostile antagonists who were never
+crew (the operatives) are left out, and a disconnected player's body counts for as long as it lives. Rounds
+with only a handful of crew never call on their own, because there one death is already a large share; the
+round timer ends those.
 
 **1. Arrival countdown.** A call starts a visible countdown — at the console, as an alert-stack
 entry, and as a station announcement (`comms.md` §8). **Recall** is available for its whole length,
 at the same console behind the same Command access, plus an admin at any time (§2), unless the
 call was automatic. When it ends, the shuttle
-arrives and docks at the station's evac dock.
+arrives and docks at the station's evac dock. A recalled shuttle takes as long to fly back as it had
+already flown, and no new call is taken until it is back (/tg/ `shuttle.dm`). It takes at least long enough to back off and jump
+away, even when it was already in front of the dock.
+
+**The dock is kept clear.** Whoever or whatever is loose in the shuttle's space when it arrives is pushed
+out of the way unharmed, and anything built there is removed; the arrival is never held up. In /tg/ the
+shuttle gibs whoever stands there (`shuttle_move_callbacks.dm`). Here nothing a shuttle runs into is harmed
+until shuttles have collisions (`shuttles.md` §6).
 
 **2. Departure countdown.** Once docked, a shorter countdown runs while the crew board. It can't be
-recalled — the shuttle is here.
+recalled — the shuttle is here. It leaves when the countdown ends, whatever is going on: it doesn't
+wait for an armed nuclear device or for someone holding the hatch.
 
 **3. Departure is the point of no return.** Two things happen at that instant:
 
 - The doors close and the shuttle undocks and leaves along its route (`shuttles.md` §9).
 - **Whoever is physically aboard at that instant is locked in as the escape roster, for good.** A
   player not aboard at this instant has missed it, full stop, no grace period. Nobody joins the
-  roster later.
+  roster later. Standing in the hatch counts as aboard: the closing door takes in
+  whoever is in it, and whatever stands there with them. Someone locked in a closet aboard is aboard;
+  a ghost never is.
+- **Nobody new arrives on the station.** Late joining and respawning close until the next round.
 
 **4. Transit and arrival.** The shuttle travels to CentCom. Its arrival is what fires §2's
 "evacuation completes" trigger. **Escape succeeds for whoever is on the roster and still alive and
 aboard at arrival** — the one rule `objectives.md` §7 resolves against. Anyone who died during
 transit simply isn't alive at that check, the same as anywhere else death is checked
-(`health.md` §4).
+(`health.md` §4). The round goes on during the transit, aboard and on the station, and anything else in
+§2 can still end it first.
 
-In the first pass the transit is scripted, and the first shuttle simply appears docked (`shuttles.md` §1): nobody can steer, hijack or crash the
+In the first pass the shuttle flies a set route by itself (`shuttles.md` §1): nobody can steer, hijack or crash the
 shuttle on the way. A hijacked evac run is a later pass (`shuttles.md` §9).
 
 ## 4. The reveal
@@ -130,7 +154,8 @@ Painted over every connected player's screen — living, ghost (`observer.md` §
 — the summary reports the round's ledger. It doesn't take control away: players can collapse it and keep
 playing or watching until the round is gone.
 
-- **The result** — who won and what ended the round.
+- **The result** — who won and what ended the round. The winner has an emblem; a round nobody won shows none,
+  so it doesn't read as a victory.
 
 - **Gamemode, revealed** — the true gamemode identity from §4.
 - **Objective outcomes** — per antagonist (or team), each objective shown met or failed, as a real
@@ -142,7 +167,10 @@ playing or watching until the round is gone.
 - **Notable fates** — who died and the cause, drawn from the same wound/organ state a corpse already
   carries (`death-cloning-respawn.md` §2); who survived; who missed the evac
   shuttle, or was lost aboard it (§3). The player's own fate is legible
-  without spoilers about others beyond what the reveal grants.
+  without spoilers about others beyond what the reveal grants. When the evacuation ended the round,
+  everyone gets one of: **escaped**; **lost aboard** (on the roster, but dead or off the shuttle on
+  arrival); **left behind** (alive on departure, but not aboard); or **died**, if they were already dead
+  when it left.
 
 The screen is diegetic-adjacent but sits in the same deferred-UI carve-out the observer experience
 does (`main-hud.md` §13) — it is a summary surface, not a redesign of the HUD.
@@ -212,7 +240,7 @@ returns to the lobby.
 | Admin manual end | `admin-tools.md` §6 (invocation point; this doc defines the trigger's effect) |
 | Evac call and recall | The communications console, gated on Command access (`id-access.md` §5–6) |
 | Automatic-call threshold | `round-config.md` §2 |
-| Evac shuttle physical behavior | `shuttles.md` §1 (first pass), §9 |
+| Emergency shuttle physical behavior | `shuttles.md` §1 (first pass), §9 |
 | Escape objective's resolution moment | `objectives.md` §7 (this doc supplies the instant its check reads) |
 
 ## 9. Out of scope for this pass

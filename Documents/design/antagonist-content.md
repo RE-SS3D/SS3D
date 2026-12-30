@@ -238,10 +238,23 @@ Every Nuclear Operatives round has a winner (`round-end.md` §2):
 | Every operative is dead or restrained | **Crew win.** The round ends at once. |
 | The round timer runs out with the disk held by a living operative, or loaded in the device | **Minor operative win.** They got the disk but not the bang. |
 | The round timer runs out with the disk anywhere else | **Crew win.** |
+| The emergency shuttle reaches CentCom with the disk aboard, whoever carries it | **Crew win.** |
+| The emergency shuttle reaches CentCom without the disk | **Minor operative win.** The crew ran and left it behind. |
+
+**Evacuating with the disk is the crew's way to win early** (`round-end.md` §3). Only the disk's place
+counts, so an operative who carries it aboard has delivered it, as in /tg/
+(`code/modules/antagonists/nukeop/datums/operative_team.dm`, `is_disk_rescued`). It costs the crew
+the announcement, one known dock and a short boarding time, with every operative's pinpointer on the
+disk. An armed device doesn't hold the shuttle: whichever happens first, the detonation or the arrival,
+decides the round. While the shuttle is away the disk may be aboard it; the shuttle counts as the station
+for the rule that the disk can't leave (/tg/ `code/datums/components/stationloving.dm`).
 
 **An admin ending the round counts as the timer running out**, so the round still gets a winner. An
 operative whose player has disconnected still counts as standing until their body is dead or
 restrained.
+
+**A restrained operative doesn't hold the disk.** If time runs out with the disk on a dead or
+restrained operative, the crew win (owner, 2026-12-25).
 
 **A defuse doesn't end the round by itself.** It removes the immediate threat, but the operatives
 can re-arm if they still have the disk. The crew finish the job by dealing with the operatives — or

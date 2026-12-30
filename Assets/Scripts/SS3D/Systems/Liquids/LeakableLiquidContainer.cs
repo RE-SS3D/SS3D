@@ -552,7 +552,7 @@ namespace SS3D.Systems.Liquids
 
         private bool CanWrite() => NetworkObject == null || !NetworkObject.IsSpawned || IsServerInitialized;
 
-        private sealed class ToggleTapInteraction : DelayedInteraction, IInteraction, IToolInteraction
+        private sealed class ToggleTapInteraction : DelayedInteraction, IInteraction, IToolInteraction, IHeldItemInteraction
         {
             private readonly LeakableLiquidContainer _tank;
             private bool _targetOpen;
@@ -594,7 +594,7 @@ namespace SS3D.Systems.Liquids
                 if (_tank.IsServerInitialized && SubSystems.TryGet(out AudioSubSystem audio))
                 {
                     audio.PlayAudioSource(AudioType.Sfx, WrenchRatchetSoundId, _tank.transform.position, null,
-                        false, 0.7f, UnityEngine.Random.Range(0.95f, 1.05f), 1f, 12f);
+                        false, 0.7f, SoundPitch.Vary(), 1f, 12f);
                 }
 
                 return base.Start(interactionEvent, reference);

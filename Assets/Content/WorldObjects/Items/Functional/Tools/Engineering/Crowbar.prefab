@@ -22,6 +22,7 @@ GameObject:
   - component: {fileID: 4696141545573681775}
   - component: {fileID: 4263627822862672430}
   - component: {fileID: 3379868410437952804}
+  - component: {fileID: 533434655299172}
   m_Layer: 10
   m_Name: Crowbar
   m_TagString: Untagged
@@ -326,8 +327,8 @@ MonoBehaviour:
   _profile:
     BruteDamage: 18
     BurnDamage: 0
-    WindupSeconds: 0.35
-    RecoverySeconds: 0.8
+    WindupSeconds: 0.15
+    RecoverySeconds: 1
     StaminaCost: 12
     BruteType: 0
     StructuralForce: 3.2
@@ -405,3 +406,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 3201320306369427682}
   m_LocalEulerAnglesHint: {x: 90, y: 0, z: 0}
+--- !u!114 &533434655299172
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1888703706215615217}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 0.05
+    Glass: 0
+    Plasma: 0
+    Wood: 0

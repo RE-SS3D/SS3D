@@ -63,6 +63,21 @@ namespace SS3D.Systems.Assembly
         BecomeThing = 12,
     }
 
+    /// <summary>Which way a step turns what it places.</summary>
+    public enum AssemblyFacing : byte
+    {
+        North = 0,
+
+        /// <summary>Its front toward the builder.</summary>
+        TowardBuilder = 1,
+
+        /// <summary>On the side of the tile nearest where they clicked.</summary>
+        ClickedSide = 2,
+
+        /// <summary>On the face of a wall the builder stands straight in front of.</summary>
+        WallFace = 3,
+    }
+
     /// <summary>One required component on a circuit board's parts list.</summary>
     public readonly struct AssemblyPartRequirement
     {
@@ -115,7 +130,10 @@ namespace SS3D.Systems.Assembly
         /// <summary>Required count for <see cref="AssemblyRequirementKind.Item"/> steps.</summary>
         public int Count { get; init; }
 
-        /// <summary>The whole items (not stack units) a <see cref="AssemblyRequirementKind.Nearby"/> step needs besides its host.</summary>
+        /// <summary>
+        /// What the builder needs to hand besides the host (<see cref="AssemblyRequirementKind.Nearby"/>) or the held material
+        /// (<see cref="AssemblyRequirementKind.Item"/>), counted in stack units.
+        /// </summary>
         public IReadOnlyList<AssemblyPartRequirement> NearbyItems { get; init; }
 
         /// <summary>Units consumed from the target item stack on <see cref="AssemblyOutcomeKind.CraftStack"/> or <see cref="AssemblyOutcomeKind.ConsumeAndBecome"/>.</summary>
@@ -152,8 +170,8 @@ namespace SS3D.Systems.Assembly
         public bool ActsOnCell => !IsCellAction && FromNode is AssemblyNodes.BarePlating
             or AssemblyNodes.ClearFloor or AssemblyNodes.Wreckage;
 
-        /// <summary>True when a placed result should face the builder rather than always facing North.</summary>
-        public bool FacesBuilder { get; init; }
+        /// <summary>Which way a placed result is turned.</summary>
+        public AssemblyFacing Facing { get; init; }
 
         public bool RequiresAllParts { get; init; }
 
@@ -182,6 +200,12 @@ namespace SS3D.Systems.Assembly
 
         /// <summary>A Cracked target yields no return item (e.g. a broken floor tile).</summary>
         public bool NoReturnWhenCracked { get; init; }
+
+        /// <summary>
+        /// Set on a step that never runs: it is offered to say what the target needs instead (an <c>ActionMessageKeys</c>
+        /// key), as a crowbar on a reinforced floor.
+        /// </summary>
+        public string Refusal { get; init; }
 
         public AssemblyOutcomeKind Outcome { get; init; }
 

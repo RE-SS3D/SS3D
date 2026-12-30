@@ -52,6 +52,7 @@ GameObject:
   - component: {fileID: 2339314836376900352}
   - component: {fileID: 4719358201846630127}
   - component: {fileID: 4963623407160321715}
+  - component: {fileID: 2984721386137303}
   m_Layer: 10
   m_Name: HealthScanner
   m_TagString: Untagged
@@ -418,3 +419,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 212662597122105200}
   m_LocalEulerAnglesHint: {x: 90, y: 180, z: 0}
+--- !u!114 &2984721386137303
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3794527162878356835}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 0.5
+    Glass: 0.05
+    Plasma: 0
+    Wood: 0

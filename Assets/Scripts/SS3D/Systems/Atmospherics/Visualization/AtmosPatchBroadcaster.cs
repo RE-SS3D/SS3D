@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace SS3D.Systems.Atmospherics.Visualization
 {
@@ -26,7 +25,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private readonly ulong[] _changedCells = new ulong[AtmosChunkPatch.ChangedWords];
 
         // Chunks broadcast whole since the last client began observing: after that, only their changed cells go out.
-        private readonly HashSet<Vector2Int> _chunksSentWhole = new();
+        private readonly HashSet<int> _chunksSentWhole = new();
         private readonly HashSet<int> _remoteClientIds = new();
         private uint _lastTick;
 
@@ -57,25 +56,25 @@ namespace SS3D.Systems.Atmospherics.Visualization
             _lastTick = tick;
 
             _tracker.Update(simulation);
-            while (LastPatchBytes < MaxPatchBytesPerTick && _tracker.TryTakeDirtyChunk(out Vector2Int chunkKey))
+            while (LastPatchBytes < MaxPatchBytesPerTick && _tracker.TryTakeDirtyChunk(out int chunkIndex))
             {
-                if (!simulation.TryGetChunkIndex(chunkKey, out int chunkIndex))
-                    continue;
-
                 _tracker.TakeChangedCells(chunkIndex, _changedCells);
                 int changed = AtmosChunkPatch.Count(_changedCells);
-                bool whole = _chunksSentWhole.Add(chunkKey) || changed == AtmosChunkPatch.CellCount;
+                bool whole = _chunksSentWhole.Add(chunkIndex) || changed == AtmosChunkPatch.CellCount;
                 if (!whole && changed == 0)
                     continue;
 
-                AtmosChunkPatch patch = Builder.Build(simulation, chunkIndex, chunkKey);
+                AtmosChunkPatch patch = Builder.Build(simulation, chunkIndex);
                 patch.Changed = whole ? null : _changedCells;
-                _tracker.MarkCellsChanged(chunkIndex, chunkKey, Builder.FadingCells);
+                _tracker.MarkCellsChanged(chunkIndex, Builder.FadingCells);
                 LastPatchBytes += AtmosChunkPatchSerializer.MeasureBytes(patch);
                 send(AtmosSentWind.Sent(patch, tick));
                 LastPatchChunks++;
             }
         }
+
+        /// <summary>The chunk goes out whole again: its map is gone, and another may take its place.</summary>
+        public void Forget(int chunkIndex) => _chunksSentWhole.Remove(chunkIndex);
 
         /// <summary>Forgets every chunk and client, as for a new simulation.</summary>
         public void Reset()

@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Health;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Substances;
 
 namespace SS3D.Systems.ActionMessages
@@ -51,6 +53,10 @@ namespace SS3D.Systems.ActionMessages
         public const string PointAtThing = "action.point_at_thing";
         public const string PointAtNothing = "action.point_at_nothing";
         public const string PointAtSelf = "action.point_at_self";
+        public const string Hug = HelpTouchRules.HugLine;
+        public const string PatHead = HelpTouchRules.PatHeadLine;
+        public const string Shake = HelpTouchRules.ShakeLine;
+        public const string HelpedUp = HelpTouchRules.HelpedUpLine;
         public const string Pet = "action.pet";
         public const string PetNamed = "action.pet_named";
         public const string HitCreature = "action.hit_creature";
@@ -66,6 +72,14 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalPumpOff = "action.disposal_pump_off";
         public const string DisposalEject = "action.disposal_eject";
         public const string DisposalOutletAdjusted = "action.disposal_outlet_adjusted";
+        public const string MachineLinkSaved = "action.machine_link_saved";
+        public const string MachineLinkSet = "action.machine_link_set";
+        public const string MachineLinkEmpty = "action.machine_link_empty";
+        public const string ConveyorUnderSelf = "action.conveyor_under_self";
+        public const string ConveyorOnBelt = "action.conveyor_on_belt";
+        public const string ConveyorNoBelts = "action.conveyor_no_belts";
+        public const string ConveyorNoFloor = "action.conveyor_no_floor";
+        public const string ConveyorWire = "action.conveyor_wire";
         public const string DisposalWrapped = "action.disposal_wrapped";
         public const string DisposalUnwrapped = "action.disposal_unwrapped";
         public const string DisposalWrapBolted = "action.disposal_wrap_bolted";
@@ -97,7 +111,9 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalBusy = "action.disposal_busy";
         public const string DisposalNotWelded = "action.disposal_not_welded";
         public const string AssemblyBoltFrameFirst = "action.assembly_bolt_frame_first";
+        public const string AssemblyTooManyBots = "action.assembly_too_many_bots";
         public const string WelderOff = "action.welder_off";
+        public const string FloorNeedsWrench = "action.floor_needs_wrench";
         public const string WelderNoFuel = "action.welder_no_fuel";
         public const string WelderRefuelled = "action.welder_refuelled";
         public const string WelderRefuelledLit = "action.welder_refuelled_lit";
@@ -105,6 +121,7 @@ namespace SS3D.Systems.ActionMessages
         public const string AssemblyPartsInstalled = "action.assembly_parts_installed";
         public const string AssemblyPartsListed = "action.assembly_parts_listed";
         public const string AssemblyNoBetterParts = "action.assembly_no_better_parts";
+        public const string AssemblyAlsoNeeds = "action.assembly_also_needs";
         public const string AssemblyNoPartsToInstall = "action.assembly_no_parts_to_install";
         public const string DisposalStuck = "action.disposal_stuck";
         public const string DisposalFilterAdded = "action.disposal_filter_added";
@@ -118,6 +135,8 @@ namespace SS3D.Systems.ActionMessages
         public const string PipeThrown = "action.pipe_thrown";
         public const string PipeBurst = "action.pipe_burst";
         public const string PipeWrenchDown = "action.pipe_wrench_down";
+        public const string CableCut = "action.cable_cut";
+        public const string CableRead = "action.cable_read";
         public const string PipeNoPlating = "action.pipe_no_plating";
         public const string PipeInWall = "action.pipe_in_wall";
         public const string PipeFloorInTheWay = "action.pipe_floor_in_the_way";
@@ -167,6 +186,12 @@ namespace SS3D.Systems.ActionMessages
         public const string LightReplacerNothing = "action.light_replacer_nothing";
         public const string LightReplacerStatus = "action.light_replacer_status";
         public const string CartAlreadyHas = "action.cart_already_has";
+        public const string VehicleNoKey = "action.vehicle_no_key";
+        public const string VehicleHasKey = "action.vehicle_has_key";
+        public const string VehicleNoRoom = "action.vehicle_no_room";
+        public const string JanicartHasBag = "action.janicart_has_bag";
+        public const string JanicartHasUpgrade = "action.janicart_has_upgrade";
+        public const string JanicartCleansFace = "action.janicart_cleans_face";
         public const string SprayNotEnough = "action.spray_not_enough";
 
         public const string EatBite = "action.eat_bite";
@@ -228,12 +253,42 @@ namespace SS3D.Systems.ActionMessages
             { LightAlreadyInstalled, "There is already a working light there." },
             { LightReplacerEmpty, "Your light replacer is empty." },
             { CartAlreadyHas, "There is no room for another {2} on the cart." },
+            { VehicleNoKey, "The {2} has no key inserted!" },
+            { VehicleHasKey, "There is already a key in the {2}." },
+            { VehicleNoRoom, "There is no room to ride the {2} here." },
+            { JanicartHasBag, "There is already a trash bag hooked on the {2}." },
+            { JanicartHasUpgrade, "The {2} already has an upgrade. Take it out with a screwdriver first." },
+            { JanicartCleansFace, "The {2} cleans your face!" },
             { SprayNotEnough, "There isn't enough left in the bottle." },
             { LightReplacerFull, "Your light replacer is already full." },
             { LightReplacerNothing, "Your light replacer can use nothing in that." },
             { LightReplacerStatus, "Your light replacer holds {0}." },
             { MopIsDry, "Your mop is dry." },
             { IsEmpty, "The {2} is empty." },
+            { SmokingLines.Lit, "{0} lights the {2}." },
+            { SmokingLines.LitFor, "{0} lights the {2} for {1}." },
+            { SmokingLines.NoAir, "There isn't enough air here to light the {2}." },
+            { SmokingLines.PutOut, "{0} drops their smoke and treads on it." },
+            { SmokingLines.BurntOut, "The {2} has burnt out." },
+            { SmokingLines.BigCloud, "{0} blows out a big cloud of smoke." },
+            { SmokingLines.InFace, "{0} blows a cloud of smoke right in {1}'s face!" },
+            { SmokingLines.Coughs, "{0} coughs." },
+            { SmokingLines.PackEmpty, "The {2} is empty." },
+            { SmokingLines.Dipped, "You dip your smoke in the {2}. It soaks up {3}." },
+            { SmokingLines.DippedInPuddle, "You dip your smoke in the puddle. It soaks up {3}." },
+            { SmokingLines.GoesOff, "{0} lights a smoke, and it blows up!" },
+            { Addiction.CravesSmoke1, "You feel like having a smoke." },
+            { Addiction.CravesSmoke2, "You're getting jittery. You could really use a smoke." },
+            { Addiction.CravesSmoke3, "You can't take it! You need a smoke!" },
+            { Addiction.CravesDrink1, "You could do with a drink." },
+            { Addiction.CravesDrink2, "Your hands are shaking. You need a drink." },
+            { Addiction.CravesDrink3, "You can't stop shaking! You need a drink!" },
+            { Addiction.CravesOpioid1, "You ache all over." },
+            { Addiction.CravesOpioid2, "You ache, and you can't get warm." },
+            { Addiction.CravesOpioid3, "Everything hurts, and your stomach turns." },
+            { Addiction.OverSmoke, "You no longer feel you need a smoke." },
+            { Addiction.OverDrink, "You no longer feel you need a drink." },
+            { Addiction.OverOpioid, "The aches are gone." },
             { PourLines.PouredInto, "You pour {3} into the {2}." },
             { PourLines.FilledFrom, "You take {3} from the {2}." },
             { PourLines.Drank, "You drink {3} from the {2}." },
@@ -262,13 +317,17 @@ namespace SS3D.Systems.ActionMessages
             { PointAtThing, "{0} is pointing at the {1}." },
             { PointAtNothing, "{0} is pointing over there." },
             { PointAtSelf, "{0} is pointing at themselves." },
+            { Hug, "{0} gives {1} a hug." },
+            { PatHead, "{0} gives {1} a pat on the head." },
+            { Shake, "{0} tries to get {1} back up." },
+            { HelpedUp, "{0} helps {1} up." },
             { Pet, "{0} pets the {1}." },
             { PetNamed, "{0} pets {1}." },
             { HitCreature, "{0} hits the {1}." },
             { HitCreatureNamed, "{0} hits {1}." },
             { KickCreature, "{0} kicks the {1}." },
             { KickCreatureNamed, "{0} kicks {1}." },
-            { BotLocked, "The {0}'s controls are locked." },
+            { BotLocked, "The {2}'s controls are locked." },
             { DisposalInsert, "{0} puts the {2} into the {1}." },
             { DisposalEmptyBag, "{0} empties the {2} into the {1}." },
             { DisposalHandleDown, "{0} pulls the {1}'s handle." },
@@ -277,6 +336,15 @@ namespace SS3D.Systems.ActionMessages
             { DisposalPumpOff, "{0} switches the {1}'s pump off." },
             { DisposalEject, "{0} ejects what is in the {1}." },
             { DisposalOutletAdjusted, "You adjust the ejection force on the {1}." },
+            // The multitool tying a stacking console to its machine, and laying belts (disposal.md "The trash room").
+            { MachineLinkSaved, "You save the {1}'s link in the multitool." },
+            { MachineLinkSet, "You link the {1} to the saved console." },
+            { MachineLinkEmpty, "Use the multitool on a stacking console first." },
+            { ConveyorUnderSelf, "You can't place a conveyor belt under yourself!" },
+            { ConveyorOnBelt, "You can't place a conveyor belt on top of another conveyor belt." },
+            { ConveyorNoBelts, "The lever did not detect any unlinked conveyor belts in range." },
+            { ConveyorNoFloor, "There's no clear floor ahead for a conveyor belt." },
+            { ConveyorWire, "You set the belt's wire mode {0}." },
             { DisposalWrapped, "{0} wraps a {1}." },
             { DisposalUnwrapped, "{0} unwraps a parcel." },
             { DisposalWrapBolted, "Unbolt it from the floor first." },
@@ -308,13 +376,16 @@ namespace SS3D.Systems.ActionMessages
             { DisposalBusy, "It won't open while it pumps, holds pressure or flushes." },
             { DisposalNotWelded, "It isn't welded in place yet." },
             { AssemblyBoltFrameFirst, "Bolt the frame down with a wrench before that board goes in." },
+            { AssemblyTooManyBots, "The station can't run any more bots." },
             { WelderOff, "The welder has to be on for that." },
+            { FloorNeedsWrench, "Rods hold this floor down. A wrench would undo them." },
             { WelderNoFuel, "The {2} is out of fuel." },
             { WelderRefuelled, "You refill the {2}." },
             { WelderRefuelledLit, "{0} catastrophically fails at refilling the {2}!" },
             { AssemblyPartsReplaced, "The RPED swaps in {0} better parts." },
             { AssemblyPartsInstalled, "The RPED installs {0} parts." },
             { AssemblyPartsListed, "It contains {0}. Open its panel to swap parts." },
+            { AssemblyAlsoNeeds, "You also need {0} to hand." },
             { AssemblyNoBetterParts, "The RPED holds nothing better for it." },
             { AssemblyNoPartsToInstall, "The RPED holds none of the parts it still needs." },
             { DisposalStuck, "You can't let go of the {2}." },
@@ -329,6 +400,8 @@ namespace SS3D.Systems.ActionMessages
             { PipeThrown, "The escaping gas throws you off your feet!" },
             { PipeBurst, "The pipe bursts open in your hands!" },
             { PipeWrenchDown, "{0} starts wrenching the {1} down." },
+            { CableCut, "{0} starts cutting the {1}." },
+            { CableRead, "{0}" },
             { PipeNoPlating, "There's no plating here to fasten the pipe to." },
             { PipeInWall, "A pipe can't go in a wall or under a door." },
             { PipeFloorInTheWay, "Pry the floor tile up first." },
@@ -370,6 +443,24 @@ namespace SS3D.Systems.ActionMessages
             { BatonNoCell, "The {2} has no power cell." },
             { BatonNoCharge, "The {2} is out of charge." },
             { BatonCharging, "The {2} is still charging." },
+            // Handcuffs (main-hud.md §7, /tg/ handcuffs.dm and carbon.dm).
+            { CuffInteraction.Trying, "{0} is trying to put handcuffs on {1}!" },
+            { CuffInteraction.Done, "{0} handcuffs {1}." },
+            { UncuffInteraction.Trying, "{0} is trying to take the handcuffs off {1}!" },
+            { UncuffInteraction.Done, "{0} takes the handcuffs off {1}." },
+            { StruggleInteraction.Trying, "{0} attempts to remove the handcuffs!" },
+            { StruggleInteraction.Done, "{0} manages to remove the handcuffs!" },
+            // The hold (main-hud.md §7, /tg/ living_defense.dm and living.dm).
+            { GrabLines.Held, "{0} grabs hold of {1}!" },
+            { GrabLines.Tightening, "{0} starts to tighten their grip on {1}!" },
+            { GrabLines.Choked, "{0} is strangling {1}!" },
+            { GrabLines.Eased, "{0} lets {1} breathe." },
+            { GrabLines.Thrown, "{0} throws {1}!" },
+            { GrabLines.Crashed, "{0} crashes into {1}!" },
+            { GrabLines.Slammed, "{0} slams {1} onto a table!" },
+            { GrabLines.Loosened, "{0} loses their hold on {1}!" },
+            { GrabLines.Struggling, "{0} struggles against {1}'s grip!" },
+            { GrabLines.BrokeFree, "{0} breaks free of {1}'s grip!" },
         };
 
         /// <summary>A creature petted (npcs.md §8, /tg/ <c>pet_bonus</c>): Ian by name, a corgi with "the".</summary>
@@ -390,16 +481,34 @@ namespace SS3D.Systems.ActionMessages
             !hasTarget ? PointAtNothing : targetIsActor ? PointAtSelf : targetIsPerson ? PointAtPerson : PointAtThing;
 
         /// <summary>
-        /// Gesture lines (the point; the rest are plain action lines): body language told in the speech chip's own look, led
-        /// by the gesture's icon, with the actor's and the target's names drawn in <see cref="ActionNameColours"/>.
+        /// Gesture lines (the point; the rest are plain action lines): body language, which the action feed leads with the
+        /// gesture's own icon.
         /// </summary>
         public static bool IsGesture(string key) => key is PointAtPerson or PointAtThing or PointAtNothing or PointAtSelf;
 
         /// <summary>Lines where a target that is the viewer reads "you" instead of their name.</summary>
-        public static bool NamesViewerAsYou(string key) => key == PointAtPerson;
+        public static bool NamesViewerAsYou(string key) =>
+            key is PointAtPerson or Hug or PatHead or Shake or HelpedUp
+                or CuffInteraction.Trying or CuffInteraction.Done or UncuffInteraction.Trying or UncuffInteraction.Done
+                or GrabLines.Held or GrabLines.Tightening or GrabLines.Choked or GrabLines.Eased or GrabLines.Loosened
+                or GrabLines.Thrown or GrabLines.Crashed or GrabLines.Slammed;
 
-        /// <summary>Lines aimed at the viewer that should outrank routine ones (action-messages.md §5).</summary>
-        public static bool IsHostile(string key) => key == TakeBlind || key == TakeOpen || key == PutOn || key == BatonStun;
+        /// <summary>
+        /// Lines the one they are about should not miss (action-messages.md §5): someone doing something hostile to them, or
+        /// an injury with nobody behind it, which is sent to them alone.
+        /// </summary>
+        public static bool IsHostile(string key) =>
+            key is TakeBlind or TakeOpen or PutOn or BatonStun or ShockFelt or CrushFelt or CuffInteraction.Trying or CuffInteraction.Done
+                or GrabLines.Held or GrabLines.Tightening or GrabLines.Choked or GrabLines.Thrown or GrabLines.Crashed or GrabLines.Slammed;
+
+        /// <summary>
+        /// Lines an interaction narrates to say why it didn't work: they go to the one who tried as a warning
+        /// (<see cref="ActionMessageSubSystem.Warn"/>), so their templates may only name the item ({2}).
+        /// </summary>
+        public static bool IsRefusal(string key) =>
+            key is PourLines.IsFull or PourLines.IsEmpty or PourLines.IsSealed or PourLines.IsFrozen or PourLines.StomachFull
+                or PillLines.StomachFull or PillLines.NoRoom or InjectInteraction.BloodFull or TooFull
+                or SmokingLines.PackEmpty or OtherHandBusy;
 
         public static string EnglishFor(string key) => key != null && English.TryGetValue(key, out string text) ? text : null;
 

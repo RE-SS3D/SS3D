@@ -402,9 +402,9 @@ namespace SS3D.Systems.Furniture
 
         /// <summary>
         /// Closes the door and keeps it closed for everyone currently in the doorway (and
-        /// <paramref name="closer"/>), until they step out of the volume.
+        /// <paramref name="closer"/>), until they step out of the volume. <paramref name="regardless"/>: at once, without power too, whatever is in the doorway; nothing is crushed.
         /// </summary>
-        public void ServerCloseFromInteraction(HumanInventory closer = null)
+        public void ServerCloseFromInteraction(HumanInventory closer = null, bool regardless = false)
         {
             if (this.RefuseOnClient()) return;
             if (IsBolted)
@@ -422,7 +422,7 @@ namespace SS3D.Systems.Furniture
                 _closeHeldOccupants.Add(closer);
             }
 
-            SetOpen(false);
+            SetOpen(false, regardless, regardless);
         }
 
         /// <summary>
@@ -535,7 +535,7 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <summary>Called by <see cref="AirLockProximityService"/> for doors someone is at (or needing an empty pass).</summary>
-        internal void ServerUpdateProximityFromService(IReadOnlyList<AirLockApproach> people)
+        internal void ServerUpdateProximityFromService(IReadOnlyList<AirLockApproach> people, IReadOnlyList<AirLockPasserAt> passers)
         {
             if (this.RefuseOnClient()) return;
             if (_proximityVolume == null)
@@ -573,7 +573,7 @@ namespace SS3D.Systems.Furniture
                 }
 
                 // A remote client's running body is tested where it is heading too, or the door opens late on its screen.
-                if (!IsPointInReach(approach.Here, ProximityPadding) && !IsPointInReach(approach.Ahead, ProximityPadding))
+                if (!IsPointInReach(approach.Here, ProximityPadding + approach.Extra) && !IsPointInReach(approach.Ahead, ProximityPadding + approach.Extra))
                 {
                     continue;
                 }
@@ -612,7 +612,7 @@ namespace SS3D.Systems.Furniture
             _shockTouch.Prune(_proximityScratch, ShocksOnTouch);
             _closeHeldOccupants.RemoveWhere(_notInProximity);
 
-            bool isEmpty = !_passers.Scan(_proximityVolume, ProximityPadding, ShocksOnTouch, _accessGate, _isOpen.Value, _blockedCloseTimer != null) && _authorizedOccupants.Count == 0;
+            bool isEmpty = !_passers.Scan(passers, _proximityVolume, ProximityPadding, ShocksOnTouch, _accessGate, _isOpen.Value, _blockedCloseTimer != null) && _authorizedOccupants.Count == 0;
             if (!isEmpty)
             {
                 // With safeties off the timer runs from the opening, whoever stands in the doorway (the crusher).
@@ -623,7 +623,7 @@ namespace SS3D.Systems.Furniture
 
                 // A click Close holds for whoever was in the doorway then, bots too; a newcomer still opens it,
                 // or keeps it open if the close is still waiting for the doorway to clear.
-                if (_passers.HasNewcomer || !_closeHeldOccupants.IsSupersetOf(_authorizedOccupants))
+                if (_passers.HasNewcomer || ShutsOnSomething || !_closeHeldOccupants.IsSupersetOf(_authorizedOccupants))
                 {
                     if (!_isOpen.Value)
                     {
@@ -645,6 +645,9 @@ namespace SS3D.Systems.Furniture
                 ScheduleCloseAfterDelay();
             }
         }
+
+        /// <summary>With safeties on, a door still shutting opens again for whoever got in the way, even one who clicked Close.</summary>
+        private bool ShutsOnSomething => !_isOpen.Value && !SafetiesOff && _panelMotion is { InMotion: true } && _doorway.Scan(_proximityVolume, true) == DoorwayClose.Wait;
 
         private bool IsPointInReach(Vector3 worldPoint, float reach)
         {
@@ -695,9 +698,9 @@ namespace SS3D.Systems.Furniture
 
         /// <summary>
         /// Moves the door. With no power its motors can't move it either way (/tg/), unless a crowbar forces it
-        /// (<paramref name="ignorePower"/>).
+        /// (<paramref name="ignorePower"/>). <paramref name="ignoreDoorway"/>: it shuts whatever is in the way.
         /// </summary>
-        private void SetOpen(bool open, bool ignorePower = false)
+        private void SetOpen(bool open, bool ignorePower = false, bool ignoreDoorway = false)
         {
             if (this.RefuseOnClient()) return;
             if (!IsPowered && !ignorePower)
@@ -714,7 +717,7 @@ namespace SS3D.Systems.Furniture
             {
                 CancelBlockedClose();
             }
-            else if (_isOpen.Value && !TryCloseThroughDoorway())
+            else if (_isOpen.Value && !ignoreDoorway && !TryCloseThroughDoorway())
             {
                 // With safeties on, a body or furniture in the doorway holds the door (/tg/ safe): the panels' colliders
                 // used to push a body sideways into the wall beside the door. Wait until the doorway is clear instead.
@@ -827,6 +830,7 @@ namespace SS3D.Systems.Furniture
             }
 
             _animator.SetBool(OpenId, _isOpen.Value);
+            if (_isOpen.Value) _panelMotion?.OpenFromHere();
         }
 
         /// <summary>Off-camera, a moving door keeps animating until its panels settle (<see cref="AirlockPanelMotion"/>).</summary>
@@ -838,12 +842,11 @@ namespace SS3D.Systems.Furniture
 
         private void NotifyTileStateChanged()
         {
-            TileSubSystem tiles = SubSystems.GetOrNull<TileSubSystem>();
             // A wide door opens and closes every tile it covers.
-            if (tiles != null && TryGetComponent(out PlacedTileObject placed) && placed.tileObjectSO is { IsMultiTile: true })
-                TileFootprint.NotifyStateChanged(tiles.CurrentMap, placed);
+            if (TryGetComponent(out PlacedTileObject placed) && placed.tileObjectSO is { IsMultiTile: true })
+                TileFootprint.NotifyStateChanged(TileMaps.MapOf(placed), placed);
             else
-                tiles?.NotifyTileStateChanged(transform.position);
+                TileMaps.NotifyTileStateChanged(TileMaps.TileOf(transform));
         }
 
         /// <summary>Power back on an open door starts its close; losing power leaves it where it is (/tg/).</summary>

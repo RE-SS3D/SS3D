@@ -45,6 +45,7 @@ bindings. Space-held run (owner, 2026-12-04) is newer than that doc, which lists
 - `InputSubSystem.CameraStick` — a gamepad's right stick, left to right, with a deadzone (Gameplay and TileMenu); `CameraFollow` adds it to the rotate keys. The only gamepad binding; on a Steam Deck the rest comes from Steam Input as keys and mouse. Steam's virtual pad reaches a Linux editor as a `Gamepad` (checked 2026-12-23 with an emulated one).
 - `Assets/Scripts/SS3D/Systems/Inputs/InputArbiter.cs` — pure resolution engine (unit tested).
 - `Assets/Scripts/SS3D/Systems/Inputs/InputContext.cs` — the context enum (value = priority).
+- `Assets/Scripts/SS3D/Systems/Inputs/ScreenProjector.cs` — hangs UI on a world point: `EachFrame(owner, place)` after bodies and camera have moved ([SS3D0018](analyzer-gate.md#ss3d0018)).
 - `Assets/Scripts/SS3D/Systems/Inputs/InputInterface.cs` — unified pointer query + document registry.
 - `Assets/Scripts/SS3D/Systems/Inputs/InputTextEntryScope.cs` — shared focus helper for text fields; holds `TextEntry` by default, or the context passed in (the console field holds `Console`).
 - `Assets/Scripts/SS3D/Systems/Inputs/InputSubSystem.Keybinds.cs` — player rebinding ([2026-10_player-settings](../2026-10_player-settings.md) Phase 3): `BuildKeybindRows` (the Controls tab's fixed visible list; every other live binding becomes a hidden read-only row, so it is reserved), `Rebind`, override save/load/reset and `CaptureNextButton`. Pure conflict/swap rules: `KeybindRules.cs` (`KeybindRulesTests`).
@@ -108,7 +109,7 @@ bindings. Space-held run (owner, 2026-12-04) is newer than that doc, which lists
 - **Escape owners:** `Other/Toggle Menu` = in-round lobby menu (`LobbyUiSubSystem`, `Menu` context);
   `UiCancel` = machine panel; armed interactions poll the key and win (the lobby menu skips while armed);
   the bug report dialog pushes `InputContext.Dialog` (every action off) and polls Escape / Ctrl+Enter itself.
-- **Console context follows field focus, not Open/Close:** `ConsolePanelView` holds `InputContext.Console` through an `InputTextEntryScope` on the field's select/deselect, and F12 `Open` toggles. Open and Close share F12 inside `Console`, so a press-scoped handle could fire both in either order and leave the console open over a live Gameplay context (T/B opened chat or the map editor, henkhooft/SS3D#154).
+- **Console context follows focus, not opening:** `DevConsoleHost` holds `InputContext.Console` through an `InputTextEntryScope` while anything in the panel has focus, and F12 (`Console/Open`, the map's only action) toggles the panel. A handle tied to opening would leave the console open over a live Gameplay context, or keep gameplay off while the world is clicked (T/B opened chat or the map editor, henkhooft/SS3D#154).
 - **Regenerating `Controls.cs`:** re-apply Caps / Backspace (and startup erasures, including the retired F6 debug binding) if the generator
   restores old paths — asset + generated wrapper must match [2026-07_default-input-scheme.md](../../archive/architecture/2026-07_default-input-scheme.md).
 

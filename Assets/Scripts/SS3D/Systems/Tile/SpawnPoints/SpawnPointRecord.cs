@@ -63,6 +63,15 @@ namespace SS3D.Systems.Tile.SpawnPoints
                 Direction = direction,
             };
 
+        public static SpawnPointRecord ForEvacDock(Vector3 position, Direction outward) =>
+            new()
+            {
+                Kind = SpawnPointKind.EvacDock,
+                JobName = string.Empty,
+                Position = position,
+                Direction = outward,
+            };
+
         // A text a record never set is null, and one loaded from a save is empty: they are the same record.
         public bool Equals(SpawnPointRecord other) =>
             Kind == other.Kind

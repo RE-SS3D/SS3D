@@ -153,6 +153,7 @@ GameObject:
   - component: {fileID: 1640288158293179251}
   - component: {fileID: 8691716137550108808}
   - component: {fileID: 5634330705155526906}
+  - component: {fileID: 2274072248196285}
   m_Layer: 10
   m_Name: PillBottle
   m_TagString: Untagged
@@ -558,3 +559,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 8833760637642068360}
   m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
+--- !u!114 &2274072248196285
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5533951594911835035}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 0
+    Glass: 0.1
+    Plasma: 0
+    Wood: 0

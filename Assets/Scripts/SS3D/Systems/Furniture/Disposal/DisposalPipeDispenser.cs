@@ -40,7 +40,16 @@ namespace SS3D.Systems.Furniture.Disposal
             (DisposalPiece.Chute, "Delivery chute", Machines),
         };
 
+        /// <summary>How far the lever goes down as a piece comes out, m, and how long it takes there and back.</summary>
+        private const float LeverDrop = 0.1f;
+        private const float LeverSeconds = 0.45f;
+
+        [SerializeField] private Transform _lever;
+
         private float _readyAt;
+        private Vector3 _leverRest;
+        private float _pulledAt = float.NegativeInfinity;
+        private bool _pulling;
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
@@ -65,9 +74,36 @@ namespace SS3D.Systems.Furniture.Disposal
             Vector3 forward = transform.forward;
             forward.y = 0f;
             forward.Normalize();
-            int quarter = Mathf.RoundToInt(Quaternion.LookRotation(forward).eulerAngles.y / 90f) % 4;
-            DisposalConstruct.ServerSpawn(piece, (Tile.Direction)(quarter * 2), transform.position + (forward * OutDistance),
-                anchored: false);
+            Vector3 at = transform.position + (forward * OutDistance);
+            float yaw = Tile.TileMaps.FrameOf(DisposalBuilding.CellOf(at).MapId).HeadingToMap(Quaternion.LookRotation(forward).eulerAngles.y);
+            int quarter = Mathf.RoundToInt(Mathf.Repeat(yaw, 360f) / 90f) % 4;
+            DisposalConstruct.ServerSpawn(piece, (Tile.Direction)(quarter * 2), at, anchored: false);
+            RpcPulled();
+        }
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _leverRest = _lever.localPosition;
+        }
+
+        [ObserversRpc(RunLocally = true)]
+        private void RpcPulled()
+        {
+            _pulledAt = Time.time;
+            _pulling = true;
+        }
+
+        private void Update()
+        {
+            if (!_pulling)
+            {
+                return;
+            }
+
+            float through = (Time.time - _pulledAt) / LeverSeconds;
+            _pulling = through < 1f;
+            _lever.localPosition = _leverRest + (Vector3.down * (LeverDrop * Mathf.Sin(Mathf.Clamp01(through) * Mathf.PI)));
         }
 
         /// <summary>The loose piece <paramref name="interactionEvent"/>'s body is dragging.</summary>

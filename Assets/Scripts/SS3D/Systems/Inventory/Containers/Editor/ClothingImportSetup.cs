@@ -98,20 +98,22 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         }
 
         // Armor values are first-pass tuning (armor.md §2: a vest is strong against brute, weak against burn).
-        private static ArmorProfile Vest(float brute, float burn, float integrity) => new()
+        private static ArmorProfile Vest(float brute, float burn, float integrity, float bomb) => new()
         {
             BruteAbsorption = brute,
             BurnAbsorption = burn,
             MaxIntegrity = integrity,
             CoveredZones = BodyZoneMask.Chest | BodyZoneMask.Groin,
+            BombArmor = bomb,
         };
 
-        private static ArmorProfile Helmet(float brute, float burn, float integrity) => new()
+        private static ArmorProfile Helmet(float brute, float burn, float integrity, float bomb) => new()
         {
             BruteAbsorption = brute,
             BurnAbsorption = burn,
             MaxIntegrity = integrity,
             CoveredZones = BodyZoneMask.Head,
+            BombArmor = bomb,
         };
 
         /// <summary>Every garment the importer owns. Names match the objects in the exported FBX sets.</summary>
@@ -123,8 +125,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("JumpsuitMedical", "Medical", Slot.Jumpsuit, "Medical Scrubs", "White scrubs, easy to spot blood on.", coversBody: true),
             new("LabCoat", "Medical", Slot.Outer, "Lab Coat", "A long white coat worn over the uniform."),
             new("BackpackMedical", "Medical", Slot.Back, "Medical Backpack", "A white backpack with a green stripe."),
-            new("ArmorVestSecurity", "Security", Slot.Outer, "Armor Vest", "A ballistic vest. Good against blows and bullets, poor against fire.", Vest(10f, 3f, 150f)),
-            new("HelmetSecurity", "Security", Slot.Head, "Security Helmet", "A hard helmet marked POLICE.", Helmet(8f, 3f, 100f)),
+            new("ArmorVestSecurity", "Security", Slot.Outer, "Armor Vest", "A ballistic vest. Good against blows and bullets, poor against fire.", Vest(10f, 3f, 150f, 0.25f)),
+            new("HelmetSecurity", "Security", Slot.Head, "Security Helmet", "A hard helmet marked POLICE.", Helmet(8f, 3f, 100f, 0.25f)),
             new("CapSecurity", "Security", Slot.Head, "Security Cap", "A red cap marked POLICE."),
             new("GlassesSecurityHud", "Security", Slot.Glasses, "Security Glasses", "Red-tinted security glasses."),
             new("BackpackSecurity", "Security", Slot.Back, "Security Backpack", "A black backpack with red trim."),
@@ -146,7 +148,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("BiosuitJanitorHood", "Janitor", Slot.Head, "Janitor's Bio Hood", "A hood with a purple visor that keeps the muck off your face.",
                 occludesSlots: Cloth.HardsuitHelmetOccludedClothTypes, hidesFacialStyle: true),
             new("JumpsuitSyndicate", "Syndicate", Slot.Jumpsuit, "Tactical Turtleneck", "Black fatigues with red bands. Nobody on the crew wears these.", coversBody: true),
-            new("ArmorVestSyndicate", "Syndicate", Slot.Outer, "Syndicate Armor Vest", "A black plate vest with shoulder guards.", Vest(12f, 5f, 160f)),
+            new("ArmorVestSyndicate", "Syndicate", Slot.Outer, "Syndicate Armor Vest", "A black plate vest with shoulder guards.", Vest(12f, 5f, 160f, 0.25f)),
             new("ShoeSyndicateBoots", "Syndicate", Slot.Shoes, "Combat Boots", "A pair of black combat boots."),
             new("GloveSyndicate", "Syndicate", Slot.Gloves, "Combat Gloves", "Black fingerless combat gloves."),
         };
@@ -292,11 +294,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private static (Mesh Worn, Mesh Preview) ShapedMeshes(GameObject model, SkinnedMeshRenderer source, SkinnedMeshRenderer target, Garment garment)
         {
             Mesh mesh = Hardsuit.SaveMesh(Hardsuit.AdaptMesh(source, target), Meshes + garment.Name + "Worn.asset");
-            // The artist's own "<name>Preview" mesh when the set has one (the radiation suit), else the worn shape baked.
-            Mesh preview = ArtistMesh(model, garment.Name + "Preview");
-            if (preview == null)
-                preview = Hardsuit.BakePreview(model, source, garment.Name + "Preview");
-            preview = Hardsuit.SaveMesh(preview, Meshes + garment.Name + "Preview.asset");
+            Mesh preview = Hardsuit.SaveMesh(Hardsuit.BakePreview(model, source, garment.Name + "Preview"), Meshes + garment.Name + "Preview.asset");
             return (mesh, preview);
         }
 
@@ -603,6 +601,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 so.FindProperty("_profile.MaxIntegrity").floatValue = profile.MaxIntegrity;
                 so.FindProperty("_profile.CoveredZones").intValue = (int)profile.CoveredZones;
                 so.FindProperty("_profile.BlocksStun").boolValue = profile.BlocksStun;
+                so.FindProperty("_profile.BombArmor").floatValue = profile.BombArmor;
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
             else if (armor != null)

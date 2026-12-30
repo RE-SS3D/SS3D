@@ -4,10 +4,10 @@ namespace SS3D.Systems.Examine
     public static class ExamineCanisterKeys
     {
         public const string Gauge = "examine.canister.gauge";
-        public const string GaugeFallback = "The gauge reads {0} kPa.";
+        public const string GaugeFallback = "The gauge reads <k=amount>{0} kPa</k>.";
 
         public const string ValveOpen = "examine.canister.valve_open";
-        public const string ValveOpenFallback = "Its valve is <k=warn>open</k>, releasing at {0} kPa.";
+        public const string ValveOpenFallback = "Its valve is <k=warn>open</k>, releasing at <k=amount>{0} kPa</k>.";
 
         public const string Straining = "examine.canister.straining";
         public const string StrainingFallback = "The casing is <k=danger>groaning</k> under the pressure.";
@@ -24,6 +24,9 @@ namespace SS3D.Systems.Examine
         public const string Burst = "examine.canister.burst";
         public const string BurstFallback = "It has <k=danger>burst open</k>. It's empty.";
 
+        public const string Fastened = "examine.canister.fastened";
+        public const string FastenedFallback = "It is fastened to a connector port. A wrench lets it go.";
+
         public static readonly (string Key, string Value)[] All =
         {
             (Gauge, GaugeFallback),
@@ -33,6 +36,7 @@ namespace SS3D.Systems.Examine
             (Leaking, LeakingFallback),
             (Dented, DentedFallback),
             (Burst, BurstFallback),
+            (Fastened, FastenedFallback),
         };
     }
 }

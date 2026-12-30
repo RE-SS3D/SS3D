@@ -145,6 +145,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 780c7f956147bfe48a11a5602325276f
+    m_Address: Assets/Content/Systems/UI/Systems/Interactions/InteractionIcons/Smoke.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 787463b79e983e9cd9703802613f05ac
     m_Address: Assets/Content/Systems/UI/Systems/Interactions/InteractionIcons/Unlock.asset
     m_ReadOnly: 0

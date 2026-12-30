@@ -52,7 +52,7 @@ The parts, as on /tg/ (`code/modules/power/supermatter/`, `singularity/emitter.d
 
 ## 3. The network — physical distribution
 
-**Cable is a real object.** Use a cable coil on a floor tile to lay a segment; it joins any cable on the neighbouring tiles. Wirecutters cut it. Map authors place cable in the Map Editor (`creative-mode.md` §4). This is construction and destruction gameplay in the world, not a puzzle on a screen.
+**Cable is a real object.** Use a cable coil on a tile to lay a segment, half a second and one length each; it joins any cable on the neighbouring tiles. The tile needs plating, a catwalk or a lattice with no floor tile over it (/tg/ `cable_coil` `place_turf`). Wirecutters cut it and give the length back. A multitool reads what a run carries: supply (what its generators make plus what its SMES units can put out), demand and stored charge. Map authors place cable in the Map Editor (`creative-mode.md` §4). This is construction and destruction gameplay in the world, not a puzzle on a screen.
 
 **One kind of cable.** As in SS13, there's a single cable type. Generators, SMES units and APCs all connect to the same network; an APC wired straight to a generator works.
 
@@ -64,7 +64,9 @@ The parts, as on /tg/ (`code/modules/power/supermatter/`, `singularity/emitter.d
 
 ## 4. The APC — local node
 
-The object every other doc already assumes exists (`APC-ENG-03` in the lighting doc's worked example). Physically mounted to a wall within its Area, with two things that open: a **cover** (crowbar) that exposes its cell, and a **wire panel** (screwdriver) that exposes its breaker and wires. Only one is open at a time. Neither is locked: anyone holding the tool can open it, matching the "physical possession is the gate" precedent already set for every other tool interaction in this project (`surgery.md` §7). Prying the cover takes a couple of seconds and stops if the engineer moves or is hurt, so sabotage has a visible window. A broken APC has its cover knocked off.
+The object every other doc already assumes exists (`APC-ENG-03` in the lighting doc's worked example). Physically mounted to a wall within its Area, with two things that open: a **cover** (crowbar) that exposes its cell, and a **wire panel** (screwdriver) that exposes its breaker and wires. Only one is open at a time. The panel's switches are locked: an Engineering ID swiped at the APC or on its screen unlocks them for everyone, and it takes one to lock them again, as in /tg/. The cover has to be shut to swipe the APC itself. Neither the cover nor the wire panel is locked: anyone holding the tool can open it, matching the "physical possession is the gate" precedent already set for every other tool interaction in this project (`surgery.md` §7). Prying the cover takes a couple of seconds and stops if the engineer moves or is hurt, so sabotage has a visible window. A broken APC has its cover knocked off.
+
+**What it shows on the wall** follows /tg/'s APC. The screen plays a green loop with a full cell, blue while the cell charges and red while it doesn't. The light beside it is the lock, red when locked and green when open. The three lights under it are equipment, lighting and environment, left to right: blue when fed on Auto, green when switched on, red when switched off, yellow when a low cell has cut the channel, and dark with the main breaker off. All of it is dark when the panel is: broken, no cell, or a flat cell with no grid.
 
 **The wires**, after /tg/ `code/datums/wires/apc.dm`. Engineers know them by sight; everyone else finds out by trying (`hacking-interface.md` §8).
 - **Two power wires.** Cut either and the APC is shorted: it feeds nothing and its cell stops charging until both are whole. A pulse shorts it for two minutes. Cutting one shocks bare hands.
@@ -122,7 +124,7 @@ Nothing here is a hidden number ticking down unseen — every row of that chain 
 
 ## 6. Sabotage, damage & repair
 
-**Cutting** a cable segment is the simplest sabotage — wirecutters, a few seconds, immediately splits the network. Detectable in real time by anyone watching an SMES's charge gauge start dropping or lights going out.
+**Cutting** a cable segment is the simplest sabotage — wirecutters, two seconds, immediately splits the network. The cable has to be uncovered first: pry up the floor tile. Detectable in real time by anyone watching an SMES's charge gauge start dropping or lights going out.
 
 **Blast damage** cuts cables and wrecks devices like any other cut. While a big blast's wreckage is still coming off, about two seconds (`explosives-destruction.md` §3), power holds as it was, then settles on what is left in one step.
 
@@ -135,6 +137,8 @@ Nothing here is a hidden number ticking down unseen — every row of that chain 
 ## 7. Hazards — electrocution
 
 A live, exposed, or damaged cable (or a device with a compromised ground, e.g. after water contact — reusing whatever wet/conductive interaction already exists for atmospherics/liquids if that's in scope elsewhere) can shock whoever touches it. Reuses the existing per-limb burn damage type wholesale (`health.md` §2) — no new damage pool invented for this. A shock follows /tg/'s `electrocute_act`: sparks, a burn on the touching arm, 8 s on the floor, 20 s of shaking, a 4 s speech stutter, and a stopped heart restarts. Whoever the victim drags or is dragged by takes three quarters of it, and insulated gloves stop all but the sparks. It floors someone longer than a stun baton (`combat.md` §5), which is why wiring is engineers' work.
+
+**Cable shocks bare hands every time it carries power.** A run is live while a generator on it is producing or an SMES on it is switched on with charge. The shock stops a cut before it starts. Laying a length onto a live run shocks too, but the length stays down. /tg/ rolls 50% for each (`cable.dm` `shock(user, 50)`); here it is certain, so gloves or a dead line is a rule you can learn, not luck.
 
 ## 8. HUD touchpoints
 

@@ -92,7 +92,7 @@ namespace SS3D.Systems.Furniture.FireSafety
         /// <summary>Server: the air or an alarm beside it wanted it shut at the last check.</summary>
         public bool WantsShut { get; private set; }
 
-        public TileCoord Tile => TileCoord.At(transform.position);
+        public TileCoord Tile => TileMaps.TileOf(transform);
 
         private void Awake()
         {
@@ -158,7 +158,7 @@ namespace SS3D.Systems.Furniture.FireSafety
         public void ServerKnock()
         {
             if (IsServerInitialized && !IsOpen && SubSystems.TryGet(out AudioSubSystem audio))
-                audio.PlayAudioSource(AudioType.Sfx, FireSafetyAudioTrackIds.Knock, transform.position, null, false, KnockVolume);
+                audio.PlayAudioSource(AudioType.Sfx, FireSafetyAudioTrackIds.Knock, transform.position, null, false, KnockVolume, SoundPitch.Vary());
         }
 
         /// <summary>Whether a firelock's doorway borders <paramref name="area"/>: its own tile or one beside it is in it.</summary>
@@ -186,7 +186,7 @@ namespace SS3D.Systems.Furniture.FireSafety
             if (airlock == null || !airlock.TryGetComponent(out PlacedTileObject door) || door.tileObjectSO == null)
                 return false;
 
-            Vector2Int origin = TileCoord.At(airlock.transform.position).Grid;
+            TileCoord origin = TileMaps.TileOf(airlock.transform);
             // Built on every read, and this runs while hovering and reaching: only once, and only if any firelock is shut.
             List<Vector2Int> doorTiles = null;
             IReadOnlyList<Firelock> firelocks = SceneRegistry<Firelock>.All;
@@ -196,7 +196,8 @@ namespace SS3D.Systems.Furniture.FireSafety
                     continue;
 
                 doorTiles ??= door.GridOffsetList;
-                if (doorTiles.Contains(firelocks[i].Tile.Grid - origin))
+                TileCoord tile = firelocks[i].Tile;
+                if (tile.MapId == origin.MapId && doorTiles.Contains(tile.Grid - origin.Grid))
                     return true;
             }
 
@@ -281,7 +282,7 @@ namespace SS3D.Systems.Furniture.FireSafety
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
                 string clip = forced ? AirlockAudioTrackIds.AirlockForced : shut ? Sounds.AirlockClose : Sounds.AirlockOpen;
-                audio.PlayAudioSource(AudioType.Sfx, clip, transform.position, null);
+                audio.PlayAudioSource(AudioType.Sfx, clip, transform.position, null, pitch: SoundPitch.Vary());
             }
         }
 
@@ -317,7 +318,7 @@ namespace SS3D.Systems.Furniture.FireSafety
                 _animator.Play(shut ? ShutState : OpenState, 0, snap ? 1f : 0f);
             }
 
-            SubSystems.GetOrNull<TileSubSystem>()?.NotifyTileStateChanged(transform.position);
+            TileMaps.NotifyTileStateChanged(Tile);
         }
 
         private static bool IsIn(AreaSubSystem areas, TileCoord tile, AreaId area) =>

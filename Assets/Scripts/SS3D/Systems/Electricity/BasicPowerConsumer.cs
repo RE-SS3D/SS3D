@@ -66,12 +66,14 @@ namespace SS3D.Systems.Electricity
         public void SetPowerNeeded(float kilowatts)
         {
             _powerConsumption = MathF.Max(kilowatts, 0);
+            NotifyDrawChanged();
         }
 
         public void Init(float powerConsumption, PowerChannel channel = PowerChannel.Equipment)
         {
             _powerConsumption = MathF.Max(powerConsumption, 0);
             _channel = channel;
+            NotifyDrawChanged();
         }
 
         /// <summary>
@@ -91,6 +93,7 @@ namespace SS3D.Systems.Electricity
             }
 
             _spendingKw += joules / 1000f / electricity.TickSeconds;
+            electricity.NotifyDrawChanged(this);
         }
 
         /// <summary>
@@ -111,6 +114,15 @@ namespace SS3D.Systems.Electricity
             if (SubSystems.TryGet(out ElectricitySubSystem electricity))
             {
                 electricity.OnTick -= StopSpending;
+                electricity.NotifyDrawChanged(this);
+            }
+        }
+
+        private void NotifyDrawChanged()
+        {
+            if (SubSystems.TryGet(out ElectricitySubSystem electricity))
+            {
+                electricity.NotifyDrawChanged(this);
             }
         }
 

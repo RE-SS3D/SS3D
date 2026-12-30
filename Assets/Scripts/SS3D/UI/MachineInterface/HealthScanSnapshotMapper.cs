@@ -60,6 +60,9 @@ namespace SS3D.UI.MachineInterface
         /// <summary>A stasis bed's reading of someone it holds in stasis.</summary>
         public const string StasisSuffix = " · In stasis";
 
+        /// <summary>Before what the patient is hooked on.</summary>
+        public const string AddictedPrefix = " · Addicted to ";
+
         public static HealthScanViewModel ToViewModel(HealthScanSnapshot snapshot)
         {
             string title = string.IsNullOrEmpty(snapshot.DeviceTitle) ? HealthScanViewModel.DefaultDeviceTitle : snapshot.DeviceTitle;
@@ -71,7 +74,8 @@ namespace SS3D.UI.MachineInterface
                 TitleText = $"Vitals Scan — {subject}",
                 SubText = (snapshot.Live ? "Live Scan · Full Body" : "Out of Range · Last Reading")
                     + (snapshot.InStasis ? StasisSuffix : string.Empty)
-                    + (snapshot.Irradiated ? IrradiatedSuffix : string.Empty),
+                    + (snapshot.Irradiated ? IrradiatedSuffix : string.Empty)
+                    + (string.IsNullOrEmpty(snapshot.Addictions) ? string.Empty : AddictedPrefix + snapshot.Addictions),
                 FooterText = $"SS3D Vitals Scan Unit — Model {title}",
             };
 

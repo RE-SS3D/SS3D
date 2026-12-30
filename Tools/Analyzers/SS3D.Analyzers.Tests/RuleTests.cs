@@ -107,6 +107,10 @@ class Sample : NetworkBehaviour
             Assert.Equal(new[] { "SS3D0002:7" }, Run("[ServerRpc] void CmdA(Vector3 p) { }"));
 
         [Fact]
+        public void FlagsGridPointArgument() =>
+            Assert.Equal(new[] { "SS3D0002:7" }, Run("[ServerRpc] void CmdA(SS3D.Systems.Shuttles.GridPoint p) { }"));
+
+        [Fact]
         public void FlagsNetworkBehaviourArrayArgument() =>
             Assert.Equal(new[] { "SS3D0002:7" }, Run("[ServerRpc] void CmdA(Sample[] targets) { }"));
 
@@ -1020,5 +1024,35 @@ namespace Game
         [Fact]
         public void HonoursAFileWidePragma() =>
             Assert.Empty(Harness.Run(new UiStyleLiteralAnalyzer(), "#pragma warning disable SS3D0014 // grandfathered\n" + Styles, Harness.UiPath));
+    }
+
+    public sealed class ScreenPointTests
+    {
+        private static string Source(string type) => @"
+using UnityEngine;
+namespace SS3D.Systems.Inputs
+{
+    class " + type + @"
+    {
+        Vector3 Call(Camera camera) => camera.WorldToScreenPoint(default);
+        System.Func<Vector3, Vector3> Handed(Camera camera) => camera.WorldToScreenPoint;
+        Vector3 Viewport(Camera camera) => camera.WorldToViewportPoint(default);
+    }
+}";
+
+        [Fact]
+        public void FlagsACallAndAMethodGroup_NotTheViewport() =>
+            Assert.Equal(new[] { "SS3D0018:7", "SS3D0018:8" }, Harness.Run(new ScreenPointAnalyzer(), Source("Ring")));
+
+        [Fact]
+        public void LetsTheProjectorProject() =>
+            Assert.Empty(Harness.Run(new ScreenPointAnalyzer(), Source("ScreenProjector")));
+
+        [Fact]
+        public void IgnoresEditorCodeAndTests()
+        {
+            Assert.Empty(Harness.Run(new ScreenPointAnalyzer(), Source("Ring"), Harness.EditorPath));
+            Assert.Empty(Harness.Run(new ScreenPointAnalyzer(), Source("Ring"), Harness.TestPath, "SS3D.Tests.PlayMode"));
+        }
     }
 }

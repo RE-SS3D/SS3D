@@ -64,11 +64,13 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>The Settings panel, made on the first click; null until then.</summary>
         public MapEditorObjectSettingsPanel Settings => _settings;
 
+        /// <summary>Every frame while the editor is open: the brackets follow the marked object.</summary>
+        public void PlaceBrackets(ScreenProjector screen) => _brackets?.Update(screen, _editor.PickCamera);
+
         /// <summary>Runs every frame while the select tool is on.</summary>
         public void Update()
         {
             _settings?.Update(Time.unscaledDeltaTime);
-            _brackets?.Update(_editor.PickCamera);
             Mouse mouse = Mouse.current;
             if (mouse == null)
                 return;

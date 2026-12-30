@@ -282,6 +282,12 @@ namespace SS3D.Systems.Entities
 
             if (!IsPlayerSpawned(player) && _hasSpawnedInitialPlayers.Value)
             {
+                if (SubSystems.Get<RoundSubSystem>().Holds.ArrivalsClosed)
+                {
+                    SubSystems.GetOrNull<CommsSubSystem>()?.SendOocNoticeTo(player.Owner, "The emergency shuttle has left, so you can't join this round any more.");
+                    return;
+                }
+
                 RoleSubSystem roles = SubSystems.Get<RoleSubSystem>();
                 if (pickedJob != null)
                 {

@@ -82,9 +82,15 @@ namespace SS3D.UI.MachineInterface
             Register<WirePanelSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 WirePanelSnapshotMapper.ToViewModel);
+            Register<MachinePanelInterfaceSnapshot>(
+                snapshot => snapshot.InterfaceId,
+                MachinePanelInterfaceSnapshotMapper.ToViewModel);
             Register<SupermatterMonitorSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 SupermatterMonitorSnapshotMapper.ToViewModel);
+            Register<CommsConsoleSnapshot>(
+                snapshot => snapshot.InterfaceId,
+                CommsConsoleSnapshotMapper.ToViewModel);
         }
 
         public static void DispatchOpen<TSnapshot>(

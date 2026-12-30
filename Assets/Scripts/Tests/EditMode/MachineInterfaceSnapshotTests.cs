@@ -31,10 +31,12 @@ namespace EditorTests
             Assert.AreEqual(original.AreaName, roundTripped.AreaName);
             Assert.AreEqual(original.Breakers, roundTripped.Breakers);
             Assert.AreEqual(original.Powered, roundTripped.Powered);
+            Assert.AreEqual(original.Shed, roundTripped.Shed);
             Assert.AreEqual(original.MainBreakerOn, roundTripped.MainBreakerOn);
             Assert.AreEqual(original.ChargeModeOn, roundTripped.ChargeModeOn);
             Assert.AreEqual(original.PowerState, roundTripped.PowerState);
             Assert.AreEqual(original.GridInputKw, roundTripped.GridInputKw);
+            Assert.AreEqual(original.GridAvailableKw, roundTripped.GridAvailableKw);
             Assert.AreEqual(original.LoadOutputKw, roundTripped.LoadOutputKw);
             Assert.AreEqual(original.BatteryCharge, roundTripped.BatteryCharge);
             Assert.AreEqual(original.BatteryState, roundTripped.BatteryState);
@@ -45,10 +47,6 @@ namespace EditorTests
             Assert.AreEqual(original.AccessGranted, roundTripped.AccessGranted);
             Assert.AreEqual(original.AccessScanning, roundTripped.AccessScanning);
             Assert.AreEqual(original.AccessDenied, roundTripped.AccessDenied);
-            Assert.AreEqual(original.DiagnosticCount, roundTripped.DiagnosticCount);
-            Assert.AreEqual(original.Diagnostic0.Glyph, roundTripped.Diagnostic0.Glyph);
-            Assert.AreEqual(original.Diagnostic0.Text, roundTripped.Diagnostic0.Text);
-            Assert.AreEqual(original.Diagnostic0.Tone, roundTripped.Diagnostic0.Tone);
 
             reader.Store();
             writer.Store();
@@ -99,11 +97,9 @@ namespace EditorTests
             ApcInterfaceViewModel model = ApcInterfaceSnapshotMapper.ToViewModel(snapshot);
 
             Assert.AreEqual(ApcPowerState.Overload, model.State);
-            Assert.AreEqual("GRID OVERLOAD", model.StatusHeadline);
             Assert.AreEqual(true, model.LightingOn);
             Assert.AreEqual(true, model.EquipmentOn);
             Assert.AreEqual(false, model.EnvironmentOn);
-            Assert.AreEqual(1, model.Diagnostics.Count);
         }
 
         [Test]
@@ -139,6 +135,7 @@ namespace EditorTests
             Assert.AreEqual(original.Balance, roundTripped.Balance);
             Assert.AreEqual(original.Products, roundTripped.Products);
             Assert.AreEqual(original.TrayItemCount, roundTripped.TrayItemCount);
+            Assert.AreEqual(original.Tray0.Id, roundTripped.Tray0.Id);
             Assert.AreEqual(original.Tray0.Name, roundTripped.Tray0.Name);
             Assert.AreEqual(original.Tray0.ItemId, roundTripped.Tray0.ItemId);
             Assert.AreEqual(original.LogEntryCount, roundTripped.LogEntryCount);
@@ -158,6 +155,7 @@ namespace EditorTests
             Assert.AreEqual("Ration Bar", model.Products[0].Name);
             Assert.AreEqual(1, model.TrayItems.Count);
             Assert.AreEqual("Space Cola", model.TrayItems[0].Name);
+            Assert.AreEqual(12, model.TrayItems[0].Id);
             Assert.AreEqual(1, model.ActionLog.Count);
         }
 
@@ -176,7 +174,6 @@ namespace EditorTests
 
             Assert.AreEqual(!unlocked, model.Products[0].Locked);
             Assert.AreEqual(unlocked, model.Products[0].CanSelect);
-            Assert.AreEqual(!unlocked, model.TrayItems[0].Locked);
         }
 
         [Test]
@@ -283,6 +280,9 @@ namespace EditorTests
                         TargetKpa = 101f,
                         ChecksLine = true,
                         LineMinimumKpa = 150,
+                        Overclocked = true,
+                        FanWearPercent = 40,
+                        FanBroken = true,
                     },
                     new()
                     {
@@ -464,10 +464,12 @@ namespace EditorTests
                     .With(ApcControlFlags.Equipment, ApcChannelSetting.On)
                     .With(ApcControlFlags.Environment, ApcChannelSetting.Off),
                 Powered = ApcControlFlags.Lighting | ApcControlFlags.Equipment,
+                Shed = ApcControlFlags.Equipment,
                 MainBreakerOn = true,
                 ChargeModeOn = false,
                 PowerState = (byte)ApcPowerState.Nominal,
                 GridInputKw = 12.4f,
+                GridAvailableKw = 40f,
                 LoadOutputKw = 9.8f,
                 BatteryCharge = 0.92f,
                 BatteryState = (byte)ApcBatteryState.Charged,
@@ -478,13 +480,6 @@ namespace EditorTests
                 AccessGranted = true,
                 AccessScanning = false,
                 AccessDenied = false,
-                DiagnosticCount = 1,
-                Diagnostic0 = new ApcDiagnosticSnapshot
-                {
-                    Glyph = ">",
-                    Text = "External power available.",
-                    Tone = (byte)StatusTone.Success,
-                },
             };
         }
 
@@ -656,7 +651,7 @@ namespace EditorTests
                     },
                 },
                 TrayItemCount = 1,
-                Tray0 = new VendingTrayItemSnapshot { Name = "Space Cola", ItemId = "Items:SpaceCola" },
+                Tray0 = new VendingTrayItemSnapshot { Id = 12, Name = "Space Cola", ItemId = "Items:SpaceCola" },
                 LogEntryCount = 1,
                 Log0 = "[07:45] Space Cola dispensed to tray",
             };

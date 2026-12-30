@@ -1,5 +1,8 @@
 using System.Collections.Generic;
 using SS3D.Core;
+using SS3D.Systems.Entities.Grabbing;
+using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Humanoid.Driving;
 using SS3D.Systems.Health;
 using UnityEngine;
 
@@ -48,11 +51,22 @@ namespace SS3D.Systems.Entities.Humanoid
         public static Vector3 PushOn(HumanoidLivingController self, Vector3 position, float contact)
         {
             Vector3 push = Vector3.zero;
+            GameObject held = BodyGrab.PartnerOf(self);
             foreach (HumanoidLivingController other in Bodies)
             {
                 if (other != self && other != null && other.StandsForContact)
                 {
-                    push += Push(position, other.transform.position, contact, self.ObjectId < other.ObjectId);
+                    bool selfFirst = self.ObjectId < other.ObjectId;
+                    Vector3 at = other.transform.position;
+                    if (SeatRegistry.TryGetVehicle(other.gameObject, out IVehicle vehicle))
+                    {
+                        // Its root is the vehicle's centre; the rider stands behind that.
+                        push += Push(position, at, (contact * 0.5f) + vehicle.Profile.Radius, selfFirst);
+                        at += other.transform.rotation * vehicle.RiderOffset;
+                    }
+
+                    // Two in a hold stand chest to back.
+                    push += Push(position, at, other.gameObject == held ? GrabRules.HoldContact : contact, selfFirst);
                 }
             }
 
@@ -60,8 +74,7 @@ namespace SS3D.Systems.Entities.Humanoid
             IReadOnlyList<ICreatureHealth> creatures = SceneRegistry<ICreatureHealth>.All;
             for (int i = 0; i < creatures.Count; i++)
             {
-                // A creature is solid unless its traits say otherwise (a rat).
-                if (!creatures[i].IsDead && (creatures[i] is not ICreatureTraits traits || traits.IsSolid))
+                if (IsSolid(creatures[i]))
                 {
                     push += CreatureStiffness * Push(position, creatures[i].Root.position, creatureContact, true);
                 }
@@ -69,5 +82,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
             return Vector3.ClampMagnitude(push, Speed);
         }
+
+        /// <summary>A living creature is solid unless its traits say otherwise (a rat).</summary>
+        internal static bool IsSolid(ICreatureHealth creature) =>
+            !creature.IsDead && (creature is not ICreatureTraits traits || traits.IsSolid);
     }
 }

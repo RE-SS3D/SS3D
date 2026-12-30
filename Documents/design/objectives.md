@@ -61,10 +61,10 @@ An antagonist typically holds a small set of these — the composition and count
 
 **Condition:** two things, at two moments (`round-end.md` §3):
 
-1. The antagonist is **aboard the evacuation shuttle at the point of no return**, which puts them on the escape roster.
+1. The antagonist is **aboard the emergency shuttle at the point of no return**, which puts them on the escape roster.
 2. They are **on that roster and still alive and aboard when the shuttle arrives.**
 
-Missing the departure fails it; dying in transit fails it. Getting aboard later is impossible by construction. This doc supplies the condition; `round-end.md` §3 supplies both moments. Escape needs shuttles (`shuttles.md`); a round without an evacuation shuttle has no escape objectives.
+Missing the departure fails it; dying in transit fails it. Getting aboard later is impossible by construction. This doc supplies the condition; `round-end.md` §3 supplies both moments. Escape needs shuttles (`shuttles.md`); a round without an emergency shuttle has no escape objectives.
 
 ## 8. Where an antagonist reads their objectives
 
@@ -106,7 +106,7 @@ At round-end, each held objective's final state (§2) feeds the round-end summar
 |---|---|---|
 | 1 | An antagonist holds an escape objective alongside a steal objective | Both pending |
 | 2 | They complete the steal objective early, then get delayed crossing the station | Steal complete; escape still pending |
-| 3 | The evacuation shuttle reaches the point of no return while they're still on the station | Not on the roster |
+| 3 | The emergency shuttle reaches the point of no return while they're still on the station | Not on the roster |
 | 4 | The shuttle arrives | Escape fails — alive, but never on the roster. Steal's completion is unaffected |
 
 ## 11. Integration notes

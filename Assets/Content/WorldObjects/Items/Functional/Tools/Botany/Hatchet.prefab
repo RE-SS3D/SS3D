@@ -52,6 +52,7 @@ GameObject:
   - component: {fileID: 9182736450123456802}
   - component: {fileID: 1329516731573887521}
   - component: {fileID: 6830089524667639202}
+  - component: {fileID: 3495777955302411}
   m_Layer: 10
   m_Name: Hatchet
   m_TagString: Untagged
@@ -354,8 +355,8 @@ MonoBehaviour:
   _profile:
     BruteDamage: 16
     BurnDamage: 0
-    WindupSeconds: 0.3
-    RecoverySeconds: 0.7
+    WindupSeconds: 0.15
+    RecoverySeconds: 0.85
     StaminaCost: 11
     BruteType: 1
     StructuralForce: 4
@@ -389,3 +390,20 @@ MonoBehaviour:
   _zoom: 1.3348398
   _offset: {x: -0.02, y: -0.07}
   _fieldOfView: 0
+--- !u!114 &3495777955302411
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2402587210622244651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 7.5
+    Glass: 0
+    Plasma: 0
+    Wood: 0

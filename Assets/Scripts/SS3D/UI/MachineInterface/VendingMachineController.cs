@@ -3,6 +3,7 @@ using FishNet.Object;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data.Generated;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Economy;
@@ -12,6 +13,8 @@ using SS3D.Systems.IngameConsoleSystem;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Selection;
+using SS3D.Systems.Tile;
+using SS3D.Systems.Vending;
 using System.Collections;
 using System.Collections.Generic;
 using SS3D.Systems.Electricity;
@@ -28,34 +31,32 @@ using Random = UnityEngine.Random;
 namespace SS3D.UI.MachineInterface
 {
     /// <summary>
-    /// A vending machine. Each viewer has their ID read before they can vend or take from the tray, and the ID needs
-    /// this machine's access; both are checked again on every purchase, against the ID presented then. Choosing an item
-    /// charges the account behind that ID (economy.md §5).
+    /// A vending machine. Each viewer has their ID read before they can vend, and the ID needs this machine's access; both are
+    /// checked again on every purchase, against the ID presented then. Choosing an item charges the account behind that ID
+    /// (economy.md §5). What was bought is paid for, so anyone may take it from the tray.
     /// </summary>
     [RequireComponent(typeof(Selectable))]
     [RequireComponent(typeof(MachinePowerConsumer))]
-    public sealed class VendingMachineController : MachineInterfaceBehaviour, IAmbientLoopState, IWiredVendor
+    public sealed class VendingMachineController : MachineInterfaceBehaviour, IAmbientLoopState, IWiredVendor, IVendorStock
     {
-        private readonly struct TrayEntry
-        {
-            public TrayEntry(int productIndex, string name)
-            {
-                ProductIndex = productIndex;
-                Name = name;
-            }
-
-            public int ProductIndex { get; }
-
-            public string Name { get; }
-        }
-
-        private const int MaxTrayItems = VendingInterfaceSnapshot.MaxTrayItems;
-
         private const float IdScanDelaySeconds = 0.9f;
 
         private const float VendDelaySeconds = 0.85f;
 
-        private readonly List<TrayEntry> _trayItems = new();
+        /// <summary>The fastest goods fall out of a broken window, and how far they stray to the side, metres per second.</summary>
+        private const float SpillSpeed = 1.3f;
+
+        private const float SpillAside = 0.5f;
+
+        private const float SpillTumble = 6f;
+
+        /// <summary>How fast what is bought is thrown out of the tray, outward and up, metres per second.</summary>
+        private const float ThrowSpeed = 2f;
+
+        private const float ThrowLift = 1.7f;
+
+        /// <summary>The middle of the tray's opening, metres over the floor.</summary>
+        private const float ThrowHeight = 0.32f;
 
         private readonly List<string> _actionLog = new();
 
@@ -98,6 +99,10 @@ namespace SS3D.UI.MachineInterface
         private Transform _dispensingTransform;
 
         [SerializeField]
+        [Tooltip("What is bought is thrown out of the tray onto the floor, but for goods too big for it. Leave it off for open drinks, which would spill.")]
+        private bool _throwsOut;
+
+        [SerializeField]
         private string _title = "VENDOMAT";
 
         [SerializeField]
@@ -110,6 +115,8 @@ namespace SS3D.UI.MachineInterface
 
         private int _logSequence;
 
+        private VendingTray _tray;
+
         /// <summary>The wires behind the maintenance panel (ID check, shock, feed); null on a vendor without them.</summary>
         private MachineWiring _wiring;
 
@@ -117,16 +124,29 @@ namespace SS3D.UI.MachineInterface
 
         public AccessMask RequiredAccess => new(_requiredAccessBits);
 
-        /// <summary>Server: units of one product still in the machine (not counting the tray).</summary>
+        /// <inheritdoc />
+        public event System.Action<int> ServerStockChanged;
+
+        public int ProductCount => _productsToDispense.Length;
+
+        /// <inheritdoc />
+        public ItemObjectSo ProductAt(int productIndex) => _productsToDispense[productIndex].Product;
+
+        /// <inheritdoc />
         public int StockOf(int productIndex) => _productsToDispense[productIndex].Stock;
 
         /// <summary>Server: items vended and waiting to be taken.</summary>
-        public int TrayCount => _trayItems.Count;
+        public int TrayCount => Tray.Count;
+
+        /// <summary>Server: the id that takes what is <paramref name="index"/>th on the list now.</summary>
+        public int TrayIdAt(int index) => Tray.IdAt(index);
 
         bool IWiredMachine.WiringPowered => IsPowered();
 
         /// <summary>Looked up on first use: the map spawns placed machines before their Awake has run.</summary>
         private MachineWiring Wiring => _wiring != null ? _wiring : _wiring = GetComponent<MachineWiring>();
+
+        private VendingTray Tray => _tray ??= new VendingTray(this, _dispensingTransform);
 
         /// <summary>The ID-check wire cut (or pulsed off) lets anyone buy (/tg/ WIRE_IDSCAN).</summary>
         private bool ChecksId => Wiring == null || Wiring.IdScanEnabled;
@@ -183,18 +203,41 @@ namespace SS3D.UI.MachineInterface
                 return false;
             }
 
-            VendingMachineProductStock stock = _productsToDispense[stocked[Random.Range(0, stocked.Count)]];
-            stock.Stock--;
-            Item item = SubSystems.Get<ItemSubSystem>().SpawnItem(stock.Product.PrefabAsset.Id, _dispensingTransform.position, Random.rotation);
+            int flung = stocked[Random.Range(0, stocked.Count)];
+            Item item = SpawnFromStock(flung, _dispensingTransform.position);
             if (item != null && item.TryGetComponent(out Rigidbody body))
             {
                 Vector3 gravity = body.useGravity ? Physics.gravity : Vector3.zero;
                 float flight = Mathf.Max(0.25f, ThrowRules.FlightSeconds(item.transform.position, target));
                 item.ServerLaunch(ThrowRules.LaunchVelocity(item.transform.position, target, gravity, flight),
                     Random.insideUnitSphere * 8f);
+
+                ReleaseAsThrown(item);
             }
 
-            PushLog($"{DisplayName(stock)} flung from the slot");
+            PushLog($"{DisplayName(_productsToDispense[flung])} flung from the slot");
+            RefreshAllViewers();
+            return true;
+        }
+
+        /// <inheritdoc />
+        public bool ServerSpill(int productIndex, Vector3 from)
+        {
+            if (this.RefuseOnClient()) return false;
+            VendingMachineProductStock stock = _productsToDispense[productIndex];
+            int paidFor = _vendingProductIndex == productIndex ? 1 : 0;
+            if (stock.Product == null || stock.Stock <= paidFor)
+            {
+                return false;
+            }
+
+            Item item = SpawnFromStock(productIndex, from);
+            if (item != null)
+            {
+                Launch(item, Random.Range(SpillSpeed * 0.4f, SpillSpeed), 0f);
+                ReleaseAsThrown(item);
+            }
+
             RefreshAllViewers();
             return true;
         }
@@ -222,6 +265,7 @@ namespace SS3D.UI.MachineInterface
         {
             // Each opening starts locked: an ID read never outlives the screen it was read at.
             ForgetId(conn);
+            Tray.DropTaken();
             TargetOpenInterface(conn, BuildSnapshot(conn));
         }
 
@@ -237,6 +281,7 @@ namespace SS3D.UI.MachineInterface
         protected override void OnInterfaceTick()
         {
             if (this.RefuseOnClient()) return;
+            Tray.DropTaken();
             _viewerScratch.Clear();
             _viewerScratch.AddRange(Viewers);
             foreach (NetworkConnection conn in _viewerScratch)
@@ -418,7 +463,7 @@ namespace SS3D.UI.MachineInterface
         }
 
         /// <summary>
-        /// Gate on every vend and take: the viewer has had an ID read, and the ID they present now still passes. A card
+        /// Gate on every vend: the viewer has had an ID read, and the ID they present now still passes. A card
         /// put away or revoked since the read locks their screen again.
         /// </summary>
         private bool Authorize(NetworkConnection conn)
@@ -484,6 +529,55 @@ namespace SS3D.UI.MachineInterface
                 && inventory.Hands.SelectedHand.CanInteract(gameObject);
         }
 
+        /// <summary>The way the slot faces, and all goods leave.</summary>
+        private Vector3 Outward => DispenseSpot.Outward(transform, _dispensingTransform.position);
+
+        /// <summary>Server: sends goods tumbling out of the machine's front, straying a little to the side.</summary>
+        private void Launch(Item item, float speed, float lift)
+        {
+            Vector3 outward = Outward;
+            Vector3 aside = Vector3.Cross(Vector3.up, outward) * Random.Range(-SpillAside, SpillAside);
+            item.ServerLaunch((outward * speed) + aside + (Vector3.up * lift), Random.insideUnitSphere * SpillTumble);
+        }
+
+        /// <summary>Server: it left as if thrown from a hand, so a bottle keeps its drink until it lands.</summary>
+        private static void ReleaseAsThrown(Item item)
+        {
+            foreach (IThrowReleaseHandler handler in item.GetComponents<IThrowReleaseHandler>())
+            {
+                handler.ServerOnThrown(null);
+            }
+        }
+
+        /// <summary>Whether a purchase of this product is thrown out of the tray, and not kept in it until someone takes it.</summary>
+        private bool ThrowsOut(int productIndex) =>
+            _throwsOut && CommandResolver.TryResolveItemAsset(ItemId(_productsToDispense[productIndex]), out Item prefab, out _)
+            && DispenseSpot.CanFling(prefab);
+
+        /// <summary>Server: one unit of a product leaves the stock. Everything that takes one goes through here.</summary>
+        private void TakeFromStock(int productIndex)
+        {
+            _productsToDispense[productIndex].Stock--;
+            ServerStockChanged?.Invoke(productIndex);
+        }
+
+        /// <summary>Server: takes one unit out of stock and spawns it loose before the machine (<see cref="StartOutside"/>).</summary>
+        private Item SpawnFromStock(int productIndex, Vector3 from, float height = DispenseSpot.FlingHeight)
+        {
+            TakeFromStock(productIndex);
+            Pose start = StartOutside(productIndex, from, height);
+            return SubSystems.Get<ItemSubSystem>().SpawnItem(ItemId(_productsToDispense[productIndex]), start.position, start.rotation);
+        }
+
+        /// <summary>
+        /// Where a product that leaves from <paramref name="from"/>, the slot or its shelf, starts, and how it is turned: clear of
+        /// the machine's front and at least <paramref name="height"/> over the floor.
+        /// </summary>
+        public Pose StartOutside(int productIndex, Vector3 from, float height = DispenseSpot.FlingHeight) =>
+            CommandResolver.TryResolveItemAsset(ItemId(_productsToDispense[productIndex]), out Item prefab, out _)
+                ? new Pose(DispenseSpot.Flung(prefab, transform, from, Outward, height), DispenseSpot.FlungTurn(prefab))
+                : new Pose(from, Random.rotation);
+
         private bool TryVendToTray(int productIndex, NetworkConnection buyer)
         {
             if (!IsPowered() || productIndex < 0 || productIndex >= _productsToDispense.Length || !Authorize(buyer))
@@ -496,9 +590,9 @@ namespace SS3D.UI.MachineInterface
                 return false;
             }
 
-            if (_trayItems.Count >= MaxTrayItems)
+            if (Tray.IsFull && !ThrowsOut(productIndex))
             {
-                PushLog("Dispense tray full — take items before vending more");
+                PushLog("No room for it: take something first");
                 RefreshAllViewers();
                 return false;
             }
@@ -579,67 +673,45 @@ namespace SS3D.UI.MachineInterface
 
             VendingMachineProductStock productStock = _productsToDispense[productIndex];
             _powerConsumer.UseMachineOnce();
-            productStock.Stock--;
             string productName = DisplayName(productStock);
-            _trayItems.Add(new TrayEntry(productIndex, productName));
+            bool isThrown = ThrowsOut(productIndex);
+            if (isThrown)
+            {
+                Item item = SpawnFromStock(productIndex, _dispensingTransform.position, ThrowHeight);
+                if (item != null)
+                {
+                    Launch(item, ThrowSpeed, ThrowLift);
+                    Tray.AddThrown(productIndex, productName, item);
+                }
+            }
+            else
+            {
+                TakeFromStock(productIndex);
+                Tray.Add(productIndex, productName);
+            }
+
             PlayVendSound();
-            PushLog($"{productName} dispensed to tray");
+            PushLog(isThrown ? $"{productName} on the floor" : $"{productName} ready to take");
             RefreshAllViewers();
         }
 
-        private bool TryTakeFromTray(int trayIndex, NetworkConnection taker)
+        private bool TryTakeFromTray(int id, NetworkConnection taker)
         {
-            if (!IsPowered() || trayIndex < 0 || trayIndex >= _trayItems.Count || !Authorize(taker))
+            if (!IsPowered() || !Tray.TryFind(id, out int trayIndex))
             {
                 return false;
             }
 
-            TrayEntry trayEntry = _trayItems[trayIndex];
-            if (trayEntry.ProductIndex < 0 || trayEntry.ProductIndex >= _productsToDispense.Length)
+            string productName = Tray.NameAt(trayIndex);
+            TrayTake result = Tray.Take(trayIndex, taker);
+            PushLog(result switch
             {
-                return false;
-            }
-
-            VendingMachineProductStock productStock = _productsToDispense[trayEntry.ProductIndex];
-            if (productStock.Product == null)
-            {
-                return false;
-            }
-
-            ItemSubSystem itemSystem = SubSystems.Get<ItemSubSystem>();
-            string assetId = productStock.Product.PrefabAsset.Id;
-            if (!TryPutInTakersHand(itemSystem, taker, assetId))
-            {
-                // Hands full or out of reach: it drops into the slot.
-                Quaternion quaternion = Quaternion.Euler(
-                    Random.Range(0, 360),
-                    Random.Range(0, 360),
-                    Random.Range(0, 360));
-                itemSystem.SpawnItem(assetId, _dispensingTransform.position, quaternion);
-            }
-
-            _trayItems.RemoveAt(trayIndex);
-            PushLog($"{trayEntry.Name} taken from tray");
+                TrayTake.Taken => $"{productName} taken",
+                TrayTake.Gone => $"{productName} is no longer there",
+                _ => $"No free hand in reach of {productName}",
+            });
             RefreshAllViewers();
-            return true;
-        }
-
-        /// <summary>Puts the item in the taker's selected hand if it is empty and can reach the slot.</summary>
-        private bool TryPutInTakersHand(ItemSubSystem items, NetworkConnection taker, string assetId)
-        {
-            if (!MachineInterfaceOperatorResolver.TryResolveInventory(taker, out HumanInventory inventory)
-                || inventory.Hands == null
-                || !CommandResolver.TryResolveItemAsset(assetId, out Item prefab, out _))
-            {
-                return false;
-            }
-
-            Hand hand = inventory.Hands.SelectedHand;
-            return hand != null
-                && hand.IsEmpty()
-                && InteractionExtensions.RangeCheck(new InteractionEvent(hand, this, _dispensingTransform.position, Vector3.up))
-                && TwoHandedWeaponRules.TryResolveHandForItem(inventory.Hands, prefab, hand, out Hand target)
-                && items.SpawnItemInContainer(prefab.GameObject, target.Container) != null;
+            return result == TrayTake.Taken;
         }
 
         /// <summary>The item's own name, spaced out where only the prefab's is set ("SodaCanCola" → "Soda Can Cola").</summary>
@@ -713,17 +785,17 @@ namespace SS3D.UI.MachineInterface
                     ? VendingInterfaceSnapshot.NoVendingProduct
                     : (byte)_vendingProductIndex,
                 Products = products.ToArray(),
-                TrayItemCount = (byte)Mathf.Min(_trayItems.Count, MaxTrayItems),
+                TrayItemCount = (byte)Mathf.Min(Tray.Count, VendingInterfaceSnapshot.MaxTrayItems),
                 LogEntryCount = (byte)Mathf.Min(_actionLog.Count, VendingInterfaceSnapshot.MaxLogEntries),
             };
 
             for (int i = 0; i < snapshot.TrayItemCount; i++)
             {
-                TrayEntry trayEntry = _trayItems[i];
                 SetTrayItem(ref snapshot, i, new VendingTrayItemSnapshot
                 {
-                    Name = trayEntry.Name,
-                    ItemId = ItemId(_productsToDispense[trayEntry.ProductIndex]),
+                    Id = Tray.IdAt(i),
+                    Name = Tray.NameAt(i),
+                    ItemId = ItemId(_productsToDispense[Tray.ProductAt(i)]),
                 });
             }
 

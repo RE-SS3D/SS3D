@@ -136,13 +136,13 @@ namespace SS3D.Systems.Construction
                     if (now >= cue.NextSoundTime)
                     {
                         cue.NextSoundTime = now + WeldSoundInterval;
-                        PlayCueSound(cue.Point, ConstructionToolAudio.Welder, volume: 0.45f, pitch: Random.Range(0.95f, 1.05f));
+                        PlayCueSound(cue.Point, ConstructionToolAudio.Welder, volume: 0.45f, pitch: SoundPitch.Vary());
                     }
                 }
                 else if (cue.Tool == AssemblyToolKind.Crowbar)
                 {
                     cue.NextTime = now + ScrapeInterval;
-                    PlayCueSound(cue.Point, ConstructionToolAudio.Crowbar, volume: 0.5f, pitch: Random.Range(0.95f, 1.05f));
+                    PlayCueSound(cue.Point, ConstructionToolAudio.Crowbar, volume: 0.5f, pitch: SoundPitch.Vary());
                 }
             }
         }

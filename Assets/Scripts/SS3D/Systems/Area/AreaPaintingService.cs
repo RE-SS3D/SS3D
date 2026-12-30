@@ -6,7 +6,10 @@ using UnityEngine;
 
 namespace SS3D.Systems.Area
 {
-    /// <summary>Authoritative tile membership edits. Geometry never repartitions an authored map.</summary>
+    /// <summary>
+    /// Authoritative tile membership edits on the station. Geometry never repartitions an authored map. A shuttle's rooms are
+    /// never painted: they follow its APCs (<see cref="AreaFloodFillService"/>), and are neither saved nor relinked here.
+    /// </summary>
     public sealed class AreaPaintingService
     {
         private readonly TileMap _map;
@@ -24,12 +27,18 @@ namespace SS3D.Systems.Area
             _apcs = apcs;
         }
 
+        /// <summary>Whether <paramref name="apc"/> powers the painted room it stands in, instead of flooding its own.</summary>
+        public bool IsInPaintedRoom(IAreaApcOrigin apc) => HasAuthoredAreas && !IsAboard(apc);
+
+        /// <summary>Whether <paramref name="apc"/> is on a shuttle.</summary>
+        public bool IsAboard(IAreaApcOrigin apc) => apc != null && IsLive(apc) && apc.OriginTile.MapId != _map.MapId;
+
         public SavedAreaRecord[] CaptureRecords()
         {
             List<SavedAreaRecord> result = new();
             foreach (AreaRecord room in _registry.GetAllAreas())
             {
-                if (room.Apc == null && !HasAuthoredAreas) continue;
+                if (IsAboard(room.Apc) || (room.Apc == null && !HasAuthoredAreas)) continue;
                 result.Add(new SavedAreaRecord
                 {
                     id = room.Id.Value, authored = HasAuthoredAreas, noApc = room.Apc == null,
@@ -90,8 +99,11 @@ namespace SS3D.Systems.Area
         {
             change = null;
             error = null;
-            if (target != AreaId.None && !_registry.TryGet(new AreaId(target), out _))
+            AreaRecord targetRoom = null;
+            if (target != AreaId.None && !_registry.TryGet(new AreaId(target), out targetRoom))
             { error = "Select an existing room first."; return false; }
+            if (IsAboard(targetRoom?.Apc))
+            { error = "That room is on a shuttle. Select one of the station's."; return false; }
             if (tiles == null || tiles.Count == 0 || tiles.Count > 4096)
             { error = "Paint between 1 and 4096 tiles per stroke."; return false; }
             Dictionary<Vector2Int, ushort> before = new();
@@ -187,7 +199,7 @@ namespace SS3D.Systems.Area
             Dictionary<ushort, int> counts = new();
             foreach (IAreaApcOrigin apc in _apcs)
             {
-                if (!IsLive(apc)) continue;
+                if (!IsLive(apc) || IsAboard(apc)) continue;
                 TileCoord coord = GetApcMembershipTile(apc);
                 if (overrides == null || !overrides.TryGetValue(coord.Grid, out ushort id)) _map.TryGetAreaId(coord, out id);
                 if (id != AreaId.None) counts[id] = counts.GetValueOrDefault(id) + 1;
@@ -214,11 +226,11 @@ namespace SS3D.Systems.Area
 
         public void RefreshApcLinks()
         {
-            foreach (AreaRecord record in _registry.GetAllAreas()) record.Apc = null;
-            foreach (IAreaApcOrigin apc in _apcs) if (IsLive(apc)) apc.SetMultipleApcsInArea(false);
+            foreach (AreaRecord record in _registry.GetAllAreas()) if (!IsAboard(record.Apc)) record.Apc = null;
+            foreach (IAreaApcOrigin apc in _apcs) if (IsLive(apc) && !IsAboard(apc)) apc.SetMultipleApcsInArea(false);
             foreach (IAreaApcOrigin apc in _apcs)
             {
-                if (!IsLive(apc) || !_map.TryGetAreaId(GetApcMembershipTile(apc), out ushort id) ||
+                if (!IsLive(apc) || IsAboard(apc) || !_map.TryGetAreaId(GetApcMembershipTile(apc), out ushort id) ||
                     !_registry.TryGet(new AreaId(id), out AreaRecord record)) continue;
                 if (record.Apc != null)
                 {

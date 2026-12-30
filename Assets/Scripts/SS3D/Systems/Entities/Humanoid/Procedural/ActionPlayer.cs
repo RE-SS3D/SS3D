@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -49,8 +50,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The throw, posed in code rather than played from a captured clip.</summary>
         internal ThrowMotion Throw { get; } = new();
 
+        /// <summary>Steps the body in to whoever it hugs or pats.</summary>
+        internal TouchStep Step { get; } = new();
+
         /// <summary>Fades out an action another one replaces without blending in from it.</summary>
         internal ActionHandOver HandOver { get; } = new();
+
+        /// <summary>The moving grid under the body took it along.</summary>
+        internal void Carry(in GridShift shift) => _writer.Carry(shift);
 
         /// <summary>The playing action, or null.</summary>
         internal PreparedAction Current => _action;
@@ -74,14 +81,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The playing (or last) action is a punch, which puts the fist on what it strikes (<see cref="StrikePull"/>).</summary>
         internal bool IsPunch => _playback.IsPunch;
 
+        /// <summary>Goes up as each swing that struck something lets go of its contact (<see cref="StrikeKickback"/>).</summary>
+        internal int Landings => _playback.Landings;
+
+        /// <summary>What the playing (or last) swing met at its contact; nothing before it.</summary>
+        internal SwingContact Contact => _playback.Contact;
+
+        /// <summary>How much of its take's arc the playing (or last) action makes: a light swing makes part of it.</summary>
+        internal float Amplitude => _playback.Amplitude;
+
         /// <summary>How the playing (or last) punch differs from the take.</summary>
         internal PunchVariation Punch => _playback.Punch;
 
         /// <summary>
-        /// The time in the take the pose shows: the clock, eased before a punch's strike by its variation (not while held, so the
+        /// The time in the take the pose shows: the clock, eased before a punch's strike by its variation and drawn back early (not while held, so the
         /// viewer's timeline shows the take as keyed).
         /// </summary>
-        internal float PoseTime => _action != null && float.IsNaN(HeldTime) ? Punch.Warp(Clock, _action.Mark) : Clock;
+        internal float PoseTime => _action != null && float.IsNaN(HeldTime)
+            ? ActionClock.PunchTime(Punch.Warp(Clock, _action.Mark), _action.Mark, _playback.PunchDrawShare)
+            : Clock;
 
         /// <summary>
         /// The viewer's timeline: the playing action, or held loop, holds at this time (seconds at natural speed) and stays until
@@ -269,6 +287,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             _swingAimAside = Mathf.MoveTowards(_swingAimAside, swinging ? 1f : 0f, dt * body.SwingAimStepAsideRate);
             Loop.Update(frame, dt, HeldTime);
+            Step.Update(frame, this, dt);
         }
 
         /// <summary>
@@ -411,6 +430,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 && frame.ActionLibrary.TryGet(MeleeSwingAnimation.Punch.StateName, out HumanoidAction punch))
             {
                 return punch;
+            }
+
+            // Every held weapon chops from over the head, whatever the swing's variant (the owner, 2026-12-25).
+            if (kind == ProceduralAction.Swing)
+            {
+                variant = MeleeSwingAnimation.OverheadChopClip;
             }
 
             string actionName = kind switch

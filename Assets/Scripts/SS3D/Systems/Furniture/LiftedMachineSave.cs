@@ -28,7 +28,7 @@ namespace SS3D.Systems.Furniture
             foreach (CarriedMachine machine in all)
             {
                 PlacedTileObject placed = machine != null ? machine.GetComponent<PlacedTileObject>() : null;
-                if (placed == null || !placed.IsLifted)
+                if (placed == null || !placed.IsLifted || TileMaps.TileUnder(machine.Feet).MapId != map.MapId)
                 {
                     continue;
                 }

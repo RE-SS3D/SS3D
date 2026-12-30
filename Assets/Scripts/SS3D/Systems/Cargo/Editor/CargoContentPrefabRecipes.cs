@@ -9,8 +9,8 @@ namespace SS3D.Systems.Cargo.Editor
 {
     /// <summary>
     /// Domain recipe aggregator for cargo content (tier B, see 2026-07_editor-tooling-tiers.md): the supply catalog,
-    /// the supply crate item, the cargo pad and the ordering console. The art comes first from
-    /// <c>Tools/export_cargo.py</c> (Blender, run outside Unity). Afterwards run
+    /// the supply crate item, the cargo pad, the ordering console and the trash room. The art comes first from
+    /// <c>Tools/export_cargo.py</c> and <c>Tools/export_trash_room.py</c> (Blender, run outside Unity). Afterwards run
     /// <c>SS3D.Systems.Examine.Editor.ExamineIdentificationKeySetup.AddExamineFeedbackKeys</c> to seed the crate's examine
     /// strings (<c>ExamineCargoKeys</c>); they fall back to English until then.
     /// </summary>
@@ -41,6 +41,7 @@ namespace SS3D.Systems.Cargo.Editor
             ObjectAssetReference crate = SupplyCrateSetup.SetupAll();
             ObjectAssetReference pad = CargoPadSetup.SetupAll();
             ObjectAssetReference console = CargoConsoleSetup.SetupAll(crate);
+            TrashRoomPrefabSetup.SetupAll();
 
             // The palette scan loads tile assets through Resources, so the new ones must be imported first.
             DB.SaveAssets();

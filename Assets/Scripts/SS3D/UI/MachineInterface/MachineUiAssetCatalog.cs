@@ -233,10 +233,22 @@ namespace SS3D.UI.MachineInterface
         private StyleSheet _wirePanelTemplateStyle;
 
         [SerializeField]
+        private VisualTreeAsset _machinePanelTemplate;
+
+        [SerializeField]
+        private StyleSheet _machinePanelTemplateStyle;
+
+        [SerializeField]
         private VisualTreeAsset _supermatterMonitorTemplate;
 
         [SerializeField]
         private StyleSheet _supermatterMonitorTemplateStyle;
+
+        [SerializeField]
+        private VisualTreeAsset _commsConsoleTemplate;
+
+        [SerializeField]
+        private StyleSheet _commsConsoleTemplateStyle;
 
         public PanelSettings PanelSettings => _panelSettings;
         public StyleSheet MachineWindowStyle => _machineWindowStyle;
@@ -316,8 +328,12 @@ namespace SS3D.UI.MachineInterface
                 CargoConsoleComponentStyles = _cargoConsoleComponentStyles,
                 WirePanelTemplate = _wirePanelTemplate,
                 WirePanelTemplateStyle = _wirePanelTemplateStyle,
+                MachinePanelTemplate = _machinePanelTemplate,
+                MachinePanelTemplateStyle = _machinePanelTemplateStyle,
                 SupermatterMonitorTemplate = _supermatterMonitorTemplate,
                 SupermatterMonitorTemplateStyle = _supermatterMonitorTemplateStyle,
+                CommsConsoleTemplate = _commsConsoleTemplate,
+                CommsConsoleTemplateStyle = _commsConsoleTemplateStyle,
             };
         }
 
@@ -416,8 +432,12 @@ namespace SS3D.UI.MachineInterface
             StyleSheet[] cargoConsoleComponentStyles,
             VisualTreeAsset wirePanelTemplate,
             StyleSheet wirePanelTemplateStyle,
+            VisualTreeAsset machinePanelTemplate,
+            StyleSheet machinePanelTemplateStyle,
             VisualTreeAsset supermatterMonitorTemplate,
             StyleSheet supermatterMonitorTemplateStyle,
+            VisualTreeAsset commsConsoleTemplate,
+            StyleSheet commsConsoleTemplateStyle,
             VisualTreeAsset reagentDispenserTemplate,
             StyleSheet reagentDispenserTemplateStyle,
             StyleSheet[] reagentDispenserComponentStyles,
@@ -492,8 +512,12 @@ namespace SS3D.UI.MachineInterface
             _cargoConsoleComponentStyles = cargoConsoleComponentStyles;
             _wirePanelTemplate = wirePanelTemplate;
             _wirePanelTemplateStyle = wirePanelTemplateStyle;
+            _machinePanelTemplate = machinePanelTemplate;
+            _machinePanelTemplateStyle = machinePanelTemplateStyle;
             _supermatterMonitorTemplate = supermatterMonitorTemplate;
             _supermatterMonitorTemplateStyle = supermatterMonitorTemplateStyle;
+            _commsConsoleTemplate = commsConsoleTemplate;
+            _commsConsoleTemplateStyle = commsConsoleTemplateStyle;
             _reagentDispenserTemplate = reagentDispenserTemplate;
             _reagentDispenserTemplateStyle = reagentDispenserTemplateStyle;
             _reagentDispenserComponentStyles = reagentDispenserComponentStyles;

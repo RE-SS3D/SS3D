@@ -27,6 +27,7 @@ namespace SS3D.Rendering.URP
         public const float DefaultLightOcclusion = 0.4f;
         public const float DefaultLightContrast = 2.5f;
         public const float DefaultLightFalloff = 1f;
+        public const float DefaultOcclusionBounce = 0.4f;
 
         [Tooltip("Flat, direction-free albedo level every surface gets. 1 = the authored colour.")]
         public ClampedFloatParameter Ambient = new(DefaultAmbient, 0f, 2f);
@@ -60,6 +61,10 @@ namespace SS3D.Rendering.URP
             + "across most of its range, filling rooms with broad pools and leaving darker gaps between fixtures.")]
         public ClampedFloatParameter LightFalloff = new(DefaultLightFalloff, 0f, 1f);
 
+        [Tooltip("How much light bouncing between pale surfaces fills CORTAO occlusion back in, which keeps white cloth and "
+            + "walls clean. 0 = every colour darkens alike; 1 = physically based, which also lifts the contact shadows on pale floors. Dark surfaces barely change.")]
+        public ClampedFloatParameter OcclusionBounce = new(DefaultOcclusionBounce, 0f, 1f);
+
         /// <summary>Packs <c>_SS3DStationAmbient</c>; w = 1 tells the shader the values were published.</summary>
         public Vector4 ToAmbientParams()
         {
@@ -72,13 +77,13 @@ namespace SS3D.Rendering.URP
             return new Vector4(LightStrength.value, LightWrap.value, LightRolloff.value, LightContrast.value);
         }
 
-        /// <summary>Packs <c>_SS3DStationFalloff</c>: x = falloff blend.</summary>
+        /// <summary>Packs <c>_SS3DStationFalloff</c>: x = falloff blend, y = occlusion bounce.</summary>
         public Vector4 ToFalloffParams()
         {
-            return new Vector4(LightFalloff.value, 0f, 0f, 0f);
+            return new Vector4(LightFalloff.value, OcclusionBounce.value, 0f, 0f);
         }
 
-        public static Vector4 DefaultFalloffParams => new(DefaultLightFalloff, 0f, 0f, 0f);
+        public static Vector4 DefaultFalloffParams => new(DefaultLightFalloff, DefaultOcclusionBounce, 0f, 0f);
 
         public static Vector4 DefaultAmbientParams =>
             new(DefaultAmbient, DefaultAmbientOcclusion, DefaultLightOcclusion, 1f);

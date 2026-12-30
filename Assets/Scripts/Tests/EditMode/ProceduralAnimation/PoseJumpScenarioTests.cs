@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using NUnit.Framework;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Procedural;
 using UnityEngine;
@@ -25,6 +26,15 @@ namespace EditorTests
         {
             using ProceduralBodyProbe probe = new();
             Assert.That(JumpsIn(probe, Scenarios().First(script => script.Name == scenario), framesPerSecond), Is.Empty);
+        }
+
+        // Guards: a variation that jumps failing only the runs that happen to draw it (PR 2024): 30 punches, each different
+        [Test]
+        public void Punch_NeverJumps_HoweverItVaries([Values(0.6f, 0.7f, 0.8f)] float distance, [Values(60f, 144f)] float framesPerSecond)
+        {
+            using ProceduralBodyProbe probe = new();
+            Script punches = Standing("Punches", 45f, time => Acting(time, ProceduralAction.Swing, 0, new Vector3(0.1f, 1.3f, distance)));
+            Assert.That(JumpsIn(probe, punches, framesPerSecond), Is.Empty);
         }
 
         /// <summary>The jumps of a run after its warm-up: when, which point, how far.</summary>
@@ -64,6 +74,20 @@ namespace EditorTests
                 Aiming(true, (Quaternion.Euler(0f, 90f * time, 0f) * Vector3.forward * 4f) + (Vector3.up * 1.3f)));
             yield return Standing("PunchInReach", 4f, time => Acting(time, ProceduralAction.Swing, 0, Ahead));
             yield return Standing("PunchOutOfReach", 4f, time => Acting(time, ProceduralAction.Swing, 0, new Vector3(0.1f, 1.3f, 0.8f)));
+            // Heavier than any weapon there is, on a wall: the kick back up the arm is quick, never a snap.
+            yield return Standing("PunchOnWall", 4f, time => Landing(time, ArmHoldPose.Default, Ahead));
+            yield return Standing("ChopOnWall", 4f, time => Landing(time, ArmHoldPose.Weapon, Ahead));
+            yield return Standing("PunchAtNothing", 4f, time => Missing(time, ArmHoldPose.Default));
+            yield return Standing("ChopAtNothing", 4f, time => Missing(time, ArmHoldPose.Weapon));
+            Script stops = Standing("RunAndStop", 6f, _ => default);
+            stops.Run = true;
+            stops.Input = time => time % 1.5f < 0.9f ? Vector2.up : Vector2.zero;
+            yield return stops;
+            Script chops = Walking("ChopOnWallWalking", false, null);
+            Vector3 walked = default;
+            chops.Roots = position => walked = position;
+            chops.CombatAt = time => Landing(time, ArmHoldPose.Weapon, walked + Ahead);
+            yield return chops;
             yield return Standing("Pickup", 4f, time => Acting(time, ProceduralAction.Interact, InteractionAnimation.Reach, new Vector3(0.2f, 1.1f, 0.45f)));
             yield return Standing("Shove", 4f, time => Acting(time, ProceduralAction.Interact, InteractionAnimation.Shove, Ahead));
             yield return Standing("FloorPickup", 5f, time =>
@@ -146,9 +170,30 @@ namespace EditorTests
             state.Action = action;
             state.ActionVariant = (byte)variant;
             state.ActionSequence = (byte)Mathf.Max(0, Mathf.FloorToInt((time + 0.5f) / 1.5f));
-            state.ActionWindup = action == ProceduralAction.Swing ? 0.15f : 0f;
+            state.ActionWindup = action == ProceduralAction.Swing ? MeleeWeaponProfile.Fists.WindupSeconds : 0f;
             state.HasActionTarget = true;
             state.ActionTarget = target;
+            state.Contact = new SwingContact(target, StruckKind.Nothing);
+            return state;
+        }
+
+        /// <summary>A heavy swing a second and a half that lands on something solid.</summary>
+        private static ProceduralCombatState Landing(float time, ArmHoldPose hold, Vector3 target)
+        {
+            ProceduralCombatState state = Acting(time, ProceduralAction.Swing, 0, target);
+            state.ArmHold = hold;
+            state.ActionWindup = hold == ArmHoldPose.Default ? MeleeWeaponProfile.Fists.WindupSeconds : MeleeWeaponProfile.Crowbar.WindupSeconds;
+            state.Contact = new SwingContact(target, StruckKind.Solid);
+            state.StrikeHeft = 1.5f;
+            return state;
+        }
+
+        /// <summary>The same swing at the air.</summary>
+        private static ProceduralCombatState Missing(float time, ArmHoldPose hold)
+        {
+            ProceduralCombatState state = Landing(time, hold, Ahead);
+            state.Contact = default;
+            state.HasActionTarget = false;
             return state;
         }
 

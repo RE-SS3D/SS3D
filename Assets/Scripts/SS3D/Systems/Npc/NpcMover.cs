@@ -1,4 +1,5 @@
 using SS3D.Core;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Navigation;
 using SS3D.Utils;
@@ -15,7 +16,7 @@ namespace SS3D.Systems.Npc
     /// Moves a kinematic body, which the NetworkTransform sends to clients.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    public sealed class NpcMover : MonoBehaviour
+    public sealed class NpcMover : MonoBehaviour, IFlingTarget, IDeckRestHeight
     {
         /// <summary>Re-path when the goal has moved this far (tiles) from where the path ends.</summary>
         private const int GoalDriftTiles = 2;
@@ -66,6 +67,14 @@ namespace SS3D.Systems.Npc
         /// <summary>A pet's tail chase: one full turn in this long (s).</summary>
         private const float SpinSeconds = 1.2f;
 
+        /// <summary>How fast a thrown creature slows in space, per second, as <c>FurnitureShove</c>.</summary>
+        private const float SpaceDecay = 0.2f;
+
+        /// <summary>Substep limit while flying fast, metres: less than half a tile, so a throw never jumps over a shut door.</summary>
+        private const float MaxFlingStep = 0.4f;
+
+        private const float StopFlingSpeed = 0.05f;
+
         /// <summary>What straight flight must see clear past: walls and solid props.</summary>
         private static int SightMask => LayerMask.GetMask("Default", "Walls");
 
@@ -76,8 +85,11 @@ namespace SS3D.Systems.Npc
         private Rigidbody _body;
         private Transform _quarry;
         private System.Func<Vector2Int, bool> _isOpen;
+        private System.Func<Vector2Int, bool> _isFlyerOpen;
         private System.Func<Vector2Int, Vector2Int, bool> _isSealed;
         private NpcNavigator _openNavigator;
+        private Vector3 _fling;
+        private float _flingDecay;
         private float _turnVelocity;
         private NpcProfile _profile;
         private int _pathIndex;
@@ -106,7 +118,22 @@ namespace SS3D.Systems.Npc
 
         public Vector3 Velocity { get; private set; }
 
+        /// <summary>Server: a mass driver threw it and it hasn't come to rest yet.</summary>
+        public bool IsFlung => _fling != Vector3.zero;
+
         private bool IsWalker => _profile.NavMode == NavMode.Walker;
+
+        public bool ServerFling(Vector3 velocity, float decayRate)
+        {
+            if (_profile == null || (TryGetComponent(out NpcHealth health) && health.IsDead))
+            {
+                return false;
+            }
+
+            _fling = Flat(velocity);
+            _flingDecay = decayRate;
+            return _fling != Vector3.zero;
+        }
 
         /// <summary>The door or window it waits at to bite through, if any (npcs.md §5).</summary>
         public bool TryGetObstacle(out Vector2Int cell)
@@ -177,13 +204,20 @@ namespace SS3D.Systems.Npc
         /// <summary>Server: while a player holds it still, it turns to look that way.</summary>
         public void LookToward(Vector3 way) => _driveLook = Flat(way);
 
-        /// <summary>Server, every network tick.</summary>
+        /// <summary>Server, every network tick, or every few with a longer <paramref name="deltaTime"/> (an unwatched bot).</summary>
         public void Step(float now, float deltaTime, NpcNavigator navigator, bool stunned, bool dead)
         {
             Vector3 position = _body.position;
             if (dead)
             {
+                _fling = Vector3.zero;
                 StepCorpse(deltaTime, navigator);
+                return;
+            }
+
+            if (IsFlung)
+            {
+                StepFlung(deltaTime, navigator, stunned);
                 return;
             }
 
@@ -217,18 +251,65 @@ namespace SS3D.Systems.Npc
                 Face(velocity, deltaTime);
             }
 
+            // A walker stays on the floor (Pitfall: floors at other heights need the floor's height read).
+            float hover = IsWalker ? FloorAt(position) : (_lowHover ? _profile.LowHoverHeight : _profile.HoverHeight) - (stunned ? StunDrop : 0f);
+            Vector3 carry = BodyCarriers.MoveAt(new Vector3(position.x, IsWalker ? hover : position.y, position.z),
+                uint.MaxValue, deltaTime, centred: true);
             GatherCrowd(deltaTime);
-            Vector3 next = NpcCrowd.Keep(position, position + (velocity * deltaTime), _crowd, out _crowded);
+            Vector3 next = NpcCrowd.Keep(position, position + (velocity * deltaTime) + carry, _crowd, out _crowded);
             System.Func<Vector2Int, bool> isOpen = IsOpen(navigator);
             next = NpcClearance.Keep(next, _body.rotation * Vector3.forward, _profile.BodyRadius, TrimSpeed * deltaTime,
                 isOpen, _isSealed, position);
 
-            // A walker stays on the floor, at y = 0 (Pitfall: floors at other heights need the floor's height read).
-            float hover = IsWalker ? 0f : (_lowHover ? _profile.LowHoverHeight : _profile.HoverHeight) - (stunned ? StunDrop : 0f);
             next.y = Mathf.MoveTowards(position.y, hover, HeightSpeed * deltaTime);
             Velocity = (next - position) / Mathf.Max(deltaTime, 0.0001f);
             _body.MovePosition(next);
             TrackStuck(now, next);
+        }
+
+        /// <summary>Thrown by a mass driver: flies on into space past open doorways, stopping at walls, shut doors and glass panes.</summary>
+        private void StepFlung(float deltaTime, NpcNavigator navigator, bool stunned)
+        {
+            Vector3 position = _body.position;
+            float decay = navigator.HasFloor(position) ? _flingDecay : SpaceDecay;
+            Vector3 total = _fling * deltaTime;
+            _fling *= Mathf.Exp(-decay * deltaTime);
+            if (_fling.sqrMagnitude < StopFlingSpeed * StopFlingSpeed)
+            {
+                _fling = Vector3.zero;
+            }
+
+            IsOpen(navigator);
+            Vector3 current = position;
+            int steps = Mathf.Max(1, Mathf.CeilToInt(total.magnitude / MaxFlingStep));
+            Vector3 chunk = total / steps;
+            for (int i = 0; i < steps; i++)
+            {
+                Vector3 wanted = current + chunk;
+                Vector2Int fromCell = TileCoord(current);
+                Vector2Int toCell = TileCoord(wanted);
+                if (toCell != fromCell && !_isFlyerOpen(toCell))
+                {
+                    _fling = Vector3.zero;
+                    break;
+                }
+
+                Vector3 kept = NpcClearance.Keep(wanted, _body.rotation * Vector3.forward, _profile.BodyRadius, 0f,
+                    _isFlyerOpen, _isSealed, current);
+                if (chunk.sqrMagnitude > 1e-6f && Vector3.Dot(Flat(kept - current), chunk) < chunk.sqrMagnitude * 0.1f)
+                {
+                    current = kept;
+                    _fling = Vector3.zero;
+                    break;
+                }
+
+                current = kept;
+            }
+
+            float hover = IsWalker ? FloorAt(current) : (_lowHover ? _profile.LowHoverHeight : _profile.HoverHeight) - (stunned ? StunDrop : 0f);
+            current.y = Mathf.MoveTowards(position.y, hover, HeightSpeed * deltaTime);
+            Velocity = (current - position) / Mathf.Max(deltaTime, 0.0001f);
+            _body.MovePosition(current);
         }
 
         private Vector3 Steer(float now, float deltaTime, Vector3 position, NpcNavigator navigator)
@@ -438,6 +519,7 @@ namespace SS3D.Systems.Npc
             {
                 _openNavigator = navigator;
                 _isOpen = cell => navigator.IsPassableNow(_profile.NavMode, cell);
+                _isFlyerOpen = cell => navigator.IsPassableNow(NavMode.Flyer, cell);
                 _isSealed = navigator.IsSealedNow;
             }
 
@@ -479,6 +561,12 @@ namespace SS3D.Systems.Npc
             _stuckSince = now;
         }
 
+        /// <inheritdoc />
+        public float DeckRestHeight => IsWalker || _profile == null ? 0f : _profile.CorpseHeight;
+
+        /// <summary>The top of a conveyor belt or the like it is on, or the deck, at y = 0.</summary>
+        private static float FloorAt(Vector3 position) => DeckSteps.TryGetTop(position, out float top) ? top : 0f;
+
         private void StepCorpse(float deltaTime, NpcNavigator navigator)
         {
             // Under gravity it sinks to the floor; in space it stays where it died (npcs.md §2).
@@ -490,7 +578,7 @@ namespace SS3D.Systems.Npc
                 return;
             }
 
-            float floor = IsWalker ? 0f : _profile.CorpseHeight;
+            float floor = FloorAt(position) + DeckRestHeight;
             if (position.y > floor)
             {
                 transform.position = new Vector3(position.x, Mathf.MoveTowards(position.y, floor, 3f * deltaTime), position.z);
@@ -524,7 +612,7 @@ namespace SS3D.Systems.Npc
             _body.MoveRotation(Quaternion.Euler(0f, yaw, 0f));
         }
 
-        private static Vector2Int TileCoord(Vector3 world) => SS3D.Systems.Tile.TileCoord.At(world).Grid;
+        private static Vector2Int TileCoord(Vector3 world) => SS3D.Systems.Tile.TileCoord.At(world, SS3D.Systems.Tile.TileMapRegistry.StationId).Grid;
 
         private static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
     }

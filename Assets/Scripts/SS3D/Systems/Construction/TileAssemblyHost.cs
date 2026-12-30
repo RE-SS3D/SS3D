@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SS3D.Core;
+using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Inventory.Containers;
@@ -19,36 +20,43 @@ namespace SS3D.Systems.Construction
     {
         private readonly string _node;
         private readonly PlacedTileObject _placed;
-        private readonly Vector3 _cellWorld;
+        /// <summary>The cell's middle in its map's own coordinates.</summary>
+        private readonly Vector3 _cell;
         private readonly TileMap _explicitMap;
         private readonly Func<TileCoord, TileLayer, bool> _explicitHasWreckage;
         private readonly bool _checkStation;
 
+        /// <summary>Who builds and where they clicked: they decide which way some steps turn what they place.</summary>
+        private readonly Transform _builder;
+        private readonly Vector3? _clicked;
+
         public TileAssemblyHost(string node, PlacedTileObject placed, TileMap explicitMap = null,
-            Func<TileCoord, TileLayer, bool> explicitHasWreckage = null)
+            Func<TileCoord, TileLayer, bool> explicitHasWreckage = null, InteractionEvent use = null)
         {
+            _builder = AssemblyNearby.BodyOf(use?.Source);
+            _clicked = use is { HasPoint: true } ? use.Point : null;
             _node = node;
             _placed = placed;
-            _cellWorld = placed != null ? ConstructionApply.GridWorld(placed) : Vector3.zero;
+            _cell = placed != null ? ConstructionApply.GridWorld(placed) : Vector3.zero;
             _explicitMap = explicitMap;
             _explicitHasWreckage = explicitHasWreckage;
             _checkStation = false;
         }
 
-        private TileAssemblyHost(string node, Vector3 cellWorld, TileMap explicitMap,
+        private TileAssemblyHost(string node, Vector3 cell, TileMap explicitMap,
             Func<TileCoord, TileLayer, bool> explicitHasWreckage, bool checkStation)
         {
             _node = node;
             _placed = null;
-            _cellWorld = cellWorld;
+            _cell = cell;
             _explicitMap = explicitMap;
             _explicitHasWreckage = explicitHasWreckage;
             _checkStation = checkStation;
         }
 
-        public static TileAssemblyHost ForCell(string node, Vector3 cellWorld, TileMap map,
+        public static TileAssemblyHost ForCell(string node, Vector3 cell, TileMap map,
             Func<TileCoord, TileLayer, bool> hasWreckage = null, bool checkStation = true) =>
-            new(node, cellWorld, map, hasWreckage, checkStation);
+            new(node, cell, map, hasWreckage, checkStation);
 
         public PlacedTileObject Target => _placed;
 
@@ -70,7 +78,7 @@ namespace SS3D.Systems.Construction
 
         public bool IsStorageEmpty => true;
 
-        public Vector3 Position => _placed != null ? _placed.transform.position : _cellWorld;
+        public Vector3 Position => _placed != null ? _placed.transform.position : _explicitMap != null ? _explicitMap.Frame.ToWorld(_cell) : _cell;
 
         public Item HostItem => null;
 
@@ -112,7 +120,7 @@ namespace SS3D.Systems.Construction
                 }
 
                 TileObjectSo result = ResolveResultAsset(step, input.AssetName);
-                return ConstructionCellRules.Validate(map, step, _cellWorld, result, _checkStation, hasWreckage) == null;
+                return ConstructionCellRules.Validate(map, step, _cell, result, _checkStation, hasWreckage) == null;
             }
 
             if (_placed == null || _placed.tileObjectSO == null)
@@ -120,10 +128,23 @@ namespace SS3D.Systems.Construction
                 return false;
             }
 
+            if (!ConstructionApply.TryResolveFacing(step, _placed, _builder, _clicked, out Direction facing))
+            {
+                return false;
+            }
+
             if (step.ActsOnCell)
             {
                 return ConstructionObjectRules.Matches(step, _placed, _explicitMap, _explicitHasWreckage)
-                    && ConstructionObjectRules.CellFailure(step, _placed, _explicitMap, _explicitHasWreckage) == null;
+                    && ConstructionObjectRules.CellFailure(step, _placed, _explicitMap, _explicitHasWreckage, facing) == null;
+            }
+
+            if (step.Facing == AssemblyFacing.WallFace)
+            {
+                TileMap map = ResolveMap(out _);
+                TileObjectSo hung = ResolveResultAsset(step, input.AssetName);
+                return map != null && hung != null && ConstructionObjectRules.IsWallFace(_placed)
+                    && map.EvaluateBuild(hung, _cell, facing, replaceExisting: false).Length == 0;
             }
 
             return ConstructionObjectRules.Matches(step, _placed, _explicitMap, _explicitHasWreckage);
@@ -138,17 +159,29 @@ namespace SS3D.Systems.Construction
 
             if (step.IsCellAction)
             {
-                if (!SubSystems.TryGet(out TileSubSystem tiles))
+                TileMap map = ResolveMap(out _);
+                if (map == null)
                 {
                     return false;
                 }
 
                 TileObjectSo result = ResolveResultAsset(step, input?.Info.AssetName);
-                return ConstructionApply.TryApplyCell(step, _cellWorld, result, input?.HeldItem, actorHand);
+                return ConstructionApply.TryApplyCell(step, ConstructionCellRules.CoordOf(map, _cell), result, input?.HeldItem, actorHand);
             }
 
-            return _placed != null && ConstructionApply.TryApplyObject(step, _placed, input?.HeldItem, actorHand);
+            if (_placed == null || RefusalOf(step) != null
+                || !ConstructionApply.TryResolveFacing(step, _placed, _builder, _clicked, out Direction facing)
+                || !ConstructionApply.TryApplyObject(step, _placed, input?.HeldItem, actorHand, facing))
+            {
+                return false;
+            }
+
+            PlacementRuleOf(step)?.ServerBuiltOn(_placed, _builder);
+            return true;
         }
+
+        public string RefusalOf(AssemblyStepRule step) =>
+            _placed == null || _builder == null ? null : PlacementRuleOf(step)?.RefusalOn(_placed, _builder);
 
         public bool TryReplaceTile(AssemblyStepRule step, IAssemblyInput input, Hand actorHand) =>
             _placed != null && ConstructionApply.TryApplyObject(step, _placed, input?.HeldItem, actorHand);
@@ -212,6 +245,10 @@ namespace SS3D.Systems.Construction
                 {
                     into.Add(AssemblyNodes.FloorTurf);
                 }
+                else if (placed.NameString == AssemblyNames.ReinforcedFloor)
+                {
+                    into.Add(AssemblyNodes.ReinforcedFloor);
+                }
 
                 if (map != null)
                 {
@@ -236,6 +273,11 @@ namespace SS3D.Systems.Construction
                     into.Add(AssemblyNodes.DamagedStructure);
                 }
 
+                if (ConstructionObjectRules.IsWallFace(placed))
+                {
+                    into.Add(AssemblyNodes.WallFace);
+                }
+
                 string classic = ExperimentalWallRules.ClassicFor(placed.NameString);
                 if (!string.IsNullOrEmpty(classic))
                 {
@@ -255,12 +297,15 @@ namespace SS3D.Systems.Construction
             if (UnityEngine.Application.isPlaying && SubSystems.TryGet(out TileSubSystem tiles))
             {
                 hasWreckage = tiles.HasWreckage;
-                return tiles.CurrentMap;
+                return TileMaps.MapOf(_placed);
             }
 
             hasWreckage = null;
             return null;
         }
+
+        private static IPlacementRule PlacementRuleOf(AssemblyStepRule step) =>
+            ConstructionObjectRules.PlacementRuleOf(ResolveResultAsset(step, null));
 
         private static TileObjectSo ResolveResultAsset(AssemblyStepRule step, string heldItemName)
         {

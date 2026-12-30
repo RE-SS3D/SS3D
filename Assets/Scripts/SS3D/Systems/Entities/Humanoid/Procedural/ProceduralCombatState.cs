@@ -1,4 +1,5 @@
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Health;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -53,6 +54,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// body once, by <see cref="FlinchStrength"/>, or as a stagger when <see cref="Staggered"/> is set with it.
         /// </summary>
         public int FlinchSequence;
+        /// <summary>Goes up with each hug, pat or shake the body gets (<see cref="TouchReaction"/>); it comes from <see cref="HitDirection"/>.</summary>
+        public int TouchSequence;
+        public HelpTouch Touch;
+        /// <summary>Whoever touches it does so with their left hand.</summary>
+        public bool TouchLeftHanded;
+        /// <summary>The body's own hands hold nothing, so they can hold a hugger back.</summary>
+        public bool TouchLeftFree;
+        public bool TouchRightFree;
         /// <summary>The hit's flinch strength, 0 to 3 (the game's <c>HitReaction.FlinchStrength</c>; a stagger sends 3).</summary>
         public byte FlinchStrength;
         /// <summary>
@@ -60,6 +69,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// when this starts, the action playing is cut off, and no action or held loop starts until it ends.
         /// </summary>
         public bool Staggered;
+        /// <summary>The hit was a melee blow: the body holds a moment as it gives way (<see cref="ProceduralBodySettings.HitPauseSeconds"/>).</summary>
+        public bool FlinchHolds;
         /// <summary>The hit has a direction; without it a hit comes from the front.</summary>
         public bool HasHitDirection;
         /// <summary>Which way the hit travels, world space: it pushes the body this way.</summary>
@@ -71,6 +82,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// toward it, an interaction turns the torso toward it and puts the hand on it at contact.
         /// </summary>
         public bool HasActionTarget;
+        /// <summary>
+        /// What the swing would meet now; the frame it comes to its contact in decides. Anything but the floor or the air holds it there
+        /// and kicks back up its arm (<see cref="StrikeKickback"/>), and the air lets the body carry on past (<see cref="SwingWeight"/>).
+        /// </summary>
+        public SwingContact Contact;
+        /// <summary>How hard what the body swings kicks back, as a multiple (<see cref="StrikeKickback.HeftOf"/>). 0 (unset) reads as 1.</summary>
+        public float StrikeHeft;
         /// <summary>
         /// World point the action reaches for: the aimed zone of a swing, where a throw lands, the item or surface an
         /// interaction touches. The game's bridge fills what it knows (<c>ProceduralGameBody.Actions</c>).
@@ -94,8 +112,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public Transform StrikePoint;
         public HumanoidCombatMode Mode;
         /// <summary>
-        /// Harm without an aimed gun: the body stands in the Peaceful pose (<see cref="HumanoidCombatModeExtensions.ShownStance"/>)
-        /// but its torso and head follow the aim, more heavily than a combat stance's (<see cref="ProceduralBodySettings.HarmPitchShare"/>,
+        /// A swing in Harm without an aimed gun: the body stands in the Peaceful pose (<see cref="HumanoidCombatModeExtensions.ShownStance"/>)
+        /// but its torso and head turn to the aim until the swing is over (all through Harm until the owner, 2026-12-25), more heavily than a combat stance's (<see cref="ProceduralBodySettings.HarmPitchShare"/>,
         /// <see cref="ProceduralBodySettings.HarmHeadLookWeight"/>), and do not lead into the walk.
         /// </summary>
         public bool FollowsAim;
@@ -131,6 +149,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// (<see cref="HeldItemSituation.AimOneHanded"/>), not the two-handed aim's.
         /// </summary>
         public readonly bool GunInOneHand => HipHold || PistolOneHanded;
+        /// <summary>
+        /// The gun hand turns at the wrist to bring the muzzle back onto the aim after the hold's arm turns (<see cref="AimLayer.ReaimGunHand"/>).
+        /// A gun from the hip only where the body can't turn to the aim: its arm turns are made for one straight ahead.
+        /// </summary>
+        public readonly bool ReaimsGunHand => DualWield || PistolOneHanded || (HipHold && AimLimit.Limits);
         /// <summary>The held weapon is in the left hand (the game's <c>MirrorUpperBody</c>).</summary>
         public bool WeaponInLeftHand;
         /// <summary>With a pistol: the other hand holds something, so it leaves the grip and swings free.</summary>
@@ -138,6 +161,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public bool HasAimPoint;
         /// <summary>World point the body aims at.</summary>
         public Vector3 AimPoint;
+        /// <summary>How far round the body may aim, when what it sits on doesn't turn with it; the default limits nothing.</summary>
+        public AimLimit AimLimit;
         /// <summary>
         /// The body looks at a spot out of combat (its owner holds the look button, in Help intent): the head turns toward
         /// <see cref="LookPoint"/>. In a combat stance the aim's own head look wins.

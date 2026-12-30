@@ -13,7 +13,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
     {
         private static readonly IReadOnlyList<CommandParameter> Params = new[]
         {
-            P.Text("target"),
+            P.Text("target").Suggest(CommandValues.Targets),
             P.Choice("tab", "overview", "fields", "log").Default("overview"),
         };
 

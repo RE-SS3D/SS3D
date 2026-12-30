@@ -61,21 +61,21 @@ namespace SS3D.Systems.Area
 
             if (tileObject.Layer == TileLayer.WallMountHigh || tileObject.Layer == TileLayer.WallMountLow)
             {
-                return TryGetAreaId(cache, GetTileInFront(tileObject).Grid, out areaId);
+                return TryGetAreaId(cache, GetTileInFront(tileObject), out areaId);
             }
 
-            if (TryGetAreaId(cache, GetOriginTile(tileObject).Grid, out areaId))
+            if (TryGetAreaId(cache, GetOriginTile(tileObject), out areaId))
             {
                 return true;
             }
 
-            return TryGetAreaId(cache, GetTileInFront(tileObject).Grid, out areaId);
+            return TryGetAreaId(cache, GetTileInFront(tileObject), out areaId);
         }
 
-        private static bool TryGetAreaId(AreaFloorVisualCache cache, Vector2Int worldGrid, out AreaId areaId)
+        private static bool TryGetAreaId(AreaFloorVisualCache cache, TileCoord tile, out AreaId areaId)
         {
             areaId = default;
-            if (!cache.TryGetAreaIdForWorldGrid(worldGrid, out ushort raw))
+            if (!cache.TryGetAreaId(tile, out ushort raw))
             {
                 return false;
             }

@@ -17,7 +17,7 @@ namespace SS3D.Tests
     /// </summary>
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Environment)]
-    public class FirststationScenarios : ScenarioFixture
+    public partial class FirststationScenarios : ScenarioFixture
     {
         protected override string StationFixture => "Builds/Game/Data/StationTemplates/Firststation.json";
 
@@ -52,7 +52,7 @@ namespace SS3D.Tests
             Assert.AreEqual("Custodial Closet", area.DisplayName);
 
             Assert.AreEqual("JumpsuitJanitor", Worn(ContainerType.Jumpsuit));
-            Assert.AreEqual("ShoeHiTops", Worn(ContainerType.ShoeLeft));
+            Assert.AreEqual("ShoeSneakersBlack", Worn(ContainerType.ShoeLeft));
             Assert.AreEqual("Headset", Worn(ContainerType.EarLeft));
             Assert.AreEqual("Backpack", Worn(ContainerType.Bag));
             yield break;

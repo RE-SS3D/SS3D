@@ -15,12 +15,13 @@ namespace SS3D.Systems.Tile.MapImport
     {
         public const string PlenumSoName = "Plenum";
 
-        // FurnitureBase is single-occupant: SMES > Vent > Scrubber > DisposalBin > DisposalOutlet > Table.
-        private const int FurniturePrioritySmes = 5;
-        private const int FurniturePriorityVent = 4;
-        private const int FurniturePriorityScrubber = 3;
-        private const int FurniturePriorityDisposalBin = 2;
-        private const int FurniturePriorityDisposalOutlet = 1;
+        // FurnitureBase is single-occupant: SMES > Vent > Scrubber > DisposalBin > DisposalOutlet > other furniture > Table.
+        private const int FurniturePrioritySmes = 6;
+        private const int FurniturePriorityVent = 5;
+        private const int FurniturePriorityScrubber = 4;
+        private const int FurniturePriorityDisposalBin = 3;
+        private const int FurniturePriorityDisposalOutlet = 2;
+        private const int FurniturePriorityOther = 1;
         private const int FurniturePriorityTable = 0;
 
         public static MapImportPlan Build(
@@ -113,12 +114,23 @@ namespace SS3D.Systems.Tile.MapImport
                 plan.LatticePlacements += overlays.Lattice;
                 plan.TablePlacements += overlays.Table;
                 plan.SmesPlacements += overlays.Smes;
+                plan.FurniturePlacements += overlays.Furniture;
+                MapImportFixtures.AddTo(plan, cellPlan, cell, mapper, structuralKinds);
             }
 
             foreach (KeyValuePair<string, int> pair in mapper.UnmappedCounts)
                 plan.UnmappedCounts[pair.Key] = pair.Value;
 
             return plan;
+        }
+
+        /// <summary>What has a cell's one furniture place so far; no atom, nothing yet.</summary>
+        private struct FurnitureChoice
+        {
+            public int Priority;
+            public string SoName;
+            public MapImportKind Kind;
+            public DmmAtom Atom;
         }
 
         private struct OverlayCounts
@@ -134,6 +146,7 @@ namespace SS3D.Systems.Tile.MapImport
             public int Lattice;
             public int Table;
             public int Smes;
+            public int Furniture;
         }
 
         private static bool TryBuildCell(
@@ -153,6 +166,13 @@ namespace SS3D.Systems.Tile.MapImport
             bool hasStructural = TryClassifyStructural(cell, mapper, recordUnmapped: false, out structuralKind,
                 out string structuralSo, out Direction structuralDir, out bool doorDirExplicit);
 
+            // Space without even a lattice: nothing here has anything to stand on.
+            if (!hasStructural && !HasLattice(cell, mapper))
+            {
+                ListEverything(cell, mapper);
+                return false;
+            }
+
             Ss13TypeMatch? cable = null;
             Ss13TypeMatch? disposal = null;
             DmmAtom disposalAtom = null;
@@ -160,15 +180,14 @@ namespace SS3D.Systems.Tile.MapImport
             Ss13TypeMatch? apc = null;
             Ss13TypeMatch? light = null;
             Ss13TypeMatch? lattice = null;
+            DmmAtom apcAtom = null;
+            DmmAtom lightAtom = null;
             Direction apcTowardWall = MapImportDirection.ByondDefault;
             Direction lightTowardWall = MapImportDirection.ByondDefault;
 
             Dictionary<string, Ss13TypeMatch> pipesBySo = new Dictionary<string, Ss13TypeMatch>(StringComparer.Ordinal);
 
-            int furniturePriority = -1;
-            string furnitureSo = null;
-            Direction furnitureDir = Direction.North;
-            MapImportKind furnitureKind = MapImportKind.Skip;
+            FurnitureChoice furniture = default;
             IReadOnlyList<SavedSetupEntry> unitSetup = null;
 
             foreach (DmmAtom atom in cell.Atoms)
@@ -185,6 +204,9 @@ namespace SS3D.Systems.Tile.MapImport
 
                 switch (match.Kind)
                 {
+                    case MapImportKind.Skip:
+                        mapper.RecordUnmapped(atom.Path);
+                        break;
                     case MapImportKind.Wall:
                     case MapImportKind.Window:
                     case MapImportKind.Door:
@@ -206,20 +228,16 @@ namespace SS3D.Systems.Tile.MapImport
                         break;
                     }
                     case MapImportKind.Disposal:
-                        if (TakeIfBetter(ref disposal, match))
-                            disposalAtom = atom;
-
+                        TakeOrList(ref disposal, ref disposalAtom, match, atom, mapper);
                         break;
                     case MapImportKind.Lattice:
                         lattice = Prefer(lattice, match);
                         break;
                     case MapImportKind.Vent:
-                        ConsiderFurniture(FurniturePriorityVent, match.SoName, MapImportDirection.Resolve(atom),
-                            MapImportKind.Vent, ref furniturePriority, ref furnitureSo, ref furnitureDir, ref furnitureKind);
+                        ConsiderFurniture(ref furniture, FurniturePriorityVent, match.SoName, MapImportKind.Vent, atom, mapper);
                         break;
                     case MapImportKind.Scrubber:
-                        ConsiderFurniture(FurniturePriorityScrubber, match.SoName, MapImportDirection.Resolve(atom),
-                            MapImportKind.Scrubber, ref furniturePriority, ref furnitureSo, ref furnitureDir, ref furnitureKind);
+                        ConsiderFurniture(ref furniture, FurniturePriorityScrubber, match.SoName, MapImportKind.Scrubber, atom, mapper);
                         break;
                     case MapImportKind.DisposalTerminal:
                     {
@@ -227,21 +245,20 @@ namespace SS3D.Systems.Tile.MapImport
                         int priority = string.Equals(match.SoName, "DisposalBin", StringComparison.Ordinal)
                             ? FurniturePriorityDisposalBin
                             : FurniturePriorityDisposalOutlet;
-                        ConsiderFurniture(priority, match.SoName, MapImportDirection.Resolve(atom),
-                            MapImportKind.DisposalTerminal, ref furniturePriority, ref furnitureSo, ref furnitureDir,
-                            ref furnitureKind);
+                        ConsiderFurniture(ref furniture, priority, match.SoName, MapImportKind.DisposalTerminal, atom, mapper);
                         break;
                     }
                     case MapImportKind.Smes:
-                        ConsiderFurniture(FurniturePrioritySmes, match.SoName, MapImportDirection.Resolve(atom),
-                            MapImportKind.Smes, ref furniturePriority, ref furnitureSo, ref furnitureDir, ref furnitureKind);
+                        ConsiderFurniture(ref furniture, FurniturePrioritySmes, match.SoName, MapImportKind.Smes, atom, mapper);
                         break;
                     case MapImportKind.Table:
-                        ConsiderFurniture(FurniturePriorityTable, match.SoName, MapImportDirection.Resolve(atom),
-                            MapImportKind.Table, ref furniturePriority, ref furnitureSo, ref furnitureDir, ref furnitureKind);
+                        ConsiderFurniture(ref furniture, FurniturePriorityTable, match.SoName, MapImportKind.Table, atom, mapper);
+                        break;
+                    case MapImportKind.Furniture:
+                        ConsiderFurniture(ref furniture, FurniturePriorityOther, MapImportFixtures.Pick(match.SoName, cell, 0), MapImportKind.Furniture, atom, mapper);
                         break;
                     case MapImportKind.Apc:
-                        if (TakeIfBetter(ref apc, match))
+                        if (TakeOrList(ref apc, ref apcAtom, match, atom, mapper))
                         {
                             if (!MapImportDirection.TryResolveExplicit(atom, out apcTowardWall))
                                 apcTowardWall = MapImportDirection.ByondDefault;
@@ -249,7 +266,7 @@ namespace SS3D.Systems.Tile.MapImport
 
                         break;
                     case MapImportKind.Light:
-                        if (TakeIfBetter(ref light, match))
+                        if (TakeOrList(ref light, ref lightAtom, match, atom, mapper))
                         {
                             if (!MapImportDirection.TryResolveExplicit(atom, out lightTowardWall))
                                 lightTowardWall = MapImportDirection.ByondDefault;
@@ -259,13 +276,10 @@ namespace SS3D.Systems.Tile.MapImport
                 }
             }
 
-            // Space + lattice (no turf) is a valid cell; lattice replaces Plenum.
-            if (!hasStructural && !lattice.HasValue)
-                return false;
-
             if (hasStructural && structuralKind == MapImportKind.Door && !doorDirExplicit)
                 structuralDir = MapImportDirection.InferDoorDirection(cell.X, cell.Y, structuralKinds);
 
+            // Space + lattice (no turf) is a valid cell; lattice replaces Plenum.
             string plenumSo = lattice.HasValue ? lattice.Value.SoName : PlenumSoName;
             placements.Add(new MapImportPlacement { SoName = plenumSo, Direction = Direction.North });
             if (lattice.HasValue)
@@ -292,15 +306,16 @@ namespace SS3D.Systems.Tile.MapImport
                 overlays.Disposal = 1;
             }
 
-            if (furnitureSo != null)
+            if (furniture.Atom != null)
             {
                 placements.Add(new MapImportPlacement
                 {
-                    SoName = furnitureSo,
-                    Direction = furnitureDir,
-                    Setup = furnitureSo == "DisposalBin" ? unitSetup : null,
+                    SoName = furniture.SoName,
+                    Direction = MapImportDirection.Resolve(furniture.Atom),
+                    Setup = furniture.SoName == "DisposalBin" ? unitSetup : null,
+                    CheckBuild = furniture.Kind == MapImportKind.Furniture,
                 });
-                switch (furnitureKind)
+                switch (furniture.Kind)
                 {
                     case MapImportKind.Vent:
                         overlays.Vent = 1;
@@ -316,6 +331,9 @@ namespace SS3D.Systems.Tile.MapImport
                         break;
                     case MapImportKind.Table:
                         overlays.Table = 1;
+                        break;
+                    case MapImportKind.Furniture:
+                        overlays.Furniture = 1;
                         break;
                 }
             }
@@ -414,7 +432,7 @@ namespace SS3D.Systems.Tile.MapImport
             return false;
         }
 
-        private static MapImportPlacement CreateWallMountPlacement(
+        internal static MapImportPlacement CreateWallMountPlacement(
             string soName,
             Direction towardWall,
             int floorWorldX,
@@ -431,22 +449,31 @@ namespace SS3D.Systems.Tile.MapImport
             };
         }
 
-        private static void ConsiderFurniture(
-            int priority,
-            string soName,
-            Direction dir,
-            MapImportKind kind,
-            ref int currentPriority,
-            ref string currentSo,
-            ref Direction currentDir,
-            ref MapImportKind currentKind)
+        /// <summary>One piece of furniture fits in a cell. The one that loses its place goes in the gap report.</summary>
+        private static void ConsiderFurniture(ref FurnitureChoice current, int priority, string soName, MapImportKind kind,
+            DmmAtom atom, Ss13TypeMapper mapper)
         {
-            if (priority <= currentPriority)
+            if (current.Atom != null && priority <= current.Priority)
+            {
+                mapper.RecordUnmapped(atom.Path);
                 return;
-            currentPriority = priority;
-            currentSo = soName;
-            currentDir = dir;
-            currentKind = kind;
+            }
+
+            if (current.Atom != null)
+                mapper.RecordUnmapped(current.Atom.Path);
+            current = new FurnitureChoice { Priority = priority, SoName = soName, Kind = kind, Atom = atom };
+        }
+
+        private static bool HasLattice(DmmCell cell, Ss13TypeMapper mapper) => cell.Atoms.Any(atom =>
+            mapper.TryMatch(atom.Path, out Ss13TypeMatch match, recordUnmapped: false) && match.Kind == MapImportKind.Lattice);
+
+        private static void ListEverything(DmmCell cell, Ss13TypeMapper mapper)
+        {
+            foreach (DmmAtom atom in cell.Atoms)
+            {
+                if (mapper.TryMatch(atom.Path, out _, recordUnmapped: true))
+                    mapper.RecordUnmapped(atom.Path);
+            }
         }
 
         private static Ss13TypeMatch? Prefer(Ss13TypeMatch? current, Ss13TypeMatch next)
@@ -466,6 +493,19 @@ namespace SS3D.Systems.Tile.MapImport
             }
 
             return false;
+        }
+
+        /// <summary>As <see cref="TakeIfBetter"/>, and the one that loses its place goes in the gap report.</summary>
+        private static bool TakeOrList(ref Ss13TypeMatch? current, ref DmmAtom currentAtom, Ss13TypeMatch next, DmmAtom atom,
+            Ss13TypeMapper mapper)
+        {
+            bool won = TakeIfBetter(ref current, next);
+            DmmAtom loser = won ? currentAtom : atom;
+            if (won)
+                currentAtom = atom;
+            if (loser != null)
+                mapper.RecordUnmapped(loser.Path);
+            return won;
         }
 
         /// <summary>Legacy entry point — prefers explicit dir / path / pixel, else BYOND South.</summary>

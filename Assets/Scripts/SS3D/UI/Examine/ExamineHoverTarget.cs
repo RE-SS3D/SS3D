@@ -9,8 +9,8 @@ using UnityEngine;
 namespace SS3D.UI.Examine
 {
     /// <summary>
-    /// What the examine hover is over, for <see cref="ExamineOverlaySubSystem"/>: a character, whose inventory the quick
-    /// look and the window read, and whether the field of view hides the point under the cursor.
+    /// What the examine hover is over, for <see cref="ExamineOverlaySubSystem"/>: a character, whose inventory the
+    /// window reads, and whether the field of view hides the point under the cursor.
     /// </summary>
     internal static class ExamineHoverTarget
     {

@@ -17,5 +17,14 @@ namespace SS3D.Systems.Comms
         /// banner after <see cref="StationAnnounce"/> ends.
         /// </summary>
         public const string StationWelcome = "352365062a1a4d5b855363d4c8d5f660";
+
+        /// <summary>/tg/'s announcer: the emergency shuttle has been called. Follows <see cref="StationAnnounce"/>, as the welcome does.</summary>
+        public const string ShuttleCalled = "c79fa93c3c814c8b8d16da32a6c097da";
+
+        /// <summary>/tg/'s announcer: the emergency shuttle has docked.</summary>
+        public const string ShuttleDocked = "54fc99419cdc4493aa28015b8d2c5574";
+
+        /// <summary>/tg/'s announcer: the emergency shuttle has been recalled.</summary>
+        public const string ShuttleRecalled = "1a2bcfcba1a14c5392a5250fe8159ad5";
     }
 }

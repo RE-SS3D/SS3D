@@ -37,7 +37,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             state.ActionWindup = Windup;
             bool throwing = Kind == ProceduralAction.Throw;
             state.HasActionTarget = throwing || (_viewer.Dummies.StrikePull && _viewer.Dummies.Visible);
+            state.FlinchHolds = true;
             state.ActionTarget = throwing ? _viewer.Throws.TargetLane + ViewerScene.LaneOffset(ViewerScene.ProceduralLaneX) : _viewer.Dummies.ProceduralZonePoint;
+            state.Contact = state.HasActionTarget && !throwing ? new SwingContact(state.ActionTarget, StruckKind.Body) : default;
             state.StrikePoint = _viewer.Loadout.ProceduralStrikePoint;
             state.ShotSequence = _viewer.Guns.ShotSequence;
             _viewer.Hits.DriveProcedural(ref state);

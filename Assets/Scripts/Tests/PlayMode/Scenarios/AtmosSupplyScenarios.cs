@@ -84,8 +84,7 @@ namespace SS3D.Tests
             Assert.AreEqual(AtmosPortConstants.PumpDefaultTargetKpa, airPump.TargetOutletPressureKpa, "A pump starts modest, for atmos to raise");
             Assert.AreNotEqual(supply, NetworkOf(DeviceAt<ScrubberController>(Intake)), "The pump parts the intake from Supply");
 
-            DeviceAt<ScrubberController>(Intake).GetFilterStates(out bool intakeO2, out bool intakeN2, out _, out _);
-            Assert.IsTrue(intakeO2 && intakeN2, "The intake carries air");
+            Assert.IsTrue(DeviceAt<ScrubberController>(Intake).Siphons, "The intake carries the chamber's whole mix");
             DeviceAt<ScrubberController>(RoomScrubber).GetFilterStates(out bool roomO2, out bool roomN2, out bool roomCo2, out _);
             Assert.IsFalse(roomO2 || roomN2, "Room scrubbers leave air alone");
             Assert.IsTrue(roomCo2, "Room scrubbers take CO₂");
@@ -191,15 +190,15 @@ namespace SS3D.Tests
             Assert.AreEqual(AtmosPortConstants.ScrubberMaxFlowRate, scrubber.FlowRate);
             Assert.IsTrue(scrubber.Siphons && scrubber.IsWide, "Panic siphons wide");
             MeshRenderer body = scrubber.GetComponent<MeshRenderer>();
-            yield return WaitFor(() => WideGlow(body) > 1f, "its light blinks on", 5f);
-            yield return WaitFor(() => Mathf.Approximately(WideGlow(body), 0f), "and off", 5f);
+            int slots = body.GetComponent<MeshFilter>().sharedMesh.subMeshCount;
+            yield return WaitFor(() => body.sharedMaterials.Length == slots, "every light on it pulls, the wave disc too", 5f);
 
             scrubber.ServerApplyNormalSettings();
             scrubber.GetFilterStates(out bool o2, out bool n2, out bool co2, out bool toxins);
             Assert.IsTrue(co2 && !o2 && !n2 && !toxins, "Normal goes back to CO₂");
             Assert.AreEqual(AtmosPortConstants.ScrubberNormalFlowRate, scrubber.FlowRate);
             Assert.IsFalse(scrubber.Siphons || scrubber.IsWide, "Normal ends the siphon");
-            yield return WaitFor(() => WideGlow(body) < 0f, "the light goes back to the fan's clip", 5f);
+            yield return WaitFor(() => body.sharedMaterials.Length == slots - 1, "the wave disc goes out", 5f);
         }
 
         // Guards: a gas sensor takes over the reading of its area's alarm and a broken one leaves it without any; warnings switch off; Cycle empties a room and goes back to filtering (GasSensorController, AirAlarmController.ServerSampleTick) · Not cheaper because: needs a spawned sensor and alarm in one area with the atmos tick running
@@ -251,14 +250,6 @@ namespace SS3D.Tests
 
             hung = null;
             return false;
-        }
-
-        /// <summary>How bright the wide-mode override on a scrubber's light is, or -1 with none.</summary>
-        private static float WideGlow(MeshRenderer body)
-        {
-            MaterialPropertyBlock block = new();
-            body.GetPropertyBlock(block, 1);
-            return block.isEmpty ? -1f : block.GetColor("_EmissionColor").maxColorComponent;
         }
 
         // Guards: a gas marker survives the real ServerRpc with its gas fractions, draws a pin under the Scripts layer, clears again and undoes (MapEditorSubSystem.RpcExecuteCommands, RpcUndo, MapEditorCommandDto, MapMarkerEditorView) · Not cheaper because: FishNet's generated serializer for the command and the host's editor session need a real spawn, which EditMode has not

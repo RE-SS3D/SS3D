@@ -1,6 +1,7 @@
 using System;
 using FishNet.Object.Prediction;
 using SS3D.Core;
+using SS3D.Systems.Entities.Humanoid.Driving;
 using SS3D.Systems.Stamina;
 using UnityEngine;
 
@@ -18,14 +19,20 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The run toggle is on; the step still asks the body's state whether it may run.</summary>
         Run = 1 << 1,
 
-        /// <summary>The body faces its aim (a combat stance or a throw), so it strafes at the combat speeds.</summary>
+        /// <summary>The body faces its aim (an aimed gun or a throw), so it strafes at the combat speeds.</summary>
         FacesAim = 1 << 2,
+
+        /// <summary>The body faces what it swings at, so it strafes, at the everyday speeds.</summary>
+        FacesSwing = 1 << 3,
 
         /// <summary>The owner has no floor colliders under it yet (its map is still arriving): it walks without gravity.</summary>
         NoGravity = 1 << 4,
 
         /// <summary>The body can't move (it lies ragdolled): the movement stops dead.</summary>
         Halt = 1 << 5,
+
+        /// <summary>The run key is held: a ridden vehicle brakes (<see cref="VehicleStep"/>).</summary>
+        Brake = 1 << 6,
     }
 
     /// <summary>
@@ -34,6 +41,9 @@ namespace SS3D.Systems.Entities.Humanoid
     /// </summary>
     public struct BodyMoveReplicate : IReplicateData
     {
+        /// <summary>The oldest <see cref="SeenTick"/> the server believes, in ticks back: half a second.</summary>
+        public const uint MaxTicksBack = 16;
+
         /// <summary>Where the body means to go, planar world, in gait units (walk 0.3, run 1.0).</summary>
         public Vector3 Intent;
 
@@ -52,9 +62,20 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public uint SeenTick;
 
+        /// <summary>The moving grid <see cref="Intent"/> and <see cref="FacingYaw"/> are relative to (<see cref="BodyGridFrame"/>); 0 is the world.</summary>
+        public ushort Grid;
+
         private uint _tick;
 
         public readonly bool Has(BodyMoveFlags flag) => (Flags & flag) != 0;
+
+        /// <summary>
+        /// Server: a <see cref="SeenTick"/> it believes at <paramref name="tick"/>. An owner can only have seen the past: a later
+        /// claim would let it through leaves still shut here. An old one would let it stand still on a running belt or put off
+        /// its hunger's slowdown, so it counts for at most <see cref="MaxTicksBack"/>.
+        /// </summary>
+        public static uint BoundSeenTick(uint claimed, uint tick) =>
+            Math.Min(tick > MaxTicksBack ? Math.Max(claimed, tick - MaxTicksBack) : claimed, tick);
 
         public void Dispose()
         {
@@ -96,6 +117,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>A fixed seat's spin (<see cref="BodyMoveState.SeatSpin"/>), so a replay coasts on as the server's step did.</summary>
         public float SeatSpin;
 
+        /// <summary>A ridden vehicle's driving (<see cref="BodyMoveState.Drive"/>).</summary>
+        public DriveState Drive;
+
         /// <summary>The float and the outside pushes at the tick (P4.4): the owner never decides floating itself.</summary>
         public bool Floating;
 
@@ -114,6 +138,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// so until then it stands where the first such reconcile put it, not sliding along under the falling hips (P5.2).
         /// </summary>
         public bool Down;
+
+        /// <summary>The moving grid the pose and the vectors are relative to (<see cref="BodyGridFrame"/>); 0 is the world.</summary>
+        public ushort Grid;
         private uint _tick;
 
         /// <summary>
@@ -128,6 +155,7 @@ namespace SS3D.Systems.Entities.Humanoid
             LookTurnRate = move.LookTurnRate,
             MovedShare = move.MovedShare,
             SeatSpin = move.SeatSpin,
+            Drive = move.Drive,
             Floating = move.Floating,
             CoastVelocity = move.CoastVelocity,
             Wind = move.Wind,
@@ -143,6 +171,7 @@ namespace SS3D.Systems.Entities.Humanoid
             move.LookTurnRate = LookTurnRate;
             move.MovedShare = MovedShare;
             move.SeatSpin = SeatSpin;
+            move.Drive = Drive;
             move.Floating = Floating;
             move.CoastVelocity = CoastVelocity;
             move.Wind = Wind;

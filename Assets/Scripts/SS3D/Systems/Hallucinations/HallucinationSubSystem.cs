@@ -1,5 +1,6 @@
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.ActionMessages;
@@ -16,11 +17,10 @@ namespace SS3D.Systems.Hallucinations
     /// happens on their own client, from <see cref="HealthSnapshot.Trip"/>; the server and everyone else know nothing of it.
     /// Bootstrapped by <c>SystemsBootstrap</c>, as the other personal effects are.
     /// </summary>
-    public sealed class HallucinationSubSystem : SubSystem
+    public sealed class HallucinationSubSystem : SubSystem, ISessionScoped
     {
         private const float PollSeconds = 0.5f;
 
-        // Gone with the session or the body: a destroyed one reads as null, and the next body starts the wait afresh.
         private HumanHealthController _body;
         private float _nextPoll;
         private float _nextAt = float.NaN;
@@ -28,8 +28,29 @@ namespace SS3D.Systems.Hallucinations
         protected override void OnAwake()
         {
             base.OnAwake();
+            SessionScope.Register(this);
             AddHandle(UpdateEvent.AddListener(HandleUpdate));
             AddHandle(LocalPlayerObjectChanged.AddListener(HandlePlayerObjectChanged));
+        }
+
+        protected override void OnDestroyed()
+        {
+            SessionScope.Unregister(this);
+            base.OnDestroyed();
+        }
+
+        StateScope ISessionScoped.Scope => StateScope.Session;
+
+        ResetExpect ISessionScoped.Expect => ResetExpect.Empty;
+
+        /// <summary>The session ended, and the body with it: a destroyed one reads as null, so one still here is a leak.</summary>
+        int ISessionScoped.ResetScopedState()
+        {
+            int held = _body != null ? 1 : 0;
+            _body = null;
+            _nextAt = float.NaN;
+            _nextPoll = 0f;
+            return held;
         }
 
         /// <summary>One sound that isn't there, from a random side.</summary>
@@ -38,7 +59,7 @@ namespace SS3D.Systems.Hallucinations
             Vector3 aside = Quaternion.Euler(0f, Random.value * 360f, 0f) * Vector3.forward * sound.Metres;
             return SubSystems.TryGet(out AudioSubSystem audio)
                 ? audio.PlayAudioSourceLocal(AudioType.Sfx, sound.Clip, around + aside + Vector3.up, null, false, sound.Volume,
-                    maxRange: HallucinationRules.HeardWithin)
+                    sound.Varies ? SoundPitch.Vary() : 1f, maxRange: HallucinationRules.HeardWithin)
                 : null;
         }
 

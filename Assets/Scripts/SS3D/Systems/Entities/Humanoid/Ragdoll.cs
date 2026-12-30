@@ -35,9 +35,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private bool _isKnockdownTimed;
         /// <summary>How many seconds are left before the ragdoll expires</summary>
         private float _knockdownTimer; 
-        /// <summary>
-        /// Determines how much higher than the lowest point character will be during AlignToHips(). This var prevent character from getting stuck in the floor 
-        /// </summary>
+        /// <summary>How far above its lowest point AlignToHips() stands the body, so it doesn't stick in the floor.</summary>
         private const float AlignmentYDelta = 0.0051f;
         /// <summary>The root follows the hips once they are this far from it (metres); closer, it stays put so the ragdoll can sleep.</summary>
         private const float RootFollowEpsilon = 0.001f;
@@ -196,18 +194,13 @@ namespace SS3D.Systems.Entities.Humanoid
             _ragdollPartsCached = true;
         }
 
-        private void OnDisable()
-        {
-            // Do not Recover() here. Ownership transfer and NetworkBehaviour teardown during
-            // death disable this component and would stand the corpse back up into a walk cycle.
-        }
-
+        // No OnDisable that Recovers: ownership transfer and teardown at death disable this, and would stand the corpse up.
         private void Update()
 		{
             long started = Stopwatch.GetTimestamp();
             if (IsServerInitialized && _isKnockdownTimed && IsKnockedDown && !_deathRagdoll)
             {
-                _knockdownTimer -= Time.deltaTime;
+                _knockdownTimer -= Time.deltaTime * Health.Nerves.KnockdownPaceOf(this);
                 if (_knockdownTimer <= 0 && MayRecoverFromKnockdown())
                 {
                     // Server-side recovery: ServerRecover is the only way up. Over open space the living controller
@@ -293,6 +286,7 @@ namespace SS3D.Systems.Entities.Humanoid
             // FishNet may skip OnChange when the value is unchanged or on server assign.
             if (previous != state)
             {
+                _push.NoteVehicle(gameObject);
                 _presentation = state;
                 NotifyKnockdownIfChanged(state);
                 // A handler wrote a newer state, which applied itself (health lays a stunned Downed body back down).
@@ -387,12 +381,16 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        /// <summary>Server: what the next ragdoll start pushes with (<see cref="RagdollPush"/>).</summary>
-        private void NotePush(Vector3? hitFrom, HumanBodyBones? hitBone, bool brace)
+        /// <summary>Server: someone shook this body: seconds off a knockdown that ends by itself.</summary>
+        public void ServerShortenKnockdown(float seconds)
         {
-            _knockdownPush = hitFrom.HasValue ? HitDirectionCode.Encode(transform.position, transform.rotation, hitFrom.Value) : HitDirectionCode.Unknown;
-            _push.Note(hitFrom, hitBone, brace);
+            if (this.RefuseOnClient()) return;
+            _knockdownTimer = Mathf.Max(0f, _knockdownTimer - seconds);
         }
+
+        /// <summary>Server: what the next ragdoll start pushes with (<see cref="RagdollPush"/>).</summary>
+        private void NotePush(Vector3? hitFrom, HumanBodyBones? hitBone, bool brace) =>
+            _knockdownPush = _push.Note(transform, hitFrom, hitBone, brace);
 
         private void EnsureAnimatorCached()
         {
@@ -573,7 +571,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 _hips.TryGetComponent(out _hipsBody);
             }
 
-            _muscles.Tick(Time.deltaTime, _hipsBody != null ? _hipsBody.linearVelocity.magnitude : 0f);
+            _muscles.Tick(Time.deltaTime, _hipsBody != null ? _hipsBody.linearVelocity.magnitude : 0f, GridRider.Of(gameObject).Frame);
             AlignToHips();
             if (_downedFall.Settle(_hips, Time.deltaTime))
             {
@@ -610,30 +608,13 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            bool useGravity = HasFloorSupport();
-            foreach (Transform part in _ragdollParts)
-            {
-                Rigidbody body = part.GetComponent<Rigidbody>();
-                if (body.useGravity && !useGravity && !body.isKinematic)
-                {
-                    // Do not carry deck-settling fall speed into planar space float.
-                    Vector3 velocity = body.linearVelocity;
-                    velocity.y = 0f;
-                    body.linearVelocity = velocity;
-                }
-
-                // Only on a change; a resting body wakes for it (the deck went from under it, or came back).
-                if (body.useGravity != useGravity)
-                {
-                    _muscles.Wake();
-                    body.useGravity = useGravity;
-                }
-            }
+            RagdollGravity.Apply(_ragdollParts, _hips, _muscles, HasFloorSupport(), Time.deltaTime);
         }
 
         /// <summary>
         /// Keeps the root under the ragdoll: its x and z are the hips', its y the floor's, gravity or not, so a body that gets up
-        /// from under the ceiling stands on the deck and not through the ceiling. It does not turn the root
+        /// from under the ceiling stands on the deck and not through the ceiling. Over open space it is the deck's height, where
+        /// a floating body stays (<see cref="ZeroGravityRules.SettleToDeck"/>). It does not turn the root
         /// (<see cref="TurnToHips"/>): other peers interpolate the root and the bones apart, so a turn undone by the hips
         /// the same frame swings the whole body there.
         /// </summary>
@@ -655,6 +636,11 @@ namespace SS3D.Systems.Entities.Humanoid
                     newPosition.y = previousRootPosition.y;
                 }
             }
+            else
+            {
+                newPosition.y = StationBounds.DeckHeight;
+            }
+
             // A settled body is already there: moving the root moves every bone and wakes the ragdoll, which then never sleeps.
             if ((newPosition - previousRootPosition).sqrMagnitude < RootFollowEpsilon * RootFollowEpsilon)
             {

@@ -92,12 +92,12 @@ namespace SS3D.Systems.Substances.Editor
         private static readonly Heat TestHeat = new(38f, 75f, 34f, 6000f, 40000f);
 
         /// <summary>
-        /// The visual profiles the four gas assets carried before phase 1 (oxygen and nitrogen show no haze). Water vapour has
-        /// none: it draws through its own texture (Decision 74).
+        /// The visual profiles the four gas assets carried before phase 1 (oxygen and nitrogen show no haze). Water vapour and
+        /// tobacco smoke have none: they draw through a texture of their own (Decision 74).
         /// </summary>
         private static GasVisualProfile CoreGasProfile(GasId gas) =>
             gas.Value == AtmosConstants.Oxygen.Value || gas.Value == AtmosConstants.Nitrogen.Value
-                || gas.Value == AtmosConstants.WaterVapour.Value
+                || gas.Value == AtmosConstants.WaterVapour.Value || gas.Value == AtmosConstants.TobaccoSmoke.Value
                 ? GasVisualProfile.Invisible
                 : GasVisualProfileBuilder.CoreDefaultProfile(gas.Value);
 
@@ -130,6 +130,8 @@ namespace SS3D.Systems.Substances.Editor
             new("antitoxin", "Antitoxin", ReagentCategory.Medicinal, new Color(0.3f, 0.8f, 0.65f, 0.6f), 18f, 18f, 600f, 273.15f, float.PositiveInfinity, WaterHeat),
             // /tg/'s space_cleaner, #A5F0EE: what the janitor's spray bottle holds. Watery, and it doesn't slip.
             new("space_cleaner", "Space Cleaner", ReagentCategory.Industrial, new Color(0.647f, 0.941f, 0.933f, 0.5f), 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity, WaterHeat),
+            // What a smoke gives off as it burns (smoking.md §6a). Only ever a gas: it boils and freezes where oxygen does.
+            new("tobacco_smoke", "Tobacco Smoke", ReagentCategory.Organic, new Color(0.66f, 0.64f, 0.6f, 0.35f), 30f, 22.4f, 90f, 54f, float.PositiveInfinity, new Heat(46f, 53f, 25.347026f, 444f, 6820f)),
         };
 
         /// <summary>
@@ -355,6 +357,9 @@ namespace SS3D.Systems.Substances.Editor
             serialized.FindProperty("_painkillerFromMl").floatValue = dose?.PainkillerFromMl ?? 0f;
             serialized.FindProperty("_sedationMl").floatValue = dose?.SedationMl ?? 0f;
             serialized.FindProperty("_tripMl").floatValue = dose?.TripMl ?? 0f;
+            serialized.FindProperty("_isStimulant").boolValue = dose is { Stimulant: true };
+            serialized.FindProperty("_addiction").enumValueIndex = (int)(dose?.Addiction ?? AddictionKind.None);
+            serialized.FindProperty("_hooksAfterMl").floatValue = dose?.HooksAfterMl ?? 0f;
             serialized.FindProperty("_metabolismRate").floatValue = metabolism;
             serialized.FindProperty("_overdoseThresholdMl").floatValue = overdoseMl;
             SerializedProperty array = serialized.FindProperty("_bodyEffects");

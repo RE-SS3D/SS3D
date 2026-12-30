@@ -60,6 +60,8 @@ namespace SS3D.Tests.EditMode
 
         [TestCase(InteractionClip.PickUp, 0.1f, false, InteractionAnimation.FloorPickup)]
         [TestCase(InteractionClip.PickUp, 0.85f, false, InteractionAnimation.Reach)]
+        [TestCase(InteractionClip.HoldOut, 0.1f, false, InteractionAnimation.FloorPickup)]
+        [TestCase(InteractionClip.HoldOut, 1.35f, false, InteractionAnimation.LockerTap)]
         [TestCase(InteractionClip.Shove, 1.1f, false, InteractionAnimation.Shove)]
         [TestCase(InteractionClip.Shove, 0.05f, false, InteractionAnimation.FloorPickup)]
         [TestCase(InteractionClip.PutDown, 0.02f, false, InteractionAnimation.FloorPutDown)]
@@ -71,6 +73,8 @@ namespace SS3D.Tests.EditMode
         [TestCase(InteractionClip.Reach, 1f, false, InteractionAnimation.DoorReach)]
         [TestCase(InteractionClip.Kneel, 0f, false, InteractionAnimation.Kneel)]
         [TestCase(InteractionClip.WallWork, 1f, false, InteractionAnimation.WallWork)]
+        [TestCase(InteractionClip.Hug, 1.1f, false, InteractionAnimation.Hug)]
+        [TestCase(InteractionClip.PatHead, 1.3f, false, InteractionAnimation.PatHead)]
         [TestCase(InteractionClip.None, 1f, false, InteractionAnimation.None)]
         public void ChooseClip_MatchesThePlaytestTier(InteractionClip gesture, float height, bool closesLocker, int expected)
         {

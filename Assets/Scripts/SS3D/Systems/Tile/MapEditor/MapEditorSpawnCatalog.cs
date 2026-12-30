@@ -9,7 +9,7 @@ namespace SS3D.Systems.Tile.MapEditor
 {
     /// <summary>
     /// Stable catalog keys for spawn-point library entries (<c>spawn:job:…</c> / <c>spawn:antag:…</c> /
-    /// <c>spawn:creature:…</c>), and the patrol beacon's (<see cref="BeaconKey"/>).
+    /// <c>spawn:creature:…</c>), the patrol beacon's (<see cref="BeaconKey"/>) and the evac dock's (<see cref="DockKey"/>).
     /// </summary>
     public static class MapEditorSpawnCatalog
     {
@@ -19,6 +19,9 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>The one patrol beacon entry: a beacon's name and next stop are given when it is placed.</summary>
         public const string BeaconKey = "spawn:beacon";
         public const string BeaconLabel = "Patrol Beacon";
+        /// <summary>The airlock the emergency shuttle docks at, facing out of the station.</summary>
+        public const string DockKey = "spawn:evacdock";
+        public const string DockLabel = "Evac Dock";
 
         private static Func<IReadOnlyList<(string Id, string Name)>> CreatureSource;
 
@@ -61,6 +64,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 SpawnPointKind.Job => EncodeJob(record.JobName),
                 SpawnPointKind.Creature => EncodeCreature(record.CreatureId),
                 SpawnPointKind.PatrolBeacon => BeaconKey,
+                SpawnPointKind.EvacDock => DockKey,
                 _ => EncodeAntagonist(record.AntagonistCategory),
             };
 
@@ -112,6 +116,12 @@ namespace SS3D.Systems.Tile.MapEditor
                 return true;
             }
 
+            if (string.Equals(assetName, DockKey, StringComparison.OrdinalIgnoreCase))
+            {
+                kind = SpawnPointKind.EvacDock;
+                return true;
+            }
+
             if (assetName.StartsWith(JobPrefix, StringComparison.OrdinalIgnoreCase))
             {
                 jobName = assetName.Substring(JobPrefix.Length);
@@ -157,6 +167,7 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 SpawnPointKind.Job => $"Job: {jobName}",
                 SpawnPointKind.PatrolBeacon => BeaconLabel,
+                SpawnPointKind.EvacDock => DockLabel,
                 _ => $"Antag: {FormatAntagonist(category)}",
             };
         }
@@ -189,6 +200,7 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 SpawnPointKind.Job => SpawnPointRecord.ForJob(jobName, position, direction),
                 SpawnPointKind.PatrolBeacon => SpawnPointRecord.ForPatrolBeacon(null, null, position, direction),
+                SpawnPointKind.EvacDock => SpawnPointRecord.ForEvacDock(position, direction),
                 _ => SpawnPointRecord.ForAntagonist(category, position, direction),
             };
         }

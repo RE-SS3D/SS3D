@@ -12,6 +12,7 @@ namespace SS3D.Systems.Assembly
         // Structural & tile objects
         public const string Plenum = "Plenum";
         public const string FloorTurf = "TileGrey";
+        public const string ReinforcedFloor = "TileReinforced";
         public const string Girder = "SteelGirder";
         public const string GirderPlated = "SteelGirderPlated";
         public const string Wall = "SteelWall";
@@ -73,6 +74,12 @@ namespace SS3D.Systems.Assembly
         public const string Locker = "Locker";
         public const string DinnerBooth = "DinnerBooth";
 
+        // Trash room machines and glass
+        public const string ConveyorBelt = "ConveyorBelt";
+        public const string ConveyorLever = "ConveyorLever";
+        public const string DoorButton = "DoorButton";
+        public const string GlassPane = GlassPaneRules.AssetName;
+
         // Tools, parts and materials
         public const string WelderItem = "Welder";
         public const string CrowbarItem = "Crowbar";
@@ -82,6 +89,9 @@ namespace SS3D.Systems.Assembly
         public const string FloorTileWood = "FloorTileWood";
         public const string FloorTileCarpet = "FloorTileCarpet";
         public const string ElectricalCable = "ElectricalCable";
+
+        /// <summary>The cable tile a length of <see cref="ElectricalCable"/> is laid as.</summary>
+        public const string CableTile = "Cables";
         public const string GlassSheet = "GlassSheet";
         public const string GlassReinforcedSheet = "GlassReinforcedSheet";
         public const string SteelSheet = "SteelSheet";

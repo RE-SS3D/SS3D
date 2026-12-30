@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using FishNet.Object;
-using SS3D.Core;
 using SS3D.Systems.Admin.Inspector;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Items;
@@ -69,11 +68,11 @@ namespace SS3D.UI.AdminInspector
             TileCoord? tile = null;
             if (count > 0)
             {
-                tile = TileCoord.At(Hits[0].point, MapId());
+                tile = TileMaps.TileUnder(Hits[0].point);
             }
             else if (top != null)
             {
-                tile = TileCoord.At(top.transform.position, MapId());
+                tile = TileMaps.TileUnder(top.transform.position);
             }
 
             return FromCandidates(candidates, tile);
@@ -132,9 +131,6 @@ namespace SS3D.UI.AdminInspector
         private static bool IsGround(PlacedTileObject placed) =>
             placed != null && (placed.Layer == TileLayer.Plenum
                 || (placed.Layer == TileLayer.Turf && placed.GenericType is TileObjectGenericType.Floor or TileObjectGenericType.Plenum));
-
-        private static int MapId() =>
-            SubSystems.TryGet(out TileSubSystem tiles) && tiles.CurrentMap != null ? tiles.CurrentMap.MapId : 0;
 
         /// <summary>The short name a chip shows: an item's name, else the object's name without "(Clone)".</summary>
         public static string NameOf(GameObject root)

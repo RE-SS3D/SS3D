@@ -129,6 +129,7 @@ GameObject:
   - component: {fileID: 7829680980916556598}
   - component: {fileID: 7781417181019158998}
   - component: {fileID: 8934179930799219329}
+  - component: {fileID: 2064639485899883}
   m_Layer: 10
   m_Name: MakeshiftSpear
   m_TagString: Untagged
@@ -369,8 +370,8 @@ MonoBehaviour:
   _profile:
     BruteDamage: 12
     BurnDamage: 0
-    WindupSeconds: 0.35
-    RecoverySeconds: 0.8
+    WindupSeconds: 0.15
+    RecoverySeconds: 1
     StaminaCost: 11
     BruteType: 1
     StructuralForce: 4
@@ -407,3 +408,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 6104867219766065872}
   m_LocalEulerAnglesHint: {x: 90, y: 0, z: 0}
+--- !u!114 &2064639485899883
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 0.65
+    Glass: 1.15
+    Plasma: 0
+    Wood: 0

@@ -1,11 +1,10 @@
-using Coimbra.Services.Events;
-using Coimbra.Services.PlayerLoopEvents;
 using FishNet.Component.Transforming;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Shoving;
@@ -39,6 +38,9 @@ namespace SS3D.Systems.Furniture
         [Tooltip("The seat rolls (an office chair): the sitter's move keys move it, the chair following the body, instead of spinning in place.")]
         [SerializeField] private bool _rolls;
 
+        /// <summary>Its sitter took it up on a belt (<see cref="IDeckStep"/>), and it isn't back down off it yet.</summary>
+        private bool _raised;
+
         [Tooltip("The part that swivels on the base (an office chair's seat), with the sit point on it: it turns with the sitter at once, "
             + "the base after it at Base Turn Rate. The whole seat turns as one when unset.")]
         [SerializeField] private Transform _swivel;
@@ -52,11 +54,14 @@ namespace SS3D.Systems.Furniture
         [Tooltip("Shown only while someone sits here: a shuttle seat's belt across them. None on most seats.")]
         [SerializeField] private GameObject _belt;
 
-        private readonly SyncVar<NetworkObject> _occupant = new();
-        private readonly SyncVar<SeatPhase> _phase = new();
+        /// <summary>FishNet takes a rate of exactly 0 for "none given" and uses 0.1 s.</summary>
+        private const float EveryTick = 0.001f;
+
+        private readonly SyncVar<NetworkObject> _occupant = new(new SyncTypeSettings(EveryTick));
+        private readonly SyncVar<SeatPhase> _phase = new(new SyncTypeSettings(EveryTick));
 
         /// <summary>
-        /// Where the sitter left the seat (world position and yaw of <see cref="Turns"/>), once a sitter has moved it: a seat
+        /// Where the sitter left the seat (position and yaw of <see cref="Turns"/> on the map it hangs under), once a sitter has moved it: a seat
         /// without a network transform of its own (a plastic chair) is put there on every client, late joiners too.
         /// </summary>
         private readonly SyncVar<Vector3> _restPosition = new();
@@ -70,6 +75,7 @@ namespace SS3D.Systems.Furniture
         private float _swivelSpin;
 
         private SeatBump _bump;
+        private SleepingLateUpdate _moving;
 
         /// <summary>Server: this seat running into others (<see cref="SeatBump"/>).</summary>
         internal SeatBump Bump => _bump ??= new SeatBump(this);
@@ -80,6 +86,8 @@ namespace SS3D.Systems.Furniture
         private SitInteraction _sit;
 
         public Transform SitTransform => _sitTransform != null ? _sitTransform : transform;
+
+        public Vector3 RootPosition => SitTransform.position;
 
         /// <summary>The object that turns with the sitter.</summary>
         public Transform Turns => _turns != null ? _turns : NetworkObject != null ? NetworkObject.transform : transform;
@@ -95,6 +103,8 @@ namespace SS3D.Systems.Furniture
         public bool Rolls => _rolls;
 
         public bool Spins => _spins;
+
+        public bool ComesAlong => Turns.TryGetComponent(out IDragTarget _);
 
         /// <summary>Server: a bump can move this seat (an empty one free to slide, or a rolling one with its sitter); otherwise it is a wall.</summary>
         internal bool Movable => _phase.Value == SeatPhase.Seated
@@ -119,6 +129,23 @@ namespace SS3D.Systems.Furniture
                 forward.y = 0f;
                 return forward.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(forward, Vector3.up) : Quaternion.identity;
             }
+        }
+
+        public Vector3[] ExitSpots(Vector3 spot) => SeatRules.ExitSpots(spot, SitTransform.forward, SitTransform.right);
+
+        /// <summary>A chair has nothing to hold on to.</summary>
+        public bool TryGetHandles(out Vector3 pivot, out Quaternion turned)
+        {
+            pivot = default;
+            turned = Quaternion.identity;
+            return false;
+        }
+
+        /// <summary>A chair turns toward the aim, so nothing limits it.</summary>
+        public bool TryGetAimArc(out AimArc arc)
+        {
+            arc = default;
+            return false;
         }
 
         private void Reset()
@@ -146,7 +173,35 @@ namespace SS3D.Systems.Furniture
         protected override void OnStart()
         {
             base.OnStart();
-            AddHandle(UpdateEvent.AddListener(HandleUpdate));
+            _moving = SleepingLateUpdate.On(gameObject, Move);
+        }
+
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            if (TryGetComponent(out Draggable draggable))
+            {
+                draggable.ServerMoved += Wake;
+            }
+        }
+
+        public override void OnStopServer()
+        {
+            if (TryGetComponent(out Draggable draggable))
+            {
+                draggable.ServerMoved -= Wake;
+            }
+
+            base.OnStopServer();
+        }
+
+        /// <summary>Somebody takes the seat or it starts to move: <see cref="Move"/> runs until it stands empty and still. Before its start it is awake already.</summary>
+        private void Wake()
+        {
+            if (_moving != null)
+            {
+                _moving.Wake();
+            }
         }
 
         public override void OnStopNetwork()
@@ -172,6 +227,12 @@ namespace SS3D.Systems.Furniture
         /// <summary>Server: <paramref name="body"/> starts sitting down here.</summary>
         public void ServerOccupy(NetworkObject body)
         {
+            // Still sliding, from a shove or off a belt, it would leave its sitter behind while they sit down.
+            if (TryGetComponent(out Draggable draggable))
+            {
+                draggable.ServerStopSlide();
+            }
+
             _occupant.Value = body;
             _phase.Value = SeatPhase.SittingDown;
         }
@@ -199,14 +260,15 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <summary>
-        /// Server: the seat stops following its sitter here (<see cref="LateUpdate"/>), so this is where it stays. A seat whose
+        /// Server: the seat stops following its sitter here (<see cref="Move"/>), so this is where it stays. A seat whose
         /// network transform sends its place takes only the swivel's turn from here.
         /// </summary>
         private void ServerKeepRest()
         {
             Transform turns = Turns;
-            _restPosition.Value = turns.position;
-            _restYaw.Value = turns.eulerAngles.y;
+            MapFrame frame = TileMaps.FrameHolding(turns);
+            _restPosition.Value = frame.ToMap(turns.position);
+            _restYaw.Value = frame.HeadingToMap(turns.eulerAngles.y);
             _restSwivelYaw.Value = _swivel != null ? _swivel.localEulerAngles.y : 0f;
             _hasRest.Value = true;
         }
@@ -231,7 +293,8 @@ namespace SS3D.Systems.Furniture
             if (!turns.TryGetComponent(out NetworkTransform _))
             {
                 Vector3 euler = turns.eulerAngles;
-                turns.SetPositionAndRotation(_restPosition.Value, Quaternion.Euler(euler.x, _restYaw.Value, euler.z));
+                MapFrame frame = TileMaps.FrameHolding(turns);
+                turns.SetPositionAndRotation(frame.ToWorld(_restPosition.Value), Quaternion.Euler(euler.x, frame.Heading + _restYaw.Value, euler.z));
             }
 
             if (_swivel != null)
@@ -247,6 +310,7 @@ namespace SS3D.Systems.Furniture
         {
             // A host gets every change twice (as server and as client): the second finds it already set.
             SetSitter(next != null ? next.gameObject : null);
+            Wake();
         }
 
         private void HandlePhaseChanged(SeatPhase previous, SeatPhase next, bool asServer)
@@ -255,6 +319,8 @@ namespace SS3D.Systems.Furniture
             {
                 _phaseStartedAt = Time.time;
             }
+
+            Wake();
 
             if (_belt != null)
             {
@@ -321,13 +387,28 @@ namespace SS3D.Systems.Furniture
         /// (<c>ProceduralGameBody</c>, order 5): the spot under the root, facing the way the body faces. The server's place is the
         /// one its network transform sends, where the seat stays when the sitter gets up.
         /// </summary>
-        private void LateUpdate()
+        private bool Move()
         {
+            CoastSpin(Time.deltaTime);
+            if (IsServerInitialized && _phase.Value != SeatPhase.Empty && _occupant.Value == null)
+            {
+                // The sitter despawned (left the round, was gibbed): the seat is free.
+                ServerRelease();
+            }
+
             FollowSitter();
             if (IsServerInitialized)
             {
+                // Sitting down or getting up while dropping off a belt, or a fixed chair whose belt went away.
+                if (DeckSteps.IsRaised(Turns, _raised) && _phase.Value != SeatPhase.Empty && (_phase.Value != SeatPhase.Seated || (!_rolls && !SitterDragged())))
+                {
+                    DeckSteps.SettleShared(Turns, ref _raised, Time.deltaTime);
+                }
+
                 Bump.Step(Time.deltaTime);
             }
+
+            return _phase.Value != SeatPhase.Empty || _baseSpin != 0f || _swivelSpin != 0f || (IsServerInitialized && !Bump.AtRest);
         }
 
         /// <summary>
@@ -337,6 +418,7 @@ namespace SS3D.Systems.Furniture
         /// </summary>
         internal void ServerKick(Vector3 kick, float spin, Vector3 measured)
         {
+            Wake();
             if (_phase.Value == SeatPhase.Seated && _sitter != null)
             {
                 if (_rolls && _sitter.TryGetComponent(out HumanoidLivingController controller))
@@ -400,6 +482,11 @@ namespace SS3D.Systems.Furniture
             {
                 Vector3 offset = body.position - SitTransform.position;
                 turns.position += new Vector3(offset.x, 0f, offset.z);
+                DeckSteps.SettleShared(turns, ref _raised, Time.deltaTime, body.position.y);
+                if (TryGetComponent(out Draggable draggable))
+                {
+                    draggable.ServerFollowDeck();
+                }
             }
         }
 
@@ -427,6 +514,7 @@ namespace SS3D.Systems.Furniture
 
             float way = SeatRules.SpinFromPush(SitTransform.forward, direction);
             _baseSpin = way * SeatRules.ShoveBaseSpin;
+            Wake();
             ObserversSpinSwivel(way * SeatRules.ShoveSwivelSpin);
         }
 
@@ -434,6 +522,7 @@ namespace SS3D.Systems.Furniture
         private void ObserversSpinSwivel(float rate)
         {
             _swivelSpin = _swivel != null ? rate : 0f;
+            Wake();
         }
 
         /// <summary>A shoved empty seat's spin coasting down; where the swivel stops is kept for late joiners.</summary>
@@ -459,16 +548,6 @@ namespace SS3D.Systems.Furniture
                 {
                     ServerKeepRest();
                 }
-            }
-        }
-
-        private void HandleUpdate(ref EventContext context, in UpdateEvent e)
-        {
-            CoastSpin(Time.deltaTime);
-            if (IsServerInitialized && _phase.Value != SeatPhase.Empty && _occupant.Value == null)
-            {
-                // The sitter despawned (left the round, was gibbed): the seat is free.
-                ServerRelease();
             }
         }
     }

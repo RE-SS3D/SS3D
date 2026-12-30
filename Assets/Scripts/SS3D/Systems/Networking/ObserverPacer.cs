@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Managing.Server;
 using FishNet.Object;
+using SS3D.Core;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Networking
@@ -17,6 +19,8 @@ namespace SS3D.Systems.Networking
     /// Server: what a player's client starts and stops observing as their body crosses into another <see cref="HysteresisGridCondition"/>
     /// cell, a few objects a tick and the nearest first. All at once it was ~900 objects on Firststation, in one network tick:
     /// the client froze for 300 to 600 ms as they spawned, mid-walk. What appears at a crossing is a cell away, out of sight.
+    /// What a crossing leaves behind goes the same way. Left to FishNet's round, which takes 10 s on a station of 54,000 objects,
+    /// a client walked away from less than it met and kept most of the station, each frame slower than the last.
     /// </summary>
     public sealed class ObserverPacer
     {
@@ -26,16 +30,32 @@ namespace SS3D.Systems.Networking
         /// <summary>A longer queue goes faster, to be through within this many ticks (2 s): a teleport is owed a whole new window.</summary>
         public const int MostTicks = 60;
 
-        /// <summary>Objects dropped a tick; the rest are asked about again on FishNet's next round, a second or two on.</summary>
+        /// <summary>
+        /// Objects FishNet's round may drop a tick once the crossing's own are gone (<see cref="_leaving"/>): what moved out of
+        /// reach by itself. The rest are asked about again on its next round.
+        /// </summary>
         public const int DropsPerTick = 12;
 
         /// <summary>Nearer than this is sent at once: after a teleport the body must not stand in an empty room (metres).</summary>
         public const float AtOnceMetres = 12f;
 
+        /// <summary>
+        /// Ticks a crossing into the next cell takes to go through the station's objects: 0.1 s. In one tick it held up
+        /// everybody's, for some 20 ms on a small server with a station of 13,000.
+        /// </summary>
+        public const int LookTicks = 4;
+
         private readonly List<(float SqrDistance, NetworkObject Object)> _waiting = new();
+        private readonly List<(float SqrDistance, NetworkObject Object)> _leaving = new();
+
+        /// <summary>What was spawned at the crossing, as far as it has still to be looked at. Empty between crossings.</summary>
+        private readonly List<NetworkObject> _look = new();
         private readonly List<NetworkObject> _slice = new();
+        private readonly NearGrids _grids = new();
         private Vector2Int? _cell;
         private int _next;
+        private int _nextLeaving;
+        private int _looked;
         private bool _sending;
         private int _drops;
 
@@ -43,10 +63,15 @@ namespace SS3D.Systems.Networking
         /// While a crossing is being sent, whether an object <paramref name="sqrDistance"/> from the body must wait for it:
         /// FishNet's own round over the grid objects reaches them in clumps. Something new close by never waits.
         /// </summary>
-        public bool Holds(float sqrDistance) => !_sending && _next < _waiting.Count && sqrDistance >= AtOnceMetres * AtOnceMetres;
+        public bool Holds(float sqrDistance) => !_sending && (IsLooking || _next < _waiting.Count) && sqrDistance >= AtOnceMetres * AtOnceMetres;
+
+        /// <summary>Whether the client has, or is being sent, what is built on <paramref name="grid"/>.</summary>
+        public bool IsNear(ShuttleGrid grid) => _grids.Contains(grid);
+
+        internal bool IsLooking => _look.Count > 0;
 
         /// <summary>Whether an object now out of reach may go this tick.</summary>
-        public bool TakeDrop() => _drops++ < DropsPerTick;
+        public bool TakeDrop() => _sending || (!IsLooking && _nextLeaving >= _leaving.Count && _drops++ < DropsPerTick);
 
         /// <summary>
         /// The client looks out from this body from now on: it joined, respawned, died or came back. What stands close by is
@@ -73,24 +98,25 @@ namespace SS3D.Systems.Networking
         /// <summary>Once a network tick, for the body a client looks out from.</summary>
         public void Tick(ServerObjects objects, NetworkConnection viewer, Vector3 position)
         {
-            _drops = 0;
             Vector2Int cell = TileObserverConstants.GetHashGridCell(position);
-            if (_cell != cell)
+            bool gridCame = _grids.Update(SceneRegistry<ShuttleGrid>.All, position);
+            if (_cell != cell || gridCame)
             {
+                bool walked = IsNextTo(_cell, cell);
                 _cell = cell;
-                Collect(objects, viewer, position, cell);
+                StartLook(objects.Spawned.Values);
+                if (!walked)
+                    Look(viewer, position, cell, _look.Count);
             }
 
-            if (_next >= _waiting.Count)
+            if (IsLooking)
+                LookOneTick(viewer, position, cell);
+            if (IsLooking)
                 return;
 
-            _slice.Clear();
-            int end = SliceEnd(_waiting, _next);
-            for (; _next < end; _next++)
-            {
-                if (_waiting[_next].Object != null && _waiting[_next].Object.IsSpawned)
-                    _slice.Add(_waiting[_next].Object);
-            }
+            TakeSlices();
+            if (_slice.Count == 0)
+                return;
 
             _sending = true;
             try
@@ -101,10 +127,14 @@ namespace SS3D.Systems.Networking
             {
                 _sending = false;
             }
-
-            if (_next >= _waiting.Count)
-                _waiting.Clear();
         }
+
+        /// <summary>
+        /// Whether a body came to <paramref name="to"/> on foot, where it still stands in what its client has. One that was put
+        /// somewhere else is owed what is close by this very tick.
+        /// </summary>
+        public static bool IsNextTo(Vector2Int? from, Vector2Int to) =>
+            from is { } cell && Mathf.Abs(cell.x - to.x) <= 1 && Mathf.Abs(cell.y - to.y) <= 1;
 
         /// <summary>Where the tick's share of <paramref name="sorted"/> (nearest first) that starts at <paramref name="from"/> ends.</summary>
         public static int SliceEnd<T>(IReadOnlyList<(float SqrDistance, T Object)> sorted, int from)
@@ -116,26 +146,99 @@ namespace SS3D.Systems.Networking
             return end;
         }
 
+        /// <summary>Moves this tick's share of <paramref name="queue"/> into the slice, and empties the queue at its end.</summary>
+        private void TakeSlice(List<(float SqrDistance, NetworkObject Object)> queue, ref int next)
+        {
+            if (next >= queue.Count)
+                return;
+
+            int end = SliceEnd(queue, next);
+            for (; next < end; next++)
+            {
+                if (queue[next].Object != null && queue[next].Object.IsSpawned)
+                    _slice.Add(queue[next].Object);
+            }
+
+            if (next < queue.Count)
+                return;
+
+            queue.Clear();
+            next = 0;
+        }
+
         // The order FishNet spawns in: an object before those in it, then by initialize order.
         private static int RootsFirst(NetworkObject a, NetworkObject b) =>
             a.IsNested != b.IsNested ? a.IsNested.CompareTo(b.IsNested) : a.GetInitializeOrder().CompareTo(b.GetInitializeOrder());
 
-        private void Collect(ServerObjects objects, NetworkConnection viewer, Vector3 position, Vector2Int cell)
+        /// <summary>
+        /// Begins going through all that is spawned, for new queues in place of the last crossing's. Nothing is sent from them
+        /// until it is through, as only then are they in order.
+        /// </summary>
+        internal void StartLook(IEnumerable<NetworkObject> spawned)
         {
             _waiting.Clear();
             _next = 0;
-            foreach (NetworkObject candidate in objects.Spawned.Values)
+            _leaving.Clear();
+            _nextLeaving = 0;
+            _looked = 0;
+            _look.Clear();
+            _look.AddRange(spawned);
+        }
+
+        /// <summary>One of the <see cref="LookTicks"/> shares of a look.</summary>
+        internal void LookOneTick(NetworkConnection viewer, Vector3 position, Vector2Int cell) =>
+            Look(viewer, position, cell, (_look.Count + LookTicks - 1) / LookTicks);
+
+        /// <summary>Looks at the next <paramref name="count"/> objects. Past the last, the queues are put in order.</summary>
+        private void Look(NetworkConnection viewer, Vector3 position, Vector2Int cell, int count)
+        {
+            int end = Math.Min(_looked + count, _look.Count);
+            for (; _looked < end; _looked++)
             {
-                // What sits in or on another object comes with it.
-                if (candidate == null || candidate.IsNested || candidate.RuntimeParentNetworkBehaviour != null || candidate.Observers.Contains(viewer))
+                // What sits in or on another object comes with it, but a moving grid's parts are sent like the station's.
+                NetworkObject candidate = _look[_looked];
+                if (candidate == null || !candidate.IsSpawned || candidate.IsNested)
+                    continue;
+
+                // One that shows for another reason than being near (a ghost) is not dropped for being far.
+                bool observed = candidate.Observers.Contains(viewer);
+                if (observed && (candidate.NetworkObserver == null || !candidate.NetworkObserver.OnlyNearBody))
+                    continue;
+
+                NetworkBehaviour parent = candidate.RuntimeParentNetworkBehaviour;
+                ShuttleGrid grid = parent as ShuttleGrid;
+                if (parent != null && grid == null)
                     continue;
 
                 Vector3 at = candidate.transform.position;
-                if (HysteresisGridCondition.IsObserved(cell, TileObserverConstants.GetHashGridCell(at), currentlyObserved: false))
-                    _waiting.Add(((at - position).sqrMagnitude, candidate));
+                bool inReach = grid != null
+                    ? _grids.Contains(grid)
+                    : HysteresisGridCondition.IsObserved(cell, TileObserverConstants.GetHashGridCell(at), observed);
+                Queue(candidate, (at - position).sqrMagnitude, observed, inReach);
             }
 
+            if (_looked < _look.Count)
+                return;
+
+            _look.Clear();
             _waiting.Sort((a, b) => a.SqrDistance.CompareTo(b.SqrDistance));
+            _leaving.Sort((a, b) => b.SqrDistance.CompareTo(a.SqrDistance)); // The furthest goes first.
+        }
+
+        /// <summary>An object the client has but no longer reaches is queued to go, and the other way round to come.</summary>
+        internal void Queue(NetworkObject candidate, float sqrDistance, bool observed, bool inReach)
+        {
+            if (inReach != observed)
+                (observed ? _leaving : _waiting).Add((sqrDistance, candidate));
+        }
+
+        /// <summary>Takes the tick's share of both queues, and starts its count of <see cref="TakeDrop"/> again.</summary>
+        internal void TakeSlices()
+        {
+            _drops = 0;
+            _slice.Clear();
+            TakeSlice(_waiting, ref _next);
+            TakeSlice(_leaving, ref _nextLeaving);
         }
     }
 }

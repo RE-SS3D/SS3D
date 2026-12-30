@@ -1,7 +1,9 @@
 using FishNet.Object;
 using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Restraints;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -14,7 +16,8 @@ namespace SS3D.Systems.Entities.Humanoid
     /// too: the arm on the dragger's side comes up to meet the hand, and a Downed body's other limbs trail loose
     /// (<see cref="LooseLimbs"/>). A ragdoll's limb is lifted by its
     /// physics instead
-    /// (<see cref="DragLimbLift"/>). Presentation only, on every client, from the replicated drag
+    /// (<see cref="DragLimbLift"/>). Someone held on their feet is hugged to the chest instead (<see cref="HoldPose"/>), and a
+    /// held body on the floor taken by the chest. Presentation only, on every client, from the replicated drag
     /// (<see cref="DragRegistry"/>). Runs after the procedural body (10) and the reach (20), and gives way to a reach.
     /// <see cref="Hands"/> adds it.
     /// <para>
@@ -54,15 +57,16 @@ namespace SS3D.Systems.Entities.Humanoid
         private NetworkObject _self;
         private Ragdoll _ragdoll;
         private HumanoidReachIk _reach;
-        private Figure _figure;
+        private GripFigure _figure;
         private ReachLunge _lunge;
         private BodyDraggable _target;
         /// <summary>An item dragged by hand instead of a body: its component (for being gone) and where its meshes are.</summary>
         private IDragTarget _carried;
         private Component _carriedObject;
         private readonly DragObjectGrip _carriedGrip = new();
-        private Figure _held;
+        private GripFigure _held;
         private Ragdoll _heldRagdoll;
+        private BodyRestraint _heldRestraint;
         private HandSide _side;
         private int _heldLimb = -1;
         private readonly float[] _distances = new float[HumanoidLimbs.Count];
@@ -72,6 +76,12 @@ namespace SS3D.Systems.Entities.Humanoid
         private readonly float[] _looseWeights = new float[HumanoidLimbs.Count];
         private SecondOrderFloat _raise;
         private float _weight;
+        /// <summary>From the drag's grip, 0, to the hold's, 1.</summary>
+        private SecondOrderFloat _tighten;
+        private float _holdWeight;
+        /// <summary>From the hold's grip, 0, to the choke's, 1.</summary>
+        private SecondOrderFloat _squeeze;
+        private float _chokeWeight;
         private Vector3 _handPoint;
         private Vector3 _handVelocity;
         private bool _hasHandPoint;
@@ -82,7 +92,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private void Start()
         {
             Animator animator = GetComponent<Animator>();
-            _figure = Figure.Of(animator);
+            _figure = GripFigure.Of(animator);
             if (_figure == null)
             {
                 enabled = false;
@@ -94,6 +104,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _ragdoll = GetComponent<Ragdoll>();
             _reach = GetComponent<HumanoidReachIk>();
             _raise.Reset(0f);
+            ForgetHold();
         }
 
         private void LateUpdate()
@@ -135,6 +146,10 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
+            bool tight = body != null && body.Grab.Stage != GrabStage.Drag;
+            _holdWeight = Mathf.Clamp01(_tighten.Update(tight ? 1f : 0f, Time.deltaTime, Ease));
+            bool choking = body != null && body.Grab.Stage == GrabStage.Choke;
+            _chokeWeight = Mathf.Clamp01(_squeeze.Update(choking ? 1f : 0f, Time.deltaTime, Ease));
             Pose(Time.deltaTime);
         }
 
@@ -152,17 +167,28 @@ namespace SS3D.Systems.Entities.Humanoid
             _target = null;
             _held = null;
             _heldRagdoll = null;
+            _heldRestraint = null;
         }
 
         private void Take(BodyDraggable target)
         {
             ForgetCarried();
             _target = target;
-            _held = Figure.Of(target.GetComponent<Animator>());
+            _held = GripFigure.Of(target.GetComponent<Animator>());
             _heldRagdoll = target.GetComponent<Ragdoll>();
+            _heldRestraint = target.GetComponent<BodyRestraint>();
             _heldLimb = -1;
             _hasHandPoint = false;
             _loose.Reset();
+            ForgetHold();
+        }
+
+        private void ForgetHold()
+        {
+            _tighten.Reset(0f);
+            _holdWeight = 0f;
+            _squeeze.Reset(0f);
+            _chokeWeight = 0f;
         }
 
         private void ForgetCarried()
@@ -177,6 +203,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _weight = 0f;
             _raise.Reset(0f);
             _hasHandPoint = false;
+            ForgetHold();
             if (forget)
             {
                 ForgetBody();
@@ -197,7 +224,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             bool low = box.center.y - transform.position.y < DragRules.ItemLowGripBelow;
             Vector3 grip = DragRules.GripPoint(transform.position, transform.right, box.center, _side, low);
-            FollowAndPose(box.ClosestPoint(grip), grip, low, dt);
+            FollowAndPose(box.ClosestPoint(grip), grip, low, _weight, dt);
         }
 
         private void Pose(float dt)
@@ -216,22 +243,36 @@ namespace SS3D.Systems.Entities.Humanoid
             bool limp = _heldRagdoll.IsKnockedDown;
             bool lying = limp || _heldRagdoll.IsDowned;
             Vector3 grip = DragRules.GripPoint(transform.position, transform.right, _target.BodyPosition, _side, lying);
-            FollowAndPose(PoseHeld(grip, limp, lying, dt), grip, lying, dt);
+            if (lying)
+            {
+                grip = Vector3.Lerp(grip, HoldPose.LyingGrip(transform.position, _target.BodyPosition), _holdWeight);
+                FollowAndPose(PoseHeld(grip, limp, true, _weight, dt), grip, true, _weight, dt);
+                return;
+            }
+
+            // From the arm's grip into the hold and back, each laid over the animation by its share.
+            float drag = _weight * (1f - _holdWeight);
+            FollowAndPose(PoseHeld(grip, false, false, drag, dt), grip, false, drag, dt);
+            if (_holdWeight > 0.001f)
+            {
+                bool cuffed = _heldRestraint != null && _heldRestraint.IsCuffed;
+                HoldPose.Upright(_figure, _held, _lunge, _side, _weight * _holdWeight, _chokeWeight, _target.Grab.IsStruggling, cuffed);
+            }
         }
 
         /// <summary>The hand goes to where the held thing's end is now, following it closely, and the dragger poses round it.</summary>
-        private void FollowAndPose(Vector3 end, Vector3 grip, bool lying, float dt)
+        private void FollowAndPose(Vector3 end, Vector3 grip, bool lying, float weight, float dt)
         {
             Vector3 local = transform.InverseTransformPoint(end);
             _handPoint = _hasHandPoint
                 ? Vector3.SmoothDamp(_handPoint, local, ref _handVelocity, FollowSeconds, Mathf.Infinity, dt)
                 : local;
             _hasHandPoint = true;
-            PoseDragger(transform.TransformPoint(_handPoint), grip, lying);
+            PoseDragger(transform.TransformPoint(_handPoint), grip, lying, weight);
         }
 
         /// <summary>Brings the held body's limb to the grip (unless it is limp), and returns where its end is.</summary>
-        private Vector3 PoseHeld(Vector3 grip, bool limp, bool lying, float dt)
+        private Vector3 PoseHeld(Vector3 grip, bool limp, bool lying, float weight, float dt)
         {
             HumanoidLimbs limbs = _held.Limbs;
             // A body that can hold a limb out gives a hand; a limp one whichever wrist or ankle is nearer. A limp limb is
@@ -254,12 +295,28 @@ namespace SS3D.Systems.Entities.Humanoid
             if (limp)
             {
                 // Physics has these bones: hands off.
-                return limbs.End(_heldLimb).position;
+                return Vector3.Lerp(limbs.End(_heldLimb).position, HeldBy(), _holdWeight);
             }
 
             _held.Begin();
+            if (_heldRestraint != null && _heldRestraint.IsCuffed)
+            {
+                // The arms stay behind the back: the hand takes the prisoner by the elbow.
+                Vector3 elbow = limbs.Lower(_heldLimb).position;
+                if (lying)
+                {
+                    HoldPose.RaiseChest(_held, _weight * _holdWeight, _target.Grab.IsStruggling);
+                    elbow = Vector3.Lerp(elbow, HeldBy(), _holdWeight);
+                }
+
+                _held.End();
+                return elbow;
+            }
+
             if (lying)
             {
+                HoldPose.RaiseChest(_held, _weight * _holdWeight, _target.Grab.IsStruggling);
+
                 // Everything but the arm being held trails loose.
                 for (int i = 0; i < HumanoidLimbs.Count; i++)
                 {
@@ -272,7 +329,7 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 Vector3 toward = grip - _held.Root.position;
                 toward.y = 0f;
-                _held.Spine.rotation = Quaternion.AngleAxis(PulledLean * _weight, Vector3.Cross(Vector3.up, toward.normalized))
+                _held.Spine.rotation = Quaternion.AngleAxis(PulledLean * weight, Vector3.Cross(Vector3.up, toward.normalized))
                     * _held.Spine.rotation;
             }
 
@@ -286,23 +343,28 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
 
                 float share = Mathf.SmoothStep(0f, 1f, _offered[i]);
+                float raised = lying ? weight * (1f - _holdWeight) : weight;
                 Transform upper = limbs.Upper(i);
                 Transform lower = limbs.Lower(i);
                 Transform end = limbs.End(i);
                 // The elbow drops out to the side.
                 Vector3 outward = Vector3.ProjectOnPlane(upper.position - _held.Root.position, Vector3.up).normalized;
-                Vector3 elbow = (outward + Vector3.down) * 0.09f;
-                HumanoidReachIk.TwoBone(upper, lower, end, Vector3.Lerp(end.position, grip, _weight * share),
-                    lower.position - upper.position + elbow);
+                Vector3 bend = (outward + Vector3.down) * 0.09f;
+                HumanoidReachIk.TwoBone(upper, lower, end, Vector3.Lerp(end.position, grip, raised * share),
+                    lower.position - upper.position + bend);
                 ends += end.position * share;
                 total += share;
             }
 
             _held.End();
-            return total > 0f ? ends / total : limbs.End(_heldLimb).position;
+            Vector3 taken = total > 0f ? ends / total : limbs.End(_heldLimb).position;
+            return lying ? Vector3.Lerp(taken, HeldBy(), _holdWeight) : taken;
         }
 
-        private void PoseDragger(Vector3 held, Vector3 grip, bool lying)
+        /// <summary>What the hand has of a held body on the floor: its chest, or its neck in a choke.</summary>
+        private Vector3 HeldBy() => Vector3.Lerp(_held.Chest.position, _held.Head.position, _chokeWeight);
+
+        private void PoseDragger(Vector3 held, Vector3 grip, bool lying, float weight)
         {
             float side = _side == HandSide.Left ? -1f : 1f;
             int limb = _side == HandSide.Left ? 0 : 1;
@@ -317,107 +379,21 @@ namespace SS3D.Systems.Entities.Humanoid
             float bearing = flat.sqrMagnitude > 0.001f ? Vector3.SignedAngle(transform.forward, flat, Vector3.up) : 180f;
             // Behind, the dragging shoulder goes back to it; beside or ahead, the shoulders turn toward it.
             float behind = Mathf.InverseLerp(60f, 140f, Mathf.Abs(bearing));
-            float twist = Mathf.Lerp(Mathf.Clamp(bearing * BesideTwistShare, -MaxTwist, MaxTwist), side * MaxTwist, behind) * _weight;
+            float twist = Mathf.Lerp(Mathf.Clamp(bearing * BesideTwistShare, -MaxTwist, MaxTwist), side * MaxTwist, behind) * weight;
             // Into the pull: forward when the body trails behind, toward it when it is ahead.
-            float lean = (lying ? LyingLean : StandingLean) * Mathf.Lerp(0.4f, 1f, behind) * _weight;
-            float roll = (lying ? LyingRoll : 0f) * side * _weight;
+            float lean = (lying ? LyingLean : StandingLean) * Mathf.Lerp(0.4f, 1f, behind) * weight;
+            float roll = (lying ? LyingRoll : 0f) * side * weight;
             _figure.Spine.rotation = Quaternion.AngleAxis(twist, Vector3.up) * Quaternion.AngleAxis(lean, transform.right)
                 * Quaternion.AngleAxis(-roll, transform.forward) * _figure.Spine.rotation;
             _figure.Head.rotation = Quaternion.AngleAxis(-twist * HeadCounterShare, Vector3.up)
                 * Quaternion.AngleAxis(-lean * 0.5f, transform.right) * _figure.Head.rotation;
 
-            _lunge.Apply(transform, upper, lower, hand, held, lying ? 1f : 0f, _weight, lying ? LyingGive : 1f);
+            _lunge.Apply(transform, upper, lower, hand, held, lying ? 1f : 0f, weight, lying ? LyingGive : 1f);
             Vector3 target = held + ((upper.position - held).normalized * GripDepth);
             Vector3 elbowOut = (Vector3.down * 0.3f) + (transform.right * (side * 0.5f));
-            HumanoidReachIk.TwoBone(upper, lower, hand, Vector3.Lerp(hand.position, target, _weight),
+            HumanoidReachIk.TwoBone(upper, lower, hand, Vector3.Lerp(hand.position, target, weight),
                 lower.position - upper.position + (elbowOut * 0.25f));
             _figure.End();
-        }
-
-        /// <summary>
-        /// The bones of one body that the grip turns on top of the animation. Where nothing posed a bone again since the
-        /// last time (a body posed less often), <see cref="Begin"/> puts the animation's pose back, so turns never build up.
-        /// </summary>
-        private sealed class Figure
-        {
-            private Transform[] _bones;
-            private Pose[] _animated;
-            private Pose[] _written;
-            private bool _hasWritten;
-
-            public Transform Root { get; private set; }
-            public Transform Hips { get; private set; }
-            public Transform Spine { get; private set; }
-            public Transform Head { get; private set; }
-            public HumanoidLimbs Limbs { get; private set; }
-
-            /// <summary>The figure for <paramref name="animator"/>, or null for anything but a whole humanoid.</summary>
-            public static Figure Of(Animator animator)
-            {
-                HumanoidLimbs limbs = HumanoidLimbs.Of(animator);
-                if (limbs == null)
-                {
-                    return null;
-                }
-
-                Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips);
-                Transform spine = animator.GetBoneTransform(HumanBodyBones.Spine);
-                Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
-                if (hips == null || spine == null || head == null)
-                {
-                    return null;
-                }
-
-                Transform[] bones = new Transform[3 + (HumanoidLimbs.Count * 3)];
-                bones[0] = hips;
-                bones[1] = spine;
-                bones[2] = head;
-                for (int limb = 0; limb < HumanoidLimbs.Count; limb++)
-                {
-                    bones[3 + (limb * 3)] = limbs.Upper(limb);
-                    bones[4 + (limb * 3)] = limbs.Lower(limb);
-                    bones[5 + (limb * 3)] = limbs.End(limb);
-                }
-
-                return new Figure
-                {
-                    Root = animator.transform,
-                    Hips = hips,
-                    Spine = spine,
-                    Head = head,
-                    Limbs = limbs,
-                    _bones = bones,
-                    _animated = new Pose[bones.Length],
-                    _written = new Pose[bones.Length],
-                };
-            }
-
-            public void Begin()
-            {
-                for (int i = 0; i < _bones.Length; i++)
-                {
-                    _bones[i].GetLocalPositionAndRotation(out Vector3 position, out Quaternion rotation);
-                    if (_hasWritten && position == _written[i].position && rotation == _written[i].rotation)
-                    {
-                        _bones[i].SetLocalPositionAndRotation(_animated[i].position, _animated[i].rotation);
-                    }
-                    else
-                    {
-                        _animated[i] = new Pose(position, rotation);
-                    }
-                }
-            }
-
-            public void End()
-            {
-                for (int i = 0; i < _bones.Length; i++)
-                {
-                    _bones[i].GetLocalPositionAndRotation(out Vector3 position, out Quaternion rotation);
-                    _written[i] = new Pose(position, rotation);
-                }
-
-                _hasWritten = true;
-            }
         }
     }
 }

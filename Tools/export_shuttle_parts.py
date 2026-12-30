@@ -1,16 +1,14 @@
 """Blender: blender -b --factory-startup -t 1 --python Tools/export_shuttle_parts.py -- <SS3D-Art>/Assets/Models [<repo root>]
-Exports the shuttle's floors, seats, engines, hull airlock and computer from SS3D-Art to Assets/Art/Models/, each piece with its
+Exports the shuttle's floors, seats, engines and computer from SS3D-Art to Assets/Art/Models/, each piece with its
 own origin at the middle of its tile and the floor at y = 0. The front is Blender -Y, Unity +Z.
 - ShuttleFloor.fbx: eight colours. The panels stand 1.3 cm proud in the blend, enough to swallow paper lying on them, so
   heights are scaled to 7.6 mm, the light floor's.
 - ShuttleSeat.fbx: the passenger seat, its belt (its own mesh, shown only while someone sits) and the command seat.
 - ShuttleEngine.fbx: the engine and the compressor behind it, light and dark. The engine's shaft reaches into the
   compressor's tile.
-- ShuttleAirlock.fbx: leaves named as AirlockSkinSetup looks them up (R is Blender +X). Slot 0 is the door, slot 1 only
-  the lights over it, which the game colours. From AirlockShuttle.R and .L in Airlocks.blend, whose hatch sits
-  where the department doors' does.
 - ClassicComputerGrey.fbx: the shuttle's computer. Slot 1 is the monitor. The blend gives it no UVs of its own, so they are
   laid on from the front here: the picture fills the glass from edge to edge.
+The hull airlock is not here: Tools/export_airlocks.py exports it with the other doors in Airlocks.blend.
 The blends' floor, walls and arrows are their staging and stay behind. The blends are not saved.
 """
 import sys
@@ -115,13 +113,6 @@ open_blend('Furniture/Machines/Engineering/ShuttleEngine.blend')
 engines = [finish(bake([name], bpy.data.objects[name].matrix_world.translation), name, [PALETTE, GLOW])
     for name in ('ShuttleEngine', 'ShuttleEngineDark', 'ShuttleEngineCompressor', 'ShuttleEngineCompressorDark')]
 export(engines, 'Furniture/Machines/Engineering/ShuttleEngine.fbx')
-
-open_blend('Structures/Doors/Airlocks.blend')
-leaves = [
-    finish(bake_whole('AirlockShuttle.R'), 'AirlockShuttleR', [PALETTE, GLOW]),
-    finish(bake_whole('AirlockShuttle.L'), 'AirlockShuttleL', [PALETTE, GLOW]),
-]
-export(leaves, 'Structures/Doors/ShuttleAirlock.fbx')
 
 open_blend('Furniture/Machines/Computers/ClassicComputer.blend')
 computer = bake_whole('ClassicComputerGrey')

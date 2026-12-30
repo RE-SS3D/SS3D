@@ -181,7 +181,7 @@ namespace SS3D.Systems.Testing
         private static List<Vector2Int> FloorsNear(Vector3 around, float metres)
         {
             TileMap map = SubSystems.Get<TileSubSystem>().CurrentMap;
-            Vector2Int middle = TileCoord.At(around).Grid;
+            Vector2Int middle = TileCoord.At(around, TileMapRegistry.StationId).Grid;
             int reach = Mathf.CeilToInt(metres);
             List<Vector2Int> found = new();
             for (int x = -reach; x <= reach; x++)
@@ -218,7 +218,7 @@ namespace SS3D.Systems.Testing
                 .OrderBy(placed => (placed.transform.position - around).sqrMagnitude).First().tileObjectSO;
             yield return null;
             _built.Clear();
-            foreach (Vector2Int cell in FloorsNear(around, BuildMetres).Where(cell => (cell - TileCoord.At(around).Grid).sqrMagnitude > 4).Take(Walls))
+            foreach (Vector2Int cell in FloorsNear(around, BuildMetres).Where(cell => (cell - TileCoord.At(around, TileMapRegistry.StationId).Grid).sqrMagnitude > 4).Take(Walls))
             {
                 Vector3 world = new(cell.x, 0f, cell.y);
                 TryGetTurf(tiles.CurrentMap, world, TileObjectGenericType.Floor, out PlacedTileObject floor);

@@ -142,7 +142,7 @@ namespace SS3D.UI.MachineInterface
                 _pouredTap = tap;
                 _pouredMl = poured;
                 _pouredAt = Time.time;
-                messages?.Narrate(DispenserLines.Dispensed, actor, NetworkObject, vessel.NetworkObject, ActionVisibility.TargetOnly, poured);
+                messages?.TellActor(DispenserLines.Dispensed, actor, item: vessel.NetworkObject, amountMl: poured);
             }
             else if (vessel != null && Dispenser.IsPowered && vessel.RemainingVolumeMl > 0f && vessel.CanTakeIn)
             {

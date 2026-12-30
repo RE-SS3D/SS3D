@@ -102,6 +102,8 @@ namespace SS3D.Systems.Entities.Humanoid
             if (_handContentsChanged)
             {
                 _handContentsChanged = false;
+                // Again: a client may hear of a deleted item before its hand's list drops it.
+                UpdateArmHold();
                 RefreshCombatStanceFromInventory();
             }
 

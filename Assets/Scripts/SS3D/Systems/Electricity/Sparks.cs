@@ -38,7 +38,7 @@ namespace SS3D.Systems.Electricity
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
                 string clip = SoundIds[Random.Range(0, SoundIds.Length)];
-                audio.PlayAudioSource(AudioType.Sfx, clip, position, null, false, 0.8f, Random.Range(0.92f, 1.08f), 1f, 12f);
+                audio.PlayAudioSource(AudioType.Sfx, clip, position, null, false, 0.8f, SoundPitch.Vary(), 1f, 12f);
             }
 
             new ServerSparked(AirPosition(sender as Component, position), Temperature).Invoke(sender);

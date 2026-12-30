@@ -43,7 +43,7 @@ namespace SS3D.Systems.Furniture
 
         public string SetupKey => "floorBolts";
 
-        private static TileMap Map => SubSystems.TryGet(out TileSubSystem tiles) ? tiles.CurrentMap : null;
+        private TileMap Map => TileMaps.MapUnder(GetComponent<PlacedTileObject>());
 
         /// <summary>Running machines stay put, as /tg/'s generator does.</summary>
         private bool IsRunning => TryGetComponent(out GenericToggleInteractionTarget toggle) && toggle.GetState();
@@ -53,7 +53,7 @@ namespace SS3D.Systems.Furniture
         public bool CanBoltDown(TileMap map) =>
             !Anchored && !(TryGetComponent(out Draggable draggable) && draggable.Dragged)
             && !(TryGetComponent(out CarriedMachine machine) && machine.IsCarried)
-            && TileRelocation.CanStandOn(map, GetComponent<PlacedTileObject>(), TileRelocation.CellAt(transform.position));
+            && TileRelocation.CanStandOn(map, GetComponent<PlacedTileObject>(), TileRelocation.CellAt(map, transform.position));
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
             new IInteraction[] { new WrenchInteraction(this) };
@@ -73,7 +73,13 @@ namespace SS3D.Systems.Furniture
 
             if (bolted)
             {
-                TileRelocation.TryMove(map, GetComponent<PlacedTileObject>(), TileRelocation.CellAt(transform.position));
+                // A belt it was carried by lets go of it.
+                if (TryGetComponent(out Draggable draggable))
+                {
+                    draggable.ServerStopSlide();
+                }
+
+                TileRelocation.TryMove(map, GetComponent<PlacedTileObject>(), TileRelocation.CellAt(map, transform.position));
             }
 
             _changed.Value = bolted != _boltedByDefault;
@@ -81,12 +87,13 @@ namespace SS3D.Systems.Furniture
             return true;
         }
 
-        /// <summary>Server: the table at <paramref name="position"/> was destroyed, so the machine that stood on it is on the floor with its bolts torn out.</summary>
-        public static void ServerShakeLoose(Vector3 position)
+        /// <summary>Server: the table on <paramref name="tile"/> was destroyed, so the machine that stood on it is on the floor with its bolts torn out.</summary>
+        public static void ServerShakeLoose(TileCoord tile)
         {
-            if (FurnitureStacking.TryGetTabletop(Map, position, out PlacedTileObject machine) && machine.TryGetComponent(out FloorBolts bolts))
+            TileMap map = TileMaps.MapWithId(tile.MapId);
+            if (FurnitureStacking.TryGetTabletop(map, new Vector3(tile.Grid.x, 0f, tile.Grid.y), out PlacedTileObject machine) && machine.TryGetComponent(out FloorBolts bolts))
             {
-                bolts.ServerSetBolted(Map, false);
+                bolts.ServerSetBolted(map, false);
             }
         }
 
@@ -139,7 +146,7 @@ namespace SS3D.Systems.Furniture
 
         public void ApplyEditedSetup(object setup) => RestoreSetup(JsonUtility.ToJson(setup));
 
-        private sealed class WrenchInteraction : DelayedInteraction, IInteraction, IToolInteraction, INarratedInteraction
+        private sealed class WrenchInteraction : DelayedInteraction, IInteraction, IToolInteraction, IHeldItemInteraction, INarratedInteraction
         {
             private readonly FloorBolts _bolts;
             private bool _securing;
@@ -172,7 +179,7 @@ namespace SS3D.Systems.Furniture
                     return false;
                 }
 
-                return _bolts.Anchored ? _bolts.CanUnbolt : _bolts.CanBoltDown(Map);
+                return _bolts.Anchored ? _bolts.CanUnbolt : _bolts.CanBoltDown(_bolts.Map);
             }
 
             public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
@@ -196,7 +203,7 @@ namespace SS3D.Systems.Furniture
 
             protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
             {
-                if (_bolts.ServerSetBolted(Map, _securing))
+                if (_bolts.ServerSetBolted(_bolts.Map, _securing))
                 {
                     ConstructionToolAudio.ServerPlaySecured(_bolts.transform.position);
                 }

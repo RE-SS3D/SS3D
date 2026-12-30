@@ -1,6 +1,8 @@
 ﻿using UnityEngine;
+using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Interactions;
@@ -14,6 +16,7 @@ using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Entities.Grabbing;
 using System.Collections.Generic;
 
 namespace SS3D.Systems.Inventory.Containers
@@ -55,11 +58,15 @@ namespace SS3D.Systems.Inventory.Containers
         /// </summary>
         [SerializeField] private Transform _interactionOrigin;
 
+        /// <summary>The body's cuffs, found on first use; a creature has none.</summary>
+        private BodyRestraint _restraint;
+
         /// <summary>This arm's shoulder joint, found on first use from the humanoid rig (see <see cref="ReachOrigin"/>).</summary>
         private Transform _shoulder;
 
         /// <summary>The empty hand's Place, built once: the click's discovery asks for it on every hover probe.</summary>
         private DragPlaceInteraction _placeDragged;
+        private SlamOnTableInteraction _slamHeld;
 
         /// <summary>
         /// the hands script controlling this hand.
@@ -72,6 +79,16 @@ namespace SS3D.Systems.Inventory.Containers
         {
             get
             {
+                if (_restraint == null)
+                {
+                    _restraint = GetComponentInParent<BodyRestraint>();
+                }
+
+                if (_restraint != null && BodyGrab.HandsBound(_restraint))
+                {
+                    return false;
+                }
+
                 HumanHealthController health = GetComponentInParent<HumanHealthController>();
                 Ragdoll ragdoll = GetComponentInParent<Ragdoll>();
                 if (ragdoll != null && StowRegistry.IsUnderCover(ragdoll.gameObject))
@@ -210,6 +227,11 @@ namespace SS3D.Systems.Inventory.Containers
             if (DragPlaceInteraction.IsOfferedBy(this))
             {
                 entries.Add(InteractionEntry.SourceOnly(_placeDragged ??= new DragPlaceInteraction()));
+            }
+
+            if (SlamOnTableInteraction.IsOfferedBy(this))
+            {
+                entries.Add(InteractionEntry.SourceOnly(_slamHeld ??= new SlamOnTableInteraction()));
             }
 
             if (CarryHands.TryGet(this, out ICarriedLoad load))

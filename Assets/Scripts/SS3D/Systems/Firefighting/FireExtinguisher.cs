@@ -53,7 +53,6 @@ namespace SS3D.Systems.Firefighting
 
         private const string ExamineSafetyOn = "examine.extinguisher.safety_on";
         private const string ExamineSafetyOff = "examine.extinguisher.safety_off";
-        private const string ExamineWater = "examine.extinguisher.water";
         private const string ExamineEmpty = "examine.extinguisher.empty";
 
         [SerializeField]
@@ -70,6 +69,7 @@ namespace SS3D.Systems.Firefighting
         private ExtinguisherSprayInteraction _spray;
         private ExtinguisherSprayInteraction _sprayLast;
         private float _nextSprayAt;
+        private ExtinguisherLeak _leak;
 
         public bool SafetyOff => _safetyOff.Value;
 
@@ -89,6 +89,7 @@ namespace SS3D.Systems.Firefighting
         {
             base.OnAwake();
             _item = GetComponent<Item>();
+            _leak = GetComponent<ExtinguisherLeak>();
             _safetyOff.OnChange += (_, next, _) =>
             {
                 TwoHandedWeaponRules.NotifyReservationChanged();
@@ -167,6 +168,9 @@ namespace SS3D.Systems.Firefighting
         public bool ServerRefill(SubstanceContainer tank)
         {
             if (this.RefuseOnClient()) return false;
+            if (_leak != null && _leak.IsBurst)
+                return false;
+
             float wanted = ExtinguisherSpray.MaxWater - _water.Value;
             int taken = wanted > 0f && tank != null ? Mathf.FloorToInt(Mathf.Min(wanted, tank.GetVolume(CoreReagents.Water))) : 0;
             if (taken <= 0)
@@ -182,6 +186,9 @@ namespace SS3D.Systems.Firefighting
             ServerPlay(FirefightingAudioTrackIds.Refill, 0.6f, 12f);
             return true;
         }
+
+        /// <summary>Server: <paramref name="amount"/> of its water, or what is left, goes out of a hole (<see cref="ExtinguisherLeak"/>).</summary>
+        internal void ServerLoseWater(int amount) => _water.Value = Mathf.Max(0, _water.Value - amount);
 
         /// <summary>Server: sprays from <paramref name="user"/> toward <paramref name="point"/>. False while it isn't ready.</summary>
         public bool ServerSpray(Entity user, Vector3 point)
@@ -212,13 +219,17 @@ namespace SS3D.Systems.Firefighting
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
-            string safety = _safetyOff.Value
+            string line = _safetyOff.Value
                 ? ExamineText.Get(ExamineSafetyOff, "The safety is off.")
                 : ExamineText.Get(ExamineSafetyOn, "The safety is on.");
-            string water = _water.Value < ExtinguisherSpray.WaterPerSpray
-                ? ExamineText.Get(ExamineEmpty, "It's <k=warn>empty</k>.")
-                : ExamineText.Get(ExamineWater, "Sprays left: {0}.", _water.Value / ExtinguisherSpray.WaterPerSpray);
-            sections.Add(new ExamineSection(safety + " " + water, ExamineBand.Close));
+
+            // Says when it has run dry, not how many sprays are left (owner, 2026-12-25).
+            if (_water.Value < ExtinguisherSpray.WaterPerSpray)
+            {
+                line += " " + ExamineText.Get(ExamineEmpty, "It's <k=warn>empty</k>.");
+            }
+
+            sections.Add(new ExamineSection(line, ExamineBand.Close));
         }
 
         private bool TryFindHolder(out Hands hands, out Hand hand)
@@ -240,7 +251,7 @@ namespace SS3D.Systems.Firefighting
             {
                 Entity user = hands.GetComponentInParent<Entity>();
                 if (user != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
-                    messages.Narrate(ActionMessageKeys.OtherHandBusy, null, user.NetworkObject, NetworkObject, ActionVisibility.TargetOnly);
+                    messages.Warn(ActionMessageKeys.OtherHandBusy, user.NetworkObject);
 
                 return false;
             }
@@ -267,11 +278,10 @@ namespace SS3D.Systems.Firefighting
             LayerMask cover = LayerMask.GetMask("Default", "Walls");
             if (SubSystems.TryGet(out AtmosSubSystem atmos) && atmos.Simulation != null)
             {
-                ExtinguisherSpray.CollectTiles(origin, direction, _tiles);
-                foreach (Vector2Int tile in _tiles)
+                foreach (TileMap map in SubSystems.Get<TileSubSystem>().Maps.All)
                 {
-                    if (!IsSheltered(origin, new Vector3(tile.x, origin.y, tile.y), cover))
-                        ExtinguisherSpray.Cool(atmos.LedgerSite, new TileCoord(atmos.Simulation.MapId, tile));
+                    if (map != null)
+                        ServerCool(atmos, map, origin, direction, cover);
                 }
             }
 
@@ -282,6 +292,19 @@ namespace SS3D.Systems.Firefighting
                     point.y = origin.y;
                     return ExtinguisherSpray.Reaches(origin, direction, point) && !IsSheltered(origin, point, cover);
                 });
+            }
+        }
+
+        /// <summary>One map's tiles in the spray: a shuttle's lie across the station's grid at any angle.</summary>
+        private void ServerCool(AtmosSubSystem atmos, TileMap map, Vector3 origin, Vector3 direction, LayerMask cover)
+        {
+            ExtinguisherSpray.CollectTiles(map.Frame.ToMap(origin), map.Frame.DirectionToMap(direction), _tiles);
+            foreach (Vector2Int cell in _tiles)
+            {
+                var tile = new TileCoord(map.MapId, cell);
+                Vector3 at = TileMaps.CentreOf(tile, origin.y);
+                if (TileMaps.TileUnder(at).Equals(tile) && !IsSheltered(origin, at, cover))
+                    ExtinguisherSpray.Cool(atmos.LedgerSite, tile);
             }
         }
 
@@ -310,7 +333,7 @@ namespace SS3D.Systems.Firefighting
         private void ServerPlay(string trackId, float volume, float range)
         {
             if (SubSystems.TryGet(out AudioSubSystem audio))
-                audio.PlayAudioSource(AudioType.Sfx, trackId, transform.position, NetworkObject, false, volume, 1f, 1f, range);
+                audio.PlayAudioSource(AudioType.Sfx, trackId, transform.position, NetworkObject, false, volume, SoundPitch.Vary(), 1f, range);
         }
 
         [ObserversRpc]

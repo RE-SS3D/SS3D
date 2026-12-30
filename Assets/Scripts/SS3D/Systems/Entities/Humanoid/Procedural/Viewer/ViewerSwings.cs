@@ -126,7 +126,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             GUILayout.Label($"Windup {CurrentWindup:F2} s", GUILayout.Width(90f));
-            float windup = GUILayout.HorizontalSlider(CurrentWindup, 0.1f, MeleeSwingAnimation.WindupQuantizedMax * MeleeSwingAnimation.WindupQuantumSeconds);
+            float windup = GUILayout.HorizontalSlider(CurrentWindup, 0.04f, MeleeSwingAnimation.WindupQuantizedMax * MeleeSwingAnimation.WindupQuantumSeconds);
             if (Mathf.Abs(windup - CurrentWindup) > 0.001f)
             {
                 _windupOverride = windup;

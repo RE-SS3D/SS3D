@@ -19,12 +19,13 @@ namespace SS3D.Systems.Atmospherics.Visualization
         // flames read longer than a single 0.2s plasma reaction step.
         private const float VisualFireDecayPerTick = AtmosVisualMetrics.VisualFireDecayPerTick;
 
-        private NativeArray<float> _visualFire;
+        // The last atlas's fire, which this one fades from. It keeps that atlas's origin and width: the window follows the player.
+        private NativeArray<float> _lastFireTexels;
 
         private Texture2D _pressure;
         private Texture2D _temperature;
         private Texture2D _composition;
-        private Texture2D _vapour;
+        private Texture2D _haze;
         private Texture2D _flow;
         private Texture2D _fireIntensity;
         private Texture2D _mask;
@@ -33,7 +34,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private NativeArray<float> _pressureTexels;
         private NativeArray<float> _temperatureTexels;
         private NativeArray<Color32> _compositionTexels;
-        private NativeArray<byte> _vapourTexels;
+        private NativeArray<ushort> _hazeTexels;
         private NativeArray<Vector2> _flowTexels;
         private NativeArray<float> _fireTexels;
         private NativeArray<byte> _maskTexels;
@@ -42,12 +43,12 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private float[] _pressureScratch;
         private float[] _temperatureScratch;
         private Color32[] _compositionScratch;
-        private byte[] _vapourScratch;
+        private ushort[] _hazeScratch;
         private float[] _flowScratch;
         private float[] _fireScratch;
         private byte[] _maskScratch;
 
-        private readonly AtmosVisualActivity _activity = new(AtmosCellVisualEncoding.VapourHazeByte);
+        private readonly AtmosVisualActivity _activity = new(AtmosCellVisualEncoding.VapourHazeByte, AtmosCellVisualEncoding.SmokeHazeByte);
 
         private int _atlasWidth;
         private int _atlasHeight;
@@ -56,11 +57,19 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private int _mapId = -1;
         private bool _valid;
 
+        private readonly TileChart _chart;
+
+        /// <param name="chart">Where shuttles' chunks go; without one only the simulation's own map is uploaded.</param>
+        public AtmosGpuUploader(TileChart chart = null)
+        {
+            _chart = chart;
+        }
+
         public bool IsValid => _valid;
 
         /// <summary>
         /// Rebuild atlas from simulation. When <paramref name="aoiMinX"/> is set, only that inclusive
-        /// tile window is filled (host play AOI); otherwise bounds cover all sim chunks.
+        /// tile window is filled (host play AOI), widened to take in the shuttles; otherwise bounds cover all sim chunks.
         /// </summary>
         public void Refresh(
             AtmosSimulation simulation,
@@ -85,6 +94,8 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 maxZ = aoiMaxZ.Value;
                 if (maxX < minX || maxZ < minZ)
                     return;
+
+                IncludeShuttles(ref minX, ref minZ, ref maxX, ref maxZ);
             }
             else if (!TryComputeBounds(simulation, out minX, out minZ, out maxX, out maxZ))
             {
@@ -98,17 +109,21 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
             EnsureAtlas(atlasWidth, atlasHeight);
 
+            var lastOrigin = new Vector2Int(_minTileX, _minTileZ);
+            int lastWidth = _mapId == simulation.MapId ? _atlasWidth : 0;
+            (_lastFireTexels, _fireTexels) = (_fireTexels, _lastFireTexels);
+
             _minTileX = minX;
             _minTileZ = minZ;
             _atlasWidth = atlasWidth;
             _atlasHeight = atlasHeight;
             _mapId = simulation.MapId;
-            Fill(simulation, maxX, maxZ);
+            Fill(simulation, maxX, maxZ, lastOrigin, lastWidth);
             UploadTextures();
             _valid = true;
         }
 
-        private void Fill(AtmosSimulation simulation, int maxX, int maxZ)
+        private void Fill(AtmosSimulation simulation, int maxX, int maxZ, Vector2Int lastOrigin, int lastWidth)
         {
             if (!_chunks.IsCreated)
                 _chunks = new NativeList<Vector3Int>(64, Allocator.Persistent);
@@ -116,9 +131,11 @@ namespace SS3D.Systems.Atmospherics.Visualization
             _chunks.Clear();
             for (int i = 0; i < simulation.Chunks.Count; i++)
             {
-                Vector2Int key = simulation.Chunks[i].ChunkKey;
-                int x = key.x * AtmosConstants.ChunkSize;
-                int z = key.y * AtmosConstants.ChunkSize;
+                if (!TryPlace(simulation, i, out Vector2Int origin))
+                    continue;
+
+                int x = origin.x;
+                int z = origin.y;
                 if (x <= maxX && z <= maxZ && x + AtmosConstants.ChunkSize > _minTileX && z + AtmosConstants.ChunkSize > _minTileZ)
                     _chunks.Add(new Vector3Int(x - _minTileX, z - _minTileZ, i * AtmosConstants.CellsPerChunk));
             }
@@ -138,9 +155,11 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Pressure = _pressureTexels,
                 Temperature = _temperatureTexels,
                 Composition = _compositionTexels,
-                Vapour = _vapourTexels,
+                Haze = _hazeTexels,
                 Flow = _flowTexels,
-                VisualFire = _visualFire,
+                LastFire = _lastFireTexels,
+                LastOffset = new Vector2Int(_minTileX, _minTileZ) - lastOrigin,
+                LastWidth = lastWidth,
                 Fire = _fireTexels,
                 Mask = _maskTexels,
             }.Run();
@@ -148,7 +167,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             _pressureTexels.CopyTo(_pressureScratch);
             _temperatureTexels.CopyTo(_temperatureScratch);
             _compositionTexels.CopyTo(_compositionScratch);
-            _vapourTexels.CopyTo(_vapourScratch);
+            _hazeTexels.CopyTo(_hazeScratch);
             _flowTexels.Reinterpret<float>(sizeof(float) * 2).CopyTo(_flowScratch);
             _fireTexels.CopyTo(_fireScratch);
             _maskTexels.CopyTo(_maskScratch);
@@ -165,11 +184,12 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Temperature = _temperatureScratch,
                 Composition = _compositionScratch,
                 Fire = _fireScratch,
-                Vapour = _vapourScratch,
+                Haze = _hazeScratch,
                 Scatter = gasProfiles.Scatter,
                 Emission = gasProfiles.Emission,
                 Misc = gasProfiles.Misc,
                 IgnitionTemperature = AtmosFluxConstants.PlasmaIgnitionTemperature,
+                ShuttlesFrom = _chart?.Edge ?? int.MaxValue,
             });
 
             return new AtmosRenderContext.Snapshot
@@ -177,7 +197,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Pressure = _pressure,
                 Temperature = _temperature,
                 Composition = _composition,
-                Vapour = _vapour,
+                Haze = _haze,
                 Flow = _flow,
                 FlowData = _flowScratch,
                 FlowVisualGain = AtmosCellVisualEncoding.VisualFlowGain,
@@ -203,24 +223,46 @@ namespace SS3D.Systems.Atmospherics.Visualization
             DestroyTexture(ref _pressure);
             DestroyTexture(ref _temperature);
             DestroyTexture(ref _composition);
-            DestroyTexture(ref _vapour);
+            DestroyTexture(ref _haze);
             DestroyTexture(ref _flow);
             DestroyTexture(ref _fireIntensity);
             DestroyTexture(ref _mask);
             Free(ref _pressureTexels);
             Free(ref _temperatureTexels);
             Free(ref _compositionTexels);
-            Free(ref _vapourTexels);
+            Free(ref _hazeTexels);
             Free(ref _flowTexels);
             Free(ref _fireTexels);
-            Free(ref _visualFire);
+            Free(ref _lastFireTexels);
             Free(ref _maskTexels);
             if (_chunks.IsCreated)
                 _chunks.Dispose();
             _valid = false;
         }
 
-        private static bool TryComputeBounds(AtmosSimulation simulation, out int minX, out int minZ, out int maxX, out int maxZ)
+        private bool TryPlace(AtmosSimulation simulation, int chunk, out Vector2Int origin)
+        {
+            TileChunkRef placed = simulation.Chunks[chunk];
+            origin = placed.ChunkKey * AtmosConstants.ChunkSize;
+            return _chart != null ? _chart.TryPlaceChunk(placed.MapId, origin, out origin) : placed.MapId == simulation.MapId;
+        }
+
+        private void IncludeShuttles(ref int minX, ref int minZ, ref int maxX, ref int maxZ)
+        {
+            if (_chart == null)
+                return;
+
+            for (int i = 0; i < _chart.Blocks.Count; i++)
+            {
+                TileChart.Block block = _chart.Blocks[i];
+                minX = Mathf.Min(minX, block.Tiles.xMin);
+                minZ = Mathf.Min(minZ, block.Tiles.yMin);
+                maxX = Mathf.Max(maxX, block.Tiles.xMax - 1);
+                maxZ = Mathf.Max(maxZ, block.Tiles.yMax - 1);
+            }
+        }
+
+        private bool TryComputeBounds(AtmosSimulation simulation, out int minX, out int minZ, out int maxX, out int maxZ)
         {
             minX = int.MaxValue;
             minZ = int.MaxValue;
@@ -233,9 +275,11 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
             for (int i = 0; i < chunks.Count; i++)
             {
-                Vector2Int chunkKey = chunks[i].ChunkKey;
-                int chunkMinX = chunkKey.x * AtmosConstants.ChunkSize;
-                int chunkMinZ = chunkKey.y * AtmosConstants.ChunkSize;
+                if (!TryPlace(simulation, i, out Vector2Int origin))
+                    continue;
+
+                int chunkMinX = origin.x;
+                int chunkMinZ = origin.y;
                 int chunkMaxX = chunkMinX + AtmosConstants.ChunkSize - 1;
                 int chunkMaxZ = chunkMinZ + AtmosConstants.ChunkSize - 1;
 
@@ -245,7 +289,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 if (chunkMaxZ > maxZ) maxZ = chunkMaxZ;
             }
 
-            return true;
+            return maxX >= minX;
         }
 
         private void EnsureAtlas(int width, int height)
@@ -254,7 +298,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _pressure, width, height, TextureFormat.RFloat, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _temperature, width, height, TextureFormat.RFloat, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _composition, width, height, TextureFormat.RGBA32, FilterMode.Bilinear);
-            AtmosGpuAtlasTextureUtility.EnsureTexture(ref _vapour, width, height, TextureFormat.R8, FilterMode.Bilinear);
+            AtmosGpuAtlasTextureUtility.EnsureTexture(ref _haze, width, height, TextureFormat.RG16, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _flow, width, height, TextureFormat.RGFloat, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _fireIntensity, width, height, TextureFormat.RFloat, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _mask, width, height, TextureFormat.R8, FilterMode.Point);
@@ -262,7 +306,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             EnsureScratch(ref _pressureScratch, pixelCount);
             EnsureScratch(ref _temperatureScratch, pixelCount);
             EnsureScratch(ref _compositionScratch, pixelCount);
-            EnsureScratch(ref _vapourScratch, pixelCount);
+            EnsureScratch(ref _hazeScratch, pixelCount);
             EnsureScratch(ref _flowScratch, pixelCount * 2);
             EnsureScratch(ref _fireScratch, pixelCount);
             EnsureScratch(ref _maskScratch, pixelCount);
@@ -270,10 +314,10 @@ namespace SS3D.Systems.Atmospherics.Visualization
             EnsureTexels(ref _pressureTexels, pixelCount);
             EnsureTexels(ref _temperatureTexels, pixelCount);
             EnsureTexels(ref _compositionTexels, pixelCount);
-            EnsureTexels(ref _vapourTexels, pixelCount);
+            EnsureTexels(ref _hazeTexels, pixelCount);
             EnsureTexels(ref _flowTexels, pixelCount);
             EnsureTexels(ref _fireTexels, pixelCount);
-            EnsureTexels(ref _visualFire, pixelCount);
+            EnsureTexels(ref _lastFireTexels, pixelCount);
             EnsureTexels(ref _maskTexels, pixelCount);
         }
 
@@ -313,8 +357,8 @@ namespace SS3D.Systems.Atmospherics.Visualization
             _composition.SetPixelData(_compositionScratch, 0);
             _composition.Apply(updateMipmaps: false, makeNoLongerReadable: false);
 
-            _vapour.SetPixelData(_vapourScratch, 0);
-            _vapour.Apply(updateMipmaps: false, makeNoLongerReadable: false);
+            _haze.SetPixelData(_hazeScratch, 0);
+            _haze.Apply(updateMipmaps: false, makeNoLongerReadable: false);
 
             _flow.SetPixelData(_flowScratch, 0);
             _flow.Apply(updateMipmaps: false, makeNoLongerReadable: false);
@@ -348,9 +392,13 @@ namespace SS3D.Systems.Atmospherics.Visualization
             public NativeArray<float> Pressure;
             public NativeArray<float> Temperature;
             public NativeArray<Color32> Composition;
-            public NativeArray<byte> Vapour;
+            public NativeArray<ushort> Haze;
             public NativeArray<Vector2> Flow;
-            public NativeArray<float> VisualFire;
+            [ReadOnly] public NativeArray<float> LastFire;
+
+            /// <summary>From a texel of this atlas to the same tile's texel in the last one.</summary>
+            public Vector2Int LastOffset;
+            public int LastWidth;
             public NativeArray<float> Fire;
             public NativeArray<byte> Mask;
 
@@ -361,7 +409,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                     Pressure[i] = 0f;
                     Temperature[i] = 0f;
                     Composition[i] = default;
-                    Vapour[i] = 0;
+                    Haze[i] = 0;
                     Flow[i] = new Vector2(0.5f, 0.5f);
                     Fire[i] = 0f;
                     Mask[i] = 0;
@@ -374,12 +422,21 @@ namespace SS3D.Systems.Atmospherics.Visualization
                         int x = chunk.x + (local % AtmosConstants.ChunkSize);
                         int z = chunk.y + (local / AtmosConstants.ChunkSize);
                         if (x >= 0 && z >= 0 && x < FilledWidth && z < FilledHeight)
-                            Write((z * Width) + x, chunk.z + local);
+                            Write((z * Width) + x, chunk.z + local, FadingFire(x, z));
                     }
                 }
             }
 
-            private void Write(int texel, int cell)
+            private float FadingFire(int x, int z)
+            {
+                int lastX = x + LastOffset.x;
+                int lastTexel = ((z + LastOffset.y) * LastWidth) + lastX;
+                return lastX >= 0 && lastX < LastWidth && lastTexel >= 0 && lastTexel < LastFire.Length
+                    ? LastFire[lastTexel] * VisualFireDecayPerTick
+                    : 0f;
+            }
+
+            private void Write(int texel, int cell, float fadingFire)
             {
                 AtmosCellMeta meta = Meta[cell];
                 float moles = 0f;
@@ -388,17 +445,13 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
                 Pressure[texel] = AtmosFluxConstants.PressureKpa(moles, meta.Temperature, meta.Volume);
                 Temperature[texel] = meta.Temperature;
-                float fire = Mathf.Max(Burn[cell], VisualFire[texel] * VisualFireDecayPerTick);
-                VisualFire[texel] = fire;
-                Fire[texel] = fire;
+                Fire[texel] = Mathf.Max(Burn[cell], fadingFire);
                 byte mask = AtmosCellVisualEncoding.EncodeMask(meta.State, Links[cell]);
                 Mask[texel] = mask;
                 if (mask != AtmosCellVisualEncoding.MaskBlocked)
                 {
                     Composition[texel] = AtmosCellVisualEncoding.EncodeComposition(Moles, cell);
-                    Vapour[texel] = GasTypes <= AtmosConstants.WaterVapour.Value
-                        ? (byte)0
-                        : AtmosCellVisualEncoding.EncodeVapour(Moles[GasMixture.GetMoleIndex(cell, AtmosConstants.WaterVapour)]);
+                    Haze[texel] = AtmosCellVisualEncoding.EncodeHaze(Moles, cell, GasTypes);
                 }
 
                 Vector2 flow = AtmosCellVisualEncoding.EncodeFlow(AtmosWind.SampleCell(Meta, Flows, Links, Moles, GasTypes, cell));

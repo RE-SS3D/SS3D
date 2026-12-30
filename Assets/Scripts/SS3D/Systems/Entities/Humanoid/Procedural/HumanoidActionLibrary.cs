@@ -19,9 +19,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         // Clips the procedural viewer is editing, played in place of the saved ones (null: the take's arms) and never saved.
         [NonSerialized] private Dictionary<string, ActionClip> _previews;
-        // The drink's and the can opening's takes, which move nothing: their clips are all of them.
-        [NonSerialized] private HumanoidAction _drink;
-        [NonSerialized] private HumanoidAction _openCan;
+        // The held item gestures' takes (a drink's, a hug's), which move nothing: their clips are all of them.
+        [NonSerialized] private Dictionary<string, HumanoidAction> _still;
 
         public IReadOnlyList<HumanoidAction> Actions => _actions;
 
@@ -123,20 +122,30 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 }
             }
 
-            if (actionName == InteractionAnimation.DrinkActionName)
-            {
-                action = _drink ??= Still(actionName, InteractionAnimation.DrinkSeconds);
-                return true;
-            }
+            return TryGetStill(actionName, out action);
+        }
 
-            if (actionName == InteractionAnimation.OpenCanActionName)
-            {
-                action = _openCan ??= Still(actionName, InteractionAnimation.OpenCanSeconds);
-                return true;
-            }
-
+        private bool TryGetStill(string actionName, out HumanoidAction action)
+        {
             action = null;
-            return false;
+            if (actionName == null)
+            {
+                return false;
+            }
+
+            _still ??= new Dictionary<string, HumanoidAction>();
+            if (_still.TryGetValue(actionName, out action))
+            {
+                return true;
+            }
+
+            if (!HeldItemGestures.TryGetLength(actionName, out float seconds))
+            {
+                return false;
+            }
+
+            _still[actionName] = action = Still(actionName, seconds);
+            return true;
         }
 
         private static HumanoidAction Still(string actionName, float length) => new(actionName, length, ActionBodyPart.UpperBody, 0.2f,

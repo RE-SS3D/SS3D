@@ -6,6 +6,7 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
@@ -82,7 +83,7 @@ namespace SS3D.Systems.Health
         public event Action<string> OwnerNotice;
 
         /// <summary>Whether this body can work its switches. <see cref="HealthSnapshot.IsConscious"/> stays true in critical, so it cannot answer this.</summary>
-        public bool CanSwitch => _health != null && _health.Snapshot.CanUseArms;
+        public bool CanSwitch => _health != null && _health.Snapshot.CanUseArms && !BodyGrab.HandsBound(this);
 
         public bool InternalsAvailable => _internalsAvailable.Value;
 

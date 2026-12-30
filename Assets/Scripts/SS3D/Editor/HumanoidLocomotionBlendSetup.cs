@@ -527,7 +527,7 @@ namespace SS3D.Editor
             if (controller.layers.Length > 3)
             {
                 // Downed (health.md §4): the crawl and lying state on Full Body Override.
-                WireDownedStates(controller, humanScale);
+                WireDownedStates(controller);
             }
 
             if (controller.layers.Length > 2)

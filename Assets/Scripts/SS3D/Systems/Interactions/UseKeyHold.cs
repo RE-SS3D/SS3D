@@ -77,7 +77,7 @@ namespace SS3D.Systems.Interactions
 
             item = hand.ItemInHand.gameObject;
             interactionEvent = new InteractionEvent(source, null, source.GameObject.transform.position, Vector3.up);
-            List<InteractionEntry> entries = InteractionDiscovery.InHandEntries(interactionEvent, item, null, false, controller.CurrentIntent);
+            List<InteractionEntry> entries = InteractionDiscovery.InHandEntries(interactionEvent, item, null, false);
             int index = entries.FindIndex(found => found.Interaction is IHoldRepeatInteraction);
             if (index < 0)
             {

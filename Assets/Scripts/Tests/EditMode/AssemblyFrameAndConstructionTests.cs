@@ -34,7 +34,7 @@ namespace EditorTests
             Assert.AreEqual(5, frame.Count);
             Assert.AreEqual(2.5f, frame.Seconds);
             Assert.AreEqual(TileLayer.FurnitureBase, frame.Layer);
-            Assert.IsTrue(frame.FacesBuilder);
+            Assert.AreEqual(AssemblyFacing.TowardBuilder, frame.Facing);
 
             Assert.IsFalse(weldApart.RequiresIntact, "Welding a machine frame apart must not require Intact");
             Assert.IsTrue(weldApart.RequiresUnanchored, "Welding a machine frame apart requires it to be unbolted");
@@ -124,8 +124,8 @@ namespace EditorTests
             MeleeWeaponProfile spear = MeleeWeaponProfile.MakeshiftSpear;
             Assert.AreEqual(MeleeWeaponProfile.KitchenKnife.BruteDamage, spear.BruteDamage);
             Assert.AreEqual(BruteType.Slash, spear.BruteType);
-            Assert.AreEqual(0.35f, spear.WindupSeconds, 1e-4f);
-            Assert.AreEqual(0.8f, spear.RecoverySeconds, 1e-4f);
+            Assert.AreEqual(0.15f, spear.WindupSeconds, 1e-4f);
+            Assert.AreEqual(1f, spear.RecoverySeconds, 1e-4f);
         }
 
         [Test]
@@ -278,6 +278,11 @@ namespace EditorTests
                 TileAssemblyHost.CollectNodes(wall, context.Map, null, nodes);
                 CollectionAssert.Contains(nodes, AssemblyNodes.SteelWall);
 
+                // A door button goes on a finished wall, but only from the menu.
+                TileAssemblyHost.CollectNodes(wall, null, null, nodes);
+                CollectionAssert.Contains(nodes, AssemblyNodes.WallFace);
+                Assert.IsNull(ConstructionInteractions.BuildStepOn(ConstructionInput.SteelSheet, wall), "Steel shows no ghost on it");
+
                 TileAssemblyHost wallHost = new(AssemblyNodes.SteelWall, wall, context.Map);
                 AssemblyStepRule cut = AssemblyRecipes.GetByGenericName("ConstructionCutSeams");
                 AssemblyInputInfo welder = new(string.Empty, 1, AssemblyToolKind.Welder);
@@ -332,7 +337,7 @@ namespace EditorTests
             Assert.AreEqual(AssemblyRadialCategories.Build.Id, build.Id);
             Assert.AreEqual("Build", build.Label);
 
-            // Second level: flattened Steel girder (Structures, Order 10), Furniture (Order 20), flattened Machine frame (Machines, Order 30).
+            // Second level: flattened Steel girder (Structures, Order 10), Furniture (Order 20), Machines (Order 30).
             Assert.AreEqual(3, build.Children.Count);
             Assert.IsFalse(build.Children[0].IsCategory);
             Assert.AreEqual("Steel girder", build.Children[0].Label);
@@ -342,8 +347,8 @@ namespace EditorTests
             Assert.AreEqual(AssemblyRadialCategories.Furniture.Id, furniture.Id);
             Assert.AreEqual("Furniture", furniture.Label);
 
-            Assert.IsFalse(build.Children[2].IsCategory);
-            Assert.AreEqual("Machine frame", build.Children[2].Label);
+            Assert.AreEqual(AssemblyRadialCategories.Machines.Id, build.Children[2].Id);
+            CollectionAssert.AreEqual(new[] { "Machine frame", "Conveyor belt", "Conveyor lever" }, build.Children[2].Children.Select(c => c.Label));
 
             // Furniture level contains Seating and Lockers subcategories.
             SS3D.Systems.Interactions.UI.RadialMenuNode seating = furniture.Children.FirstOrDefault(c => c.Id == AssemblyRadialCategories.Seating.Id);

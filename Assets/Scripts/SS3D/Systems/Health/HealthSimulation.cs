@@ -122,6 +122,20 @@ namespace SS3D.Systems.Health
             return false;
         }
 
+        /// <summary>Whether any of <paramref name="modifiers"/> stops the breath this tick.</summary>
+        public static bool IsBreathStopped(List<IHealthEffectModifier> modifiers)
+        {
+            for (int i = 0; i < modifiers.Count; i++)
+            {
+                if (modifiers[i].StopsBreath)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public static SystemicPools TickPools(
             SystemicPools pools,
             IReadOnlyList<ZoneDamageState> zones,
@@ -473,9 +487,9 @@ namespace SS3D.Systems.Health
                 BleedingRatePacked = bleedingRatePacked,
                 ZoneBurnPacked = zoneBurnPacked,
                 TotalBleedingRate = totalBleedingRate,
-                BrainFunctionPercent = brainStored,
-                HeartFunctionPercent = heartStored,
-                LungFunction01 = StoredLungFunction01(organs),
+                BrainFunctionPercent = OrganState.SentPercent(brainStored),
+                HeartFunctionPercent = OrganState.SentPercent(heartStored),
+                LungFunction01 = OrganState.SentPercent(StoredLungFunction01(organs) * 100f) / 100f,
                 MovementSpeedMultiplier = !canAct ? 0f
                     : state == HealthState.Downed ? HealthConstants.DownedCrawlSpeedMultiplier
                     : OrganSimulation.ComputeMovementSpeedMultiplier(zones) * WholeBodySpeedCap(shock.Shock, faint),

@@ -9,7 +9,7 @@ todos:
     content: "Phase 1: Unified melee MVP — Harm click → windup/recovery + RequestAttack + zone ApplyDamage; fists + improvised any-held-item + dedicated tool profiles; Help does not swing"
     status: completed
   - id: phase2-disarm-grab
-    content: "Phase 2: disarm and grab. Overtaken: the shove (F) is the disarm, dragging (Ctrl+click) moves people, and main-hud.md §7 has no grab; handcuffs do the holding and are their own item"
+    content: "Phase 2: disarm and grab. Overtaken: the shove (F) is the disarm, dragging (Ctrl+click) moves people, handcuffs are their own item, and the grab has its own plan (grab.plan.md)"
     status: cancelled
   - id: phase3-ranged
     content: "Phase 3: Ranged vertical slice — weapon accuracy cone, hitscan default, reload/cooldown, shared LOS occlusion helper (no parallel raycast)"
@@ -127,7 +127,7 @@ Single primary path per [combat.md](../design/combat.md) §2:
 
 ### Phase 2 — Disarm and grab
 
-**Cancelled 2026-12.** The shove on `F` is the disarm, `Ctrl`+click drags, and [main-hud.md](../design/main-hud.md) §7 has no grab: handcuffs hold people. The original scope, for reference:
+**Cancelled 2026-12.** The shove on `F` is the disarm and `Ctrl`+click drags. The grab came back on 2026-12-29 as a drag that tightens, with a plan of its own: [grab](grab.plan.md). The original scope, for reference:
 
 - `Ctrl`-disarm and `Alt`-grab as modifier+click interactions ([main-hud.md](../design/main-hud.md)
   §7).

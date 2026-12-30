@@ -35,7 +35,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Goes Downed: the bones blend from the pose shown into lying (in the game the body ragdolls there first).</summary>
         public void GoDown()
         {
-            if (!_viewer.ActionCapture.IsCapturing && !_viewer.InjuryCapture.IsCapturing && !_viewer.DownedCapture.IsCapturing && !_viewer.Ragdoll.IsDead)
+            if (!_viewer.ActionCapture.IsCapturing && !_viewer.InjuryCapture.IsCapturing && !_viewer.Ragdoll.IsDead)
             {
                 _downed = true;
             }
@@ -69,7 +69,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             GUILayout.Label("Downed", ViewerGui.SmallLabel());
             GUILayout.BeginHorizontal();
-            GUI.enabled = !_downed && !_viewer.Ragdoll.IsDead && !_viewer.ActionCapture.IsCapturing && !_viewer.InjuryCapture.IsCapturing && !_viewer.DownedCapture.IsCapturing;
+            GUI.enabled = !_downed && !_viewer.Ragdoll.IsDead && !_viewer.ActionCapture.IsCapturing && !_viewer.InjuryCapture.IsCapturing;
             if (GUILayout.Button("Go down (N)"))
             {
                 GoDown();
@@ -96,8 +96,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 string unsteady = Time.time < _unsteadyUntil ? ", unsteady" : "";
                 GUILayout.Label($"Procedural {phase}{oneShot}{facing}; twin {_viewer.TwinFloor.Status()}{unsteady}{(ProneAiming ? ", aiming prone" : "")}", ViewerGui.SmallLabel());
             }
-
-            _viewer.DownedCapture.DrawSection();
         }
     }
 }

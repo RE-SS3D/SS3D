@@ -3,6 +3,7 @@ using NUnit.Framework;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Jobs;
 using SS3D.Systems.Electricity;
+using SS3D.Systems.Liquids;
 using SS3D.Systems.Tile;
 using UnityEditor;
 using UnityEngine;
@@ -70,24 +71,28 @@ namespace EditorTests.Atmospherics
             Assert.AreEqual(before, after);
         }
 
+        // Without a height it is a tile on fire: a lit cigarette broke the tank in the smoker's survival box (owner, 2026-12-26).
+        [Test]
+        public void Ember_LightsPlasma_ButReachesNothingOnItsTile()
+        {
+            using AtmosSimulation simulation = PlasmaRoom(plasmaPerCell: 2f, out _, out TileCoord center);
+            float? height = HeightTold(() => AtmosIgnition.TryExposeEmber(AtmosTestFixtures.Ledgered(simulation), center));
+
+            Assert.IsTrue(height.HasValue, "a tank takes heat only from what tells no height");
+            foreach (float liquidHeight in new[] { -1f, 0f, 2f })
+            {
+                Assert.IsFalse(FloorLiquidHeat.FlameReaches(height.Value, liquidHeight));
+            }
+        }
+
         [Test]
         public void SmallFlame_LightsPlasma_AndCarriesItsHeight()
         {
             using AtmosSimulation simulation = PlasmaRoom(plasmaPerCell: 2f, out _, out TileCoord center);
-            var heights = new List<float?>();
-            void Listen(AtmosSimulation _, TileCoord __, float ___, float? height) => heights.Add(height);
-            AtmosIgnition.Exposed += Listen;
-            try
-            {
-                Assert.IsTrue(AtmosIgnition.TryExpose(AtmosTestFixtures.Ledgered(simulation), center,
-                    AtmosIgnition.OpenFlameTemperature, flameHeight: 0.9f));
-            }
-            finally
-            {
-                AtmosIgnition.Exposed -= Listen;
-            }
+            float? height = HeightTold(() => AtmosIgnition.TryExpose(AtmosTestFixtures.Ledgered(simulation), center,
+                AtmosIgnition.OpenFlameTemperature, flameHeight: 0.9f));
 
-            CollectionAssert.AreEqual(new float?[] { 0.9f }, heights, "what is not engulfed tells by the height where the flame is");
+            Assert.AreEqual(0.9f, height, "what is not engulfed tells by the height where the flame is");
         }
 
         [Test]
@@ -156,6 +161,25 @@ namespace EditorTests.Atmospherics
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             Assert.IsNotNull(field, name);
             field.SetValue(target, value);
+        }
+
+        // The height one exposure tells its listeners, once it has set the cell alight.
+        private static float? HeightTold(System.Func<bool> expose)
+        {
+            var heights = new List<float?>();
+            void Listen(AtmosSimulation _, TileCoord __, float ___, float? height) => heights.Add(height);
+            AtmosIgnition.Exposed += Listen;
+            try
+            {
+                Assert.IsTrue(expose());
+            }
+            finally
+            {
+                AtmosIgnition.Exposed -= Listen;
+            }
+
+            Assert.AreEqual(1, heights.Count);
+            return heights[0];
         }
 
         private AtmosSimulation PlasmaRoom(float plasmaPerCell, out int mapId, out TileCoord center)

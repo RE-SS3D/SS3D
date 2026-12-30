@@ -246,7 +246,7 @@ namespace SS3D.Systems.Cleaning
             float frozen = FloorLiquidHazards.Server != null ? FloorLiquidHazards.Server.FrozenShareAt(feet) : 0f;
             FloorLiquidSlip slip = WetFloor.SlipOf(kinds.Traits, wet, dryness, frozen);
             if (!WetFloor.Slips(slip, speed, _body.WalkSpeed) || HoldsOn(slip)
-                || !IsOnItsFeet() || !SlipLaunch.ServerSlip(_ragdoll, velocity, StyleOf(slip)))
+                || !MaySlip(IsOnItsFeet(), SeatRegistry.TryGetVehicle(gameObject, out _), slip) || !SlipLaunch.ServerSlip(_ragdoll, velocity, StyleOf(slip)))
             {
                 return;
             }
@@ -292,11 +292,23 @@ namespace SS3D.Systems.Cleaning
         /// Whether what the body wears on its feet holds on a floor that slips like <paramref name="slip"/>. Foam and a peel ask
         /// as water: galoshes hold on those three, not on lube or ice (cleaning.md §3).
         /// </summary>
+        /// <remarks>A rider's vehicle holds as galoshes do (/tg/ <c>pimpin_ride.dm</c>).</remarks>
         internal bool HoldsOn(FloorLiquidSlip slip)
         {
+            if (Galoshes.HoldOn(slip) && SeatRegistry.TryGetVehicle(gameObject, out _))
+            {
+                return true;
+            }
+
             ClothSoot shoe = Galoshes.HoldOn(slip) ? ServerFootwear(true) : null;
             return shoe != null && shoe.TryGetComponent(out Galoshes _);
         }
+
+        /// <summary>
+        /// Whether a floor this slippery takes the feet from under a body: one on its own, or one riding a vehicle, which only
+        /// lube and ice throw off, as if in galoshes (cleaning.md §4a, /tg/ <c>GALOSHES_DONT_HELP</c>).
+        /// </summary>
+        internal static bool MaySlip(bool isOnItsFeet, bool rides, FloorLiquidSlip slip) => isOnItsFeet || (rides && !Galoshes.HoldOn(slip));
 
         /// <summary>Lube always sends the body flying.</summary>
         private static SlipStyle StyleOf(FloorLiquidSlip slip) => slip >= FloorLiquidSlip.Lube

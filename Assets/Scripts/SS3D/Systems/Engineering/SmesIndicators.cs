@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Electricity;
 using UnityEngine;
 
@@ -74,6 +75,7 @@ namespace SS3D.Systems.Engineering
         {
             _battery = GetComponent<SmesBattery>();
             _panel = GetComponent<MaintenancePanel>();
+            DedicatedServer.TurnOff(this);
         }
 
         private void Update()

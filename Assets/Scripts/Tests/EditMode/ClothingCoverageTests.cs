@@ -71,19 +71,50 @@ namespace EditorTests
             }
         }
 
+        // Every jumpsuit starts as a variant of JumpsuitGrey. One with shorter legs has to drop the ankle-only leg meshes it
+        // inherits, or the shins between its hem and the cut vanish.
         [Test]
-        public void OnlyStandardJumpsuitsCarryAnkleMeshes()
+        public void AnkleMeshes_OnlyGoWithTrousersThatReachThem()
         {
-            // JumpsuitJanitor is the grey one's shape in the janitor's colours.
-            string[] standard = { "JumpsuitGrey", "JumpsuitEngineer", "JumpsuitBotany", "JumpsuitSecurity", "JumpsuitJanitor" };
-            string[] carriers = AssetDatabase.FindAssets("t:Prefab", new[] { ClothingRoot.TrimEnd('/') })
-                .Select(AssetDatabase.GUIDToAssetPath)
-                .Select(AssetDatabase.LoadAssetAtPath<GameObject>)
-                .Where(prefab => prefab.TryGetComponent(out Cloth cloth) && cloth.BodyMeshOverrides is { Length: > 0 })
-                .Select(prefab => prefab.name)
-                .ToArray();
-            // Imported job clothing starts as a copy of JumpsuitGrey; inheriting its overrides would cut other garments' legs.
-            Assert.That(carriers, Is.EquivalentTo(standard));
+            var worn = (SkinnedMeshRenderer)Renderer("Jumpsuit");
+            int checkedGarments = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { ClothingRoot.TrimEnd('/') }))
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
+                if (!prefab.TryGetComponent(out Cloth cloth) || cloth.BodyMeshOverrides == null) continue;
+                foreach (Cloth.BodyMeshOverride coverage in cloth.BodyMeshOverrides)
+                    Assert.That(coverage.BodyMesh, Is.SameAs(((SkinnedMeshRenderer)Renderer(coverage.RendererName)).sharedMesh), prefab.name);
+                if (!cloth.BodyMeshOverrides.Any(coverage => coverage.RendererName.StartsWith("HumanLeg"))) continue;
+
+                worn.sharedMesh = cloth.GetClothMesh(ClothType.Jumpsuit);
+                Mesh baked = new();
+                worn.BakeMesh(baked);
+                float hem = baked.vertices.Min(v => _human.transform.InverseTransformPoint(worn.transform.TransformPoint(v)).y);
+                UnityEngine.Object.DestroyImmediate(baked);
+                Assert.That(hem, Is.LessThan(0.17f), $"{prefab.name}'s trousers end above the ankle meshes");
+                checkedGarments++;
+            }
+
+            Assert.That(checkedGarments, Is.GreaterThanOrEqualTo(5));
+        }
+
+        [TestCase("JumpsuitMiner")]
+        [TestCase("JumpsuitOveralls")]
+        [TestCase("JumpsuitPrisoner")]
+        [TestCase("JumpsuitCultistRobes")]
+        public void OpenNeckedGarment_LeavesOnlyTheCollarOfTheTorso(string name)
+        {
+            ClothesDisplayer display = _human.GetComponent<ClothesDisplayer>();
+            var torso = (SkinnedMeshRenderer)Renderer("HumanTorso");
+            Mesh whole = torso.sharedMesh;
+            Item item = CreateItem(name);
+
+            Change(display, item, ClothType.Jumpsuit, true);
+            Assert.That(torso.forceRenderingOff, Is.False);
+            Assert.That(torso.sharedMesh.triangles.Length, Is.GreaterThan(0).And.LessThan(whole.triangles.Length));
+
+            Change(display, item, ClothType.Jumpsuit, false);
+            Assert.That(torso.sharedMesh, Is.SameAs(whole));
         }
 
         [Test]

@@ -8,7 +8,7 @@ namespace SS3D.Systems.Atmospherics
 {
     internal static class AtmosNeighbourBuilder
     {
-        private static readonly Direction[] CardinalDirections =
+        public static readonly Direction[] CardinalDirections =
         {
             Direction.North, Direction.East, Direction.South, Direction.West,
         };
@@ -50,6 +50,7 @@ namespace SS3D.Systems.Atmospherics
             TileCoord coord,
             IReadOnlyDictionary<TileCoord, int> coordToIndex,
             ITileQueryService query,
+            TileSeams seams,
             NativeArray<AtmosNeighbours> neighbours)
         {
             if (!query.TryGetOccupancy(coord, out TileOccupancy selfOccupancy))
@@ -62,7 +63,8 @@ namespace SS3D.Systems.Atmospherics
                 Direction direction = CardinalDirections[directionIndex];
                 TileCoord neighbourCoord = GetNeighbourCoord(coord, direction);
 
-                if (!coordToIndex.TryGetValue(neighbourCoord, out int neighbourIndex) ||
+                if ((seams != null && seams.Cuts(coord, direction)) ||
+                    !coordToIndex.TryGetValue(neighbourCoord, out int neighbourIndex) ||
                     !query.TryGetOccupancy(neighbourCoord, out TileOccupancy neighbourOccupancy) ||
                     !CanFlow(selfOccupancy, neighbourOccupancy, direction))
                 {

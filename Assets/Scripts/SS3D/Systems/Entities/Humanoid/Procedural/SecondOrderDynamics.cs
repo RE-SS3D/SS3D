@@ -1,4 +1,5 @@
 using System;
+using SS3D.Systems.Shuttles;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -212,6 +213,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Value = pivot + (turn * (Value - pivot));
             _previousInput = pivot + (turn * (_previousInput - pivot));
             _velocity = turn * _velocity;
+        }
+
+        /// <summary>A value kept in the world, taken along by the moving grid it is on.</summary>
+        internal void Carry(in GridShift shift)
+        {
+            Value = shift.Point(Value);
+            _previousInput = shift.Point(_previousInput);
+            _velocity = shift.Direction(_velocity);
         }
 
         public Vector3 Update(Vector3 input, float dt, SpringShape shape)

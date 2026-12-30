@@ -250,7 +250,7 @@ namespace SS3D.Systems.StructuralDamage
             if (SubSystems.TryGet(out TileSubSystem tiles) && tiles.CurrentMap != null && tiles.QueryService != null
                 && SubSystems.TryGet(out StructuralDamageSubSystem damage))
             {
-                TileCoord tile = tiles.QueryService.WorldToTile(transform.position, tiles.CurrentMap.MapId);
+                TileCoord tile = MapPoint.Near(transform.position).Tile;
                 damage.ResolveBlast(tile, BlastYield, BlastFalloff);
             }
 
@@ -356,7 +356,7 @@ namespace SS3D.Systems.StructuralDamage
             }
         }
 
-        private sealed class WrenchInteraction : DelayedInteraction, IInteraction, IToolInteraction, INarratedInteraction
+        private sealed class WrenchInteraction : DelayedInteraction, IInteraction, IToolInteraction, IHeldItemInteraction, INarratedInteraction
         {
             private readonly SyndicateBomb _bomb;
             public WrenchInteraction(SyndicateBomb bomb) { _bomb = bomb; Delay = WrenchSeconds; CheckInterval = 0.1f; }

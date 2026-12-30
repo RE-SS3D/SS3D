@@ -38,6 +38,7 @@ namespace SS3D.UI.MachineInterface
             {
                 case MachineInterfaceControlIds.Apc.MainBreaker:
                     apc.MainBreakerOn = isOn;
+                    apc.PredictFed();
                     break;
                 case MachineInterfaceControlIds.Apc.ChargeMode:
                     apc.ChargeModeOn = isOn;
@@ -58,7 +59,12 @@ namespace SS3D.UI.MachineInterface
 
             if (controlId == MachineInterfaceControlIds.Apc.ReadId)
             {
-                AccessGatedOptimisticHelpers.ToggleAccessScan(apc);
+                // Locking takes access (ApcController.LockingNeedsAccess), so only the server knows whether it will lock.
+                if (!apc.AccessGranted)
+                {
+                    AccessGatedOptimisticHelpers.ToggleAccessScan(apc);
+                }
+
                 return;
             }
 
@@ -67,7 +73,6 @@ namespace SS3D.UI.MachineInterface
                 return;
             }
 
-            // Only the switch moves ahead of the server: whether the channel is then fed depends on the cell.
             ApcChannelSetting setting = (ApcChannelSetting)value;
             string channelId;
             switch (controlId)
@@ -88,6 +93,7 @@ namespace SS3D.UI.MachineInterface
                     return;
             }
 
+            apc.PredictFed();
             callbacks.ChannelToggled?.Invoke(channelId, setting != ApcChannelSetting.Off);
         }
     }
@@ -170,11 +176,7 @@ namespace SS3D.UI.MachineInterface
 
                     break;
                 case MachineInterfaceControlIds.Vending.TakeTrayItem:
-                    if (value >= 0 && value < vending.TrayItems.Count)
-                    {
-                        vending.TrayItems.RemoveAt(value);
-                    }
-
+                    vending.TrayItems.RemoveAll(item => item.Id == value);
                     break;
             }
         }
@@ -264,6 +266,9 @@ namespace SS3D.UI.MachineInterface
                     break;
                 case MachineInterfaceControlIds.Atmos.ChecksLine:
                     vent.ChecksLine = isOn;
+                    break;
+                case MachineInterfaceControlIds.Atmos.Overclock:
+                    vent.Overclocked = isOn && !vent.FanBroken;
                     break;
             }
         }

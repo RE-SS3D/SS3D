@@ -19,6 +19,9 @@ namespace SS3D.Systems.Furniture
     {
         /// <summary>After opening, bodies only push the door once it has had this long to swing out, seconds.</summary>
         private const float PushDelay = 0.45f;
+
+        /// <summary>An opened door waits no longer than this for what lies inside (<see cref="Hold"/>), seconds.</summary>
+        private const float LongestHold = 1f;
         [SerializeField] private float _doorLength = 0.5f;
         private const float BodyReach = 1.2f;
         private const float BodyHeight = 1.5f;
@@ -44,6 +47,7 @@ namespace SS3D.Systems.Furniture
         private float _angle;
         private float _speed;
         private float _openFor;
+        private float _holdFor;
         private Vector2 _rock;
         private Vector2 _rockSpeed;
 
@@ -78,8 +82,15 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
+            if (_holdFor > 0f && !open)
+            {
+                // Shut again before it left its frame: the push it was opened with is not to swing it now.
+                _speed = 0f;
+            }
+
             _open = open;
             _openFor = 0f;
+            _holdFor = 0f;
             _outside.Clear();
             if (instantly)
             {
@@ -107,6 +118,22 @@ namespace SS3D.Systems.Furniture
             enabled = open || !instantly;
         }
 
+        /// <summary>
+        /// Keeps a door that was just opened on its frame until <see cref="LetGo"/>: what lies inside isn't worked out yet, and
+        /// would pop in behind a door already swinging. The locker rocks from the pull meanwhile. One that has already left
+        /// its frame swings on.
+        /// </summary>
+        public void Hold()
+        {
+            if (_open && _angle <= 0f)
+            {
+                _holdFor = LongestHold;
+            }
+        }
+
+        /// <summary>What lies inside is there: the door swings.</summary>
+        public void LetGo() => _holdFor = 0f;
+
         /// <summary>Rocks the locker: degrees per second forward (x) and sideways (y).</summary>
         public void Rock(Vector2 speed)
         {
@@ -122,7 +149,9 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            float slam = LockerDoorRules.Swing(_open, ref _angle, ref _speed, seconds);
+            bool held = _holdFor > 0f;
+            _holdFor = Mathf.Max(0f, _holdFor - seconds);
+            float slam = held ? 0f : LockerDoorRules.Swing(_open, ref _angle, ref _speed, seconds);
             if (slam > 0f)
             {
                 Rock(new Vector2(-Mathf.Min(slam, 600f) * 0.06f, 0f));
@@ -130,7 +159,7 @@ namespace SS3D.Systems.Furniture
             }
 
             bool pushed = false;
-            if (_open)
+            if (_open && !held)
             {
                 _openFor += seconds;
                 pushed = _openFor >= PushDelay && PushByBodies(seconds);

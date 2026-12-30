@@ -1,3 +1,4 @@
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
@@ -36,6 +37,9 @@ namespace SS3D.Systems.Entities.Dragging
 
         /// <summary>Let go of what the body drags, wherever the cursor is.</summary>
         Release,
+
+        /// <summary>On the person the body drags: grip them tighter, if there is a tighter grip (<see cref="GrabRules.TryTighten"/>).</summary>
+        Tighten,
 
         /// <summary>Nothing draggable under the cursor: the click is swallowed, not turned into a pickup or an open.</summary>
         Nothing,
@@ -371,6 +375,11 @@ namespace SS3D.Systems.Entities.Dragging
             return overSeconds >= limitSeconds;
         }
 
+        /// <summary>The dragger is on its feet with a hand to drag with: a knockdown, handcuffs or being held itself end what it drags.</summary>
+        public static bool CanDraggerAct(Transform dragger) =>
+            (!dragger.TryGetComponent(out Ragdoll body) || body.Presentation == BodyPresentationState.Locomotion)
+            && !BodyGrab.HandsBound(dragger);
+
         /// <summary>
         /// Any body can be dragged, standing, SSD, Downed, Critical or dead (Decision 86, owner 2026-11-30). A standing
         /// body whose player moves walks out of it (SS14: the pullee's move input ends the pull); one nobody drives (SSD,
@@ -498,6 +507,12 @@ namespace SS3D.Systems.Entities.Dragging
         /// <summary>Metres per second of pull per metre the hips lie off the tether.</summary>
         public const float RagdollPullGain = 8f;
 
+        /// <summary>
+        /// Furniture passes over what reaches no higher than this above the deck, m: a walker's step (the body's
+        /// <c>CharacterController.stepOffset</c>), so it goes where its dragger walked. Connector ports, pumps, valves, filters.
+        /// </summary>
+        public const float StepOverHeight = 0.3f;
+
         /// <summary>A swept furniture move stops this far short of what it hit.</summary>
         public const float SweepSkin = 0.02f;
 
@@ -595,11 +610,12 @@ namespace SS3D.Systems.Entities.Dragging
             loose && !fixedInPlace && !draggedByAnother;
 
         /// <summary>
-        /// What a primary click does with the drag modifier held: nothing special without it; else let go if the body
-        /// drags something already (one drag per body, so the click can only mean "put it down"), else start the drag
-        /// the cursor's target offers, else do nothing at all.
+        /// What a primary click does with the drag modifier held: nothing special without it; else, if the body drags
+        /// something already (one drag per body), tighten the grip when the click is on the person it drags
+        /// (<paramref name="onDraggedPerson"/>, main-hud.md §7) and let go anywhere else; else start the drag the cursor's
+        /// target offers, else do nothing at all.
         /// </summary>
-        public static DragClick ClassifyClick(bool modifierHeld, bool draggingNow, bool targetOffersDrag)
+        public static DragClick ClassifyClick(bool modifierHeld, bool draggingNow, bool targetOffersDrag, bool onDraggedPerson = false)
         {
             if (!modifierHeld)
             {
@@ -608,7 +624,7 @@ namespace SS3D.Systems.Entities.Dragging
 
             if (draggingNow)
             {
-                return DragClick.Release;
+                return onDraggedPerson ? DragClick.Tighten : DragClick.Release;
             }
 
             return targetOffersDrag ? DragClick.Start : DragClick.Nothing;

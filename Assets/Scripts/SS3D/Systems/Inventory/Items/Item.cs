@@ -246,6 +246,8 @@ namespace SS3D.Systems.Inventory.Items
 
         /// <summary>Server: the body that last threw it, for what it lands in to name; null if none did, or once something holds it.</summary>
         public NetworkObject ThrownBy { get; set; }
+        /// <summary>Server: something has held it since it was made: a hand, a container or a pipe. Set down again it still counts.</summary>
+        public bool HasBeenHeld { get; private set; }
         public NetworkObject DraggerObject { get => _draggerObject.Value; internal set => _draggerObject.Value = value; }
         public HandSide DraggerHand { get => _draggerHand.Value; internal set => _draggerHand.Value = value; }
         public GameObject GetGameObject() => gameObject;
@@ -609,7 +611,6 @@ namespace SS3D.Systems.Inventory.Items
         /// <summary>
         /// Checks if the item is currently stored in a container
         /// </summary>
-        /// <returns></returns>
         [ServerOrClient]
         public bool IsInContainer()
         {
@@ -677,6 +678,7 @@ namespace SS3D.Systems.Inventory.Items
             {
                 // Held, stored or piped, it is no longer a throw in flight, whoever sent it.
                 ThrownBy = null;
+                HasBeenHeld = true;
             }
 
             if (holder.Kind != HolderKind.None && _physics.SetHold(_physics.Holds, false))
@@ -738,8 +740,6 @@ namespace SS3D.Systems.Inventory.Items
             _stackCount.Value = remaining;
             return true;
         }
-
-       
 
         /// <summary>
         /// Sprite for Main HUD / storage slots. Hands and world use the default (folded for clothing).
@@ -849,7 +849,7 @@ namespace SS3D.Systems.Inventory.Items
         }
 
         /// <summary>
-        /// Sets up a throwaway clone of this item to render as its icon: no outline shells, clothing in one form, renderers
+        /// Sets up a throwaway clone of this item to render as its icon: no outline shells, flames out, clothing in one form, renderers
         /// on. <see cref="GenerateIcon"/> and the Item Icon Baker's studio both call it, so their icons can't drift apart.
         /// </summary>
         [ServerOrClient]

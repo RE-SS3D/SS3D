@@ -14,11 +14,15 @@ namespace SS3D.Systems.Hallucinations
         public readonly float Volume;
         public readonly float Metres;
 
-        public FalseSound(string clip, float volume, float metres)
+        /// <summary>Its pitch varies as the real sound's does (<see cref="Audio.SoundPitch"/>), so it can't be told from it.</summary>
+        public readonly bool Varies;
+
+        public FalseSound(string clip, float volume, float metres, bool varies = true)
         {
             Clip = clip;
             Volume = volume;
             Metres = metres;
+            Varies = varies;
         }
     }
 
@@ -49,14 +53,14 @@ namespace SS3D.Systems.Hallucinations
         {
             new(Data.Generated.Sounds.AirlockOpen, 0.6f, 7f),
             new(AirlockAudioTrackIds.AirlockForced, 0.6f, 9f),
-            new(AirlockAudioTrackIds.BoltsDown, 0.6f, 6f),
+            new(AirlockAudioTrackIds.BoltsDown, 0.6f, 6f, varies: false),
             new(StructuralAudioTrackIds.BlastFar, 0.6f, 25f),
             new(CombatAudioTrackIds.GunFire[0], 0.6f, 18f),
             new(CombatAudioTrackIds.LaserFire[0], 0.5f, 12f),
             new(StructuralAudioTrackIds.GlassBreak[0], 0.6f, 9f),
             new(HealthAudioTrackIds.BodyFall[0], 0.6f, 4f),
             new(NpcAudioTrackIds.MouseSqueak, 0.5f, 3f),
-            new(Data.Generated.Sounds.BikeHorn, 0.4f, 10f),
+            new(Data.Generated.Sounds.BikeHorn, 0.4f, 10f, varies: false),
         };
 
         public static bool Hallucinates(HealthSnapshot body) =>
