@@ -15,6 +15,8 @@ using SS3D.Systems.Furniture;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Data.Persistence;
+using SS3D.Systems.Persistence;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Shuttles;
 using SS3D.Systems.Tile;
@@ -257,6 +259,15 @@ namespace SS3D.Tests
 
             yield return Hold(1.5f);
             Assert.AreEqual(EvacPhase.Idle, Evacuation.Phase, "Nothing is called while it stands");
+            // A map load that fits between two round ticks: it says it begins, then takes the console away.
+            System.Reflection.FieldInfo beforeRestore = typeof(PersistenceSubSystem).GetField(nameof(PersistenceSubSystem.OnBeforeRestore), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            ((System.Action<PersistenceLayer>)beforeRestore!.GetValue(SubSystems.Get<PersistenceSubSystem>())).Invoke(PersistenceLayer.StationTemplate);
+            station.ClearTileObject(stands, TileLayer.FurnitureBase, Direction.North);
+            yield return Hold(2.5f);
+            Assert.AreEqual(EvacPhase.Idle, Evacuation.Phase, "A map load is no loss");
+
+            Place(station, "CommunicationsConsole", stands, Direction.North);
+            yield return Hold(1.5f);
             station.ClearTileObject(stands, TileLayer.FurnitureBase, Direction.North);
             yield return WaitFor(() => Evacuation.Phase == EvacPhase.Called, "the loss of the only console calls the shuttle", 4f);
             Assert.Greater(Evacuation.SecondsLeft, EvacTimes.Arrival, "slower than a crew's call");

@@ -9,6 +9,7 @@ using SS3D.Logging;
 using SS3D.Systems.Area;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
+using SS3D.Data.Persistence;
 using SS3D.Systems.Persistence;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Rounds.Events;
@@ -41,6 +42,7 @@ namespace SS3D.Systems.Evacuation
 
         private EvacShuttle _shuttle;
         private Coroutine _building;
+        private PersistenceSubSystem _persistence;
         private TileGroup _template;
         private bool _templateRead;
 
@@ -72,11 +74,15 @@ namespace SS3D.Systems.Evacuation
             TimeManager.OnTick += ServerTick;
             AddHandle(RoundTickUpdated.AddListener(HandleRoundTick));
             AddHandle(RoundStateUpdated.AddListener(HandleRoundStateUpdated));
+            SubSystems.WhenRegistered<PersistenceSubSystem>(this, WatchMapLoads);
         }
 
         public override void OnStopServer()
         {
             TimeManager.OnTick -= ServerTick;
+            if (_persistence != null)
+                _persistence.OnBeforeRestore -= HandleBeforeRestore;
+            _persistence = null;
             ServerReset();
             base.OnStopServer();
         }
@@ -230,14 +236,30 @@ namespace SS3D.Systems.Evacuation
             WatchCrew();
         }
 
+        private void WatchMapLoads(PersistenceSubSystem persistence)
+        {
+            if (!IsServerStarted || _persistence == persistence)
+                return;
+
+            _persistence = persistence;
+            _persistence.OnBeforeRestore += HandleBeforeRestore;
+        }
+
+        /// <summary>A map loaded mid-round takes the old one's consoles away, and a small one is there before the next round tick.</summary>
+        private void HandleBeforeRestore(PersistenceLayer layer)
+        {
+            if (layer == PersistenceLayer.StationTemplate)
+                _consoles.Reset();
+        }
+
         /// <summary>The last console is gone: nobody can call the shuttle any more, so it is called (/tg/ <c>autoEvac</c>).</summary>
         private void WatchConsoles()
         {
             if (!TryGetRound(out _))
                 return;
 
-            // A map loaded mid-round takes the old one's consoles away first.
-            if (SubSystems.TryGet(out PersistenceSubSystem persistence) && persistence.IsRestoringStationTemplate)
+            // A longer load is still at it: the old map's consoles may yet stand (HandleBeforeRestore).
+            if (_persistence != null && _persistence.IsRestoringStationTemplate)
             {
                 _consoles.Reset();
                 return;
