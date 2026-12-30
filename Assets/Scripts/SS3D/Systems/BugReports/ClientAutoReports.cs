@@ -93,7 +93,7 @@ namespace SS3D.Systems.BugReports
                 if (File.Exists(marker))
                 {
                     string startedAt = File.ReadAllText(marker).Trim();
-                    Queue(NewReport("crash", $"Last session ended without quitting (started {startedAt})",
+                    Queue(NewReport(BugReportText.CrashReason, $"Last session ended without quitting (started {startedAt})",
                         PreviousPlayerLogTail(), Array.Empty<string>()));
                 }
 
@@ -192,7 +192,7 @@ namespace SS3D.Systems.BugReports
             {
                 Reason = reason,
                 Summary = BugReportText.Clamp(summary, BugReportText.MaxSummaryLength),
-                Details = BugReportText.Clamp(details, BugReportText.MaxDetailsLength),
+                Details = BugReportText.ClampAutoDetails(reason, details),
                 LogTail = BugReportText.ClampLog(logTail),
                 Version = BuildInfo.Label,
                 Os = SystemInfo.operatingSystem,
