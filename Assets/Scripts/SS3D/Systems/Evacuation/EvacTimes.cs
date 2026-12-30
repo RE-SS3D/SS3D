@@ -21,6 +21,9 @@ namespace SS3D.Systems.Evacuation
         /// <summary>An automatic call's share of <see cref="Arrival"/>.</summary>
         public const float AutomaticShare = 0.4f;
 
+        /// <summary>The share of <see cref="Arrival"/> a call for want of a console takes: /tg/'s <c>ALERT_COEFF_AUTOEVAC_NORMAL</c>.</summary>
+        public const float NoConsoleShare = 2.5f;
+
         /// <summary>What an admin's skip leaves of a countdown: the shuttle still has to be drawn into its dock.</summary>
         public const float Skipped = 8f;
     }

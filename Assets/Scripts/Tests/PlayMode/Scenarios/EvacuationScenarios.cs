@@ -31,7 +31,7 @@ namespace SS3D.Tests
     // opens for ordinary crew onto ordinary air, it leaves with a breach, charges and jumps, which throws whoever stands, whoever stood in the hatch is taken along and whoever
     // stayed isn't, and its arrival ends the round with the seated player escaped; a locker in the hatch doesn't hold it open, and
     // whoever it takes in from the airlock is a passenger; without a dock floor nobody boards before the countdown ends; the
-    // console refuses whoever has no Command ID or is out of reach · Not cheaper because: it needs a flying grid,
+    // console refuses whoever has no Command ID or is out of reach, and its loss calls the shuttle · Not cheaper because: it needs a flying grid,
     // live atmos, doors and spawned bodies
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Evacuation)]
@@ -254,6 +254,13 @@ namespace SS3D.Tests
             Teleport(Body, near + new Vector3(4f, 0f, 0f));
             yield return Hold(0.2f);
             Assert.AreEqual(CommsConsoleController.OutOfReach, console.ServerAsk(true, Body.Owner), "but not from across the room");
+
+            yield return Hold(1.5f);
+            Assert.AreEqual(EvacPhase.Idle, Evacuation.Phase, "Nothing is called while it stands");
+            station.ClearTileObject(stands, TileLayer.FurnitureBase, Direction.North);
+            yield return WaitFor(() => Evacuation.Phase == EvacPhase.Called, "the loss of the only console calls the shuttle", 4f);
+            Assert.Greater(Evacuation.SecondsLeft, EvacTimes.Arrival, "slower than a crew's call");
+            Assert.IsFalse(Evacuation.RecallLocked);
         }
 
         private IEnumerator CarryAnId(HumanInventory inventory, AccessMask access)

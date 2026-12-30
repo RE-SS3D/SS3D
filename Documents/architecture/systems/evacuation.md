@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Evacuation/, Assets/Scripts/SS3D/UI/MachineInterface/CommsConsole*.cs, Assets/Scripts/SS3D/UI/MainHud/Components/EvacChip.cs
 > Entry points: EvacuationSubSystem, EvacStateMachine, EvacShuttle, CommsConsoleController
 > Status: shipped
-> Verified: 114320836 — 2026-12-28
+> Verified: 5bd647ee7 — 2026-12-30
 
 # Evacuation
 
@@ -21,6 +21,7 @@ The crew's way to end a round ([round-end.md](../../design/round-end.md) §3): a
 - `Systems/Comms/CommsAudioTrackIds.cs` — the announcer's clips for called, docked and recalled (/tg/), played after the chime; the departure has none, as in /tg/
 - `Systems/Evacuation/EvacEngineAudio.cs` — the hyperspace sounds (/tg/), from the engines, on each change of the drive's state (`Due`, pure): revving up as it charges, the jump, and coming out at the station and before CentCom. The jump is also heard where it was made, by those left behind. The hum aboard is the generic room ambience
 - `Systems/Evacuation/EvacStateMachine.cs`, `EvacAutoCallRule.cs`, `EscapeRoster.cs`, `EvacTimes.cs` — pure rules and durations
+- `Systems/Evacuation/EvacConsoleWatch.cs`, `IEvacConsole.cs` — the dead man's switch: once a second the subsystem counts the consoles on the station (`SceneRegistry<IEvacConsole>`), and the loss of the last calls the shuttle, slower than a crew's call and recallable. A map being loaded doesn't count as a loss
 - `Systems/Evacuation/EvacShuttle.cs`, `EvacShuttleRoute.cs` — the flight. In: hyperspace (270 m out, at rest), out of it 8 s before the dock takes over, 25 m in front, slowing to a 1.5 m standoff, then `GridDocking`. Out: backs off 4.5 m in 6 s, charges for 5.5 s, jumps, and comes out 6 s before CentCom. Both set the `ShuttleDrive`, and a jump with people aboard calls `HyperspaceJolt`
 - `Systems/Evacuation/EvacShuttleBuilder.cs` — lays the template on the shuttle's own map over some frames, out of sight
 - `Systems/Evacuation/EvacDockClearing.cs`, `LooseThings.cs` — empties the place it docks at; people and items are moved to floor they could have walked to (`ReachableFloor.cs`), builds removed

@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Entities/
 > Entry points: EntitySubSystem, MindSubSystem, HumanoidBodyStateMachine
 > Status: partial
-> Verified: d1ab5ca5b — 2026-12-27
+> Verified: 5bd647ee7 — 2026-12-30
 
 # Entities
 
@@ -147,6 +147,7 @@ Humanoid/silicon entity spawning, minds, and join/round ordering with [rounds-lo
   (2026-12-21, `GibScenarios.BodyAPlayerWasPutIn_Bursts_AndTheyAreAGhost`).
 - **`Human.Kill` goes through the brain while the body lives:** `ForceBrainDeath` calls it back from `TriggerDeath` with the
   state already Dead. `_dyingByBrain` stops it asking twice; a body whose health died some other way skips straight to the ghost.
+- **A player's corpse couldn't be searched:** `Human.RpcDestroyComponents` destroyed its `HumanInventory` with the hands and controllers, while a dead dummy, which nobody leaves, kept it (playtest, 2026-12-30). The inventory stays now. `HumanInventory.Hands` is null on such a corpse, so its hand slots read empty; what it held was dropped as it went limp.
 - **Killed combat dummies stay standing:** `Human.Kill` must call `Ragdoll.ServerDeathRagdoll` itself, before the ghost hand-off. A body nobody is in (`spawndummy`) makes no ghost, so a ragdoll applied only on the way to one never runs and the corpse keeps its kinematic bones.
 - **Ghosts were visible to the living:** nothing restricted the ghost's observers, and FishNet's default is that every connection observes everything. `Ghost.prefab` now carries a `NetworkObserver` (IgnoreManager) with `GhostObserverCondition` (`Systems/Entities/Observing/`): a ghost spawns only on connections that own a ghost, plus its owner ([observer.md](../../design/observer.md) §3). It is timed, so respawn and reconnect settle without an explicit rebuild. Any ObserversRpc carrying a ghost reference must tolerate it resolving to null on living clients.
 - **Ghost spawn stack-overflow:** `HumanoidGhostController.OnAwake` must call `base.OnAwake()`, never `base.Awake()`.

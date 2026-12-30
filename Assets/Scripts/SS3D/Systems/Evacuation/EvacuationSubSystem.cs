@@ -9,6 +9,7 @@ using SS3D.Logging;
 using SS3D.Systems.Area;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Persistence;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Rounds.Events;
 using SS3D.Systems.Shuttles;
@@ -36,6 +37,7 @@ namespace SS3D.Systems.Evacuation
 
         private readonly EvacStateMachine _machine = new();
         private readonly EscapeRoster _roster = new();
+        private readonly EvacConsoleWatch _consoles = new();
 
         private EvacShuttle _shuttle;
         private Coroutine _building;
@@ -224,6 +226,37 @@ namespace SS3D.Systems.Evacuation
 
         private void HandleRoundTick(ref EventContext context, in RoundTickUpdated e)
         {
+            WatchConsoles();
+            WatchCrew();
+        }
+
+        /// <summary>The last console is gone: nobody can call the shuttle any more, so it is called (/tg/ <c>autoEvac</c>).</summary>
+        private void WatchConsoles()
+        {
+            if (!TryGetRound(out _))
+                return;
+
+            // A map loaded mid-round takes the old one's consoles away first.
+            if (SubSystems.TryGet(out PersistenceSubSystem persistence) && persistence.IsRestoringStationTemplate)
+            {
+                _consoles.Reset();
+                return;
+            }
+
+            int standing = 0;
+            foreach (IEvacConsole console in SceneRegistry<IEvacConsole>.All)
+                standing += console.IsOnStation ? 1 : 0;
+
+            if (!_consoles.IsDue(standing, _machine.Phase) || !_machine.CallWithoutConsole(TryGetDock(out TileEdge dock)))
+                return;
+
+            SendShuttle(dock);
+            Announce(EvacText.CalledWithoutConsole(_machine.SecondsLeft), CommsAudioTrackIds.ShuttleCalled);
+            Publish();
+        }
+
+        private void WatchCrew()
+        {
             if (_machine.RecallLocked || _machine.Phase is not (EvacPhase.Idle or EvacPhase.Called) || !TryGetRound(out _)
                 || !SubSystems.TryGet(out ServerSettingsService settings))
             {
@@ -266,6 +299,7 @@ namespace SS3D.Systems.Evacuation
             if (this.RefuseOnClient()) return;
             _machine.Reset();
             _roster.Clear();
+            _consoles.Reset();
             _templateRead = false;
             _template = null;
             RemoveShuttle();
