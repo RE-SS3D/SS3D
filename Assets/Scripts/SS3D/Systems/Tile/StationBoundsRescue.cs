@@ -6,7 +6,7 @@ namespace SS3D.Systems.Tile
 {
     /// <summary>
     /// Server: puts back anything found outside <see cref="StationBounds"/> (above the ceiling or below the deck).
-    /// The ceiling should make this rare, so every rescue logs a warning: it marks a way out that needs fixing.
+    /// The ceiling should make this rare, so a rescue logs a warning: it marks a way out that needs fixing.
     /// </summary>
     public static class StationBoundsRescue
     {
@@ -91,9 +91,17 @@ namespace SS3D.Systems.Tile
             return false;
         }
 
-        public static void LogRescue(Object target, Vector3 from, Vector3 velocity, Vector3 to) =>
-            Log.Warning(typeof(StationBoundsRescue),
-                "Moved {name} back into the station: found at {from} moving {velocity}, put at {to}",
-                Logs.Important, target.name, from, velocity, to);
+        /// <summary>A warning, but only Debug while the station is cleared or replaced: its floors go before what lies on them.</summary>
+        public static void LogRescue(Object target, Vector3 from, Vector3 velocity, Vector3 to)
+        {
+            const string template = "Moved {name} back into the station: found at {from} moving {velocity}, put at {to}";
+            if (WorldSimSuspension.IsSuspended || (SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsUnloading))
+            {
+                Log.Debug(typeof(StationBoundsRescue), template, Logs.Important, target.name, from, velocity, to);
+                return;
+            }
+
+            Log.Warning(typeof(StationBoundsRescue), template, Logs.Important, target.name, from, velocity, to);
+        }
     }
 }
