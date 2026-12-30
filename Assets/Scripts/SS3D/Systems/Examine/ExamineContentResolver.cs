@@ -63,8 +63,8 @@ namespace SS3D.Systems.Examine
                 return new ExamineContent(cover.CoverName, cover.CoverDescription, paper);
             }
 
-            string name = LocalizedTextService.GetString(data.Name);
-            string description = LocalizedTextService.GetString(data.Description);
+            string name = LocalizedTextService.GetString(data.NameKey);
+            string description = LocalizedTextService.GetString(data.DescriptionKey);
             if (examinable is Component named && named.TryGetComponent(out IExamineNameProvider namer))
             {
                 name = namer.ExamineName(name);

@@ -13,24 +13,8 @@ MonoBehaviour:
   m_Name: PosterDunkChips
   m_EditorClassIdentifier: 
   Type: 1
-  Name:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: structures.wall_mounts.posters.poster_dunk_chips.name
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
-  Description:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: structures.wall_mounts.posters.poster_dunk_chips.desc
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
+  NameKey: structures.wall_mounts.posters.poster_dunk_chips.name
+  DescriptionKey: structures.wall_mounts.posters.poster_dunk_chips.desc
   DetailedImageSize: {x: 320, y: 213}
   DetailedImageRange:
     Horizontal: 1.5

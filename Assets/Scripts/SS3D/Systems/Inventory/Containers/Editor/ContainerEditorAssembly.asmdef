@@ -15,10 +15,9 @@
         "Unity.Addressables",
         "Unity.ResourceManager",
         "Coimbra",
-        "Unity.Localization",
-        "Unity.Localization.Editor",
         "Unity.RenderPipelines.Universal.Runtime",
-        "Unity.RenderPipelines.Core.Runtime"
+        "Unity.RenderPipelines.Core.Runtime",
+        "SS3D.Localization"
     ],
     "includePlatforms": [
         "Editor"

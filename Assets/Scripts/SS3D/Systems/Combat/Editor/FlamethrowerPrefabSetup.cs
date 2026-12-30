@@ -2,14 +2,12 @@
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Examine;
-using UnityEditor.Localization;
-using UnityEngine.Localization;
-using UnityEngine.Localization.Tables;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Inventory.Containers.Editor;
 using UnityEditor;
 using UnityEngine;
 using DB = UnityEditor.AssetDatabase;
+using SS3D.Localization;
 
 namespace SS3D.Systems.Combat.Editor
 {
@@ -53,11 +51,7 @@ namespace SS3D.Systems.Combat.Editor
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
             ImportedItemPrefab.Register(reference, PrefabPath, "Flamethrower", "Assets/Content/Data/TileMap/Resources/Items/Weapons");
-            StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection("Examine");
-            StringTable table = collection.GetTable(new LocaleIdentifier("en")) as StringTable;
-            table.AddEntry(ExamineWeaponKeys.Fuel, ExamineWeaponKeys.FuelFallback);
-            EditorUtility.SetDirty(table);
-            EditorUtility.SetDirty(table.SharedData);
+            FluentSource.UpsertEnglish(ExamineWeaponKeys.Fuel, ExamineWeaponKeys.FuelFallback);
             DB.SaveAssets();
             return 1;
         }

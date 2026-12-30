@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace SS3D.Systems.Examine
 {
-    /// <summary>What a look at a hydroponics tray adds (botany.md §2), in the Examine string table, with the English text.</summary>
+    /// <summary>What a look at a hydroponics tray adds (botany.md §2), in the Examine texts (Examine.ftl), with the English.</summary>
     public static class ExamineBotanyKeys
     {
         public const string Empty = "examine.botany.empty";

@@ -1,237 +1,339 @@
 #pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Localization.Fluent;
 using SS3D.Logging;
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using UnityEngine.Localization;
-using UnityEngine.Localization.Settings;
-using UnityEngine.Localization.Tables;
-using UnityEngine.ResourceManagement.AsyncOperations;
+using System.Globalization;
+using System.IO;
+using UnityEngine;
 
 namespace SS3D.Localization
 {
     /// <summary>
-    /// Shared accessor for code-driven localization lookups with table caching and locale-change handling.
+    /// Shared accessor for code-driven localization lookups backed by Project Fluent (.ftl) bundles.
     /// </summary>
     public static class LocalizedTextService
     {
+        private const string DefaultLocale = "en";
+        private const string LocalizationFolder = "Localization";
+
         public static event Action LocaleChanged;
 
-        private static readonly Dictionary<string, StringTable> TableCache = new();
-        private static bool Initialized;
+        private static readonly Dictionary<string, FluentBundle> Bundles = new();
+        private static string CurrentLocale = DefaultLocale;
+
+        public static string Locale => CurrentLocale;
 
         public static void EnsureInitialized()
         {
-            if (Initialized)
+            if (Bundles.Count > 0)
             {
                 return;
             }
 
-            Initialized = true;
-            LocalizationSettings.SelectedLocaleChanged += HandleLocaleChanged;
+            CurrentLocale = DetectLocale();
+            LoadBundles();
         }
 
         public static void ResetForTests()
         {
-            if (Initialized)
-            {
-                LocalizationSettings.SelectedLocaleChanged -= HandleLocaleChanged;
-            }
-
-            Initialized = false;
-            TableCache.Clear();
+            CurrentLocale = DefaultLocale;
+            Bundles.Clear();
             LocaleChanged = null;
         }
 
-        public static IEnumerator PreloadTableAsync(LocalizedStringTable tableReference)
+        public static void Reload()
+        {
+            bool initialized = Bundles.Count > 0;
+            Bundles.Clear();
+            if (initialized)
+            {
+                LoadBundles();
+            }
+        }
+
+        public static void SetLocale(string localeCode)
         {
             EnsureInitialized();
-
-            if (tableReference == null)
+            string normalized = NormalizeLocale(localeCode);
+            if (normalized == CurrentLocale)
             {
-                yield break;
+                return;
             }
 
-            AsyncOperationHandle<StringTable> loadOperation = tableReference.GetTableAsync();
-            while (!loadOperation.IsDone)
-            {
-                yield return null;
-            }
-
-            if (loadOperation.Status == AsyncOperationStatus.Succeeded && loadOperation.Result != null)
-            {
-                CacheTable(tableReference, LocalizationSettings.SelectedLocale, loadOperation.Result);
-            }
+            CurrentLocale = normalized;
+            LoadBundle(normalized);
+            LocaleChanged?.Invoke();
         }
 
-        public static string GetString(LocalizedString localizedString, string englishFallback = null)
+        public static string Get(string key, params (string Name, object Value)[] arguments)
         {
-            EnsureInitialized();
-
-            if (localizedString.IsEmpty)
-            {
-                return englishFallback ?? string.Empty;
-            }
-
-            string key = localizedString.TableEntryReference.Key;
-            StringTable table = GetOrLoadCurrentLocaleTable(localizedString.TableReference);
-            return GetFromTable(table, localizedString.TableReference, key, englishFallback ?? key);
+            return Format(key, ToDictionary(arguments), null);
         }
 
-        public static string GetString(LocalizedStringTable tableReference, string key, string englishFallback = null)
+        public static string GetString(string key, string englishFallback = null)
         {
-            EnsureInitialized();
-
-            if (string.IsNullOrEmpty(key))
-            {
-                return string.Empty;
-            }
-
-            if (tableReference == null)
-            {
-                return FormatMissing(key, englishFallback ?? key);
-            }
-
-            StringTable table = GetOrLoadCurrentLocaleTable(tableReference);
-            return GetFromTable(table, tableReference.TableReference, key, englishFallback ?? key);
-        }
-
-        public static string GetFormattedString(string tableCollectionName, string key, object[] arguments, string englishFallback = null)
-        {
-            EnsureInitialized();
-
-            if (string.IsNullOrEmpty(key))
-            {
-                return string.Empty;
-            }
-
-            TableReference tableReference = tableCollectionName;
-            StringTable table = GetOrLoadCurrentLocaleTable(tableReference);
-            StringTableEntry entry = GetEntryWithValue(table, key)
-                ?? GetEntryWithValue(GetOrLoadProjectLocaleTable(tableReference), key);
-            if (entry == null)
-            {
-                return FormatMissing(key, englishFallback ?? key);
-            }
-
-            if (arguments == null || arguments.Length == 0)
-            {
-                return entry.GetLocalizedString();
-            }
-
-            return entry.GetLocalizedString(arguments);
-        }
-
-        private static string GetFromTable(StringTable table, TableReference tableReference, string key, string englishFallback)
-        {
-            string localized = TryGetEntryValue(table, key);
-            if (!string.IsNullOrEmpty(localized))
-            {
-                return localized;
-            }
-
-            // Untranslated in the selected locale: show the project (English) text rather than the key.
-            localized = TryGetEntryValue(GetOrLoadProjectLocaleTable(tableReference), key);
-            if (!string.IsNullOrEmpty(localized))
-            {
-                return localized;
-            }
-
-            return FormatMissing(key, englishFallback);
-        }
-
-        private static StringTableEntry GetEntryWithValue(StringTable table, string key)
-        {
-            StringTableEntry entry = table?.GetEntry(key);
-            return entry == null || string.IsNullOrEmpty(entry.Value) ? null : entry;
+            return Format(key, null, englishFallback);
         }
 
         /// <summary>
-        /// The project locale's table (English), used when the selected locale has no value for a key.
-        /// Null when the selected locale already is the project locale, so a genuine miss stays a miss.
+        /// Legacy positional format arguments (<c>arg0</c>, <c>arg1</c>, ...) used by the examine fallback tables.
         /// </summary>
-        private static StringTable GetOrLoadProjectLocaleTable(TableReference tableReference)
+        public static string GetFormattedString(string tableCollectionName, string key, object[] arguments, string englishFallback = null)
         {
-            Locale projectLocale = LocalizationSettings.ProjectLocale;
-            Locale selected = LocalizationSettings.SelectedLocale;
-            if (projectLocale == null || (selected != null && selected.Identifier.Equals(projectLocale.Identifier)))
+            return Format(key, ToDictionary(arguments), englishFallback);
+        }
+
+        public static string GetAttribute(string key, string attribute, params (string Name, object Value)[] arguments)
+        {
+            EnsureInitialized();
+            if (string.IsNullOrEmpty(key))
+            {
+                return string.Empty;
+            }
+
+            string id = NormalizeKey(key);
+            string value = FormatAttribute(id, attribute, ToDictionary(arguments));
+            return value ?? FormatMissing(key, key);
+        }
+
+        public static bool HasKey(string key)
+        {
+            EnsureInitialized();
+            string id = NormalizeKey(key);
+            return (Bundles.TryGetValue(CurrentLocale, out FluentBundle selected) && selected.HasMessage(id))
+                || (Bundles.TryGetValue(DefaultLocale, out FluentBundle english) && english.HasMessage(id));
+        }
+
+        public static string GetEnglishString(string key, params object[] positionalArguments)
+        {
+            EnsureInitialized();
+            if (string.IsNullOrEmpty(key) || !Bundles.TryGetValue(DefaultLocale, out FluentBundle english))
             {
                 return null;
             }
 
-            return GetOrLoadTable(tableReference, projectLocale);
-        }
-
-        private static string TryGetEntryValue(StringTable table, string key)
-        {
-            if (table == null)
+            string id = NormalizeKey(key);
+            if (!english.HasMessage(id))
             {
                 return null;
             }
 
-            StringTableEntry entry = table[key];
-            return entry?.LocalizedValue;
+            return english.FormatMessage(id, ToDictionary(positionalArguments));
         }
 
-        private static StringTable GetOrLoadCurrentLocaleTable(LocalizedStringTable tableReference)
+        public static string NormalizeKey(string key)
         {
-            Locale locale = LocalizationSettings.SelectedLocale;
-            if (locale == null)
+            if (string.IsNullOrEmpty(key))
+            {
+                return string.Empty;
+            }
+
+            char[] chars = key.ToCharArray();
+            for (int i = 0; i < chars.Length; i++)
+            {
+                char c = chars[i];
+                bool valid = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
+                if (!valid)
+                {
+                    chars[i] = '-';
+                }
+            }
+
+            return new string(chars);
+        }
+
+        private static string Format(string key, IReadOnlyDictionary<string, object> arguments, string englishFallback)
+        {
+            EnsureInitialized();
+            if (string.IsNullOrEmpty(key))
+            {
+                return string.Empty;
+            }
+
+            string id = NormalizeKey(key);
+            string value = FormatInBundle(CurrentLocale, id, arguments);
+            if (value != null)
+            {
+                return value;
+            }
+
+            if (CurrentLocale != DefaultLocale)
+            {
+                value = FormatInBundle(DefaultLocale, id, arguments);
+                if (value != null)
+                {
+                    return value;
+                }
+            }
+
+            return FormatMissing(key, englishFallback ?? key);
+        }
+
+        private static string FormatInBundle(string locale, string id, IReadOnlyDictionary<string, object> arguments)
+        {
+            if (!Bundles.TryGetValue(locale, out FluentBundle bundle) || !bundle.HasMessage(id))
             {
                 return null;
             }
 
-            string cacheKey = GetCacheKey(tableReference, locale);
-            if (TableCache.TryGetValue(cacheKey, out StringTable cachedTable))
+            try
             {
-                return cachedTable;
+                return bundle.FormatMessage(id, arguments);
+            }
+            catch (Exception exception)
+            {
+                Log.Warning(typeof(LocalizedTextService), "Failed to format localization key '{key}': {message}", Logs.Generic, id, exception.Message);
+                return null;
+            }
+        }
+
+        private static string FormatAttribute(string id, string attribute, IReadOnlyDictionary<string, object> arguments)
+        {
+            if (Bundles.TryGetValue(CurrentLocale, out FluentBundle selected))
+            {
+                string value = selected.FormatAttribute(id, attribute, arguments);
+                if (value != null)
+                {
+                    return value;
+                }
             }
 
-            StringTable table = tableReference.GetTable();
-            if (table != null)
+            if (CurrentLocale != DefaultLocale && Bundles.TryGetValue(DefaultLocale, out FluentBundle english))
             {
-                CacheTable(tableReference, locale, table);
+                return english.FormatAttribute(id, attribute, arguments);
             }
 
-            return table;
+            return null;
         }
 
-        private static StringTable GetOrLoadCurrentLocaleTable(TableReference tableReference)
+        private static IReadOnlyDictionary<string, object> ToDictionary((string Name, object Value)[] arguments)
         {
-            Locale locale = LocalizationSettings.SelectedLocale;
-            return locale == null ? null : GetOrLoadTable(tableReference, locale);
-        }
-
-        private static StringTable GetOrLoadTable(TableReference tableReference, Locale locale)
-        {
-            string cacheKey = GetCacheKey(tableReference, locale);
-            if (TableCache.TryGetValue(cacheKey, out StringTable cachedTable))
+            if (arguments == null || arguments.Length == 0)
             {
-                return cachedTable;
+                return null;
             }
 
-            StringTable table = LocalizationSettings.StringDatabase.GetTable(tableReference, locale);
-            if (table != null)
+            Dictionary<string, object> result = new(arguments.Length);
+            foreach ((string name, object value) in arguments)
             {
-                TableCache[cacheKey] = table;
+                if (!string.IsNullOrEmpty(name))
+                {
+                    result[name] = value;
+                }
             }
 
-            return table;
+            return result;
         }
 
-        private static void CacheTable(LocalizedStringTable tableReference, Locale locale, StringTable table)
+        private static IReadOnlyDictionary<string, object> ToDictionary(object[] positionalArguments)
         {
-            TableCache[GetCacheKey(tableReference, locale)] = table;
+            if (positionalArguments == null || positionalArguments.Length == 0)
+            {
+                return null;
+            }
+
+            Dictionary<string, object> result = new(positionalArguments.Length);
+            for (int i = 0; i < positionalArguments.Length; i++)
+            {
+                result["arg" + i] = positionalArguments[i];
+            }
+
+            return result;
         }
 
-        private static string GetCacheKey(LocalizedStringTable tableReference, Locale locale)
+        private static void LoadBundles()
         {
-            return GetCacheKey(tableReference.TableReference, locale);
+            Bundles.Clear();
+            LoadBundle(DefaultLocale);
+            if (CurrentLocale != DefaultLocale)
+            {
+                LoadBundle(CurrentLocale);
+            }
         }
 
-        private static string GetCacheKey(TableReference tableReference, Locale locale)
+        private static void LoadBundle(string locale)
         {
-            return $"{tableReference.TableCollectionName}:{locale.Identifier.Code}";
+            if (Bundles.ContainsKey(locale))
+            {
+                return;
+            }
+
+            FluentBundle bundle = new(locale);
+            string directory = Path.Combine(ResolveLocalizationRoot(), locale);
+            if (Directory.Exists(directory))
+            {
+                foreach (string file in Directory.GetFiles(directory, "*.ftl"))
+                {
+                    try
+                    {
+                        bundle.AddResource(File.ReadAllText(file));
+                    }
+                    catch (Exception exception)
+                    {
+                        Log.Warning(typeof(LocalizedTextService), "Failed to load localization file '{file}': {message}", Logs.Generic, file, exception.Message);
+                    }
+                }
+            }
+
+            Bundles[locale] = bundle;
+        }
+
+        private static string ResolveLocalizationRoot()
+        {
+            string root = Application.streamingAssetsPath;
+            if (!string.IsNullOrEmpty(root))
+            {
+                return Path.Combine(root, LocalizationFolder);
+            }
+
+            return Path.Combine(Application.dataPath, "StreamingAssets", LocalizationFolder);
+        }
+
+        private static string DetectLocale()
+        {
+            foreach (string argument in Environment.GetCommandLineArgs())
+            {
+                const string prefix = "-language=";
+                if (argument.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    return NormalizeLocale(argument.Substring(prefix.Length));
+                }
+            }
+
+            string osLocale = CultureInfo.CurrentUICulture.Name;
+            return NormalizeLocale(string.IsNullOrEmpty(osLocale) ? DefaultLocale : osLocale);
+        }
+
+        private static string NormalizeLocale(string localeCode)
+        {
+            if (string.IsNullOrEmpty(localeCode))
+            {
+                return DefaultLocale;
+            }
+
+            string normalized = localeCode.Replace('_', '-').Trim();
+            string folder = Path.Combine(ResolveLocalizationRoot(), normalized);
+            if (Directory.Exists(folder))
+            {
+                return normalized;
+            }
+
+            string language = normalized.Split('-')[0].ToLowerInvariant();
+            if (language == "en")
+            {
+                return DefaultLocale;
+            }
+
+            foreach (string candidate in new[] { normalized, language, language + "-" + language.ToUpperInvariant() })
+            {
+                if (Directory.Exists(Path.Combine(ResolveLocalizationRoot(), candidate)))
+                {
+                    return candidate;
+                }
+            }
+
+            return DefaultLocale;
         }
 
         private static string FormatMissing(string key, string fallback)
@@ -242,12 +344,6 @@ namespace SS3D.Localization
 #else
             return fallback;
 #endif
-        }
-
-        private static void HandleLocaleChanged(Locale locale)
-        {
-            TableCache.Clear();
-            LocaleChanged?.Invoke();
         }
     }
 }

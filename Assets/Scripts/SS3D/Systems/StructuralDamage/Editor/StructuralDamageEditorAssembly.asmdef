@@ -11,12 +11,11 @@
         "Unity.Addressables.Editor",
         "Unity.Addressables",
         "Unity.ResourceManager",
-        "Unity.Localization",
-        "Unity.Localization.Editor",
         "SS3D.Interactions",
         "Coimbra",
         "ContainerEditorAssembly",
-        "CombatEditorAssembly"
+        "CombatEditorAssembly",
+        "SS3D.Localization"
     ],
     "includePlatforms": [
         "Editor"

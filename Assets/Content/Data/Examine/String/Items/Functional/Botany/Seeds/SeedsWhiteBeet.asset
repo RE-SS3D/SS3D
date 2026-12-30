@@ -13,24 +13,8 @@ MonoBehaviour:
   m_Name: SeedsWhiteBeet
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.ExamineData
   Type: 0
-  Name:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: items.seeds.white_beet.name
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
-  Description:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: items.seeds.white_beet.desc
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
+  NameKey: items.seeds.white_beet.name
+  DescriptionKey: items.seeds.white_beet.desc
   DetailedImageSize: {x: 260, y: 175}
   references:
     version: 2
