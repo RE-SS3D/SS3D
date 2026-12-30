@@ -76,8 +76,9 @@ namespace SS3D.Systems.Combat
             }
         }
 
-        // The floor, a wall, a locker or another item: the throw is over, and what rolls on hits nobody.
-        private void OnCollisionEnter(Collision collision) => enabled = false;
+        // The floor, a wall, a locker or another item: the throw is over, and what rolls on hits nobody. A gut's own links
+        // knock against its middle one all the while it flies.
+        private void OnCollisionEnter(Collision collision) => enabled &= collision.transform.IsChildOf(transform);
 
         /// <summary>The nearest person (<paramref name="person"/>) or creature in the way, with nothing solid before them.</summary>
         private bool TryFindBody(Vector3 way, float ahead, out RaycastHit nearest, out HumanHealthController person)
@@ -139,8 +140,9 @@ namespace SS3D.Systems.Combat
             }
 
             // It started inside them when the distance is 0, and the hit has no surface.
-            _body.linearVelocity = ThrownHitRules.Rebound(velocity, hit.distance > 0f ? hit.normal : -velocity);
-            _body.angularVelocity *= 0.5f;
+            Vector3 rebound = ThrownHitRules.Rebound(velocity, hit.distance > 0f ? hit.normal : -velocity);
+            // All of it: a gut is a string of jointed bodies, and the rest of them would fly on past.
+            _item.ServerLaunch(rebound, _body.angularVelocity * 0.5f);
             foreach (IThrownHitHandler handler in _item.GetComponents<IThrownHitHandler>())
             {
                 handler.ServerOnHitBody(velocity.magnitude);
@@ -158,12 +160,12 @@ namespace SS3D.Systems.Combat
             bool any = false;
             foreach (Collider part in item.GetComponentsInChildren<Collider>())
             {
-                if (!part.enabled || part.isTrigger)
+                if (!part.enabled || part.isTrigger || !part.TryGetLocalBounds(out Bounds local))
                 {
                     continue;
                 }
 
-                Bounds box = ItemMeshCopy.Transformed(LocalBox(part), toItem * part.transform.localToWorldMatrix);
+                Bounds box = ItemMeshCopy.Transformed(local, toItem * part.transform.localToWorldMatrix);
                 if (any)
                 {
                     shape.Encapsulate(box);
@@ -177,22 +179,6 @@ namespace SS3D.Systems.Combat
 
             shape.extents = Vector3.Max(shape.extents * Trim, Vector3.one * LeastHalf);
             return shape;
-        }
-
-        private static Bounds LocalBox(Collider part) => part switch
-        {
-            BoxCollider box => new Bounds(box.center, box.size),
-            SphereCollider sphere => new Bounds(sphere.center, Vector3.one * (sphere.radius * 2f)),
-            CapsuleCollider capsule => new Bounds(capsule.center, CapsuleSize(capsule)),
-            MeshCollider { sharedMesh: not null } mesh => mesh.sharedMesh.bounds,
-            _ => default,
-        };
-
-        private static Vector3 CapsuleSize(CapsuleCollider capsule)
-        {
-            Vector3 size = Vector3.one * (capsule.radius * 2f);
-            size[capsule.direction] = Mathf.Max(capsule.height, size[capsule.direction]);
-            return size;
         }
     }
 }

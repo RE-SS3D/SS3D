@@ -1,3 +1,4 @@
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -19,6 +20,10 @@ namespace SS3D.Systems.Combat
         /// <summary>The heaviest throw pushes by this share of a shove: between a shot's tenth and a melee blow's third.</summary>
         public const float MostShoveShare = 0.2f;
 
+        /// <summary>What the steps of a push may add to its length, and the ticks before its first one, seconds.</summary>
+        private const float PushSlack = 1.2f;
+        private const float PushDelay = 0.1f;
+
         private const float QuietestVolume = 0.35f;
         private const float LoudestVolume = 0.8f;
 
@@ -30,6 +35,19 @@ namespace SS3D.Systems.Combat
 
         /// <summary>The push away from the throw, as a share of a shove's.</summary>
         public static float ShoveShare(float weight) => MostShoveShare * Heft(weight);
+
+        /// <summary>How far a push of <paramref name="speed"/> m/s, dying away by <paramref name="decay"/> a second, can move a body at the most.</summary>
+        public static float PushMetres(float speed, float decay) => Mathf.Max(0f, speed - BodyPushStep.ShoveRestSpeed) / decay * PushSlack;
+
+        /// <summary>How long that push goes on.</summary>
+        public static float PushSeconds(float speed, float decay) =>
+            PushDelay + (Mathf.Log(Mathf.Max(1f, speed / BodyPushStep.ShoveRestSpeed)) / decay);
+
+        /// <summary>
+        /// How much of <paramref name="moved"/> the push did: what went <paramref name="way"/>, its direction, up to the metres it
+        /// has <paramref name="left"/>. The rest is the body's own.
+        /// </summary>
+        public static float AlongPush(Vector3 moved, Vector3 way, float left) => Mathf.Clamp(Vector3.Dot(moved, way), 0f, left);
 
         public static float Volume(float weight) => Mathf.Lerp(QuietestVolume, LoudestVolume, Heft(weight));
 

@@ -199,6 +199,25 @@ namespace EditorTests
         }
 
         [Test]
+        public void APlaceOnABody_GoesWithWhatPushesTheBody_AndTurnsWithItsGround()
+        {
+            var body = new GameObject("Body");
+            _objects.Add(body);
+            Vector3 deck = _shuttle.Frame.ToWorld(new Vector3(0f, 1f, 2f));
+            body.AddComponent<Stander>().Ground = _shuttle.Frame.Root;
+            var before = new GroundedPoint(body, deck);
+            // Only put on it by the first push, and it had pushes before the second place was taken.
+            Pushed pushed = body.AddComponent<Pushed>();
+            pushed.By = Vector3.right;
+            var after = new GroundedPoint(body, deck);
+            pushed.By = Vector3.right * 1.5f;
+            _shuttle.Frame.Root.SetPositionAndRotation(new Vector3(-8f, 0f, 3f), Quaternion.Euler(0f, 200f, 0f));
+
+            Assert.Less(Vector3.Distance(_shuttle.Frame.ToWorld(new Vector3(1.5f, 1f, 2f)), before.World), 0.01f);
+            Assert.Less(Vector3.Distance(_shuttle.Frame.ToWorld(new Vector3(0.5f, 1f, 2f)), after.World), 0.01f);
+        }
+
+        [Test]
         public void AClickOnMovingGround_LandsOnItsSpotAndFacesTheSameWay_UntilTheGroundIsGone()
         {
             var click = new InteractionEvent(null, null, _shuttle.Frame.ToWorld(new Vector3(0f, 1f, 2f)), _shuttle.Frame.Root.forward);
@@ -236,6 +255,13 @@ namespace EditorTests
         private sealed class Stander : MonoBehaviour, IStandsOnGround
         {
             public Transform Ground { get; set; }
+        }
+
+        private sealed class Pushed : MonoBehaviour, IPushedAbout
+        {
+            public Vector3 By { get; set; }
+
+            Vector3 IPushedAbout.Pushed => By;
         }
     }
 }

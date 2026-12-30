@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using UnityEngine;
@@ -25,6 +26,36 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(0f, ThrownHitRules.ShoveShare(0.1f));
             Assert.AreEqual(ThrownHitRules.MostShoveShare, ThrownHitRules.ShoveShare(20f), 1e-4f);
             Assert.Less(ThrownHitRules.MostShoveShare, SS3D.Systems.Combat.Interactions.MeleeHitInteraction.HitPushShoveShare);
+        }
+
+        // Stepped as the body's step does it: a push must fit in what is counted as one, and be over by when that ends.
+        [TestCase(1f, BodyPushStep.ShoveDecayRate, 1f / 30f)]
+        [TestCase(0.3f, BodyPushStep.ShoveDecayRate, 1f / 30f)]
+        [TestCase(1f, SeatRules.GlideDecayRate, 1f / 30f)]
+        [TestCase(1f, BodyPushStep.ShoveDecayRate, 1f / 60f)]
+        public void APush_IsCountedWhole_AndNotForLong(float speed, float decay, float tick)
+        {
+            BodyMoveState state = new() { Shove = Vector3.right * speed };
+            float moved = 0f;
+            float lasted = 0f;
+            while (state.Shove != Vector3.zero)
+            {
+                moved += BodyPushStep.TakePush(ref state, false, tick, decay).x;
+                lasted += tick;
+            }
+
+            float counted = ThrownHitRules.PushMetres(speed, decay);
+            Assert.AreEqual(moved, ThrownHitRules.AlongPush(Vector3.right * moved, Vector3.right, counted), 1e-4f, "all of it is the push's");
+            Assert.Less(counted, moved * 1.5f, "and little more would be");
+            Assert.That(ThrownHitRules.PushSeconds(speed, decay), Is.InRange(lasted, lasted + 0.3f));
+        }
+
+        [Test]
+        public void AStepOfTheirOwn_IsNotThePushes()
+        {
+            Assert.AreEqual(0f, ThrownHitRules.AlongPush(Vector3.left, Vector3.right, 0.2f), "against it");
+            Assert.AreEqual(0f, ThrownHitRules.AlongPush(Vector3.forward, Vector3.right, 0.2f), "across it");
+            Assert.AreEqual(0.2f, ThrownHitRules.AlongPush(Vector3.right, Vector3.right, 0.2f), 1e-4f, "further than it goes");
         }
 
         // The code shares a byte with the hug, the pat and the shake, and with a blow's.

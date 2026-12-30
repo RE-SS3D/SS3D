@@ -36,7 +36,11 @@ namespace SS3D.Systems.Combat
                     body.ServerTouch(ThrownHitRules.FlinchCode, from, ThrownHitRules.FlinchStrength(weight));
                 }
 
-                HitKnockback.ServerApply(ragdoll, from, ThrownHitRules.ShoveShare(weight));
+                Vector3 push = HitKnockback.ServerApply(ragdoll, from, ThrownHitRules.ShoveShare(weight));
+                if (push != Vector3.zero)
+                {
+                    ThrownPush.ServerBegin(ragdoll.gameObject, push);
+                }
             }
 
             InteractionNarration.Raise(new InteractionNarration(ActionMessageKeys.ThrownItemHit, (byte)ActionVisibility.Public, health.GetComponentInParent<NetworkObject>(), null, item.NetworkObject));
