@@ -93,16 +93,16 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void AShotFromATableStartsUnderTheWallTops()
+        public void AShotFromATableStartsNoHigherThanFromTheFloor()
         {
-            Vector3 eye = new(3f, TableTop + 1.5f, -2f);
-            Vector3 origin = ClimbRules.ShotOrigin(eye);
-            Assert.Less(origin.y, StationBounds.LowWallTop);
-            Assert.AreEqual(eye.x, origin.x);
-            Assert.AreEqual(eye.z, origin.z);
+            const float Eye = 1.5f;
+            Vector3 origin = ClimbRules.ShotOrigin(new Vector3(3f, TableTop + Eye, -2f), Eye);
+            Assert.AreEqual(new Vector3(3f, Eye, -2f), origin);
 
-            Vector3 standing = new(0f, 1.5f, 0f);
-            Assert.AreEqual(standing, ClimbRules.ShotOrigin(standing), "from the floor nothing changes");
+            Vector3 standing = new(0f, Eye, 0f);
+            Assert.AreEqual(standing, ClimbRules.ShotOrigin(standing, Eye), "from the floor nothing changes");
+            Vector3 lying = new(0f, 0.3f, 0f);
+            Assert.AreEqual(lying, ClimbRules.ShotOrigin(lying, Eye), "nor lower down");
         }
 
         [TestCase(false)]
@@ -156,6 +156,19 @@ namespace SS3D.Tests.EditMode
             Vector2 edge = ClimbRules.NearestEdge(new Vector2(x, y), new Vector2(0.5f, 0.5f), out Vector2 outward);
             Assert.Less((edge - new Vector2(edgeX, edgeY)).magnitude, 0.001f, $"{edge}");
             Assert.AreEqual(new Vector2(outX, outY), outward);
+        }
+
+        [Test]
+        public void OffACornerTheOtherSideIsTheOneThatMeetsIt()
+        {
+            Vector2 half = new(0.5f, 0.5f);
+            Vector2 body = new(-1f, -0.8f);
+            ClimbRules.NearestEdge(body, half, out Vector2 nearer);
+            Assert.AreEqual(Vector2.left, nearer);
+            Vector2 edge = ClimbRules.NearestEdge(body, half, out Vector2 other, otherSide: true);
+            Assert.AreEqual(Vector2.down, other);
+            Assert.AreEqual(-0.5f, edge.y, 0.0001f);
+            Assert.AreEqual(-0.28f, edge.x, 0.0001f);
         }
 
         [Test]

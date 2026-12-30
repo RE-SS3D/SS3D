@@ -56,10 +56,20 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             return Mathf.Abs(local.x) <= HalfSize.x + margin && Mathf.Abs(local.y) <= HalfSize.y + margin;
         }
 
-        /// <summary>The point of its edge nearest <paramref name="body"/>, at the top's height, and the way out from there.</summary>
-        public Vector3 NearestEdge(Vector3 body, out Vector3 outward)
+        /// <summary>Whether <paramref name="body"/> stands diagonally off a corner, so past two of its sides.</summary>
+        public bool IsPastACorner(Vector3 body)
         {
-            Vector2 edge = ClimbRules.NearestEdge(ToPlane(body), HalfSize, out Vector2 way);
+            Vector2 local = ToPlane(body);
+            return Mathf.Abs(local.x) > HalfSize.x && Mathf.Abs(local.y) > HalfSize.y;
+        }
+
+        /// <summary>
+        /// The point of its edge nearest <paramref name="body"/>, at the top's height, and the way out from there. With
+        /// <paramref name="otherSide"/>, on the other of the two sides that meet at the nearest corner.
+        /// </summary>
+        public Vector3 NearestEdge(Vector3 body, out Vector3 outward, bool otherSide = false)
+        {
+            Vector2 edge = ClimbRules.NearestEdge(ToPlane(body), HalfSize, out Vector2 way, otherSide);
             outward = WayToWorld(way);
             return ToWorld(edge);
         }

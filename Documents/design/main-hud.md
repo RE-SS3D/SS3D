@@ -118,9 +118,9 @@ A plain click never starts a drag, on a body, furniture or an item; only Ctrl + 
 
 **Climbing furniture is in the right-click menu** (owner, 2026-12-29). **Climb onto**, on a table next to you, puts you on top of it, as dragging yourself onto one does on /tg/ (`code/datums/elements/climbable.dm`). It has no key and never answers a plain click, so nobody ends up on a table by accident.
 
-- **It takes 2 seconds, and 2 more to get your balance** on top, when you can't walk or use your hands. Both are /tg/'s. Everyone nearby sees you do it and reads a line. Walking off, getting hurt or being knocked down stops it.
+- **It takes 2 seconds, and 2 more to get your balance** on top, when you can't walk or use your hands. Both are /tg/'s. Everyone nearby sees you do it and reads a line. Walking off, getting hurt, being knocked down or letting go of what you hold stops it.
 - **You have to be on your feet,** not floating, and neither dragging, dragged nor carrying a machine. Full hands don't matter. In handcuffs it takes twice as long.
-- **Up there you move as on the floor:** walk, run, fight, cross to the next table, and step off any edge unhurt. A machine on the table leaves no room to climb it; loose items do.
+- **Up there you move as on the floor:** walk, run, fight, cross to the next table, and step off any edge unhurt. A machine on the table leaves no room to climb it; loose items do. A glass pane along an edge is in the way: you climb by a side that is open.
 - **A shove halfway up always floors you** (`combat.md` §5). A glass table breaks under you.
 - **Tables only so far:** steel, wood, poker and glass. Never gas canisters, though /tg/ allows them (owner, 2026-12-29).
 

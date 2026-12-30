@@ -4761,7 +4761,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 310358040995336195
-    m_Localized: Clear the items resting on top before taking it apart.
+    m_Localized: Clear what's on top before taking it apart.
     m_Metadata:
       m_Items: []
   - m_Id: 310358040995336196

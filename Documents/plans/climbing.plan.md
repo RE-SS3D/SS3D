@@ -22,7 +22,7 @@ todos:
     status: completed
   - id: spikes
     content: "rig: spike a ragdoll lying and getting up on a table, and climb, hold and step-off at 100 ms with a move key held"
-    status: in_progress
+    status: completed
   - id: tables-wired
     content: "rig: tier-B recipe adds Climbable to the four tables; prefab audit test"
     status: completed
@@ -33,7 +33,7 @@ todos:
     content: "rig: slice 2, Climbable on SupplyCrate, WaterTank and FuelTank with their own times"
     status: pending
   - id: verify
-    content: "rig: scenarios:Climb, the regression scenarios, a second client by hand for the remote view and late join"
+    content: "rig: scenarios:Climb, the regression scenarios, mppm:climb for the remote view, late join and lag; a moving shuttle"
     status: in_progress
   - id: docs
     content: "blind: update-system-docs (entities, furniture, combat, interactions-runtime maps, INDEX, U45, B1), archive this plan"
@@ -119,7 +119,7 @@ Written into the design docs named here on 2026-12-29.
 | 15 | Walk, run and fight freely along tops, tanks included | adaptation | `climb_walkable.dm` leaves tanks out; an invisible barrier on a 10 cm step would be a hidden rule |
 | 16 | Step off anywhere, no cost; the drop is eased over 0.2 s | tg | `elevation.dm` `ELEVATE_TIME` |
 | 17 | Off the floor, stepping up never takes the feet above 0.9 m | adaptation | bin 0.99 m, SMES 1.18 m, console, locker 1.72 m would otherwise be stairs to a 2 m wall |
-| 18 | Shots start below `LowWallTop`; throws leave no higher than from the floor (1.6 m) | adaptation | on a table the eye is at 2.25 m and the release at 2.35 m |
+| 18 | Shots start no higher than from the floor (1.5 m), and one at someone on a table is stopped by a wall-high thing it would clear (`ShotOverWalls`); throws leave no higher than from the floor (1.6 m) | adaptation | on a table the eye is at 2.25 m and the release at 2.35 m; a line from 1.5 m to a head at 2.3 m still clears a 2 m wall close to the target |
 | 19 | Fog of war, cover, reach and the camera's height don't change | SS3D | [fov.md](../design/fov.md); `CameraFollow`. The shoulder is about 1.88 m up on a table, within the 2 m vertical reach |
 | 20 | Loose items stay; a machine on the table refuses the climb; another person doesn't | tg | the dense machine blocks `do_climb`; sharing follows `BodySoftContact` |
 | 21 | Glass breaks under any body's weight, climbed or walked onto, not a floating one | tg | `tables_racks.dm` `check_break` |
@@ -162,7 +162,7 @@ Written into the design docs named here on 2026-12-29.
 - The climber steps to the edge as the climb begins, and is held there 0.25 s (`BodyMoveState.Hold`), because the keys pressed before the teleport are still on their way and walking cancels the climb.
 - The glass break is a component of its own, `ShattersUnderfoot`, beside `Climbable`.
 - **Not built yet:** the examine line that says a table can be climbed (decision 14), and footsteps that sound like the table (28): `FootstepAudio` still reads the tile's floor.
-- **Checked so far (2026-12-29):** `ClimbScenarios`, the EditMode rules and audit, and the drag, throw, ragdoll, slip and zero-gravity scenarios. **Left for `spikes`, `verify` and `climb-look`:** 100 ms of lag with a move key held, a second client and a late joiner, a moving shuttle, and the owner's hand test.
+- **Checked so far (2026-12-29):** `ClimbScenarios`, the EditMode rules and audit, and the drag, throw, ragdoll, slip and zero-gravity scenarios. **Since (2026-12-30), `mppm:climb`:** a second client sees a climb and a shove as they happen and, after rejoining, someone standing on a table; climbing at a 150 ms round trip, the key held toward the table gets up and walks on, the key held away stops the climb, neither with a correction to see. **Left for `verify` and `climb-look`:** a moving shuttle, a dedicated server, and the owner's hand test.
 
 **Class size:** `HumanoidLivingController` and `HumanoidBodyStateMachine` are a few lines from the 900 cap, and `Ragdoll`, `CombatInteractionNetwork` and `InteractionController` are over it. New code goes in new classes, and hooks there replace lines.
 
@@ -180,14 +180,14 @@ With two clients, one player climbs a table, walks to the next and steps off, an
 | Shove mid-climb, glass break, table destroyed, crate dragged away, item on the floor in reach | `support-changes`, `crates-tanks` | rig | `scenarios:Climb` |
 | Climbing on a moving shuttle | `verify` | rig | `scenarios:Climb` |
 | Drag, seats, get-up and gravity still pass | `verify` | rig | their scenarios |
-| A remote client sees the climb; a late joiner sees the body up there | `verify` | rig | second client by hand |
+| A remote client sees the climb; a late joiner sees the body up there; a lagged climb with a key held | `verify` | rig | `mppm:climb` |
 | The hoist and step-off look right, feet at table edges | `climb-look` | rig | `visual`, owner hand test |
 
 ## Risks
 
 - **Getting up on a table** might have put the body through the edge. Settled 2026-12-29: knocked down over two tables, a body lies on them and gets up on top (`ClimbScenarios.KnockedDownOnATable_TheyGetUpOnItOrBesideIt`). The grab's table slam can rely on it.
 - **The capsule's round foot** may ride up an edge higher than the step limit allows. The disposal bin scenario shows it.
-- **The step-off** is a one-tick 0.75 m drop, eased only in the drawing. The 100 ms spike shows a pop.
+- **The step-off** is a one-tick 0.75 m drop, eased only in the drawing. At a 150 ms round trip `mppm:climb` finds no correction there.
 - **The wall caps** make a shot leave slightly below the drawn muzzle. The hand test shows whether it reads wrong.
 - **Clutter:** climbing among loose items may knock them about. The hand test shows it.
 

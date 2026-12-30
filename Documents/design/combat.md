@@ -45,7 +45,7 @@ It splits by weapon class, deliberately:
 
 **Cover and line-of-sight.** A wall blocks a shot exactly the way it blocks speech in `comms.md` §3: what you can't see, you can't hit, and what blocks your voice blocks your bullet.
 
-**Standing on a table wins no wall.** From up there a shot or a throw goes over nothing it wouldn't from the floor: a shot starts below the wall tops and a throw leaves no higher than an overhand one off the floor. SS13 has no height, so this is a 3D rule: the station is one deck, and two metres of wall must stop the same things for everyone.
+**Standing on a table wins no wall.** From up there a shot or a throw goes over nothing it wouldn't from the floor: a shot starts no higher than a standing eye on the floor, a throw leaves no higher than an overhand one off the floor, and a wall or window in the way stops a shot at someone on a table, though their head is above it. SS13 has no height, so this is a 3D rule: the station is one deck, and two metres of wall must stop the same things for everyone.
 
 **Damage.** Same as melee — weapon defines damage type and amount, applied to the resolved zone as per-limb brute or burn.
 
@@ -96,7 +96,7 @@ Knockdown is always legible: the victim sees themselves fall and sees when they 
 
 **Shoved off a climb.** A shove on someone halfway up a table (`main-hud.md` §7) always knocks them down for 2 seconds, whatever is behind them. On /tg/ any click on the table does it, for 4 seconds (`climbable.dm` `attack_hand`); here it is the shove's key and its usual length. Once they are up, a shove is an ordinary one.
 
-**A glass table breaks under whoever stands on it**, climbed up or walked over from the next table, as on /tg/ (`tables_racks.dm` `table_shatter`). They fall through it, knocked down for 5 seconds with a few points of brute in cuts to the legs. A weightless body doesn't break it.
+**A glass table breaks under whoever stands on it**, climbed up or walked over from the next table, as on /tg/ (`tables_racks.dm` `table_shatter`). They fall through it, knocked down for 5 seconds with a few points of brute in cuts to the legs. A corpse left on it breaks it too; a weightless body doesn't.
 
 **Falling on purpose.** A key (K) lets your own body drop, and it lies limp until you press it again (owner, 2026-12-23): to play dead, duck out of sight or just fall over. It works only while you stand on a floor, keeps you down at least a second, and getting up takes as long as after any knockdown, so it is no dodge. A stun or a wound while you lie there counts as usual: hurt badly enough to be Downed, you can crawl at once.
 

@@ -29,6 +29,12 @@ namespace SS3D.Systems.Furniture
         /// </summary>
         private const float StartHoldSeconds = 0.25f;
 
+        /// <summary>
+        /// A climb still going this long after it should be over has lost its interaction (the item it was begun with is gone),
+        /// seconds: nobody else could climb here and the body would keep the pose.
+        /// </summary>
+        private const float OverdueSeconds = 1f;
+
         [Tooltip("How long it takes to climb, seconds; twice that in handcuffs.")]
         [SerializeField] private float _climbSeconds = 2f;
 
@@ -44,6 +50,9 @@ namespace SS3D.Systems.Furniture
         private GameObject _body;
         private PlacedTileObject _placed;
         private float _phaseStartedAt;
+
+        /// <summary>Server: when the climb under way is overdue. Set as it begins, as cuffs put on or off since don't change its length.</summary>
+        private float _overdueAt;
 
         /// <summary>It is there to climb: not despawned, nor wrecked and waiting to be cleared away.</summary>
         public bool Exists => this != null && isActiveAndEnabled && Top != null && Top.enabled
@@ -102,10 +111,7 @@ namespace SS3D.Systems.Furniture
                 return false;
             }
 
-            ClimbSurface surface = Surface;
-            Vector3 root = ClimbSpace.RootOf(body.gameObject);
-            if (!ClimbSpace.TryFindStand(surface, transform, body.gameObject, root, out Vector3 stand, out Quaternion facing)
-                || !ClimbSpace.TryFindLanding(surface, transform, body.gameObject, stand, out _))
+            if (!ClimbSpace.TryFindWayUp(Surface, transform, body.gameObject, out Vector3 stand, out Quaternion facing))
             {
                 WarnNoRoom(body);
                 return false;
@@ -113,6 +119,7 @@ namespace SS3D.Systems.Furniture
 
             _climber.Value = body.NetworkObject;
             _phase.Value = ClimbPhase.Climbing;
+            _overdueAt = Time.time + SecondsFor(body.gameObject) + OverdueSeconds;
             BodyMover.ServerTeleport(body.gameObject, stand, facing, StartHoldSeconds);
             Narrate(ActionMessageKeys.ClimbStart, body);
             return true;
@@ -229,7 +236,7 @@ namespace SS3D.Systems.Furniture
             }
         }
 
-        /// <summary>Server: the recovery ends on time, and at once when the climber left or was knocked down.</summary>
+        /// <summary>Server: the recovery ends on time, an overdue climb too, and either at once when the climber left or was knocked down.</summary>
         private void HandleUpdate(ref EventContext context, in UpdateEvent e)
         {
             if (!IsServerInitialized || _phase.Value == ClimbPhase.None)
@@ -240,7 +247,8 @@ namespace SS3D.Systems.Furniture
             NetworkObject climber = _climber.Value;
             bool stands = climber != null && climber.TryGetComponent(out HumanoidBodyStateMachine body)
                 && ClimbSpace.Check(body) != ClimbRefusal.NotStanding;
-            if (!stands || (_phase.Value == ClimbPhase.Recovering && PhaseElapsed >= _recoverySeconds))
+            bool over = _phase.Value == ClimbPhase.Recovering ? PhaseElapsed >= _recoverySeconds : Time.time >= _overdueAt;
+            if (!stands || over)
             {
                 ServerRelease();
             }

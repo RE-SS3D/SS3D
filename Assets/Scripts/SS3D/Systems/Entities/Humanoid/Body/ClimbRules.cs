@@ -107,19 +107,16 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public static bool IsOffFloor(float feet) => feet > StepHeight;
 
         /// <summary>
-        /// Where a shot starts, brought under the wall tops: the eyes of a body on a table are above a 2 m wall.
+        /// Where a shot starts: never higher than <paramref name="floorEyeHeight"/>, the height it starts from on the floor, so a
+        /// table shoots over nothing the floor doesn't.
         /// </summary>
-        public static Vector3 ShotOrigin(Vector3 eye) => StationBounds.BelowWallTops(eye);
+        public static Vector3 ShotOrigin(Vector3 eye, float floorEyeHeight) => NoHigherThan(eye, floorEyeHeight);
 
         /// <summary>
         /// Where a throw leaves the hand: never higher than <paramref name="floorReleaseHeight"/>, the height it leaves from on the
         /// floor, so a table throws over nothing the floor doesn't.
         /// </summary>
-        public static Vector3 ThrowRelease(Vector3 release, float floorReleaseHeight)
-        {
-            release.y = Mathf.Min(release.y, StationBounds.DeckHeight + floorReleaseHeight);
-            return release;
-        }
+        public static Vector3 ThrowRelease(Vector3 release, float floorReleaseHeight) => NoHigherThan(release, floorReleaseHeight);
 
         /// <summary>
         /// The spots on a top to try to stand on, nearest the body first, in the top's own plane (its centre at zero, its sides
@@ -149,15 +146,16 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         /// <summary>
         /// The point on the edge of a top nearest <paramref name="body"/>, all in the top's own plane, on the side the body is
-        /// furthest over, and the way out from that side. It keeps <see cref="HandRoom"/> from the corners.
+        /// furthest over (the other of the two with <paramref name="otherSide"/>), and the way out from that side. It keeps
+        /// <see cref="HandRoom"/> from the corners.
         /// </summary>
-        public static Vector2 NearestEdge(Vector2 body, Vector2 halfSize, out Vector2 outward)
+        public static Vector2 NearestEdge(Vector2 body, Vector2 halfSize, out Vector2 outward, bool otherSide = false)
         {
             float overX = Mathf.Abs(body.x) - halfSize.x;
             float overY = Mathf.Abs(body.y) - halfSize.y;
             float alongX = Mathf.Max(0f, halfSize.x - HandRoom);
             float alongY = Mathf.Max(0f, halfSize.y - HandRoom);
-            if (overX >= overY)
+            if (overX >= overY != otherSide)
             {
                 float side = body.x < 0f ? -1f : 1f;
                 outward = new Vector2(side, 0f);
@@ -174,6 +172,12 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         {
             Vector2 over = new(Mathf.Max(0f, Mathf.Abs(body.x) - halfSize.x), Mathf.Max(0f, Mathf.Abs(body.y) - halfSize.y));
             return over.sqrMagnitude <= Reach * Reach;
+        }
+
+        private static Vector3 NoHigherThan(Vector3 point, float height)
+        {
+            point.y = Mathf.Min(point.y, StationBounds.DeckHeight + height);
+            return point;
         }
 
         private static void AddSpot(List<Vector2> spots, Vector2 spot)

@@ -1,8 +1,11 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Systems.Assembly;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
@@ -11,6 +14,8 @@ using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Testing;
@@ -24,7 +29,8 @@ namespace SS3D.Tests
 {
     // Guards: climbing tables (catalog U45): the menu's climb puts a body on top, stuck a moment, free to walk on to the next table
     // and off the edge; a disposal bin is no step up from there; a step away stops it; cuffs double it; a shove floors the
-    // climber; glass breaks under them; a table that goes drops them · Not cheaper because: the interaction's clock, the
+    // climber; glass breaks under them, or under a corpse; a table that goes drops them; a dropped item stops it, a lost one
+    // doesn't leave it stuck; no way through a glass pane; no shot over a window · Not cheaper because: the interaction's clock, the
     // predicted movement step, real tile colliders and the owner's keys only meet on spawned, networked objects
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Climb)]
@@ -117,6 +123,137 @@ namespace SS3D.Tests
             Walk(Vector3.zero);
             yield return Hold(2f);
             Assert.Less(Feet, 0.05f, "and it doesn't finish later");
+        }
+
+        [UnityTest]
+        public IEnumerator DroppingWhatTheyHold_StopsTheClimb_AndFreesTheTable()
+        {
+            ChangesRoom = true;
+            Climbable table = PlaceTable(AssemblyNames.TableSteel, TableCell);
+            yield return StandBeside();
+            Hand hand = Take(Items.Crowbar);
+            yield return Hold(0.3f);
+            Assert.IsNull(Climb(table));
+            yield return WaitFor(() => table.Phase == ClimbPhase.Climbing, "the climb begins with an item in hand");
+            yield return Hold(0.6f);
+            hand.CmdDropHeldItem();
+            yield return WaitFor(() => hand.ItemInHand == null, "the item is dropped", 1f);
+            yield return WaitFor(() => table.Phase == ClimbPhase.None, "which stops the climb", 0.5f);
+            yield return Hold(2f);
+            Assert.Less(Feet, 0.05f, "and it doesn't finish later");
+            Assert.IsFalse(ClimbRegistry.TryGetTopOf(Body.gameObject, out _), "nor keep them in its pose");
+
+            Assert.IsNull(Climb(table));
+            yield return WaitFor(() => Feet > TableTop - 0.05f, "the table can be climbed again", 4f);
+        }
+
+        [UnityTest]
+        public IEnumerator AClimbWhoseItemIsGone_EndsByItself()
+        {
+            ChangesRoom = true;
+            Climbable table = PlaceTable(AssemblyNames.TableSteel, TableCell);
+            yield return StandBeside();
+            Hand hand = Take(Items.Crowbar);
+            yield return Hold(0.3f);
+            Assert.IsNull(Climb(table));
+            yield return WaitFor(() => table.Phase == ClimbPhase.Climbing, "the climb begins with an item in hand");
+            yield return Hold(0.6f);
+            hand.ItemInHand.Delete();
+            yield return WaitFor(() => table.Phase == ClimbPhase.None, "it ends", 3.5f);
+            Assert.Less(Feet, 0.05f, "on the floor");
+            Assert.IsNull(Climb(table));
+            yield return WaitFor(() => Feet > TableTop - 0.05f, "and the table can be climbed again", 4f);
+        }
+
+        [UnityTest]
+        public IEnumerator AGlassPane_IsClimbedRoundAndNotThrough()
+        {
+            ChangesRoom = true;
+            Climbable table = PlaceTable(AssemblyNames.TableSteel, TableCell);
+            Place(GlassPaneRules.AssetName, TableCell, Direction.West);
+            yield return StandBeside();
+            Teleport(Body, new Vector3(-1.1f, Body.transform.position.y, 0f));
+            yield return Hold(0.4f);
+            HumanoidBodyStateMachine body = Body.GetComponent<HumanoidBodyStateMachine>();
+            Assert.IsTrue(table.CanStart(body), "they are near enough to climb");
+            Assert.IsFalse(table.ServerBegin(body), "but not through the glass");
+            Assert.AreEqual(ClimbPhase.None, table.Phase);
+
+            // Off the south-west corner, further past the glazed side than the open one, clicking the open one's edge.
+            Teleport(Body, new Vector3(-1f, Body.transform.position.y, -0.85f));
+            yield return Hold(0.4f);
+            Assert.IsNull(Climb(table, new Vector3(0f, TableTop, -0.45f)));
+            yield return WaitFor(() => table.Phase == ClimbPhase.Climbing, "they climb by the open side");
+            yield return Hold(0.4f);
+            Assert.Less(Body.transform.position.z, -0.5f, "and stand there");
+            Assert.Greater(Body.transform.position.x, -0.5f, "not at the glass");
+            yield return WaitFor(() => Feet > TableTop - 0.05f, "they are on top", 4f);
+        }
+
+        [UnityTest]
+        public IEnumerator ACorpseOnATable_IsSomeoneOnIt()
+        {
+            ChangesRoom = true;
+            Climbable table = PlaceTable(AssemblyNames.TableSteel, TableCell);
+            yield return StandBeside();
+            FurnitureAssembly assembly = table.GetComponent<FurnitureAssembly>();
+            Assert.IsTrue(assembly.IsSurfaceClear, "nobody is on it yet");
+            Entity dummy = SpawnDummy(TableCell + (Vector3.up * TableTop));
+            yield return Hold(2f); // killing a body the frame it spawns throws (entities Pitfalls)
+            Assert.IsTrue(table.HasBodyOnTop, "they stand on it");
+            yield return Kill(dummy);
+            Assert.IsTrue(table.HasBodyOnTop, "they lie on it");
+            Assert.IsFalse(assembly.IsSurfaceClear, "so it isn't taken apart under them");
+        }
+
+        [UnityTest]
+        public IEnumerator ACorpsePutOnAGlassTable_BreaksIt()
+        {
+            ChangesRoom = true;
+            Climbable table = PlaceTable(AssemblyNames.TableGlass, TableCell);
+            yield return StandBeside();
+            Entity dummy = SpawnDummy(new Vector3(-1.5f, Body.transform.position.y, 0f));
+            yield return Hold(2f);
+            yield return Kill(dummy);
+            Assert.IsTrue(table.Exists, "beside it, it does nothing");
+            Vector3 way = TableCell + (Vector3.up * (TableTop + 0.35f)) - dummy.GetComponent<BodyDraggable>().Hips.position;
+            Rigidbody[] bones = dummy.GetComponentsInChildren<RagdollPart>().Select(part => part.GetComponent<Rigidbody>()).ToArray();
+            Vector3[] to = bones.Select(bone => bone.transform.position + way).ToArray();
+            for (int i = 0; i < bones.Length; i++)
+            {
+                bones[i].transform.position = to[i];
+                bones[i].linearVelocity = Vector3.zero;
+                bones[i].WakeUp();
+            }
+
+            yield return WaitFor(() => table == null || !table.Exists, "the glass breaks", 4f);
+        }
+
+        [UnityTest]
+        public IEnumerator FromATable_AShotGoesOverNoWindow()
+        {
+            ChangesRoom = true;
+            Vector3 far = TableCell + (Vector3.back * 2f);
+            PlaceTable(AssemblyNames.TableSteel, TableCell);
+            PlaceTable(AssemblyNames.TableSteel, far);
+            yield return StandBeside();
+            BodyMover.ServerTeleport(Body.gameObject, TableCell + (Vector3.up * TableTop), Quaternion.LookRotation(Vector3.back));
+            Entity dummy = SpawnDummy(far + (Vector3.up * TableTop));
+            yield return Hold(1f);
+            Assert.AreEqual(TableTop, Feet, 0.05f);
+            Vector3 eye = Body.GetComponent<CombatInteractionNetwork>().ServerEyePosition();
+            Assert.Greater(eye.y, StationBounds.LowWallTop, "their eyes are above the wall tops");
+            Vector3 from = ClimbRules.ShotOrigin(eye, CombatAimRay.FallbackEyeHeight);
+            Vector3 head = dummy.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Head).position;
+            Assert.Greater(head.y, StationBounds.LowWallTop, "and so is the head they aim at");
+            Assert.IsTrue(Shoot(from, head), "with nothing between, the shot lands");
+
+            // In the floor's place, as a window built from its frame ends up.
+            Assert.IsTrue(Tiles.Construction.TryPlaceTile((TileObjectSo)Tiles.GetAsset("DualGridSteelWindow"), TableCell + Vector3.back,
+                Direction.North, replaceExisting: true, skipBuildCheck: true).Success, "the window is placed");
+            yield return Hold(0.5f);
+            Assert.IsFalse(Shoot(from, head), "a window between stops it");
+            Assert.IsFalse(Shoot(from, dummy.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Spine).position), "at the chest too");
         }
 
         [UnityTest]
@@ -230,8 +367,32 @@ namespace SS3D.Tests
             }
         }
 
-        private string Climb(Climbable table) => Body.GetComponent<InteractionController>()
-            .RunInteractionForTesting(table.gameObject, TableCell + (Vector3.up * TableTop), "ClimbInteraction", IntentType.Help);
+        private static Entity SpawnDummy(Vector3 at) => SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(at, Quaternion.identity);
+
+        private static IEnumerator Kill(Entity dummy)
+        {
+            dummy.GetComponent<Human>().Kill();
+            yield return WaitFor(() => dummy.GetComponent<Ragdoll>().Presentation == BodyPresentationState.Dead, "the dummy dies");
+            yield return Hold(1.5f);
+        }
+
+        private bool Shoot(Vector3 from, Vector3 at) => RangedHitscanResolver.TryResolveShot(new Ray(from, at - from),
+            RangedWeaponProfile.SecurityPistol, 0f, new System.Random(1), Body.GetComponent<HumanHealthController>(),
+            out _, out _, out _, out _, out bool hitLiving, out _, out _, out _, out _, out _) && hitLiving;
+
+        /// <summary>Puts a new item in the selected hand, so the climb is begun with it.</summary>
+        private Hand Take(string itemId)
+        {
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            Item item = SubSystems.Get<ItemSubSystem>().SpawnItem(itemId, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(hand.Container.AddItem(item), $"{itemId} fits in the hand");
+            return hand;
+        }
+
+        private string Climb(Climbable table) => Climb(table, TableCell + (Vector3.up * TableTop));
+
+        private string Climb(Climbable table, Vector3 point) => Body.GetComponent<InteractionController>()
+            .RunInteractionForTesting(table.gameObject, point, "ClimbInteraction", IntentType.Help);
 
         /// <summary>Holds the one or two movement keys that go nearest <paramref name="way"/> as the camera stands now; zero lets go.</summary>
         private void Walk(Vector3 way)
@@ -259,9 +420,9 @@ namespace SS3D.Tests
             return table;
         }
 
-        private static GameObject Place(string asset, Vector3 cell)
+        private static GameObject Place(string asset, Vector3 cell, Direction facing = Direction.North)
         {
-            PlaceResult placed = Tiles.Construction.TryPlaceTile((TileObjectSo)Tiles.GetAsset(asset), cell, Direction.North, replaceExisting: false);
+            PlaceResult placed = Tiles.Construction.TryPlaceTile((TileObjectSo)Tiles.GetAsset(asset), cell, facing, replaceExisting: false);
             Assert.IsTrue(placed.Success, $"{asset} is placed at {cell}");
             return placed.Instance;
         }

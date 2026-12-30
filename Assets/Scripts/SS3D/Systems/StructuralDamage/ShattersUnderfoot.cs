@@ -15,8 +15,8 @@ namespace SS3D.Systems.StructuralDamage
 {
     /// <summary>
     /// A glass table: it holds things, not people (/tg/ <c>/obj/structure/table/glass</c>). Whoever is on it, climbed or walked
-    /// over from the next table, falls through a moment later, cut and knocked down, and it leaves its usual shards. A weightless
-    /// body doesn't break it.
+    /// over from the next table, falls through a moment later, cut and knocked down, and it leaves its usual shards. A corpse
+    /// breaks it too, a weightless body doesn't.
     /// </summary>
     [RequireComponent(typeof(Climbable))]
     public sealed class ShattersUnderfoot : Actor
@@ -57,7 +57,7 @@ namespace SS3D.Systems.StructuralDamage
                 return;
             }
 
-            HumanoidLivingController body = ClimbSpace.FindBodyOn(_climbable.Surface, floating: false);
+            BodyDraggable body = ClimbSpace.FindBodyOn(_climbable.Surface, floating: false);
             _underWeight = body != null ? _underWeight + Time.deltaTime : 0f;
             if (_underWeight >= HoldSeconds)
             {
@@ -66,7 +66,7 @@ namespace SS3D.Systems.StructuralDamage
             }
         }
 
-        private void ServerShatter(HumanoidLivingController body)
+        private void ServerShatter(BodyDraggable body)
         {
             if (_placed == null || !SubSystems.TryGet(out StructuralDamageSubSystem structural))
             {
@@ -74,7 +74,7 @@ namespace SS3D.Systems.StructuralDamage
             }
 
             ClimbSurface surface = _climbable.Surface;
-            Vector3 at = body.ServerRoot;
+            Vector3 at = ClimbSpace.RootOf(body.gameObject);
             if (SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
                 messages.Narrate(ActionMessageKeys.ShattersUnder, body.NetworkObject, _climbable.NetworkObject, null, ActionVisibility.Public);

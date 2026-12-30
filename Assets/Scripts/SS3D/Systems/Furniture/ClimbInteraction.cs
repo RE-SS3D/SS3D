@@ -18,6 +18,11 @@ namespace SS3D.Systems.Furniture
 
         private readonly Climbable _furniture;
 
+        /// <summary>
+        /// Who began it. The event finds its body through the item it was begun with, and finds nobody once that is dropped.
+        /// </summary>
+        private HumanoidBodyStateMachine _climber;
+
         public ClimbInteraction(Climbable furniture, float seconds)
         {
             _furniture = furniture;
@@ -38,7 +43,8 @@ namespace SS3D.Systems.Furniture
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
             // First to the edge, then the clock: a step away from there is what cancels it.
-            return _furniture.ServerBegin(InteractionActor.BodyOf(interactionEvent)) && base.Start(interactionEvent, reference);
+            _climber = InteractionActor.BodyOf(interactionEvent);
+            return _furniture.ServerBegin(_climber) && base.Start(interactionEvent, reference);
         }
 
         public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference)
@@ -46,7 +52,7 @@ namespace SS3D.Systems.Furniture
             ReleaseCancelHooks();
             if (_furniture != null)
             {
-                _furniture.ServerCancel(InteractionActor.BodyOf(interactionEvent));
+                _furniture.ServerCancel(_climber);
             }
         }
 

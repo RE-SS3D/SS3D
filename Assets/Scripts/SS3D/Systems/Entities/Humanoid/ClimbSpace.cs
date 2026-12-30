@@ -32,6 +32,9 @@ namespace SS3D.Systems.Entities.Humanoid
         private static readonly Collider[] Overlaps = new Collider[32];
 
         [RoundScoped]
+        private static readonly RaycastHit[] Hits = new RaycastHit[32];
+
+        [RoundScoped]
         private static readonly List<Vector2> Spots = new(10);
 
         /// <summary>Whether <paramref name="body"/> is in a state to climb (<see cref="ClimbRules.Check"/>), read the same on every peer.</summary>
@@ -62,12 +65,31 @@ namespace SS3D.Systems.Entities.Humanoid
             && ClimbRules.IsInReach(surface.ToPlane(root), surface.HalfSize);
 
         /// <summary>
-        /// Where a body at <paramref name="root"/> stands to climb <paramref name="surface"/>, facing it: right at the nearest edge, or
-        /// where it is when something (a chair) stands there and it is near enough.
+        /// Where <paramref name="body"/> stands to climb <paramref name="surface"/>, facing it, with room on top and nothing solid on
+        /// the way there. Past a corner there are two sides to climb from: the nearer first, then the other (a glass pane may
+        /// stand on one of them).
         /// </summary>
-        public static bool TryFindStand(in ClimbSurface surface, Transform furniture, GameObject body, Vector3 root, out Vector3 stand, out Quaternion facing)
+        public static bool TryFindWayUp(in ClimbSurface surface, Transform furniture, GameObject body, out Vector3 stand, out Quaternion facing)
         {
-            Vector3 edge = surface.NearestEdge(root, out Vector3 outward);
+            Vector3 root = RootOf(body);
+            if (TryFindStand(surface, furniture, body, root, false, out stand, out facing)
+                && TryFindLanding(surface, furniture, body, stand, out _))
+            {
+                return true;
+            }
+
+            return surface.IsPastACorner(root) && TryFindStand(surface, furniture, body, root, true, out stand, out facing)
+                && TryFindLanding(surface, furniture, body, stand, out _);
+        }
+
+        /// <summary>
+        /// Right at the nearest edge (or the corner's other side), or where it is when something (a chair) stands there and it is
+        /// near enough.
+        /// </summary>
+        private static bool TryFindStand(in ClimbSurface surface, Transform furniture, GameObject body, Vector3 root, bool otherSide,
+            out Vector3 stand, out Quaternion facing)
+        {
+            Vector3 edge = surface.NearestEdge(root, out Vector3 outward, otherSide);
             facing = Quaternion.LookRotation(-outward, Vector3.up);
             stand = edge + (outward * ClimbRules.StandOff);
             stand.y = root.y;
@@ -79,17 +101,21 @@ namespace SS3D.Systems.Entities.Humanoid
             stand = root;
             Vector3 gap = edge - root;
             gap.y = 0f;
-            return gap.sqrMagnitude <= ClimbFromHere * ClimbFromHere;
+            return !otherSide && gap.sqrMagnitude <= ClimbFromHere * ClimbFromHere;
         }
 
-        /// <summary>The first spot on <paramref name="surface"/> with room for a standing body, nearest <paramref name="from"/> first.</summary>
+        /// <summary>
+        /// The first spot on <paramref name="surface"/> with room for a standing body and nothing solid between it and
+        /// <paramref name="from"/>, where the climb begins (a glass pane along the edge), nearest that first.
+        /// </summary>
         public static bool TryFindLanding(in ClimbSurface surface, Transform furniture, GameObject body, Vector3 from, out Vector3 landing)
         {
             ClimbRules.LandingSpots(surface.ToPlane(from), surface.HalfSize, BodyRadius, Spots);
             foreach (Vector2 spot in Spots)
             {
                 landing = surface.ToWorld(spot);
-                if (HasRoom(landing, furniture, body))
+                // At the height it stands at up there, so what it climbs past beside the furniture (a chair) doesn't count.
+                if (HasRoom(landing, furniture, body) && IsWayClear(new Vector3(from.x, landing.y, from.z), landing, furniture, body))
                 {
                     return true;
                 }
@@ -100,21 +126,22 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Server: a body on <paramref name="surface"/>, standing or lying; null when nobody is. A floating one weighs nothing, so
-        /// it only counts when <paramref name="floating"/>.
+        /// A body on <paramref name="surface"/>, standing or lying, alive or dead; null when nobody is. A floating one weighs
+        /// nothing, so it only counts when <paramref name="floating"/>.
         /// </summary>
-        public static HumanoidLivingController FindBodyOn(in ClimbSurface surface, bool floating)
+        public static BodyDraggable FindBodyOn(in ClimbSurface surface, bool floating)
         {
-            foreach (HumanoidLivingController body in BodySoftContact.Bodies)
+            // Not the walking bodies (BodySoftContact): a player's death takes the living controller off the corpse.
+            foreach (BodyDraggable body in SceneRegistry<BodyDraggable>.All)
             {
                 if (body == null || StowRegistry.IsStowed(body.gameObject) || SeatRegistry.TryGetSeatOf(body.gameObject, out ISeat _))
                 {
                     continue;
                 }
 
-                Vector3 root = body.ServerRoot;
+                Vector3 root = RootOf(body.gameObject);
                 if (Mathf.Abs(root.y - surface.Height) <= OnTop && surface.IsOver(root, BodyRadius * 0.5f)
-                    && (floating || !body.TryGetComponent(out HumanoidBodyStateMachine state) || !state.Snapshot.IsFloating))
+                    && (floating || !IsFloating(body, root)))
                 {
                     return body;
                 }
@@ -122,6 +149,12 @@ namespace SS3D.Systems.Entities.Humanoid
 
             return null;
         }
+
+        /// <summary>A corpse takes no steps, so nothing keeps its floating state up to date: ask what holds it there.</summary>
+        private static bool IsFloating(BodyDraggable body, Vector3 root) =>
+            body.TryGetComponent(out HumanoidLivingController _) && body.TryGetComponent(out HumanoidBodyStateMachine state)
+                ? state.Snapshot.IsFloating
+                : HumanoidSpaceSupport.GetSupportFor(body, root) == HumanoidSupportState.Unsupported;
 
         /// <summary>
         /// Whether a body fits standing at <paramref name="feet"/>. The furniture climbed, other people (who make way) and loose
@@ -148,12 +181,22 @@ namespace SS3D.Systems.Entities.Humanoid
             Physics.Raycast(feet + (Vector3.up * ClimbRules.StepHeight), Vector3.down, ClimbRules.StepHeight * 2f,
                 StationBounds.WithoutCeiling(Physics.DefaultRaycastLayers), QueryTriggerInteraction.Ignore);
 
-        /// <summary>Nothing solid stands between the body and where it climbs from.</summary>
+        /// <summary>Nothing solid stands between a body with its feet at <paramref name="from"/> and <paramref name="to"/>.</summary>
         private static bool IsWayClear(Vector3 from, Vector3 to, Transform furniture, GameObject body)
         {
-            Vector3 waist = Vector3.up * (BodyHeight * 0.5f);
-            return !Physics.Linecast(from + waist, to + waist, out RaycastHit hit, StationBounds.WithoutCeiling(Physics.DefaultRaycastLayers),
-                QueryTriggerInteraction.Ignore) || !IsInTheWay(hit.collider, furniture, body);
+            // Every hit, not the first: a person or an item may stand in front of the pane.
+            Vector3 way = to - from;
+            int count = Physics.RaycastNonAlloc(from + (Vector3.up * (BodyHeight * 0.5f)), way.normalized, Hits, way.magnitude,
+                StationBounds.WithoutCeiling(Physics.DefaultRaycastLayers), QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (IsInTheWay(Hits[i].collider, furniture, body))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private static bool IsInTheWay(Collider hit, Transform furniture, GameObject body) =>
@@ -165,6 +208,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private static int ForgetRound()
         {
             Array.Clear(Overlaps, 0, Overlaps.Length);
+            Array.Clear(Hits, 0, Hits.Length);
             Spots.Clear();
             return 0;
         }
