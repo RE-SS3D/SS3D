@@ -225,12 +225,12 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void NewFurniture_NeverStandsInADoorway()
+        public void NewFurniture_NeverStandsInADoorway([Values(TileLayer.Turf, TileLayer.Firelock)] TileLayer layer)
         {
             Vector3 right = Cell + Vector3.right;
             TileMapTestUtilities.PlacePlenum(_context, right);
             TileMapTestUtilities.PlacePlenum(_context, Cell + Vector3.left);
-            TileObjectSo door = TileMapTestUtilities.CreateTileSo(TileLayer.Turf, "TestDoor");
+            TileObjectSo door = TileMapTestUtilities.CreateTileSo(layer, "TestDoor");
             door.genericType = TileObjectGenericType.Door;
             Assert.IsTrue(_context.Map.PlaceTileObject(door, right, Direction.North, true, false, true, out _));
 

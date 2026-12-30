@@ -136,9 +136,11 @@ namespace SS3D.Systems.Furniture
             return false;
         }
 
+        /// <summary>Whether a door stands on the tile: an airlock on the turf layer, or a firelock on its own.</summary>
         private static bool IsDoorway(TileMap map, Vector2Int cell) =>
-            map.TryGetTileLocation(TileLayer.Turf, World(cell), out ITileLocation location)
-            && location.TryGetPlacedObject(out PlacedTileObject turf) && turf != null && turf.GenericType == TileObjectGenericType.Door;
+            (map.TryGetTileLocation(TileLayer.Turf, World(cell), out ITileLocation location)
+                && location.TryGetPlacedObject(out PlacedTileObject turf) && turf != null && turf.GenericType == TileObjectGenericType.Door)
+            || (map.TryGetTileLocation(TileLayer.Firelock, World(cell), out ITileLocation firelock) && !firelock.IsFullyEmpty());
 
         private static Vector3 World(Vector2Int cell) => new(cell.x, 0f, cell.y);
 
