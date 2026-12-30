@@ -37,7 +37,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | disposal | [disposal](../design/disposal.md) | [disposal-item-network](../archive/architecture/2026-07_disposal-item-network.md) — shipped; [disposal-unit](../plans/disposal-unit.plan.md), [disposal-parity](../plans/disposal-parity.plan.md) — in-progress | [disposal](systems/disposal.md) — partial |
 | economy | [economy](../design/economy.md) | none yet | [economy](systems/economy.md) — partial |
 | electricity | [electricity](../design/electricity.md) | [solar-generation](../archive/architecture/2026-07_solar-generation.md), [mi-area-electricity-debt](../archive/architecture/2026-07_mi-area-electricity-debt.md) — shipped; [engineering-tools](../plans/engineering-tools.plan.md), [power-cells](../plans/power-cells.plan.md), [meson-vision](../plans/meson-vision.plan.md) — in-progress; [power-tg-parity](../plans/power-tg-parity.plan.md) — planned; [supermatter engine plan](../archive/plans/supermatter-engine.plan.md) — shipped | [electricity](systems/electricity.md) — partial; [supermatter](systems/supermatter.md) — shipped |
-| event-director | [event-director](../design/event-director.md) | [event-director](2026-12_event-director.md) — in-progress | none yet |
+| event-director | [event-director](../design/event-director.md) | [event-director](2026-12_event-director.md) — in-progress | [director](systems/director.md) — partial |
 | examine | [examine](../design/examine.md) | [examine-and-action-feedback](2026-11_examine-and-action-feedback.md) — in-progress | [examine](systems/examine.md) — partial |
 | explosives-destruction | [explosives-destruction](../design/explosives-destruction.md) | [structural-destruction](2026-07_structural-destruction.md) — in-progress | [structural-destruction](systems/structural-destruction.md) — partial |
 | fov | [fov](../design/fov.md) | [fov-rework](../archive/architecture/2026-11_fov-rework.md) — shipped | [fov](systems/fov.md) — partial |
@@ -95,6 +95,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [crafting](systems/crafting.md) | stub | No system of its own; hand recipes live in [assembly](systems/assembly.md) |
 | [data-codegen](systems/data-codegen.md) | partial | Asset databases, generated refs, Addressables |
 | [cargo](systems/cargo.md) | partial | Supply ordering console, Cargo budget ledger, approval gating, supply crates, cargo pad |
+| [director](systems/director.md) | partial | The event director: reads the station once a second, paces waves by tension and starts station events (breaker trip, pipes, dust, gravity, grid check, rats, carp) |
 | [disposal](systems/disposal.md) | partial | Disposal units, delivery chutes, pipes and their building, outlets, parcels, and the trash room (conveyors, recycler, stacker, mass driver) |
 | [economy](systems/economy.md) | partial | Accounts, department budgets, salaries, vendor prices |
 | [dragging](systems/dragging.md) | partial | Dragging anyone or furniture on a rope, breaking free, reserved hand, the grip on a dragged body, holding, choking, throwing and slamming someone on a table; furniture has no drag pose |

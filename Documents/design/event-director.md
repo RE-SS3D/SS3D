@@ -14,7 +14,9 @@ This replaces the random timer /tg/station uses (`code/controllers/subsystem/eve
 
 **Doing well is never punished.** A competent crew gets its next event sooner, because the station is calm. It never gets a bigger one for being competent.
 
-**Every job should be needed.** Faults and creatures feed Engineering, Security and Medical, and never give a Bartender or a Chemist anything to do. So there are two kinds of event (§5), and the director looks at who has been waiting (§4).
+**Every job should be needed.** Faults and creatures feed Engineering, Security and Medical, and never give a Bartender or a Chemist anything to do. So there are two kinds of event (§5), and the director looks at who has been waiting (§4). The second kind is postponed, so for now those jobs get nothing from it.
+
+**Subtle is good.** Most events are noticed by the people near them, not announced to everyone (owner, 2026-12-30, after trying each one).
 
 ## 2. Tension
 
@@ -40,9 +42,9 @@ A round has no fixed length: the crew can call the shuttle ([round-end](round-en
 
 | Part | What the director does | It ends when |
 |---|---|---|
-| **Build-up** | Small events and requests | Tension passes the storyteller's peak, or the build-up has lasted long enough for a bigger event |
+| **Build-up** | Small events, and requests once they exist | Tension passes the storyteller's peak, or the build-up has lasted long enough for a bigger event |
 | **Peak** | One or two medium events, or one large | They have played out and tension is falling |
-| **Recovery** | Requests only | Tension is low and a minimum rest has passed |
+| **Recovery** | Requests only; nothing while there are none | Tension is low and a minimum rest has passed |
 
 **Escalation.** The first wave has nothing large. From the second wave on, large events are possible, and each wave's rest is a little shorter, down to a floor. Time drives this, never how well the crew is doing. A long round gets harder to hold together, which makes calling the shuttle a real decision.
 
@@ -77,12 +79,17 @@ A good event gives work to several jobs in a chain, happens somewhere so that pe
 | **Burst pipe** | Small | A pipe tears open, and the room and its line trade air until it is welded: a waste line draws the room's air out, a line under pressure blows into it. Never a line at the room's own pressure, where nobody would notice ([atmospherics](atmospherics.md) §8) | **Engineer** | No |
 | **Space dust** | Small | A speck of debris opens a small breach in the hull ([explosives-destruction](explosives-destruction.md) §4). /tg/ `dust.dm` | **Engineer**, Doctor | No |
 | **Vent infestation** | Small; medium with hostile rats | Rats climb out of a vent ([npcs](npcs.md) §8). /tg/ `vent_clog.dm` | **Janitor**; hostile: **Security**, Doctor | No |
-| **Scrubber overflow** | Small | Scrubbers in a few rooms spill slippery froth, which stays until mopped ([cleaning](cleaning.md) §2–§3). /tg/ `scrubber_overflow.dm` | **Janitor**, Doctor | Yes |
-| **Bad batch** | Medium | One vending machine's stock is tainted. Whoever eats or drinks from it sickens and vomits, until someone works out what the patients had in common | **Doctor**, Chemist, Janitor, Security | No |
 | **Gas leak** | Medium | A pipe leaks plasma or CO₂ into a room. See below | **Engineer**, Doctor | No |
 | **Gravity outage** | Medium | The gravity generator's breaker trips and the station floats until it is reset and has spun up again ([gravity](gravity.md) §1). Once a round. /tg/ `gravity_generator_blackout.dm` | **Engineer**, everyone | Yes |
 | **Grid check** | Medium | The whole station loses power. Each room gets it back by itself after 1–4 minutes, or sooner when someone resets its APC ([electricity](electricity.md) §4). The main engine's rooms and the gravity generator's keep theirs. Once a round. /tg/ `grid_check.dm` (owner, 2026-12-28) | **Engineer**, everyone | Yes, and when it is over |
 | **Carp migration** | Medium; large with more carp | Space carp come in from outside ([npcs](npcs.md)). /tg/ `carp_migration.dm` | **Security**, Doctor, Engineer, Janitor | Yes, as unidentified lifesigns: what they are is for the crew to find out (owner, 2026-12-28) |
+
+**Postponed** (owner, 2026-12-30): too complex for what they add right now. They stay here as the plan for when the first set has proven itself.
+
+| Event | Size | What happens | Gives work to | Announced? |
+|---|---|---|---|---|
+| **Scrubber overflow** | Small | Scrubbers in a few rooms spill slippery froth, which stays until mopped ([cleaning](cleaning.md) §2–§3). /tg/ `scrubber_overflow.dm` | **Janitor**, Doctor | Yes |
+| **Bad batch** | Medium | One vending machine's stock is tainted. Whoever eats or drinks from it sickens and vomits, until someone works out what the patients had in common | **Doctor**, Chemist, Janitor, Security | No |
 | **Supply request** | Request | Central Command wants medicine, drinks or materials by a deadline. Anyone can put them on a cargo pad, and the credits go to the department that made them ([cargo](cargo.md)) | One of **Chemist**, **Bartender** or **Engineer**; Assistant | Yes |
 | **Inspection** | Request | Ten minutes' warning, then the station is graded on dirt, dead lights, unpowered rooms and breaches. A good grade pays every department | **Captain**, Janitor, Engineer, Assistant | Yes |
 
@@ -129,6 +136,8 @@ The director is on by default (owner, 2026-12-28). An administrator picks the st
 
 ## 9. Worked example
 
+With the postponed requests in it. Without them, the build-up starts with the dark cargo bay and the recovery is quiet.
+
 Central Command, seven crew: Captain, Engineer, Doctor, Chemist, Bartender, Janitor, Security.
 
 | Time | What happens | Director |
@@ -144,6 +153,7 @@ Central Command, seven crew: Captain, Engineer, Doctor, Chemist, Bartender, Jani
 
 ## 10. Out of scope for this pass
 
+- Requests, scrubber overflow and bad batch (§5, Postponed).
 - Antagonists created by the director. /tg/'s Dynamic does this; it waits until the traitor exists.
 - Help for a struggling crew.
 - Players voting on the storyteller.

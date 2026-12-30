@@ -141,7 +141,7 @@ namespace EditorTests.Director
         {
             FakeStationEvent lost = new("lost", StationEventSize.Small, "Engineer") { NoTarget = "nowhere to go", Weight = 100000f };
             FakeStationEvent found = new("found", StationEventSize.Small, "Engineer") { Weight = 1f };
-            DirectorRun run = new(new IStationEvent[] { lost, found }, EventDirectorSettings.Default, 1, 0f);
+            DirectorRun run = new(new IStationEvent[] { lost, found }, DirectorRulesTests.Shadow, 1, 0f);
             StepUntilPending(run);
             Assert.AreSame(found, run.Pending.Event);
             Assert.IsTrue(run.Journal.Lines.Any(line => line.EndsWith("No target for lost: nowhere to go")));
@@ -199,7 +199,7 @@ namespace EditorTests.Director
         public void AnAdmin_StartsAnEventAtOnce_InShadowModeToo()
         {
             FakeStationEvent dust = new("dust", StationEventSize.Large, "Engineer") { CanAct = true };
-            DirectorRun run = new(new IStationEvent[] { dust }, EventDirectorSettings.Default, 1, 0f);
+            DirectorRun run = new(new IStationEvent[] { dust }, DirectorRulesTests.Shadow, 1, 0f);
             run.Step(1f, Reading());
             Assert.IsNull(run.StartByHand(dust), "settling in or not");
             Assert.AreEqual(1, dust.Starts);
@@ -232,7 +232,7 @@ namespace EditorTests.Director
             new FakeStationEvent("dust", StationEventSize.Small, "Engineer", "Doctor") { Occupies = StationSystem.Hull },
             new FakeStationEvent("carp", StationEventSize.Medium, "Security", "Doctor") { Occupies = StationSystem.Space },
             new FakeStationEvent("leak", StationEventSize.Medium, "Engineer", "Doctor") { Occupies = StationSystem.Pipes },
-        }, EventDirectorSettings.Default, seed, 0f);
+        }, DirectorRulesTests.Shadow, seed, 0f);
 
         private static StationReading Reading() => DirectorRulesTests.Crew(8, Jobs);
 

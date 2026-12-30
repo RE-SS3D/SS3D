@@ -58,10 +58,10 @@ namespace SS3D.Systems.Rounds
         /// <summary>Ids of the events switched off; null for none.</summary>
         public string[] Disabled;
 
-        /// <summary>Shadow until the events can act (2026-12_event-director.md, Phase 1); then on (owner, 2026-12-28).</summary>
+        /// <summary>On, under Central Command (<c>event-director.md</c> §6).</summary>
         public static EventDirectorSettings Default => new()
         {
-            Mode = DirectorMode.Shadow,
+            Mode = DirectorMode.On,
             Storyteller = Storyteller.CentralCommand,
             Frequency = EventFrequency.Normal,
             LargestSize = StationEventSize.Large,

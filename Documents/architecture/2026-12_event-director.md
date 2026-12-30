@@ -2,11 +2,11 @@
 > Touches systems: rounds-lobby, npcs, electricity, atmospherics, gravity, structural-destruction, evacuation, chat-audio-screens, ingame-console
 > Status: in-progress
 
-**Progress:** Phase 1 (the director in shadow mode) is built. The seven events of Phase 2 and the grid check are built and tested on Firststation; a hand check of each and a round with the director on are next. The Server Settings redraw and the Random storyteller (Phase 1b) are in the game.
+**Progress:** Phases 1, 1b and 2 are built and tested, and the owner has tried every event by hand (2026-12-30). The director is on by default. Left: a round on Firststation with it on, and a second client. Phase 3 is postponed.
 
 # Event director (Dec 2026)
 
-A director that starts station events by how the round is going. It is built first in shadow mode, where it decides and logs but starts nothing. Then come the seven events whose systems already work, then the four that need something new. All of it is one branch (`feature/event-director`) and one PR (owner, 2026-12-28).
+A director that starts station events by how the round is going. It is built first in shadow mode, where it decides and logs but starts nothing. Then come the seven events whose systems already work. The four that need something new are postponed (Phase 3). All of it is one branch (`feature/event-director`) and one PR (owner, 2026-12-28).
 
 ## Starting state (2026-12-28, `b3b38d38a`)
 
@@ -89,7 +89,7 @@ All to be tuned from shadow logs.
 - [x] `StationSense`, `DirectorSubSystem`, the event list, and the *describe* half of the seven events.
 - [x] The log and the `director` command. `start` refuses until an event can act.
 - [x] The lobby: a **Station events** section in Server Settings (director, storyteller with its explanation, how often, largest size, events), a **Storyteller** row in Server Info.
-- [ ] The default stays shadow on the branch until Phase 2 works, then becomes on.
+- [x] The default stays shadow on the branch until Phase 2 works, then becomes on (2026-12-30). A server that saved its settings while the default was shadow keeps shadow.
 - [x] Run a full round on Firststation in shadow and read the log: every event finds a target there, or says why not.
 
 **Where the build differs from the lines above** (2026-12-28):
@@ -114,7 +114,7 @@ The owner found the form too long with the events in it (2026-12-28), and approv
 
 ### Phase 2: The seven events
 
-Each is still to be checked by hand on Firststation with `director start <event>`, which works in shadow mode too.
+The owner tried each one by hand on Firststation with `director start <event>` (2026-12-30): they work well, and being mostly subtle is right.
 
 - [x] **The machinery.** `IStationEvent.Start` and `IsOver`; an event that can't start after its warning is dropped with the reason. Plans that must remember more than a tile (the pipe, the creatures) are subclasses of `EventPlan`.
 - [x] **Gravity outage.** Turns the breaker off and announces it then. The generator takes 100 s to run down, so a quick Engineer saves the gravity.
@@ -128,18 +128,18 @@ Each is still to be checked by hand on Firststation with `director start <event>
 - [x] Announcements from Central Command, for the events that have one, each followed by /tg/'s announcer: `granomalies.ogg` for gravity and `aliens.ogg` ("unidentified lifesigns") for carp, where /tg/ itself plays its general `attention.ogg`. The grid check has `poweroff.ogg` and `poweron.ogg`. The other five stay silent, hostile rats too (owner, 2026-12-28).
 - [ ] A round on Firststation with the director on.
 
-### Phase 3: The four that need something new
+### Phase 3: The four that need something new (postponed)
 
-Planned in detail when Phase 2 works. They matter more than their place in the order suggests: **until they exist, the Chemist, Bartender and Captain get no work from the director, and every recovery is silent,** since only requests are allowed in it.
+Not part of this effort (owner, 2026-12-30): inspection and supply request are too complex right now, and the other two wait with them. What that costs: **until they exist, the Chemist, Bartender and Captain get no work from the director, and every recovery is silent,** since only requests are allowed in it.
 
-- [ ] **Inspection**: grade dirt, dead lights, unpowered rooms and breaches; pay departments through `EconomySubSystem`.
-- [ ] **Supply request**: recognise what is on a cargo pad, a deadline, payment, and a list of what the station can make.
-- [ ] **Scrubber overflow**: a froth liquid that slips, poured with `FloorLiquidTiles.Pour`.
-- [ ] **Bad batch**: taint on a vendor's stock that food and drink carry into whoever eats them.
+- **Inspection**: grade dirt, dead lights, unpowered rooms and breaches; pay departments through `EconomySubSystem`.
+- **Supply request**: recognise what is on a cargo pad, a deadline, payment, and a list of what the station can make.
+- **Scrubber overflow**: a froth liquid that slips, poured with `FloorLiquidTiles.Pour`.
+- **Bad batch**: taint on a vendor's stock that food and drink carry into whoever eats them.
 
 ### Phase 4: Finish
 
-- [ ] A `director` system map, the INDEX row, slice R7 and row ENG14, and the design doc where the build differed (`update-system-docs`).
+- [x] A [director](systems/director.md) system map, the INDEX row, slice R7 and row ENG14, and the design doc where the build differed.
 - [ ] The full checks below, then the owner's playtest.
 
 ## Owner answers (2026-12-28)

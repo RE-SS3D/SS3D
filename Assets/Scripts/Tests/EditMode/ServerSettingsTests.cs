@@ -62,7 +62,7 @@ namespace EditorTests
             Assert.IsFalse(loaded.With("space-dust", enabled: true).IsDisabled("space-dust"));
 
             EventDirectorSettings old = JsonUtility.FromJson<SavedServerInfo>("{\"serverName\":\"Old\"}").EventDirector;
-            Assert.AreEqual(EventDirectorSettings.Default.Mode, old.Mode, "a file from before the director keeps the defaults");
+            Assert.AreEqual(DirectorMode.On, old.Mode, "a file from before the director gets it switched on");
             Assert.AreEqual(StationEventSize.Large, old.LargestSize);
         }
 

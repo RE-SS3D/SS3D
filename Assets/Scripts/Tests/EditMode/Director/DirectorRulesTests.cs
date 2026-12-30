@@ -254,9 +254,20 @@ namespace EditorTests.Director
 
         private static PickContext Context() => new()
         {
-            Now = 310f, Reading = Crew(4, "Engineer"), Wave = InBuildUp(), Rules = CentralCommand, Settings = EventDirectorSettings.Default,
+            Now = 310f, Reading = Crew(4, "Engineer"), Wave = InBuildUp(), Rules = CentralCommand, Settings = Shadow,
             History = new EventHistory(), Demand = new JobDemand(), Occupied = Array.Empty<StationSystem>(),
         };
+
+        /// <summary>The defaults in shadow mode, which picks events that can't act too.</summary>
+        internal static EventDirectorSettings Shadow
+        {
+            get
+            {
+                EventDirectorSettings settings = EventDirectorSettings.Default;
+                settings.Mode = DirectorMode.Shadow;
+                return settings;
+            }
+        }
 
         internal static StationReading Crew(int living, params string[] jobs) =>
             new() { LivingCrew = living, Jobs = jobs.ToDictionary(job => job, _ => 1) };

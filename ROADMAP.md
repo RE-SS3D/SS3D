@@ -18,7 +18,7 @@ runs side by side, and regular public playtests try out whatever is new.
 | [A working station](#a-working-station) | Keep air, power, fire and structure in check, and take apart, rebuild or sabotage any of it | 5 of 12 done, 7 partial |
 | [Bodies and senses](#bodies-and-senses) | Move, fight, carry and get hurt as a physical body, and know only what you can see and hear | 3 of 10 done, 7 partial |
 | [Crew life](#crew-life) | Hold a job other people rely on, get paid, eat, drink, trade and keep the place running | 2 of 11 done, 9 partial |
-| [The story of a round](#the-story-of-a-round) | Traitors and operatives, arrests, disasters, and an evacuation that ends it | 3 of 9 done, 4 partial |
+| [The story of a round](#the-story-of-a-round) | Traitors and operatives, arrests, disasters, and an evacuation that ends it | 3 of 9 done, 5 partial |
 | [Playing together](#playing-together) | Download a release, join a server that's always up, and build your own station | 3 of 8 done, 4 partial |
 
 What already works, system by system, is in the
@@ -306,7 +306,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Arrest and the brig** | Cuff a suspect, search them and lock them up (no cells yet) | ✅✅✅🟡🟡⬜⬜⬜⬜⬜⬜ |
 | ✅ | **Evacuation** | Call the shuttle, get to it in time, and the round ends when it reaches CentCom | ✅✅ |
 | 🟡 | **Alerts and announcements** | The whole station hears when something is wrong, and the Captain can address the crew (only the nuke does so far) | 🟡🟡⬜⬜ |
-| ⬜ | **Station events** | Leaks, power failures, carp and orders from Central Command break up a quiet shift, paced to how the round is going | ⬜ |
+| 🟡 | **Station events** | Leaks, power failures, carp and orders from Central Command break up a quiet shift, paced to how the round is going (everything but the orders works) | 🟡 |
 | ✅ | **Ghosts** | Watch the rest of the round after you die, and jump to any player | ✅✅ |
 | 🟡 | **Round end** | A summary of who won and who was who, then the next round starts by itself | — |
 
@@ -351,7 +351,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ⬜ | Alerts and announcements | Captain: station announcement from a console |
 | 🟡 | Alerts and announcements | Make a station announcement from the communications console |
 | ⬜ | Alerts and announcements | Set the station alert level (green / blue / red) |
-| ⬜ | Station events | Station events that make work during a quiet shift (breaker trip, gas leak, space dust, carp, an order from Central Command) |
+| 🟡 | Station events | Station events that make work during a quiet shift (breaker trip, gas leak, space dust, carp, an order from Central Command) |
 | ✅ | Ghosts | Observe as a ghost after death |
 | ✅ | Ghosts | Ghost: jump to a player, from the ability bar |
 
@@ -384,7 +384,7 @@ job worth playing, **full shift** what an SS13 player expects of it.
 |---|---|---|
 | Captain | ✅✅✅ | ✅✅🟡🟡⬜⬜⬜ |
 | Security Officer | ✅✅✅✅✅✅🟡 | ✅🟡🟡⬜⬜ |
-| Station Engineer | ✅✅✅✅✅✅ | ✅✅✅✅✅✅🟡🟡🟡⬜⬜⬜ |
+| Station Engineer | ✅✅✅✅✅✅ | ✅✅✅✅✅✅🟡🟡🟡🟡⬜⬜ |
 | Medical Doctor | ✅✅✅✅✅ | ✅✅⬜⬜⬜⬜⬜ |
 | Cargo Technician | ✅✅✅🟡🟡⬜ | ✅🟡⬜⬜⬜ |
 | Janitor | ✅✅🟡 | ✅✅✅✅✅✅✅✅🟡🟡 |

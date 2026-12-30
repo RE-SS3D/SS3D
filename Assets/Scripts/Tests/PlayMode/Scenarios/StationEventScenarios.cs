@@ -69,9 +69,11 @@ namespace SS3D.Tests
             yield return null;
             int creatures = SceneRegistry<NpcActor>.All.Count;
             HashSet<string> picked = new();
+            EventDirectorSettings shadow = EventDirectorSettings.Default;
+            shadow.Mode = DirectorMode.Shadow;
             for (int seed = 1; seed <= Rounds; seed++)
             {
-                DirectorRun run = new(StationEvents.All, EventDirectorSettings.Default, seed, 0f);
+                DirectorRun run = new(StationEvents.All, shadow, seed, 0f);
                 for (int second = 0; second < 45 * 60; second++)
                 {
                     run.Step(1f, FullCrew());
