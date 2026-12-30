@@ -7,6 +7,7 @@ using SS3D.Systems.Entities.Humanoid.Driving;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
@@ -127,7 +128,8 @@ namespace SS3D.Systems.Furniture
             IReadOnlyList<Draggable> furniture = SceneRegistry<Draggable>.All;
             for (int i = 0; i < furniture.Count && !HasObject; i++)
             {
-                HasObject = furniture[i] != null && Contains(volume, furniture[i].FootprintPosition);
+                HasObject = furniture[i] != null && Contains(volume, furniture[i].FootprintPosition)
+                    && !(furniture[i].TryGetComponent(out FurnitureParcel piece) && piece.Stowed);
             }
 
             IReadOnlyList<AirlockDoorwayBlocker> blockers = SceneRegistry<AirlockDoorwayBlocker>.All;
@@ -196,7 +198,8 @@ namespace SS3D.Systems.Furniture
 
         private void AddBody(Entity entity)
         {
-            if (entity != null && !_bodies.Contains(entity))
+            // Somebody in a disposal pipe is under the floor.
+            if (entity != null && !_bodies.Contains(entity) && !StowRegistry.IsInPipe(entity.gameObject))
             {
                 _bodies.Add(entity);
             }

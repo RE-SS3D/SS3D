@@ -128,7 +128,7 @@ namespace SS3D.Systems.Assembly
 
         /// <summary>A step that is only offered to say why it can't go also stops once under way: the welder was put out.</summary>
         protected override bool CanContinue(InteractionEvent interactionEvent) =>
-            CanInteract(interactionEvent)
+            CanInteract(interactionEvent) && HasExtras(interactionEvent)
             && !AssemblyToolCheck.Describe(AssemblyToolCheck.GetHeldItem(interactionEvent)).SwitchedOff;
 
         protected override DelayedCancelReason ResolveCannotInteractReason(InteractionEvent interactionEvent)
@@ -145,6 +145,11 @@ namespace SS3D.Systems.Assembly
             }
 
             AssemblyInputInfo info = AssemblyToolCheck.Describe(held);
+            if (!HasExtras(interactionEvent))
+            {
+                return DelayedCancelReason.MissingMaterials;
+            }
+
             if (!AssemblyEngine.CanRun(_host, _step, info, out _))
             {
                 return _step.Requirement == AssemblyRequirementKind.Tool
@@ -161,12 +166,14 @@ namespace SS3D.Systems.Assembly
             string warning = AssemblyEngine.BlockedWarning(_host, _step, AssemblyToolCheck.Describe(AssemblyToolCheck.GetHeldItem(interactionEvent)));
             if (warning != null)
             {
-                NetworkObject actor = InteractionNarration.ActorOf(interactionEvent);
-                if (actor != null && actor.IsServerInitialized && SubSystems.TryGet(out ActionMessageSubSystem messages))
-                {
-                    messages.Warn(warning, actor);
-                }
+                Warn(interactionEvent, warning);
+                return false;
+            }
 
+            if (!HasExtras(interactionEvent))
+            {
+                AssemblyPartRequirement needed = _step.NearbyItems[0];
+                Warn(interactionEvent, ActionMessageKeys.AssemblyAlsoNeeds, AssemblyNames.FormatCount(needed.AssetName, needed.Count));
                 return false;
             }
 
@@ -217,6 +224,19 @@ namespace SS3D.Systems.Assembly
         private bool InReach(InteractionEvent interactionEvent) =>
             _host.IsInHandsOf(interactionEvent?.Source) || InteractionExtensions.RangeCheck(interactionEvent);
 
+        private static void Warn(InteractionEvent interactionEvent, string key, string word = null)
+        {
+            NetworkObject actor = InteractionNarration.ActorOf(interactionEvent);
+            if (actor != null && actor.IsServerInitialized && SubSystems.TryGet(out ActionMessageSubSystem messages))
+            {
+                messages.Warn(key, actor, word);
+            }
+        }
+
+        /// <summary>Whether what a held-material step needs besides it is to hand; true for a step that needs nothing more.</summary>
+        private bool HasExtras(InteractionEvent interactionEvent) =>
+            _step.Requirement != AssemblyRequirementKind.Item || _step.NearbyItems == null || HasPartsToHand(interactionEvent);
+
         private bool HasPartsToHand(InteractionEvent interactionEvent) =>
             AssemblyNearby.TryGather(interactionEvent?.Source, _host.HostItem, _step.NearbyItems, PartsScratch);
 
@@ -232,7 +252,7 @@ namespace SS3D.Systems.Assembly
             Vector3 burstPoint = ResolveWorkPoint(interactionEvent);
             Vector3 worker = ResolveWorkerPosition(interactionEvent, burstPoint);
             Hand hand = AssemblyToolCheck.GetActingHand(interactionEvent);
-            if (AssemblyEngine.TryExecute(_host, _step, new AssemblyNearby.Input(new List<Item>(PartsScratch)), hand))
+            if (AssemblyEngine.TryExecute(_host, _step, new AssemblyNearby.Input(new List<Item>(PartsScratch), _step.NearbyItems), hand))
             {
                 PlayCompleteCue(cuePosition);
                 AssemblyToolAudio.ServerPlayCompleteBurst(burstPoint, worker, AssemblyWorkVfxKind.Machinery);
@@ -244,6 +264,11 @@ namespace SS3D.Systems.Assembly
             if (_step.Requirement == AssemblyRequirementKind.Nearby)
             {
                 CompleteNearby(interactionEvent);
+                return;
+            }
+
+            if (!HasExtras(interactionEvent))
+            {
                 return;
             }
 
@@ -266,8 +291,10 @@ namespace SS3D.Systems.Assembly
             AssemblyWorkVfxKind vfx = ResolveVfx(interactionEvent, held);
             Hand hand = AssemblyToolCheck.GetActingHand(interactionEvent);
             ItemAssemblyInput input = new(held);
+            AssemblyNearby.Input extras = _step.NearbyItems != null ? new(new List<Item>(PartsScratch), _step.NearbyItems) : null;
             if (AssemblyEngine.TryExecute(_host, _step, input, hand))
             {
+                extras?.TrySpend(1);
                 PlayCompleteCue(cuePosition);
                 AssemblyToolAudio.ServerPlayCompleteBurst(burstPoint, worker, vfx);
             }

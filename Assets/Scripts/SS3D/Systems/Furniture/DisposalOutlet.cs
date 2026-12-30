@@ -9,8 +9,10 @@ using SS3D.Core.Behaviours;
 using SS3D.Data.Persistence;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Furniture.Disposal;
+using SS3D.Systems.Furniture.TrashRoom;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -19,10 +21,11 @@ namespace SS3D.Systems.Furniture
 {
     /// <summary>
     /// Where a disposal run comes out (design disposal.md §5, /tg/ <c>outlet.dm</c>): it buzzes, and throws what arrived a
-    /// couple of seconds later, as far as a multitool set it.
+    /// couple of seconds later, as far as a multitool set it. In front of a conveyor belt it lays everything on that instead,
+    /// however far it is set to throw, so nothing misses it.
     /// </summary>
     public class DisposalOutlet : NetworkActor, IDisposalElement, IInteractionTarget, IEditableSetup, IExamineContentProvider,
-        IEmaggable
+        IEmaggable, IBeltFeeder
     {
         /// <summary>/tg/'s settings, turtle, bumblebee and bullet: tiles thrown.</summary>
         private const int NearThrow = 2;
@@ -42,6 +45,15 @@ namespace SS3D.Systems.Furniture
         /// <summary>How far in front of the outlet's middle things come out, m.</summary>
         private const float MouthDistance = 0.85f;
 
+        /// <summary>So a crate doesn't come out into the person before it.</summary>
+        private const float BigEverySeconds = 0.6f;
+
+        /// <summary>A crate waits inside until the last one is this far along the belt, metres.</summary>
+        private const float CrateRoom = 1.05f;
+
+        /// <summary>But no longer than this, whatever is in the way: there may be somebody in it.</summary>
+        private const float CrateWaitSeconds = 10f;
+
         /// <summary>/tg/ <c>use_tool(src, user, 20)</c>.</summary>
         private const float SliceSeconds = 2f;
 
@@ -51,7 +63,11 @@ namespace SS3D.Systems.Furniture
         private NetworkAnimator _networkAnimator;
 
         private readonly List<Arrival> _arrivals = new();
-        private readonly DisposalDoors _doors = new();
+        private readonly DisposalDoors _doors = DisposalDoors.OfOutlet();
+
+        /// <summary>People, crates and lockers on their way onto a belt, which takes them one at a time.</summary>
+        private readonly List<GameObject> _big = new();
+        private float _nextBigAt;
         private float _buzzedAt = float.NegativeInfinity;
         private int _throwTiles = NearThrow;
 
@@ -81,7 +97,10 @@ namespace SS3D.Systems.Furniture
         {
             base.OnStartServer();
             _syncedThrowTiles.Value = _throwTiles;
+            ConveyorBelt.ServerFeederChanged(this);
         }
+
+        public Vector3 FeedsAt => transform.position + transform.forward;
 
         private void Update()
         {
@@ -100,6 +119,22 @@ namespace SS3D.Systems.Furniture
 
                 _arrivals.RemoveAt(i);
                 Throw(arrival);
+            }
+
+            if (_big.Count > 0 && Time.time >= _nextBigAt)
+            {
+                // People don't wait for room.
+                int person = _big.FindIndex(big => big == null || !big.TryGetComponent(out FurnitureParcel _));
+                if (person >= 0 || Time.time >= _nextBigAt + CrateWaitSeconds || !HasBeltInFront(out int map) || HasRoomInFront(map))
+                {
+                    // They may have shut while it waited.
+                    bool open = _doors.AreOpen;
+                    PlayOpenAnimation();
+                    if (open)
+                    {
+                        LetOutBig(Mathf.Max(person, 0));
+                    }
+                }
             }
         }
 
@@ -146,9 +181,75 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            Vector3 way = GetFacingDirection();
-            disposal.ServerLetOut(arrival.Items, arrival.Riders, arrival.Air, transform.position + (way * MouthDistance),
-                way, _throwTiles, arrival.Freight);
+            bool belt = HasBeltInFront(out int map);
+            if (belt)
+            {
+                if (_big.Count == 0)
+                {
+                    _nextBigAt = Mathf.Max(_nextBigAt, Time.time);
+                }
+
+                _big.AddRange(arrival.Riders);
+                foreach (FurnitureParcel crate in arrival.Freight ?? Array.Empty<FurnitureParcel>())
+                {
+                    if (crate != null)
+                    {
+                        _big.Add(crate.gameObject);
+                    }
+                }
+            }
+
+            disposal.ServerLetOut(arrival.Items, belt ? Array.Empty<GameObject>() : arrival.Riders, arrival.Air, Mouth, GetFacingDirection(), belt ? NearThrow : _throwTiles,
+                belt ? null : arrival.Freight, belt ? map : null);
+        }
+
+        private Vector3 Mouth => transform.position + (GetFacingDirection() * MouthDistance);
+
+        private bool HasBeltInFront(out int map)
+        {
+            map = TileMaps.TileOf(transform).MapId;
+            return ConveyorBelt.TryGetAt(Mouth, map, out ConveyorBelt _);
+        }
+
+        /// <summary>Whether no crate is on the tile in front, or still near it on the line. One parked beside the belt isn't in the way.</summary>
+        private bool HasRoomInFront(int map)
+        {
+            Vector3 place = FeedsAt;
+            foreach (Draggable piece in SceneRegistry<Draggable>.All)
+            {
+                Vector3 off = piece.FootprintPosition - place;
+                off.y = 0f;
+                if (off.sqrMagnitude < CrateRoom * CrateRoom && !(piece.TryGetComponent(out FurnitureParcel parcel) && parcel.Stowed)
+                    && ConveyorBelt.TryGetAt(piece.FootprintPosition, map, out ConveyorBelt _))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private void LetOutBig(int index)
+        {
+            GameObject big = _big[index];
+            _big.RemoveAt(index);
+            _nextBigAt = Time.time + BigEverySeconds;
+            if (big == null)
+            {
+                return;
+            }
+
+            if (big.TryGetComponent(out FurnitureParcel crate))
+            {
+                crate.ServerLetOut(FeedsAt, GetFacingDirection(), 0f);
+            }
+            else if (SubSystems.TryGet(out DisposalSubSystem disposal))
+            {
+                // Onto the belt in front, not past it.
+                bool step = DeckSteps.TryGetTop(Mouth, out float top);
+                Vector3 from = step ? new Vector3(Mouth.x, top, Mouth.z) : Mouth;
+                disposal.ServerLetOut(Array.Empty<Item>(), new[] { big }, null, from, GetFacingDirection(), step ? 1f - MouthDistance : NearThrow);
+            }
         }
 
         public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
@@ -168,6 +269,12 @@ namespace SS3D.Systems.Furniture
             }
 
             _arrivals.Clear();
+            while (_big.Count > 0)
+            {
+                LetOutBig(0);
+            }
+
+            ConveyorBelt.ServerFeederChanged(this);
         }
 
         /// <summary>Server: the welder takes it off the floor as a piece still attached there (/tg/).</summary>

@@ -1,0 +1,30 @@
+/* A line of text that never wraps (OneLineLabel.cs): it starts at its host's size and takes the next of these while it is too
+   wide. */
+
+.one-line-label {
+    justify-content: center;
+    min-width: 0;
+}
+
+.one-line-label__text {
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+}
+
+.one-line-label__text--note {
+    font-size: var(--ui-type-note);
+}
+
+.one-line-label__text--tag {
+    font-size: var(--ui-type-tag);
+}
+
+.one-line-label__text--fine {
+    font-size: var(--ui-type-fine);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

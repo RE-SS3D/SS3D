@@ -25,8 +25,8 @@ Transform:
   m_GameObject: {fileID: 1541257783122598681}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.07987837, z: 0}
-  m_LocalScale: {x: 0.3510819, y: 0.3510819, z: 0.3510819}
+  m_LocalPosition: {x: 0, y: 0.05052623, z: 0}
+  m_LocalScale: {x: 0.3629501, y: 0.3629501, z: 0.3629501}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5379887484922136979}
@@ -182,7 +182,7 @@ GameObject:
   - component: {fileID: 1869466377221690640}
   - component: {fileID: 7012700160345359691}
   - component: {fileID: 4427494194446842128}
-  - component: {fileID: 6345776051175367281}
+  - component: {fileID: 6180409485212319533}
   m_Layer: 10
   m_Name: ParcelSmall
   m_TagString: Untagged
@@ -232,7 +232,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 1
+  m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -262,6 +262,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 2081909342595332650}
   AttachmentPoint: {fileID: 6311512130502363032}
   AttachmentPointAlt: {fileID: 6311512130502363032}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 1
   _overrideIconRotation: 0
@@ -325,6 +326,7 @@ MonoBehaviour:
     Y: 0
     Z: 0
   _synchronizeRotation: 1
+  _rotationSensitivity: 0.5
   _rotationSnapping:
     X: 0
     Y: 0
@@ -522,7 +524,7 @@ MonoBehaviour:
   - {fileID: 8809289700206073470}
   _noun: a note
   _clickTakesOff: 0
---- !u!65 &6345776051175367281
+--- !u!65 &6180409485212319533
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -541,7 +543,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.2, y: 0.15975673, z: 0.14394358}
+  m_Size: {x: 0.2, y: 0.10105246, z: 0.14880954}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &6573670341736405749
 GameObject:
@@ -736,8 +738,8 @@ Transform:
   m_GameObject: {fileID: 9182154716693441391}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0.0000000037252903, y: 0.0012032215, z: 0.0017172769}
+  m_LocalScale: {x: 0.62499994, y: 0.62499994, z: 0.62499994}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8833760637642068360}
@@ -749,7 +751,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9182154716693441391}
-  m_Mesh: {fileID: 4300000, guid: eac758aadcf678e4dbcca6249cbf9630, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 0f3501b1e2dfe6740adf8ab03b84a606, type: 2}
 --- !u!23 &6238785431545980270
 MeshRenderer:
   m_ObjectHideFlags: 0

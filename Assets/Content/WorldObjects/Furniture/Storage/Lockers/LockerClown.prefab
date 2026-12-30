@@ -149,6 +149,7 @@ MonoBehaviour:
     Y: 0
     Z: 0
   _synchronizeRotation: 1
+  _rotationSensitivity: 0.5
   _rotationSnapping:
     X: 0
     Y: 0
@@ -373,6 +374,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 5319428014589496633}
   _networkObjectCache: {fileID: 5319428014589496633}
   _dragger: {fileID: 0}
+  _turnsToPull: 0
 --- !u!114 &100118500901700129
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -596,7 +598,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0.00000017881393, y: 0.86061376, z: 0.01440838}
-  m_LocalScale: {x: 0.9933008, y: 3.2427218, z: 1.2642221}
+  m_LocalScale: {x: 0.9933008, y: 4.4070706, z: 1.1964965}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 231281336221145037}
@@ -860,8 +862,8 @@ Transform:
   m_GameObject: {fileID: 5079514772482022252}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0.0885536, y: 0.16806951, z: 0.11218037}
+  m_LocalScale: {x: 1.4981314, y: 0.33766082, z: 1.2437104}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2504230959116988275}
@@ -873,7 +875,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5079514772482022252}
-  m_Mesh: {fileID: 4300000, guid: 492b9b808dbf13249ae2dc41fef0b2f1, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 0f3501b1e2dfe6740adf8ab03b84a606, type: 2}
 --- !u!23 &823068250199671657
 MeshRenderer:
   m_ObjectHideFlags: 0

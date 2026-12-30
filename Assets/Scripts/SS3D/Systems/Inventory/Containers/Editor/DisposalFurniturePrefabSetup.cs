@@ -10,7 +10,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 {
     /// <summary>
     /// Tier-B recipe for wrapping crates, lockers and gas canisters (design disposal.md §4): each one that can be dragged
-    /// gets a <see cref="FurnitureParcel"/>, its paper (the largest parcel's mesh stretched over it, tag label and all) and
+    /// gets a <see cref="FurnitureParcel"/>, its paper (the largest parcel's mesh stretched over it, with its tag's sticker) and
     /// a place on top for a note. Until a kind has a parcel model of its own: give its <c>ParcelCover</c> child that mesh, and this recipe
     /// leaves it. Run after the parcel, crate and canister recipes. Idempotent. No MenuItem: call <see cref="SetupAll"/>.
     /// </summary>
@@ -106,7 +106,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             Reference(root, child, shreds);
         }
 
-        /// <summary>The largest parcel's tag label, riding the stand-in paper as it does that parcel.</summary>
+        /// <summary>The parcels' sticker, on the stand-in paper at its own size.</summary>
         private static void EnsureLabel(GameObject cover, Transform source)
         {
             Transform label = cover.transform.Find(Label);
@@ -125,6 +125,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             renderer.sharedMaterials = look.sharedMaterials;
             renderer.lightProbeUsage = look.lightProbeUsage;
             renderer.reflectionProbeUsage = look.reflectionProbeUsage;
+            ParcelShape.PlaceSticker(label, label.GetComponent<MeshFilter>().sharedMesh.bounds,
+                cover.GetComponent<MeshFilter>().sharedMesh.bounds, cover.transform.localScale);
             label.gameObject.SetActive(false);
         }
 

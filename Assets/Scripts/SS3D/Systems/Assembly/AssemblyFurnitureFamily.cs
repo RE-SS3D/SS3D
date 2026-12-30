@@ -360,7 +360,7 @@ namespace SS3D.Systems.Assembly
                             ResultAssetName = variant.AssetName,
                             Layer = TileLayer.FurnitureBase,
                             Priority = priority--,
-                            FacesBuilder = true,
+                            Facing = AssemblyFacing.TowardBuilder,
                             CategoryPath = variant.CategoryOverride ?? family.CategoryPath,
                         });
                     }

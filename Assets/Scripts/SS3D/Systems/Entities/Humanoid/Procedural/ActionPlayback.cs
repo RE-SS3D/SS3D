@@ -20,9 +20,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         // A reach blends in longer, eased.
         private bool _reaches;
         private bool _swings;
-        // The swing strikes something, so it holds at its contact, and what is left of that hold.
-        private bool _pauses;
+        // The swing has its contact ahead; there it holds if it strikes something, and what is left of that hold.
+        private bool _contactAhead;
         private float _pauseLeft;
+        /// <summary>A swing is at its contact and has not let go of it yet (<see cref="Landings"/>).</summary>
+        private bool _landing;
         // How much of the blend-in and the blend-out is left, running down evenly; the weights are these, eased.
         private float _blendInLeft;
         private float _blendOutLeft;
@@ -51,6 +53,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>How the punch differs from the take.</summary>
         public PunchVariation Punch { get; private set; } = PunchVariation.None;
 
+        /// <summary>How much of a punch's windup draws the fist back; 0 for anything else.</summary>
+        public float PunchDrawShare { get; private set; }
+
         /// <summary>How much of its arc the action makes over the stance: 1, or less for a light swing.</summary>
         public float Amplitude { get; private set; } = 1f;
 
@@ -62,6 +67,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>How much of the upper body the action holds now, carrying on from what the one before it held.</summary>
         public float Ownership => Weight * Mathf.Lerp(_ownershipAtStart, 1f, 1f - SnapshotWeight);
+
+        /// <summary>Goes up as each swing that struck something lets go of its contact, its hold there over.</summary>
+        public int Landings { get; private set; }
+
+        /// <summary>What the playing (or last) swing met at its contact; nothing before it.</summary>
+        public SwingContact Contact { get; private set; }
 
         /// <summary>The action has blended out.</summary>
         public bool IsOver => _blendOutLeft <= 0f;
@@ -80,8 +91,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _passedMark = false;
             bool swing = kind == ProceduralAction.Swing;
             _swings = swing;
-            _pauses = swing && prepared.HasMark && frame.Combat.ActionConnects;
+            _contactAhead = swing && prepared.HasMark;
+            Contact = default;
             _pauseLeft = 0f;
+            _landing = false;
             // A swing moves only the arm that swings it (the owner, 2026-12-08: "make it so it moves the arm it is using only").
             ArmOnly = swing && !prepared.WholeBody;
             IsPunch = swing && source.Name == MeleeSwingAnimation.Punch.StateName;
@@ -92,6 +105,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Punch = IsPunch
                 ? PunchVariation.For(frame.Combat.ActionSequence ^ frame.Root.GetInstanceID(), frame.Body.PunchVariety)
                 : PunchVariation.None;
+            PunchDrawShare = IsPunch ? frame.Body.PunchDrawShare : 0f;
             bool interacts = kind == ProceduralAction.Interact;
             // A swing's windup stretches to the weapon's and a reach's to when the server lands it; a throw plays at clip speed, as
             // the game's do.
@@ -123,10 +137,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float held = Mathf.Min(dt, _pauseLeft);
             _pauseLeft -= held;
             float time = ActionClock.Advance(Time, (dt - held) * speed, action.Mark, WindupRate, _followRate);
-            if (_pauses && time >= action.Mark)
+            if (_contactAhead && time >= action.Mark)
             {
-                _pauses = false;
-                _pauseLeft = ActionClock.PauseAtStrike(ref time, action.Mark, _followRate * speed, body.HitPauseSeconds);
+                _contactAhead = false;
+                Contact = frame.Combat.Contact;
+                _landing = Contact.Struck != StruckKind.Nothing;
+                _pauseLeft = _landing ? ActionClock.PauseAtStrike(ref time, action.Mark, _followRate * speed, body.HitPauseSeconds) : 0f;
+            }
+
+            if (_landing && _pauseLeft <= 0f)
+            {
+                _landing = false;
+                Landings++;
             }
 
             Time = Mathf.Min(time, source.Length);
@@ -182,7 +204,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>The action leaves at once, quickly.</summary>
-        public void CutOff() => _cutOff = true;
+        public void CutOff()
+        {
+            _cutOff = true;
+            _landing = false;
+        }
 
         /// <summary>A throw, which times its own release, played since: this action's marks are no longer the last one's.</summary>
         public void ForgetMarks() => _markedAction = null;

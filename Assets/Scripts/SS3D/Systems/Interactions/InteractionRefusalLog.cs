@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using FishNet.Connection;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
@@ -18,10 +20,18 @@ namespace SS3D.Systems.Interactions
     /// far the target is and which container the server has it in. Both say how far the server's eye is from the client's,
     /// and how many of the owner's movement inputs the server held unstepped (<see cref="ReachLead.ServerQueuedInputsFor"/>,
     /// -1 for a body it doesn't step for a remote owner): a deep queue is why the eyes are apart.
+    /// The line is Debug, since a click on a stale view is refused rightly, and a warning only when the same refusal keeps
+    /// coming (<see cref="RefusalStreaks"/>).
     /// </summary>
     internal static class InteractionRefusalLog
     {
+        public const string TargetGone = "the item no longer exists on the server";
+
         public const string InvalidInventorySource = "source is not this body, part of it, or the item in its selected hand";
+
+        /// <summary>Each refusing body's streaks, gone with it or at the round reset.</summary>
+        [RoundScoped]
+        private static readonly ConditionalWeakTable<object, RefusalStreaks> Streaks = new();
 
         public static void Write(
             object sender,
@@ -39,9 +49,9 @@ namespace SS3D.Systems.Interactions
             long queued = ReachLead.ServerQueuedInputsFor(sender as Component);
             if (id.InteractionId == InteractionId.Of<DropInteraction>())
             {
-                Log.Warning(sender,
+                WriteLine(sender, targetGameObject, id,
                     "Server refused {interactionId} on {target} for {ckey}: {reason}. LOS miss {losMiss:F3} m (allowed {losTolerance} m), server/client eye delta {eyeDelta:F3} m, {queued} inputs queued",
-                    Logs.Generic, id.InteractionId, targetGameObject, ckey, reason,
+                    id.InteractionId, targetGameObject, ckey, reason,
                     DropInteraction.LineOfSightMiss(serverEye, point), DropInteraction.LineOfSightTolerance, eyeDelta, queued);
                 return;
             }
@@ -49,10 +59,10 @@ namespace SS3D.Systems.Interactions
             // Where the server thinks the target is: an item the client shows loose may sit in a container here.
             Item item = targetGameObject != null ? targetGameObject.GetComponent<Item>() : null;
             string container = item != null && item.Container != null ? item.Container.ContainerName : "none";
-            Log.Warning(sender,
+            WriteLine(sender, targetGameObject, id,
                 "Server refused {interactionId} at target index {targetIndex} on {target} for {ckey}: {reason}. " +
                 "Eye distance {distance:F2} m, target container {container}, server/client eye delta {eyeDelta:F3} m, {queued} inputs queued",
-                Logs.Generic, id.InteractionId, id.TargetComponentIndex, targetGameObject, ckey, reason, distance, container, eyeDelta, queued);
+                id.InteractionId, id.TargetComponentIndex, targetGameObject, ckey, reason, distance, container, eyeDelta, queued);
         }
 
         /// <summary>
@@ -67,9 +77,9 @@ namespace SS3D.Systems.Interactions
             InteractionIdentifier id,
             string reason)
         {
-            Log.Warning(sender,
+            WriteLine(sender, targetGameObject, id,
                 "Server refused inventory interaction {interactionId} at target index {targetIndex} on {target} with {source} for {ckey}: {reason}",
-                Logs.Generic, id.InteractionId, id.TargetComponentIndex, targetGameObject, sourceObject, CkeyOf(owner), reason);
+                id.InteractionId, id.TargetComponentIndex, targetGameObject, sourceObject, CkeyOf(owner), reason);
         }
 
         /// <summary>An inventory interaction the server's own pass didn't offer: <see cref="InteractionPipeline.ExplainNotViable"/> says which check refused it.</summary>
@@ -111,7 +121,28 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
-            Log.Warning(sender, "Server refused {interactionId} on {target} for {ckey}: {reason}", Logs.Generic, id.InteractionId, targetGameObject, CkeyOf(owner), reason);
+            WriteLine(sender, targetGameObject, id, "Server refused {interactionId} on {target} for {ckey}: {reason}", id.InteractionId, targetGameObject, CkeyOf(owner), reason);
+        }
+
+        /// <summary>Every refusal goes through here: Debug, or a warning when it is the one that makes a streak.</summary>
+        private static void WriteLine(object sender, GameObject targetGameObject, InteractionIdentifier id, string template, params object[] values)
+        {
+            // An item that is gone can't be told from another that is gone, so late clicks on several would look like one streak.
+            if (targetGameObject != null
+                && Streaks.GetOrCreateValue(sender).Add(targetGameObject.GetHashCode(), id.InteractionId, Time.unscaledTime))
+            {
+                Log.Warning(sender, "Repeated: " + template, Logs.Generic, values);
+                return;
+            }
+
+            Log.Debug(sender, template, Logs.Generic, values);
+        }
+
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            Streaks.Clear();
+            return 0;
         }
 
         public static string CkeyOf(NetworkConnection owner)

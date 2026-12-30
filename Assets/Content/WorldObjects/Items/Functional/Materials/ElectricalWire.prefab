@@ -129,6 +129,7 @@ GameObject:
   - component: {fileID: -8207281660736709934}
   - component: {fileID: 4065001749122079713}
   - component: {fileID: 2280551252002593187}
+  - component: {fileID: 559761072278186}
   m_Layer: 10
   m_Name: ElectricalWire
   m_TagString: Untagged
@@ -398,3 +399,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 6104867219766065872}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90}
+--- !u!114 &559761072278186
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 0.01
+    Glass: 0.01
+    Plasma: 0
+    Wood: 0

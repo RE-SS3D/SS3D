@@ -82,6 +82,7 @@ GameObject:
   - component: {fileID: 2339314836376900352}
   - component: {fileID: 2212676198159685590}
   - component: {fileID: 650014903316164465}
+  - component: {fileID: 1008202680598975}
   m_Layer: 10
   m_Name: Pinpointer
   m_TagString: Untagged
@@ -399,3 +400,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.40914568, y: 0.45553744, z: 0.14848158}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1008202680598975
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3794527162878356835}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 0.5
+    Glass: 0.25
+    Plasma: 0
+    Wood: 0

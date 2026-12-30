@@ -73,6 +73,12 @@ namespace SS3D.Systems.Furniture
 
             if (bolted)
             {
+                // A belt it was carried by lets go of it.
+                if (TryGetComponent(out Draggable draggable))
+                {
+                    draggable.ServerStopSlide();
+                }
+
                 TileRelocation.TryMove(map, GetComponent<PlacedTileObject>(), TileRelocation.CellAt(map, transform.position));
             }
 

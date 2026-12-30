@@ -21,6 +21,7 @@ GameObject:
   - component: {fileID: 364100610544357397}
   - component: {fileID: 1004687150767178641}
   - component: {fileID: 89527727444338437}
+  - component: {fileID: 1495034493090031}
   m_Layer: 10
   m_Name: JanicartBuffer
   m_TagString: Untagged
@@ -501,3 +502,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cleaning.BufferBrush
   _brush: {fileID: 345490894875245467}
+--- !u!114 &1495034493090031
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961589530192893145}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 1.5
+    Glass: 0.2
+    Plasma: 0
+    Wood: 0

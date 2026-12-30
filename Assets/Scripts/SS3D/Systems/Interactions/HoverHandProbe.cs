@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
@@ -37,6 +38,7 @@ namespace SS3D.Systems.Interactions
         private bool _canGrab;
         private bool _canDrag;
         private bool _canUse;
+        private bool _canTighten;
 
         /// <summary>The hand to show now (<see cref="HoverHand.None"/> when nothing is hovered or viable).</summary>
         public HoverHand Current { get; private set; }
@@ -71,7 +73,7 @@ namespace SS3D.Systems.Interactions
                 _nextEvalTime = now + EvalIntervalSeconds;
             }
 
-            Current = HoverHandRules.Resolve(dragModifierHeld, dragging, _canGrab, _canDrag, _canUse);
+            Current = HoverHandRules.Resolve(dragModifierHeld, dragging, _canGrab, _canDrag, _canUse, _canTighten);
         }
 
         public void Clear()
@@ -82,6 +84,7 @@ namespace SS3D.Systems.Interactions
             _canGrab = false;
             _canDrag = false;
             _canUse = false;
+            _canTighten = false;
             Current = HoverHand.None;
         }
 
@@ -90,6 +93,7 @@ namespace SS3D.Systems.Interactions
             _canGrab = false;
             _canDrag = false;
             _canUse = false;
+            _canTighten = false;
 
             // Only the question the click would ask: Ctrl clicks drag, plain clicks interact. The component checks
             // are cheap pre-filters (walls and floors have none of them), so most hovers never reach the pipeline.
@@ -122,6 +126,7 @@ namespace SS3D.Systems.Interactions
             if (askDrag)
             {
                 _canDrag = InteractionPipeline.HasViableInteraction<DragInteraction>(source, _targets, interactionEvent, intent);
+                _canTighten = InteractionPipeline.HasViableInteraction<TightenGrabInteraction>(source, _targets, interactionEvent, intent);
             }
 
             // A grab wins the click, so a use is asked about only when there is none. A viable use verb is not enough:

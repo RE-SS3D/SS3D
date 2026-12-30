@@ -87,9 +87,7 @@ namespace SS3D.Systems.Evacuation.Editor
             {
                 root.name = ConsoleName;
                 CargoRecipeKit.StripTo(root, KeptComponents);
-                root.GetComponent<MeshFilter>().sharedMesh = mesh;
-                MeshRenderer renderer = root.GetComponent<MeshRenderer>();
-                renderer.sharedMaterials = materials;
+                MeshRenderer renderer = ImportedItemPrefab.SetMesh(root, mesh, materials);
 
                 // Without a collider the interaction point never resolves and the range check passes from anywhere
                 // (machine-interface map, Pitfalls).
@@ -102,12 +100,7 @@ namespace SS3D.Systems.Evacuation.Editor
                 powerSo.FindProperty("_powerConsumption").floatValue = 0.5f;
                 powerSo.ApplyModifiedPropertiesWithoutUndo();
 
-                SerializedObject visual = new(root.GetComponent<ConsumerPowerVisual>());
-                visual.FindProperty("_consumerBehaviour").objectReferenceValue = power;
-                SerializedProperty renderers = visual.FindProperty("_renderers");
-                renderers.arraySize = 1;
-                renderers.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
-                visual.ApplyModifiedPropertiesWithoutUndo();
+                ImportedItemPrefab.WirePowerVisual(root, power, renderer);
 
                 root.AddComponent<AuthLogDeviceBehaviour>();
                 root.AddComponent<CommsConsoleController>();

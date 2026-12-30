@@ -297,6 +297,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             if (timeline.Phase == ProceduralFloorPhase.Lying)
             {
                 _turn.BendSpine(rig);
+                LyingArms.KeepAboveFloor(rig, frame.Body.GetUp.WristHeight, frame.Body.GetUp.JointClearance);
             }
 
             FollowFloor(frame, timeline.Follow, dt);

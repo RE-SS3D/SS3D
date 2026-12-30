@@ -4,6 +4,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Screens;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace SS3D.Systems.Testing
 {
@@ -95,6 +96,23 @@ namespace SS3D.Systems.Testing
             Actor camera = SubSystems.Get<CameraSubSystem>().PlayerCamera;
             Vector3 forward = camera != null ? Vector3.Cross(camera.Right, Vector3.up).normalized : Vector3.forward;
             return Quaternion.LookRotation(forward).eulerAngles.y;
+        }
+
+        /// <summary>The one or two movement keys whose way is nearest <paramref name="to"/>, as the camera stands now.</summary>
+        public static Key[] KeysFor(Vector3 to)
+        {
+            float angle = Mathf.DeltaAngle(KeyYaw(), Quaternion.LookRotation(to).eulerAngles.y);
+            return ((Mathf.RoundToInt(angle / 45f) + 8) % 8) switch
+            {
+                0 => new[] { Key.W },
+                1 => new[] { Key.W, Key.D },
+                2 => new[] { Key.D },
+                3 => new[] { Key.S, Key.D },
+                4 => new[] { Key.S },
+                5 => new[] { Key.S, Key.A },
+                6 => new[] { Key.A },
+                _ => new[] { Key.W, Key.A },
+            };
         }
 
         /// <summary>

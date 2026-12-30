@@ -74,7 +74,7 @@ namespace SS3D.Systems.Supermatter.Editor
             Build(CrystalName, Template, MachineBase, root =>
             {
                 Material crystal = CrystalMaterial();
-                MeshRenderer renderer = SetMesh(root, mesh, new Material[] { crystal });
+                MeshRenderer renderer = ImportedItemPrefab.SetMesh(root, mesh, new Material[] { crystal });
 
                 // On Default so a gun's cover cast sees it (supermatter map, Pitfalls); the contact shell follows it. The
                 // shard is shorter than the emitter's lens, so the box reaches above the beam, or the beam would pass over.
@@ -129,7 +129,7 @@ namespace SS3D.Systems.Supermatter.Editor
             Mesh mesh = Bake(EmitterName, out Material[] source);
             Build(EmitterName, Template, MachineBase.Concat(new string[] { "BasicPowerConsumer", "ElectricDeviceAdjacencyConnector", "AuthLogDeviceBehaviour" }).ToArray(), root =>
             {
-                SetMesh(root, mesh, Palette(source));
+                ImportedItemPrefab.SetMesh(root, mesh, Palette(source));
                 FitBox(root, mesh.bounds);
 
                 SerializedObject power = new(root.GetComponent<BasicPowerConsumer>());
@@ -159,7 +159,7 @@ namespace SS3D.Systems.Supermatter.Editor
             Mesh mesh = Bake(CoilName, out Material[] source);
             Build(CoilName, Template, MachineBase.Concat(new string[] { "ElectricDeviceAdjacencyConnector" }).ToArray(), root =>
             {
-                SetMesh(root, mesh, Palette(source));
+                ImportedItemPrefab.SetMesh(root, mesh, Palette(source));
                 FitBox(root, mesh.bounds);
                 root.GetOrAdd<TeslaCoil>();
                 Bolt(root);
@@ -186,7 +186,7 @@ namespace SS3D.Systems.Supermatter.Editor
             Material metal = RodMaterial();
             Build(RodName, Template, MachineBase, root =>
             {
-                SetMesh(root, mesh, new Material[] { metal });
+                ImportedItemPrefab.SetMesh(root, mesh, new Material[] { metal });
                 FitBox(root, mesh.bounds);
                 root.GetOrAdd<GroundingRod>();
                 Bolt(root);
@@ -269,7 +269,7 @@ namespace SS3D.Systems.Supermatter.Editor
                         materials[i] = screenOff;
                 }
 
-                MeshRenderer renderer = SetMesh(root, mesh, materials);
+                MeshRenderer renderer = ImportedItemPrefab.SetMesh(root, mesh, materials);
                 // Without a collider the interaction point never resolves and range checks pass from anywhere
                 // (machine-interface map, Pitfalls).
                 FitBox(root, mesh.bounds);
@@ -280,12 +280,7 @@ namespace SS3D.Systems.Supermatter.Editor
                 powerSo.FindProperty("_channel").enumValueIndex = (int)PowerChannel.Equipment;
                 powerSo.ApplyModifiedPropertiesWithoutUndo();
 
-                SerializedObject visual = new(root.GetComponent<ConsumerPowerVisual>());
-                visual.FindProperty("_consumerBehaviour").objectReferenceValue = power;
-                SerializedProperty renderers = visual.FindProperty("_renderers");
-                renderers.arraySize = 1;
-                renderers.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
-                visual.ApplyModifiedPropertiesWithoutUndo();
+                ImportedItemPrefab.WirePowerVisual(root, power, renderer);
 
                 root.GetOrAdd<SupermatterMonitorController>();
                 ImportedItemPrefab.WireExamine(root, "furniture.machines.engineering.supermatter_monitor",
@@ -367,14 +362,6 @@ namespace SS3D.Systems.Supermatter.Editor
             string model = Art + name + ".fbx";
             DB.ImportAsset(model, ImportAssetOptions.ForceSynchronousImport);
             return ImportedItemPrefab.BakeMesh(model, name, Art + name + "Mesh.asset", false, out _, out source);
-        }
-
-        private static MeshRenderer SetMesh(GameObject root, Mesh mesh, Material[] materials)
-        {
-            root.GetOrAdd<MeshFilter>().sharedMesh = mesh;
-            MeshRenderer renderer = root.GetOrAdd<MeshRenderer>();
-            renderer.sharedMaterials = materials;
-            return renderer;
         }
 
         /// <summary>The shard's bounds, raised to <see cref="CrystalHitHeight"/> from the floor.</summary>

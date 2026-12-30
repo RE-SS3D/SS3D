@@ -1,0 +1,15 @@
+# Guards: at 75 ms each way a remote client standing on conveyor belts isn't pulled about as they start, slow down, stop and run backwards · Not cheaper because: the owner carries its own body along by the belt as it last saw it, so only a second process with lag can disagree with the server
+# Main editor (host) side. Player2 runs conveyor-client.txt.
+wait_timeout 120
+wait_connected
+wait_clients 1
+use_station disposaltest Extended
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+walking_latency 75
+check_conveyor
+wait_seconds 2

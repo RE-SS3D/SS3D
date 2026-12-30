@@ -47,7 +47,7 @@ namespace SS3D.Systems.Construction
                 CollectSteps(input, placed, MatchesScratch);
                 foreach ((string node, AssemblyStepRule step) in MatchesScratch)
                 {
-                    interactions.Add(new InteractionEntry(target, AssemblyStepInteraction.Create(new TileAssemblyHost(node, placed), step)));
+                    interactions.Add(new InteractionEntry(target, AssemblyStepInteraction.Create(new TileAssemblyHost(node, placed, use: context), step)));
                 }
             }
         }
@@ -64,7 +64,7 @@ namespace SS3D.Systems.Construction
             CollectSteps(input, placed, MatchesScratch);
             foreach ((string node, AssemblyStepRule step) in MatchesScratch)
             {
-                into.Add(AssemblyStepInteraction.Create(new TileAssemblyHost(node, placed), step));
+                into.Add(AssemblyStepInteraction.Create(new TileAssemblyHost(node, placed, use: interactionEvent), step));
             }
         }
 
@@ -86,7 +86,8 @@ namespace SS3D.Systems.Construction
 
         /// <summary>
         /// The first step this material has on <paramref name="placed"/>, whether or not it can run now, when it puts something
-        /// new down there (a floor, a girder, its plate or pane). Null for tool work and when there is none.
+        /// new down there (a floor, a girder, its plate or pane). Null for tool work and when there is none. One that only the menu
+        /// runs isn't what a click was after.
         /// </summary>
         public static AssemblyStepRule BuildStepOn(ConstructionInput input, PlacedTileObject placed)
         {
@@ -94,7 +95,7 @@ namespace SS3D.Systems.Construction
             AssemblyStepRule best = null;
             foreach ((string _, AssemblyStepRule step) in MatchesScratch)
             {
-                if (best == null || step.Priority > best.Priority)
+                if (!step.MenuOnly && (best == null || step.Priority > best.Priority))
                 {
                     best = step;
                 }

@@ -35,6 +35,9 @@ namespace SS3D.Systems.Entities.Editor
         private const float PunchBlendInSeconds = 0.1f;
         private const float PunchBlendOutSeconds = 0.15f;
 
+        /// <summary>The still lying pose is one key held: any length does.</summary>
+        private const float StillLoopSeconds = 1f;
+
         /// <summary>Samples every take in <see cref="StancesSourcePath"/> at its first frame and writes the library.</summary>
         public static HumanoidKeyPoseLibrary BakeStances()
         {
@@ -140,6 +143,44 @@ namespace SS3D.Systems.Entities.Editor
             ActionMark[] marks = { new(HumanoidAction.StrikeMark, punch.StrikeSeconds) };
             return SaveAction(HumanoidAction.FromPoses(punch.StateName, punch.LengthSeconds, ActionBodyPart.UpperBody, PunchBlendInSeconds, rest,
                 PunchBlendOutSeconds, marks, sampled.Times, sampled.Poses));
+        }
+
+        /// <summary>
+        /// Bakes the two lying loops of a Downed body from the hand-keyed prone set (<see cref="DownedAnimation"/>) into
+        /// <see cref="ActionLibraryPath"/>: the still pose as one key, and the crawl with a key per frame, timed so that at
+        /// <paramref name="crawlSpeed"/> (the game's, <see cref="ProceduralBodySettings.CrawlSpeed"/>) the body covers what its hands
+        /// pull it and a planted hand stays where it is. Replaces only those actions.
+        /// </summary>
+        public static (HumanoidAction Still, HumanoidAction Crawl) BakeDowned(float crawlSpeed)
+        {
+            DownedAnimation.Clip still = DownedAnimation.Still;
+            SampledTake lying = SampleTake("Assets/Art/Animations/" + still.File, still.ClipName, FloorTimeline.DownedStillActionName, 0, 0);
+            HumanoidAction stillAction = SaveAction(HumanoidAction.FromPoses(FloorTimeline.DownedStillActionName, StillLoopSeconds,
+                ActionBodyPart.Loop, 0f, StillLoopSeconds, 0f, null, lying.Times, lying.Poses));
+
+            DownedAnimation.Clip crawl = DownedAnimation.Crawl;
+            SampledTake crawling = SampleTake("Assets/Art/Animations/" + crawl.File, crawl.ClipName, FloorTimeline.DownedCrawlActionName, 0, -1,
+                HumanoidBoneNames.HandLeft, HumanoidBoneNames.HandRight);
+            float length = (Pull(crawling.Bones[0]) + Pull(crawling.Bones[1])) / crawlSpeed;
+            float slower = length / crawling.Clip.length;
+            List<float> times = crawling.Times.ConvertAll(time => time * slower);
+            HumanoidAction crawlAction = SaveAction(HumanoidAction.FromPoses(FloorTimeline.DownedCrawlActionName, length, ActionBodyPart.Loop,
+                0f, length, 0f, null, times, crawling.Poses));
+            return (stillAction, crawlAction);
+        }
+
+        /// <summary>How far a hand pulls the body in one crawl cycle: from its furthest ahead to its furthest back, metres.</summary>
+        private static float Pull(Vector3[] hand)
+        {
+            float ahead = float.MinValue;
+            float back = float.MaxValue;
+            foreach (Vector3 at in hand)
+            {
+                ahead = Mathf.Max(ahead, at.z);
+                back = Mathf.Min(back, at.z);
+            }
+
+            return ahead - back;
         }
 
         /// <summary>A take sampled a frame at a time: each key's pose and time, and where each tracked bone was, root space.</summary>

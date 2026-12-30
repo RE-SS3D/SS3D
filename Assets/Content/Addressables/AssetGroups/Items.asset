@@ -95,6 +95,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 04d7520033fde9542a9bc9bceb424479
+    m_Address: Recycler
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 04e520864afd40dc984c4fa4ad61556f
     m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetAtmospheric.prefab
     m_ReadOnly: 0
@@ -422,6 +427,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 189f03678c8671a4d9a7d6ebad6c196f
     m_Address: DisposalRotatorFlipped
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 18e305e51b19a244c979d99539e4e313
+    m_Address: MassDriver
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -940,6 +950,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 37ebb1b287877df4fbbb06d8c69067a2
+    m_Address: BlastDoor
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3818082d63f8f1af4a0e63e38810587d
     m_Address: Assets/Content/WorldObjects/Structures/Doors/VirologyAirlockGlass.prefab
     m_ReadOnly: 0
@@ -1435,6 +1450,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 569650d7491f45341a77e600c37d61bd
+    m_Address: LaunchConsole
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 56a01152a193a795c8bd85889e556118
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosMeter.prefab
     m_ReadOnly: 0
@@ -1585,6 +1605,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5ee5df9474f139e479c43c34dbe6ac64
+    m_Address: ConveyorLever
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5f157bea838fc5246989e0244ee894bc
     m_Address: DataDisk
     m_ReadOnly: 0
@@ -1682,6 +1707,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 660492d4ad742692196187491d33ac60
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerRobotics.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6609c3f5385afd54db5d1d91365e0b67
+    m_Address: ConveyorBelt
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1852,6 +1882,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 720b6d20ab6be65b8b70b2871bf001ca
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterOxygen.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 72458aa4857629d4e8076970b08522bc
+    m_Address: DoorButton
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2165,6 +2200,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 87c50dd86ccef054bab712edf10da45e
+    m_Address: StackingConsole
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8800981c09c39c740baf128ceae18e07
     m_Address: Assets/Content/WorldObjects/Furniture/Generic/JanitorialCart.prefab
     m_ReadOnly: 0
@@ -2232,6 +2272,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8b6efc6ab6874b542941449a3b4a9dc7
     m_Address: JumpsuitYellow
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8b73f2969142a4b42897ce6673b7cd16
+    m_Address: StackingMachine
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

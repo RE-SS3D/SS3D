@@ -545,6 +545,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5c1e7a90b3d24f68a7e2c4d19f60ab31
+    m_Address: LeverStart
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5ca2adf230658d744a36b0aa9deaa7b0
     m_Address: FlashlightOff
     m_ReadOnly: 0
@@ -832,6 +837,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8f39cfb7152c47fdb7c5e7283aed119a
     m_Address: GravityAlert
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8f42d6b17ca34e0f9b51e3a7d2c86054
+    m_Address: BlastDoorMoving
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

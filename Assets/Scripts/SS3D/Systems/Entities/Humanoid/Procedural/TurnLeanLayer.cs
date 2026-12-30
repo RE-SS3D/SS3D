@@ -33,6 +33,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             _lastRoot = pivot;
+            _model.MaxBrakePitch = frame.Body.LeanMaxBrakeDegrees;
+            _model.PitchDamping = frame.Body.LeanPitchDamping;
+            _model.RollDamping = frame.Body.LeanBankDamping;
             _model.Step(pivot, root.forward, dt);
             if (!upright)
             {

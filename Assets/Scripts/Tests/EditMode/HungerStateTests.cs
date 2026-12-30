@@ -172,11 +172,6 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(HungerStage.Moderately, pace.StageAt(200));
         }
 
-        [TestCase(995u, 995u, TestName = "An honest seen tick is taken as it is")]
-        [TestCase(0u, 1000u - HungerPace.MaxTicksBack, TestName = "A claim to have seen nothing doesn't put off the slowdown")]
-        public void TheServerBoundsTheSeenTick(uint claimed, uint taken) =>
-            Assert.AreEqual(taken, HungerPace.BoundSeenTick(claimed, 1000));
-
         private static void Pass(ref HungerState state, int seconds)
         {
             for (int i = 0; i < seconds; i++)

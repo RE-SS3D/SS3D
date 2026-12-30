@@ -48,6 +48,7 @@ GameObject:
   - component: {fileID: -4296955913176570747}
   - component: {fileID: 9076513829867815717}
   - component: {fileID: 8684459765313312617}
+  - component: {fileID: 3367297780863044}
   m_Layer: 10
   m_Name: FemtoManipulator
   m_TagString: Untagged
@@ -404,3 +405,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.13118298, y: 0.22600344, z: 0.11564256}
   m_Center: {x: -0.0000211671, y: 0.0066894144, z: -0.00088006444}
+--- !u!114 &3367297780863044
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2402587210622244651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 0.2
+    Glass: 0
+    Plasma: 0
+    Wood: 0

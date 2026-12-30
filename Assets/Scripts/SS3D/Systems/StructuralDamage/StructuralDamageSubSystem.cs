@@ -128,7 +128,7 @@ namespace SS3D.Systems.StructuralDamage
             StructuralIntegrityStage before = frame != null ? frame.Stage : placed.IntegrityStage;
             Vector3 point = hasSurface ? impactPoint : placed.transform.position + Vector3.up;
 
-            if (!service.TryApplyStructuralDamage(target, coord, force, source, kind))
+            if (!service.TryApplyStructuralDamage(target, coord, force, source, kind, along))
                 return false;
 
             StructuralIntegrityStage after = placed == null ? StructuralIntegrityStage.Destroyed
@@ -530,7 +530,7 @@ namespace SS3D.Systems.StructuralDamage
                 foreach (HumanHealthController health in bodies)
                 {
                     if (health != null && !HumanGibbing.HasBurst(health.NetworkObject))
-                        health.ApplyDamage(BodyZone.Chest, force, 0f);
+                        health.ServerApplyBlast(force);
                 }
             }
 
@@ -583,7 +583,7 @@ namespace SS3D.Systems.StructuralDamage
                 return;
             }
 
-            health.ApplyDamage(BodyZone.Chest, force, 0f);
+            health.ServerApplyBlast(force);
         }
     }
 }

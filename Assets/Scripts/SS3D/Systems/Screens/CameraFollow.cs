@@ -332,15 +332,15 @@ namespace SS3D.Systems.Screens
         /// The point the camera follows: over the target's hips, at a fixed height. Only where they are over the floor counts:
         /// play is on one level, and a step, a fall or a collision that lifts the body must not move the view up and down. The
         /// hips' sway over the root within <see cref="_hipSlack"/> is left out, and past it they are followed all the way.
-        /// A punch's lunge is left out too: the view stays put when the player hits something.
+        /// A blow's lunge and kickback are left out too: the view stays put when the player hits something.
         /// </summary>
         private Vector3 FollowedPoint()
         {
             Vector3 point = _target.transform.position;
             if (_hips != null)
             {
-                Vector3 lunge = _body != null ? _body.PunchLunge : Vector3.zero;
-                Vector3 shift = _hips.position - lunge - point;
+                Vector3 blow = _body != null ? _body.StrikeHipShift : Vector3.zero;
+                Vector3 shift = _hips.position - blow - point;
                 shift.y = 0f;
                 point += Vector3.MoveTowards(shift, Vector3.zero, _hipSlack);
             }

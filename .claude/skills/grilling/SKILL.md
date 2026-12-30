@@ -21,7 +21,7 @@ Facts are your job, never the user's. Before the first round, read in this order
 3. `Documents/milestones/INDEX.md`: which playable gate this serves and what it blocks.
 4. Implementation altitude only: the system map, its **Pitfalls**, and its `Verified` stamp (far behind `HEAD` means confirm files before trusting it); `Documents/architecture/2026-07_agent-first-composition.md` for SubSystem, prefab, and UI constraints.
 
-When a later question needs a fact (does X exist, what does the code do today, how did SS13 handle it), dispatch a sub-agent with that same docs-first order; don't ask the user for anything you could look up. Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait; ask the rest of the frontier now.
+When a later question needs a fact (does X exist, what does the code do today, how did SS13 handle it), look it up in that same docs-first order, and don't ask the user for anything you could look up. Use a sub-agent only for a wide search across many files, and don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait; ask the rest of the frontier now.
 
 ## Rounds
 

@@ -380,6 +380,7 @@ MonoBehaviour:
     MaxIntegrity: 150
     CoveredZones: 66
     BlocksStun: 0
+    BombArmor: 0.25
 --- !u!65 &8444533668619234324
 BoxCollider:
   m_ObjectHideFlags: 0

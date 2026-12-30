@@ -3,6 +3,7 @@ using FishNet.Managing.Object;
 using FishNet.Object;
 using SS3D.Data.AssetDatabases;
 using SS3D.Editor.PrefabKit;
+using SS3D.Systems.Assembly;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections.DualGrid;
@@ -153,6 +154,10 @@ namespace SS3D.Systems.Construction.Editor
 
                 if (!root.TryGetComponent(out GlassPaneShape shape))
                     shape = root.AddComponent<GlassPaneShape>();
+
+                // The crew takes a pane out again with a crowbar.
+                if (!root.TryGetComponent(out FurnitureAssembly _))
+                    root.AddComponent<FurnitureAssembly>();
 
                 SerializedObject shapeSo = new(shape);
                 SetArray(shapeSo.FindProperty("_pieces"), pieces);

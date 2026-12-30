@@ -30,6 +30,7 @@ namespace SS3D.UI.MachineInterface
         {
             public const byte SelectProduct = 0;
 
+            /// <summary>Its value is the item's id (<see cref="VendingTrayItemSnapshot.Id"/>), not its place on the list.</summary>
             public const byte TakeTrayItem = 1;
 
             public const byte ReadId = 2;
@@ -108,6 +109,12 @@ namespace SS3D.UI.MachineInterface
         {
             /// <summary>Set the tagger to the destination with this number.</summary>
             public const byte Destination = 0;
+        }
+
+        public static class Panel
+        {
+            /// <summary>Press the button with this number (Systems/Furniture/TrashRoom PanelButton).</summary>
+            public const byte Press = 0;
         }
 
         public static class Uplink

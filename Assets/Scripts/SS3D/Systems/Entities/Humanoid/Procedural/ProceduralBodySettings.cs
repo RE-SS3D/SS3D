@@ -321,14 +321,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [Tooltip("A punch leaves for the body's own pose over at most this long, seconds.")]
         public float PunchBlendOutSeconds = 0.18f;
         [Tooltip("A weapon's swing leaves for the body's own pose over at most this long, seconds.")]
-        public float SwingBlendOutSeconds = 0.1f;
+        public float SwingBlendOutSeconds = 0.16f;
         [Tooltip("Furthest a swing's striking end is pulled toward its target by the arm, metres. Beyond it the swing plays as captured.")]
         public float MaxStrikePull = 0.25f;
         [Tooltip("Seconds of the follow-through over which the strike pull eases off after contact.")]
         public float StrikePullRecoverySeconds = 0.4f;
-        [Tooltip("A swing strikes what the aim ray from the head meets (the floor, a wall, a body) when it is within this many "
-            + "metres of the body across the floor; further, the swing plays toward the aim as captured (SwingTarget).")]
-        public float SwingTargetReach = 1.1f;
         [Tooltip("A punch puts the fist on what it strikes, the take as its path (the owner, 2026-12-08: \"if I punch the ground I "
             + "want that fist touching the ground\"): the torso bows forward from the spine for what the arm cannot reach, by at most "
             + "this many degrees, and the legs bend for the rest.")]
@@ -339,6 +336,98 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             + "elbow's flare and the fist's roll. 0 plays every punch alike.")]
         [Range(0f, 1f)]
         public float PunchVariety = 1f;
+
+        [Header("Strike kickback")]
+        [Tooltip("How hard a blow that lands throws back the body that swings it (StrikeKickback), as a multiple of everything below. 0 turns it off.")]
+        [Range(0f, 3f)]
+        public float StrikeKickback = 1f;
+        [Tooltip("The least a punch kicks, 1 being a plain weapon's blow (a crowbar's is 1.44): by its stamina cost alone a fist's hardly shows.")]
+        public float StrikePunchHeft = 1.3f;
+        [Tooltip("The striking hand's spring (Response unused): kicked once as the blow lets go of its contact.")]
+        public SpringShape StrikeArmSpring = new(3f, 0.35f, 0f);
+        [Tooltip("How far a plain weapon's blow on a wall throws the hand back at its peak, metres.")]
+        public float StrikeArmBack = 0.11f;
+        [Tooltip("How far it tips the hand back at the wrist, a held weapon with it, degrees.")]
+        public float StrikeWristDegrees = 20f;
+        [Tooltip("The torso's and hips' spring (Response unused): slower than the arm's, so the blow travels up it into the body. "
+            + "Its damping is how much the body jiggles: lower swings back and forth more times.")]
+        public SpringShape StrikeBodySpring = new(2.3f, 0.24f, 0f);
+        [Tooltip("How far it rocks the torso back, degrees.")]
+        public float StrikeTorsoDegrees = 10f;
+        [Tooltip("How far it throws the striking shoulder back, degrees.")]
+        public float StrikeSpinDegrees = 14f;
+        [Tooltip("How far it shoves the hips back, metres; the feet stay put.")]
+        public float StrikeHipShove = 0.06f;
+        [Tooltip("How far the hips sink with it, metres.")]
+        public float StrikeHipDip = 0.045f;
+        [Tooltip("How much the head and arms trail behind the torso as it is thrown (1: they keep their place at first).")]
+        public float StrikeTrail = 1.2f;
+        [Tooltip("The head's and arms' spring behind the torso (Response unused). Off the torso's own beat, so they flop against it.")]
+        public SpringShape StrikeTrailSpring = new(1.8f, 0.25f, 0f);
+        [Tooltip("The share of all that when the blow lands on a body, which gives way under it; a wall gives all of it.")]
+        [Range(0f, 1f)]
+        public float StrikeOnBodyShare = 0.6f;
+        [Tooltip("The share when it lands on a loose item, which is knocked away.")]
+        [Range(0f, 1f)]
+        public float StrikeOnItemShare = 0.4f;
+
+        [Header("Swing weight")]
+        [Tooltip("How much of the body goes into a swing (SwingWeight), as a multiple of the amounts below. 0 swings the arm alone.")]
+        [Range(0f, 3f)]
+        public float SwingWeight = 1f;
+        [Tooltip("How the body follows the swing: it comes in a little behind the arm and settles.")]
+        public SpringShape SwingWeightSpring = new(4.5f, 0.6f, 1f);
+        [Tooltip("How far a plain weapon's swing brings the striking shoulder through, degrees.")]
+        public float SwingSpinDegrees = 13f;
+        [Tooltip("How far it leans the torso into the blow, degrees.")]
+        public float SwingLeanDegrees = 6f;
+        [Tooltip("How far it moves the hips in, metres; the feet stay put.")]
+        public float SwingHipShift = 0.045f;
+        [Tooltip("How far the body draws back first, as a share of how far it then comes in.")]
+        [Range(0f, 1f)]
+        public float SwingCoil = 0.35f;
+        [Tooltip("The same for how far a punch turns its shoulder back: its windup is so short that only a strong turn shows. Above "
+            + "0.7 the torso comes back round in one frame.")]
+        [Range(0f, 1f)]
+        public float PunchCoil = 0.6f;
+        [Tooltip("How the shoulder follows a punch up to its blow: quicker than a weapon's, to draw back and be in again within its windup.")]
+        public SpringShape PunchWindupSpring = new(9f, 0.7f, 1f);
+        [Tooltip("How far a punch first draws its fist back from what it strikes, metres.")]
+        public float PunchDrawBack = 0.14f;
+        [Tooltip("How much of a punch's windup draws back, before the fist goes in.")]
+        [Range(0f, 0.6f)]
+        public float PunchDrawShare = 0.33f;
+        [Tooltip("How much further a swing that meets nothing carries the body, as a share of a blow that lands.")]
+        public float SwingMissCarry = 0.5f;
+        [Tooltip("Seconds the body takes to come back from a swing that met nothing.")]
+        public float SwingMissSeconds = 0.35f;
+
+        [Header("Swing settle")]
+        [Tooltip("How loosely the arm comes back from a swing (ArmSettle): it drags, runs on a little and settles. 0 stops it dead.")]
+        [Range(0f, 2f)]
+        public float SwingSettle = 1f;
+        [Tooltip("The hand's spring behind the pose. Response 2 shows only changes of speed; lower lags on the way too.")]
+        public SpringShape SwingSettleSpring = new(4f, 0.5f, 1.4f);
+        [Tooltip("The furthest the hand strays from the pose, metres (it closes on this and never reaches it).")]
+        public float SwingSettleMax = 0.18f;
+        [Tooltip("Seconds the arm stays on its spring after the swing is over.")]
+        public float SwingSettleSeconds = 0.4f;
+
+        [Header("Stops and turns")]
+        [Tooltip("The furthest the body leans back as it brakes, degrees. The whole body leans about its feet, so more lifts the toes.")]
+        public float LeanMaxBrakeDegrees = 3.5f;
+        [Tooltip("How the lean into starts and stops settles: 1 without rocking, lower rocks past upright once.")]
+        public float LeanPitchDamping = 0.55f;
+        [Tooltip("How the bank into turns settles, the same way.")]
+        public float LeanBankDamping = 0.6f;
+        [Tooltip("The arms keep the body's speed as it changes: degrees they swing forward for each metre a second it lost, and back for each it gained.")]
+        public float ArmCarryPerSpeed = 7f;
+        [Tooltip("The furthest that swings them, degrees (they close on this and never reach it).")]
+        public float ArmCarryMax = 28f;
+        [Tooltip("The arms' spring as they catch up (Response unused).")]
+        public SpringShape ArmCarrySpring = new(1.8f, 0.5f, 0f);
+
+        [Header("Throws and reaches")]
         [Tooltip("During a throw or a standing reach the spine and chest turn toward the target by whatever the body's facing "
             + "leaves, up to this many degrees (the game's throw twist, HumanoidIkController).")]
         public float ThrowMaxTwist = 70f;

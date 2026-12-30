@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Interactions;
 using SS3D.Tests;
 using UnityEngine;
 
@@ -9,6 +10,13 @@ namespace EditorTests
 {
     public class InteractionPipelineTests : EditModeTest
     {
+        [Test]
+        public void GetViableInteractions_OnADespawnedObject_AreNone()
+        {
+            Assert.IsEmpty(InteractionDiscovery.GetViableInteractionsFromTarget(
+                new StubInteractionSource(), null, Vector3.zero, IntentType.Help, out _));
+        }
+
         [Test]
         public void FilterAndSort_OrdersByPriorityDescending()
         {

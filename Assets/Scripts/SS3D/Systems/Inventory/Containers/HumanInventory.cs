@@ -324,15 +324,6 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         /// <summary>
-        /// Requests the server to drop an item out of a container
-        /// </summary>
-        /// <param name="item">The item to drop</param>
-        public void ClientDropItem(Item item)
-        {
-            CmdDropItem(item.gameObject);
-        }
-
-        /// <summary>
         /// Requests the server to place an inventory item into the world at a point (UI drag-to-world,
         /// same placement rules as <see cref="SS3D.Systems.Inventory.Interactions.DropInteraction"/>).
         /// </summary>
@@ -359,34 +350,6 @@ namespace SS3D.Systems.Inventory.Containers
         public void ActivateHand(AttachedContainer container)
         {
             Hands.CmdSetActiveHand(container);
-        }
-
-        [AuthorityCheck(AuthorityKind.Revalidated)]
-        [ServerRpc]
-        private void CmdDropItem(GameObject gameObject)
-        {
-            if (Hands == null || Hands.SelectedHand == null || !Hands.SelectedHand.CanUseHand)
-                return;
-
-            Item item = gameObject.GetComponent<Item>();
-            if (item == null)
-            {
-                return;
-            }
-
-            AttachedContainer attachedTo = item.Container;
-            if (attachedTo == null)
-            {
-                return;
-            }
-
-            if (!containerViewer.CanModifyContainer(attachedTo))
-            {
-                return;
-            }
-
-            // Taking an item out of a placed locker or crate changes its saved contents (object-setup-persistence Q14).
-            MapEditorSetupTracker.Track(Owner, () => ItemLifecycle.ServerReleaseInPlace(item), attachedTo.gameObject);
         }
 
         [AuthorityCheck(AuthorityKind.Revalidated)]

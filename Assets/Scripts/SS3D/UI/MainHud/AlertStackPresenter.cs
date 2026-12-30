@@ -1,5 +1,7 @@
 using SS3D.Core;
 using SS3D.Systems.Audio;
+using SS3D.Systems.Entities.Grabbing;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
 using SS3D.Systems.Hunger;
 using SS3D.Systems.Inventory.Restraints;
@@ -9,8 +11,8 @@ using UnityEngine;
 namespace SS3D.UI.MainHud
 {
     /// <summary>
-    /// Feeds the main HUD's alert stack from the bound body: its health snapshot, its hunger and its cuffs, or the debug
-    /// override while one is set. Hunger and cuffs are sources of their own, as a healthy body's snapshot doesn't change with them. Kept out of
+    /// Feeds the main HUD's alert stack from the bound body: its health snapshot, its hunger, its cuffs and who holds it, or the debug
+    /// override while one is set. Hunger, cuffs and a hold are sources of their own, as a healthy body's snapshot doesn't change with them. Kept out of
     /// <see cref="MainHudSubSystem"/>, which is at its class-size ratchet.
     /// </summary>
     public sealed class AlertStackPresenter
@@ -18,6 +20,7 @@ namespace SS3D.UI.MainHud
         private MainHudView _view;
         private HumanHealthController _health;
         private HungerController _hunger;
+        private BodyDraggable _draggable;
         private AlertStackState? _debugOverride;
 
         /// <summary>The stack on the HUD now.</summary>
@@ -47,6 +50,12 @@ namespace SS3D.UI.MainHud
                 _hunger.Changed += Refresh;
             }
 
+            _draggable = body.GetComponentInChildren<BodyDraggable>();
+            if (_draggable != null)
+            {
+                _draggable.GripChanged += Refresh;
+            }
+
             BodyRestraint.LocalChanged += Refresh;
 
             Refresh();
@@ -64,10 +73,16 @@ namespace SS3D.UI.MainHud
                 _hunger.Changed -= Refresh;
             }
 
+            if (_draggable != null)
+            {
+                _draggable.GripChanged -= Refresh;
+            }
+
             BodyRestraint.LocalChanged -= Refresh;
 
             _health = null;
             _hunger = null;
+            _draggable = null;
             Refresh();
         }
 
@@ -97,7 +112,8 @@ namespace SS3D.UI.MainHud
                 HealthAlertStackMapper.Compute(snapshot),
                 AtmosAlertStackMapper.Compute(snapshot.Environment),
                 _hunger != null ? _hunger.Stage : HungerStage.NotHungry,
-                _hunger != null && _hunger.IsFull));
+                _hunger != null && _hunger.IsFull,
+                BodyGrab.StageOn(_draggable)));
 
         /// <summary>
         /// Single funnel for every stack shown. Fires the personal alert cue (audio.md §6) when a hazard newly appears (an
