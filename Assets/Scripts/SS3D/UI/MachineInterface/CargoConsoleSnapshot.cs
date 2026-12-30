@@ -16,9 +16,6 @@ namespace SS3D.UI.MachineInterface
 
         /// <summary>Empty for a plain crate; otherwise the access its ID lock needs, e.g. "Security".</summary>
         public string LockedTo;
-
-        /// <summary>Over the approval threshold: ordering it queues a pending order.</summary>
-        public bool NeedsApproval;
     }
 
     /// <summary>One order in the console's Orders tab.</summary>
@@ -81,9 +78,7 @@ namespace SS3D.UI.MachineInterface
 
         public int Balance;
 
-        public int ApprovalThreshold;
-
-        /// <summary>Who may approve, e.g. "Command".</summary>
+        /// <summary>Whose ID orders at once and approves, e.g. "Cargo".</summary>
         public string ApprovalAccess;
 
         public bool Powered;

@@ -6,7 +6,7 @@ namespace SS3D.Systems.Cargo
 {
     public enum CargoOrderState : byte
     {
-        /// <summary>Over the threshold: waiting for an approver at the console. Nothing deducted yet.</summary>
+        /// <summary>Asked for by someone outside Cargo: waiting for Cargo to decide at the console. Nothing deducted yet.</summary>
         Pending = 0,
 
         /// <summary>Paid for; the crate is on its way to the cargo pad.</summary>
@@ -67,6 +67,15 @@ namespace SS3D.Systems.Cargo
         public int OrderedAtSeconds;
         public CargoOrderState State;
         public string DecidedBy;
+
+        /// <summary>The crew record of whoever approved it, the orderer's own when Cargo ordered it at the console; zero without an ID.</summary>
+        public uint ApprovedByRecord;
+
+        /// <summary>
+        /// Whether the orderer's own ID opens a crate locked to a department: only when someone else approved it, or
+        /// Cargo could order guns and let itself in (/tg/ locks budget orders to the pack's access alone).
+        /// </summary>
+        public bool OrdererMayUnlock => OrderedByRecord != ApprovedByRecord;
 
         /// <summary>Round time the crate is due on the pad; meaningful once approved.</summary>
         public int DueAtSeconds;
@@ -139,10 +148,12 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>
-        /// Places an order for <paramref name="pack"/>. At or under the approval threshold it's paid at once and
-        /// approved; over it, it waits for an approver and nothing is deducted (§2, §3).
+        /// Places an order for <paramref name="pack"/> at the console. Someone who may spend the budget
+        /// (<paramref name="hasAuthority"/>, checked by the caller) pays for it at once; anyone else's waits for
+        /// Cargo's approval and nothing is deducted (§2, §3). <paramref name="orderedByRecord"/> is their card, zero for none.
         /// </summary>
-        public CargoRefusal TryOrder(SupplyPack pack, string orderedBy, int roundSeconds, out CargoOrder order)
+        public CargoRefusal TryOrder(SupplyPack pack, string orderedBy, uint orderedByRecord, bool hasAuthority,
+            int roundSeconds, out CargoOrder order)
         {
             order = null;
             if (pack == null || _rules == null)
@@ -150,24 +161,24 @@ namespace SS3D.Systems.Cargo
                 return CargoRefusal.NoSuchPack;
             }
 
-            bool needsApproval = pack.Cost > _rules.ApprovalThreshold;
-            if (!needsApproval && pack.Cost > Balance)
+            if (!hasAuthority)
+            {
+                return TryRequest(pack, orderedBy, orderedByRecord, roundSeconds, out order);
+            }
+
+            if (pack.Cost > Balance)
             {
                 return CargoRefusal.CannotAfford;
             }
 
-            if (needsApproval)
-            {
-                return TryRequest(pack, orderedBy, CrewRecordId.None, roundSeconds, out order);
-            }
-
             order = Add(pack, orderedBy, roundSeconds);
-            Approve(order, null, roundSeconds);
+            order.OrderedByRecord = orderedByRecord;
+            Approve(order, null, orderedByRecord, roundSeconds);
             return CargoRefusal.None;
         }
 
         /// <summary>
-        /// Asks for <paramref name="pack"/> from away from the console: whatever it costs, it waits for an approver and
+        /// Asks for <paramref name="pack"/>, at the console or from a PDA: whatever it costs, it waits for an approver and
         /// nothing is deducted. <paramref name="orderedByRecord"/> is the card that asks, zero for none.
         /// </summary>
         public CargoRefusal TryRequest(SupplyPack pack, string orderedBy, uint orderedByRecord, int roundSeconds, out CargoOrder order)
@@ -188,7 +199,7 @@ namespace SS3D.Systems.Cargo
         /// Approves pending order <paramref name="orderId"/> for <paramref name="approver"/>, who the caller has
         /// already checked holds the approval access (<paramref name="hasAuthority"/>). Deducts the cost now.
         /// </summary>
-        public CargoRefusal TryApprove(int orderId, string approver, bool hasAuthority, int roundSeconds)
+        public CargoRefusal TryApprove(int orderId, string approver, uint approverRecord, bool hasAuthority, int roundSeconds)
         {
             CargoOrder order = Find(orderId);
             if (order == null)
@@ -211,7 +222,7 @@ namespace SS3D.Systems.Cargo
                 return CargoRefusal.CannotAfford;
             }
 
-            Approve(order, Who(approver), roundSeconds);
+            Approve(order, Who(approver), approverRecord, roundSeconds);
             return CargoRefusal.None;
         }
 
@@ -320,7 +331,7 @@ namespace SS3D.Systems.Cargo
             CargoRefusal.CannotAfford => "Insufficient funds in the Cargo budget.",
             CargoRefusal.NoSuchOrder => "That order no longer exists.",
             CargoRefusal.NotPending => "That order has already been decided.",
-            CargoRefusal.NoAuthority => "Approval needs a Head of Staff's ID.",
+            CargoRefusal.NoAuthority => "Approval needs a Cargo ID.",
             _ => "Refused.",
         };
 
@@ -340,9 +351,10 @@ namespace SS3D.Systems.Cargo
             return order;
         }
 
-        private void Approve(CargoOrder order, string approver, int roundSeconds)
+        private void Approve(CargoOrder order, string approver, uint approverRecord, int roundSeconds)
         {
             order.State = CargoOrderState.Approved;
+            order.ApprovedByRecord = approverRecord;
             order.DecidedBy = approver;
             order.DueAtSeconds = roundSeconds + (_rules != null ? _rules.DeliverySeconds : 0);
             string text = approver == null

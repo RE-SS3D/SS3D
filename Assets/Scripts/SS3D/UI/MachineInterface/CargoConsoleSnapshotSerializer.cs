@@ -13,7 +13,6 @@ namespace SS3D.UI.MachineInterface
             writer.WriteString(snapshot.ModelLabel);
             writer.WriteString(snapshot.LocationLabel);
             writer.WriteInt32(snapshot.Balance);
-            writer.WriteInt32(snapshot.ApprovalThreshold);
             writer.WriteString(snapshot.ApprovalAccess);
             writer.WriteBoolean(snapshot.Powered);
 
@@ -35,7 +34,6 @@ namespace SS3D.UI.MachineInterface
                 writer.WriteString(pack.Description);
                 writer.WriteString(pack.Manifest);
                 writer.WriteString(pack.LockedTo);
-                writer.WriteBoolean(pack.NeedsApproval);
             }
 
             int orderLength = snapshot.Orders?.Length ?? 0;
@@ -82,7 +80,6 @@ namespace SS3D.UI.MachineInterface
                 ModelLabel = reader.ReadStringAllocated(),
                 LocationLabel = reader.ReadStringAllocated(),
                 Balance = reader.ReadInt32(),
-                ApprovalThreshold = reader.ReadInt32(),
                 ApprovalAccess = reader.ReadStringAllocated(),
                 Powered = reader.ReadBoolean(),
             };
@@ -104,7 +101,6 @@ namespace SS3D.UI.MachineInterface
                     Description = reader.ReadStringAllocated(),
                     Manifest = reader.ReadStringAllocated(),
                     LockedTo = reader.ReadStringAllocated(),
-                    NeedsApproval = reader.ReadBoolean(),
                 };
             }
 

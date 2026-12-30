@@ -37,7 +37,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - `TrashRoom/IMachinePanel.cs` — a console that is a list with buttons; `UI/MachineInterface/MachinePanelInterfaceController.cs` is the one window for all of them. It checks reach on every press and each tick, and for a machine with a `PanelTool` (the lever's speed) that the tool is in hand
 - The trash room's recipe is `Systems/Cargo/Editor/TrashRoomPrefabSetup.cs`, its models come from `Tools/export_trash_room.py`
 - Recipes, in `Systems/Inventory/Containers/Editor/`, run in this order: `DisposalUnitPrefabSetup` (unit, chute, trash bag), `DisposalParcelPrefabSetup` (wrapper and its tube, parcels and their labels, tagger, box cutter, shreds, rapid pipe dispenser), `DisposalFurniturePrefabSetup` (crates, lockers and canisters, after the parcels and their own recipes), `DisposalPipePrefabSetup` (junction and sorting pieces), `DisposalBuildingPrefabSetup` (construct, dispenser)
-- `Tools/generate_disposal_test_station.py` — writes the `disposaltest` station: every piece, machine and item in one lit hall, and beside it a working trash room on the plan of MetaStation's (`ROOM_PLAN` and `room()` count tiles as its map file does)
+- `Tools/generate_disposal_test_station.py` — writes the `disposaltest` station: every piece, machine and item in one lit hall, and beside it a small [cargo](cargo.md) bay with a Quartermaster's office (`build_cargo`) and a working trash room on the plan of MetaStation's (`ROOM_PLAN` and `room()` count tiles as its map file does)
 - DMM import: `Tile/MapImport/MapImportDisposalResolver.cs`
 
 ## Extension points

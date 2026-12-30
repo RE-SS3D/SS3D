@@ -210,6 +210,8 @@ namespace SS3D.Systems.IdAccess
                 "Chemist" => Department.Medical,
                 "Bartender" => Department.Service,
                 "Janitor" => Department.Service,
+                "Quartermaster" => Department.Cargo,
+                "Cargo Technician" => Department.Cargo,
                 "Captain" => Department.Command,
                 "Head of Personnel" => Department.Command,
                 _ => Department.None,

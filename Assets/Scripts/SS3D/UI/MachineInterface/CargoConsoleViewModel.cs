@@ -21,9 +21,7 @@ namespace SS3D.UI.MachineInterface
         /// <summary>The access its crate's ID lock needs, e.g. "Security"; empty for a plain crate.</summary>
         public string LockedTo { get; set; }
 
-        public bool NeedsApproval { get; set; }
-
-        /// <summary>Within the budget, or over the approval threshold (a pending order costs nothing until approved).</summary>
+        /// <summary>Within the budget. One that isn't can still be asked for: a pending order costs nothing until approved.</summary>
         public bool Affordable { get; set; }
 
         public bool IsLocked => !string.IsNullOrEmpty(LockedTo);
@@ -86,11 +84,9 @@ namespace SS3D.UI.MachineInterface
 
         public int Balance { get; set; }
 
-        public int ApprovalThreshold { get; set; }
-
         public string ApprovalAccess { get; set; } = string.Empty;
 
-        /// <summary>"Orders over 500 cr need approval by a Command ID."</summary>
+        /// <summary>"A Cargo ID orders at once. Anyone else's order waits for Cargo's approval."</summary>
         public string ApprovalRule { get; set; } = string.Empty;
 
         public bool Powered { get; set; } = true;

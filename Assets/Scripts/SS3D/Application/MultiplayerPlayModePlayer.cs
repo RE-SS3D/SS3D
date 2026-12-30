@@ -30,6 +30,13 @@ namespace SS3D.Application
         /// </summary>
         public const string QuickplayMapKey = "SS3D.Quickplay.Map";
 
+        /// <summary>
+        /// The editor's <c>SessionState</c> key for the role this Quickplay run forces, set by the toolbar button from its
+        /// role dropdown. Unlike the map it is not read from <c>EditorPrefs</c>, so a recording, which raises the
+        /// Quickplay flag itself, never takes the role someone last picked.
+        /// </summary>
+        public const string QuickplayRoleKey = "SS3D.Quickplay.RunRole";
+
         private const string VirtualProjectMarker = "/Library/VP/";
 
         /// <summary>True in the main editor while the toolbar's Quickplay button's Play Mode runs; false in built players.</summary>
@@ -57,6 +64,21 @@ namespace SS3D.Application
                 string map = UnityEditor.EditorPrefs.GetString(QuickplayMapKey, string.Empty).Trim();
 
                 return IsQuickplay && map.Length > 0 ? map : null;
+#else
+                return null;
+#endif
+            }
+        }
+
+        /// <summary>The role this Quickplay run forces on the local player, or null to follow their job preferences.</summary>
+        public static string QuickplayRole
+        {
+            get
+            {
+#if UNITY_EDITOR
+                string role = UnityEditor.SessionState.GetString(QuickplayRoleKey, string.Empty);
+
+                return IsQuickplay && role.Length > 0 ? role : null;
 #else
                 return null;
 #endif

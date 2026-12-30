@@ -121,8 +121,8 @@ namespace SS3D.Systems.Cargo.Editor
 
                 ImportedItemPrefab.WireExamine(root, "furniture.machines.supply.cargo_ordering_console", ExaminePath,
                     "Supply ordering console",
-                    "The cargo bay's supply console. Order crates from the off-station supplier against the station budget; "
-                    + "an order over the approval limit waits for a Head of Staff's ID. An approved crate arrives on the "
+                    "The cargo bay's supply console. Cargo orders crates from the off-station supplier on its own budget; "
+                    + "anyone else's order waits for Cargo's approval. An approved crate arrives on the "
                     + "cargo pad after a short delay.");
 
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);

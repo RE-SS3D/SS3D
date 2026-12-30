@@ -68,7 +68,7 @@ namespace SS3D.Tests
 
             // The shipped catalog with a one-second delivery, so the scenario doesn't wait a minute.
             SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs,
-                shipped.ApprovalThreshold, 1, shipped.ApprovalAccess);
+                1, AccessLevel.None); // whoever is at the console spends the budget
             typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, quick);
             FundCargo();
             CargoLedger.Shared.Sync(int.MinValue + 1, null, null); // forget any earlier binding; the console rebinds to `quick`
@@ -78,15 +78,15 @@ namespace SS3D.Tests
             try
             {
                 int plain = IndexOf(quick, pack => !pack.IsSecure && !SupplyCrateStyles.NeedsCrowbar(pack.CrateStyle)
-                    && pack.CrateStyle != SupplyCrateStyle.Plain && pack.Cost <= quick.ApprovalThreshold);
-                Assert.GreaterOrEqual(plain, 0, "The catalog has a styled, unlocked pack under the threshold");
+                    && pack.CrateStyle != SupplyCrateStyle.Plain && pack.Cost <= CargoFunds);
+                Assert.GreaterOrEqual(plain, 0, "The catalog has a styled, unlocked pack");
                 SupplyPack pack = quick.At(plain);
 
                 // A console placed this frame is powered on the next electricity tick, not at once.
                 yield return WaitFor(() => console.IsPowered, "the console's APC powers it", 2f);
                 int before = console.Ledger.Balance;
                 Assert.AreEqual(CargoRefusal.None, console.ServerOrder(plain, null), "The order goes through");
-                Assert.AreEqual(before - pack.Cost, console.Ledger.Balance, "It's paid at once, under the threshold");
+                Assert.AreEqual(before - pack.Cost, console.Ledger.Balance, "It's paid at once");
                 CargoOrder order = console.Ledger.Orders.Last();
 
                 SupplyCrate crate = null;
@@ -156,7 +156,7 @@ namespace SS3D.Tests
             CargoConsoleController console = consoleObject.GetComponent<CargoConsoleController>();
             SupplyCatalog shipped = console.Catalog;
             SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs,
-                shipped.ApprovalThreshold, 1, shipped.ApprovalAccess);
+                1, AccessLevel.None); // whoever is at the console spends the budget
             typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, quick);
             FundCargo();
             CargoLedger.Shared.Sync(int.MinValue + 1, null, null);
@@ -165,7 +165,7 @@ namespace SS3D.Tests
 
             try
             {
-                int plain = IndexOf(quick, pack => !pack.IsSecure && !SupplyCrateStyles.NeedsCrowbar(pack.CrateStyle) && pack.Cost <= quick.ApprovalThreshold);
+                int plain = IndexOf(quick, pack => !pack.IsSecure && !SupplyCrateStyles.NeedsCrowbar(pack.CrateStyle) && pack.Cost <= CargoFunds);
                 SupplyPack pack = quick.At(plain);
                 yield return WaitFor(() => console.IsPowered, "the console's APC powers it", 2f);
                 Assert.AreEqual(CargoRefusal.None, console.ServerOrder(plain, null));
@@ -334,7 +334,7 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator OverThreshold_NeedsACommandId_ThenShips()
+        public IEnumerator WithoutACargoId_AnOrderWaits_AndACargoIdApprovesIt()
         {
             ChangesRoom = true;
             GameObject consoleObject = Place("CargoOrderingConsole", out Vector3 consoleCell);
@@ -342,21 +342,21 @@ namespace SS3D.Tests
             CargoConsoleController console = consoleObject.GetComponent<CargoConsoleController>();
             SupplyCatalog shipped = console.Catalog;
             SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs,
-                shipped.ApprovalThreshold, 1, shipped.ApprovalAccess);
+                1, shipped.ApprovalAccess);
             typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, quick);
             FundCargo();
             CargoLedger.Shared.Sync(int.MinValue + 1, null, null);
 
             try
             {
-                int big = IndexOf(quick, pack => pack.Cost > quick.ApprovalThreshold && pack.Cost <= CargoFunds);
-                Assert.GreaterOrEqual(big, 0, "The catalog has an affordable pack over the threshold");
+                int big = IndexOf(quick, pack => pack.IsSecure && pack.LockAccess != AccessLevel.None && pack.Cost <= CargoFunds);
+                Assert.GreaterOrEqual(big, 0, "The catalog has an affordable pack locked to a department");
 
                 yield return WaitFor(() => console.IsPowered, "the console's APC powers it", 2f);
                 int before = console.Ledger.Balance;
                 Assert.AreEqual(CargoRefusal.None, console.ServerOrder(big, null));
                 CargoOrder order = console.Ledger.Orders.Last();
-                Assert.AreEqual(CargoOrderState.Pending, order.State, "Over the threshold it waits");
+                Assert.AreEqual(CargoOrderState.Pending, order.State, "No Cargo ID ordered it, so it waits");
                 Assert.AreEqual(before, console.Ledger.Balance, "Nothing is paid yet");
 
                 // No ID on the body: refused.
@@ -368,19 +368,27 @@ namespace SS3D.Tests
                 Assert.AreEqual(CargoRefusal.NoAuthority, console.ServerDecide(order.Id, true, Body.Owner), "No ID, no approval");
                 Assert.AreEqual(CargoOrderState.Pending, order.State);
 
-                // A Command ID approves it.
+                // A Cargo ID approves it.
                 yield return Console.Expect("spawn IDCard hand", "spawned in hand");
                 IDCard card = inventory.Hands.SelectedHand.ItemInHand.GetComponent<IDCard>();
                 IdAccessSubSystem idAccess = SubSystems.Get<IdAccessSubSystem>();
-                CrewRecord record = idAccess.CreateCrewRecord("Scenario", "Captain", Department.Command, new AccessMask(quick.ApprovalAccess));
+                CrewRecord record = idAccess.CreateCrewRecord("Scenario", "Cargo Technician", Department.Cargo, new AccessMask(quick.ApprovalAccess));
                 idAccess.BindIdCard(card, record.Id);
                 yield return null;
-                Assert.AreEqual(CargoRefusal.None, console.ServerDecide(order.Id, true, Body.Owner), "A Command ID approves");
+                Assert.AreEqual(CargoRefusal.None, console.ServerDecide(order.Id, true, Body.Owner), "A Cargo ID approves");
                 Assert.AreEqual(CargoOrderState.Approved, order.State);
                 Assert.AreEqual(before - order.Cost, console.Ledger.Balance, "Paid on approval");
 
                 yield return WaitFor(() => CrateFor(order.Id) != null, "the approved crate arrives", 6f);
                 Assert.AreEqual(quick.At(big).IsSecure, CrateFor(order.Id).IsLocked, "A secure pack ships in a locked crate");
+
+                // What Cargo orders for itself opens only to the department it is locked to.
+                FundCargo();
+                Assert.AreEqual(CargoRefusal.None, console.ServerOrder(big, Body.Owner));
+                CargoOrder own = console.Ledger.Orders.Last();
+                Assert.AreEqual(CargoOrderState.Approved, own.State, "A Cargo ID orders at once");
+                yield return WaitFor(() => CrateFor(own.Id) != null, "Cargo's own crate arrives", 6f);
+                Assert.IsFalse(CrateFor(own.Id).ServerAcceptsId(inventory), "The ID that ordered it doesn't open it");
             }
             finally
             {

@@ -71,7 +71,7 @@ Each job record (`lobby.md` §2) resolves to a starting access-level set the mom
 | Chief Medical Officer | Medical, Command |
 | Medical Doctor | Medical |
 | Research Director | Science, Command |
-| Quartermaster | Cargo, Command |
+| Quartermaster | Cargo, Command, plus EVA |
 | Cargo Technician | Cargo |
 | Bartender / Chef | Service |
 | Assistant | Civilian |

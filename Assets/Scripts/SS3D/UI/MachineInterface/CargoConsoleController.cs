@@ -225,16 +225,14 @@ namespace SS3D.UI.MachineInterface
 
             SupplyPack pack = _catalog != null ? _catalog.At(packIndex) : null;
             CargoRefusal refusal = IsPowered
-                ? ledger.TryOrder(pack, ActorName(buyer), seconds, out CargoOrder order)
+                ? ledger.TryOrder(pack, ActorName(buyer), CardRecord(buyer), HasApprovalAccess(buyer), seconds, out CargoOrder order)
                 : Unpowered(out order);
 
             if (refusal == CargoRefusal.None && order != null)
             {
-                // The crate opens for the orderer's ID (tgstation's account-locked crates), so remember whose it is.
-                order.OrderedByRecord = OrdererRecord(buyer);
                 if (order.State == CargoOrderState.Pending)
                 {
-                    Notice($"Order #{order.Id} placed. It costs {order.Cost} cr, over the {_catalog.ApprovalThreshold} cr limit: it needs approval.");
+                    Notice($"Order #{order.Id} requested. {order.PackName} ships once Cargo approves it.");
                     AnnounceOnSupply($"Order #{order.Id} ({order.PackName}, {order.Cost} cr) by {order.OrderedBy} needs approval at the {_deviceKind}.");
                 }
                 else
@@ -263,7 +261,7 @@ namespace SS3D.UI.MachineInterface
             CargoRefusal refusal = !IsPowered
                 ? CargoRefusal.NoAuthority
                 : approve
-                    ? ledger.TryApprove(orderId, name, authorised, seconds)
+                    ? ledger.TryApprove(orderId, name, CardRecord(approver), authorised, seconds)
                     : ledger.TryDeny(orderId, name, authorised, seconds);
 
             if (refusal == CargoRefusal.None)
@@ -301,7 +299,9 @@ namespace SS3D.UI.MachineInterface
 
             // The label and slip name the orderer only when the ledger has a name for them, never its "Unknown".
             string orderedBy = CargoLedger.IsNamed(order.OrderedBy) ? order.OrderedBy : null;
-            supply.ServerPack(pack, order.Id, orderedBy, new CrewRecordId(order.OrderedByRecord), order.DecidedBy);
+            // Which leaves a crate locked to a department to that department when Cargo ordered it for itself.
+            bool ordererOpens = pack.LockAccess == AccessLevel.None || order.OrdererMayUnlock;
+            supply.ServerPack(pack, order.Id, orderedBy, new CrewRecordId(ordererOpens ? order.OrderedByRecord : CrewRecordId.None), order.DecidedBy);
             return true;
         }
 
@@ -330,7 +330,6 @@ namespace SS3D.UI.MachineInterface
                     Manifest = SupplyManifest.Describe(pack),
                     LockedTo = !pack.IsSecure ? string.Empty
                         : pack.LockAccess != AccessLevel.None ? "orderer or " + pack.LockAccess : "orderer",
-                    NeedsApproval = _catalog != null && pack.Cost > _catalog.ApprovalThreshold,
                 };
             }
 
@@ -379,7 +378,6 @@ namespace SS3D.UI.MachineInterface
                 ModelLabel = _modelLabel,
                 LocationLabel = MachineAreaLabel.ComposeForDevice(this, _deviceKind),
                 Balance = ledger.Balance,
-                ApprovalThreshold = _catalog != null ? _catalog.ApprovalThreshold : 0,
                 ApprovalAccess = _catalog != null ? _catalog.ApprovalAccess.ToString() : string.Empty,
                 Powered = IsPowered,
                 Categories = categories,
@@ -395,7 +393,7 @@ namespace SS3D.UI.MachineInterface
 
         private bool HasApprovalAccess(NetworkConnection conn)
         {
-            if (_catalog == null || !MachineInterfaceOperatorResolver.TryResolveInventory(conn, out HumanInventory inventory))
+            if (_catalog == null)
             {
                 return false;
             }
@@ -405,12 +403,13 @@ namespace SS3D.UI.MachineInterface
                 return true;
             }
 
-            return SubSystems.TryGet(out IdAccessSubSystem idAccess)
+            return MachineInterfaceOperatorResolver.TryResolveInventory(conn, out HumanInventory inventory)
+                && SubSystems.TryGet(out IdAccessSubSystem idAccess)
                 && idAccess.CheckAccess(inventory, new AccessMask(_catalog.ApprovalAccess), GetComponent<IAuthLogDevice>()).Passed;
         }
 
         /// <summary>The crew record bound to the ID the actor carries; zero (no record) without one.</summary>
-        private static uint OrdererRecord(NetworkConnection conn) =>
+        private static uint CardRecord(NetworkConnection conn) =>
             MachineInterfaceOperatorResolver.TryResolveInventory(conn, out HumanInventory inventory)
             && AccessCredentialResolver.TryResolveBoundRecord(inventory, out CrewRecordId record, out _)
                 ? record.Value

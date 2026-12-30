@@ -11,9 +11,8 @@ namespace SS3D.UI.MachineInterface
                 ModelLabel = snapshot.ModelLabel ?? string.Empty,
                 LocationLabel = snapshot.LocationLabel ?? string.Empty,
                 Balance = snapshot.Balance,
-                ApprovalThreshold = snapshot.ApprovalThreshold,
                 ApprovalAccess = snapshot.ApprovalAccess ?? string.Empty,
-                ApprovalRule = ApprovalRule(snapshot.ApprovalThreshold, snapshot.ApprovalAccess),
+                ApprovalRule = ApprovalRule(snapshot.ApprovalAccess),
                 Powered = snapshot.Powered,
                 RefusalSequence = snapshot.RefusalSequence,
                 RefusalText = snapshot.RefusalText ?? string.Empty,
@@ -47,8 +46,7 @@ namespace SS3D.UI.MachineInterface
                         Description = pack.Description ?? string.Empty,
                         Manifest = pack.Manifest ?? string.Empty,
                         LockedTo = pack.LockedTo ?? string.Empty,
-                        NeedsApproval = pack.NeedsApproval,
-                        Affordable = pack.NeedsApproval || pack.Cost <= snapshot.Balance,
+                        Affordable = pack.Cost <= snapshot.Balance,
                     });
                 }
             }
@@ -124,13 +122,13 @@ namespace SS3D.UI.MachineInterface
             _ => "Unknown",
         };
 
-        /// <summary>"Orders over 500 cr need approval by a Command ID."</summary>
-        public static string ApprovalRule(int threshold, string access)
+        /// <summary>"A Cargo ID orders at once. Anyone else's order waits for Cargo's approval."</summary>
+        public static string ApprovalRule(string access)
         {
             bool named = !string.IsNullOrEmpty(access) && access != "None";
             return named
-                ? $"Orders over {threshold} cr need approval by a {access} ID."
-                : $"Orders over {threshold} cr need approval.";
+                ? $"A {access} ID orders at once. Anyone else's order waits for {access}'s approval."
+                : string.Empty;
         }
     }
 }

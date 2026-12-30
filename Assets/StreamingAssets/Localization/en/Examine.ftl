@@ -1514,7 +1514,7 @@ items-storage-supply_crate-desc = A supply crate. Too heavy to pick up.
 
 furniture-machines-supply-cargo_ordering_console-name = Supply ordering console
 
-furniture-machines-supply-cargo_ordering_console-desc = The cargo bay's supply console. Order crates from the off-station supplier against the station budget; an order over the approval limit waits for a Head of Staff's ID. An approved crate arrives on the cargo pad after a short delay.
+furniture-machines-supply-cargo_ordering_console-desc = The cargo bay's supply console. Cargo orders crates from the off-station supplier on its own budget; anyone else's order waits for Cargo's approval. An approved crate arrives on the cargo pad after a short delay.
 
 examine-cargo-crate_sealed = <k=warn>Nailed shut</k>: it needs a crowbar.
 

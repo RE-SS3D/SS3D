@@ -35,8 +35,7 @@ namespace EditorTests
                 ModelLabel = "NT-SUP",
                 LocationLabel = "Cargo Bay — Supply Ordering Console",
                 Balance = 1250,
-                ApprovalThreshold = 500,
-                ApprovalAccess = "Command",
+                ApprovalAccess = "Cargo",
                 Powered = true,
                 Categories = new[] { "Medical", "Security" },
                 Packs = new[]
@@ -44,12 +43,12 @@ namespace EditorTests
                     new CargoPackSnapshot
                     {
                         Name = "Medkit crate", Category = "Medical", Cost = 300, Description = "Patches and pills",
-                        Manifest = "2× Medkit", LockedTo = string.Empty, NeedsApproval = false,
+                        Manifest = "2× Medkit", LockedTo = string.Empty,
                     },
                     new CargoPackSnapshot
                     {
                         Name = "Riot gear", Category = "Security", Cost = 900, Description = "Shields",
-                        Manifest = "4× Riot shield", LockedTo = "Security", NeedsApproval = true,
+                        Manifest = "4× Riot shield", LockedTo = "Security",
                     },
                 },
                 Orders = new[]
@@ -81,8 +80,7 @@ namespace EditorTests
             Assert.AreEqual(original.ModelLabel, copy.ModelLabel);
             Assert.AreEqual(original.LocationLabel, copy.LocationLabel);
             Assert.AreEqual(1250, copy.Balance);
-            Assert.AreEqual(500, copy.ApprovalThreshold);
-            Assert.AreEqual("Command", copy.ApprovalAccess);
+            Assert.AreEqual("Cargo", copy.ApprovalAccess);
             Assert.IsTrue(copy.Powered);
             CollectionAssert.AreEqual(original.Categories, copy.Categories);
 
@@ -91,9 +89,7 @@ namespace EditorTests
             Assert.AreEqual("Medical", copy.Packs[0].Category);
             Assert.AreEqual(300, copy.Packs[0].Cost);
             Assert.AreEqual("2× Medkit", copy.Packs[0].Manifest);
-            Assert.IsFalse(copy.Packs[0].NeedsApproval);
             Assert.AreEqual("Security", copy.Packs[1].LockedTo);
-            Assert.IsTrue(copy.Packs[1].NeedsApproval);
 
             Assert.AreEqual(1, copy.Orders.Length);
             Assert.AreEqual(3, copy.Orders[0].Id);
@@ -286,7 +282,7 @@ namespace EditorTests
                 {
                     new CargoPackSnapshot { Name = "Cheap", Category = "Medical", Cost = 300 },
                     new CargoPackSnapshot { Name = "Dear", Category = "Medical", Cost = 450 },
-                    new CargoPackSnapshot { Name = "Riot gear", Category = "Security", Cost = 900, NeedsApproval = true, LockedTo = "Security" },
+                    new CargoPackSnapshot { Name = "Riot gear", Category = "Security", Cost = 900, LockedTo = "Security" },
                 },
             };
 
@@ -296,12 +292,10 @@ namespace EditorTests
             Assert.AreEqual(0, model.Packs[0].Index);
             Assert.AreEqual(2, model.Packs[2].Index, "Order sends the snapshot index, which matches the catalog");
             Assert.IsTrue(model.Packs[0].Affordable);
-            Assert.IsFalse(model.Packs[1].Affordable, "Over the budget and under the approval threshold");
-            Assert.IsTrue(model.Packs[2].Affordable, "A pending order costs nothing until approved");
+            Assert.IsFalse(model.Packs[1].Affordable, "Over the budget");
             Assert.IsFalse(model.Packs[1].IsLocked);
             Assert.IsTrue(model.Packs[2].IsLocked);
             Assert.AreEqual("Locked: Security", model.Packs[2].LockBadge);
-            Assert.IsTrue(model.Packs[2].NeedsApproval);
         }
 
         [Test]
@@ -327,12 +321,12 @@ namespace EditorTests
         public void Mapper_WritesTheApprovalRule()
         {
             CargoConsoleViewModel named = CargoConsoleSnapshotMapper.ToViewModel(
-                new CargoConsoleSnapshot { ApprovalThreshold = 500, ApprovalAccess = "Command" });
+                new CargoConsoleSnapshot { ApprovalAccess = "Cargo" });
             CargoConsoleViewModel unnamed = CargoConsoleSnapshotMapper.ToViewModel(
-                new CargoConsoleSnapshot { ApprovalThreshold = 500, ApprovalAccess = "None" });
+                new CargoConsoleSnapshot { ApprovalAccess = "None" });
 
-            Assert.AreEqual("Orders over 500 cr need approval by a Command ID.", named.ApprovalRule);
-            Assert.AreEqual("Orders over 500 cr need approval.", unnamed.ApprovalRule);
+            Assert.AreEqual("A Cargo ID orders at once. Anyone else's order waits for Cargo's approval.", named.ApprovalRule);
+            Assert.AreEqual(string.Empty, unnamed.ApprovalRule);
         }
 
         [Test]

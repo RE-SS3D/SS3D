@@ -321,7 +321,7 @@ namespace SS3D.UI.MachineInterface.Bindings
 
                 inCategory++;
                 signature.Append('|').Append(pack.Index).Append(':').Append(pack.Name).Append(':').Append(pack.Cost)
-                    .Append(':').Append(pack.Affordable).Append(':').Append(pack.NeedsApproval).Append(':').Append(pack.LockedTo);
+                    .Append(':').Append(pack.Affordable).Append(':').Append(pack.LockedTo);
             }
 
             if (_catalogReadout != null)
@@ -369,9 +369,9 @@ namespace SS3D.UI.MachineInterface.Bindings
                 titleRow.Add(Badge(pack.LockBadge.ToUpperInvariant(), "lock"));
             }
 
-            if (pack.NeedsApproval)
+            if (!pack.Affordable)
             {
-                titleRow.Add(Badge("NEEDS APPROVAL", "approval"));
+                titleRow.Add(Badge("OVER BUDGET", "approval"));
             }
 
             info.Add(titleRow);
@@ -391,11 +391,12 @@ namespace SS3D.UI.MachineInterface.Bindings
             buy.AddToClassList("cargo__card-buy");
             buy.Add(MakeLabel(pack.Cost + " cr", "font-terminal", "cargo__card-cost"));
 
+            // Never off for want of money: the crew can still ask, and Cargo approves once the budget covers it.
             SteelButton order = new()
             {
-                Text = pack.Affordable ? "Order" : "Over budget",
+                Text = "Order",
                 Variant = SteelButtonVariant.Blue,
-                Disabled = !powered || !pack.Affordable,
+                Disabled = !powered,
             };
             order.AddToClassList("cargo__action");
             int index = pack.Index;

@@ -20,7 +20,7 @@ namespace AssetAudit
         {
             SupplyCatalog catalog = AssetDatabase.LoadAssetAtPath<SupplyCatalog>(CatalogPath);
             Assert.IsNotNull(catalog, CatalogPath);
-            Assert.AreEqual(AccessLevel.Command, catalog.ApprovalAccess, "Approval needs Command access");
+            Assert.AreEqual(AccessLevel.Cargo, catalog.ApprovalAccess, "Cargo spends its own budget");
 
             SupplyPack[] locked = catalog.Packs.Where(pack => pack.Description != null && pack.Description.Contains("Locked:")).ToArray();
             Assert.IsNotEmpty(locked, "Some packs say they're locked to a department");

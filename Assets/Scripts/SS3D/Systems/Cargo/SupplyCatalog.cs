@@ -6,23 +6,17 @@ namespace SS3D.Systems.Cargo
 {
     /// <summary>
     /// What the cargo ordering console sells and its ordering rules (cargo.md §2–§4). Catalog
-    /// contents, prices and the approval threshold are a balancing pass (§12), so they live on this asset,
+    /// contents and prices are a balancing pass (§12), so they live on this asset,
     /// not in code.
     /// </summary>
     [CreateAssetMenu(menuName = "SS3D/Cargo/Supply Catalog", fileName = "SupplyCatalog")]
     public sealed class SupplyCatalog : ScriptableObject
     {
-        public const int DefaultApprovalThreshold = 500;
         public const int DefaultDeliverySeconds = 60;
 
         [SerializeField]
-        [Min(0)]
-        [Tooltip("Orders costing more than this wait for approval at the console (§3).")]
-        private int _approvalThreshold = DefaultApprovalThreshold;
-
-        [SerializeField]
-        [Tooltip("Access bits an approver's ID needs: Quartermaster or a Head of Staff (§3). Command until a Quartermaster job exists.")]
-        private ulong _approvalAccessBits = (ulong)AccessLevel.Command; // a ulong: Unity can't save a ulong-backed enum
+        [Tooltip("Access bits an ID needs to spend the Cargo budget: to order at once, and to approve or deny what others ask for (§3).")]
+        private ulong _approvalAccessBits = (ulong)AccessLevel.Cargo; // a ulong: Unity can't save a ulong-backed enum
 
         [SerializeField]
         [Min(0)]
@@ -35,8 +29,6 @@ namespace SS3D.Systems.Cargo
 
         [SerializeField]
         private List<SupplyPack> _packs = new();
-
-        public int ApprovalThreshold => _approvalThreshold;
 
         public AccessLevel ApprovalAccess => (AccessLevel)_approvalAccessBits;
 
@@ -110,13 +102,11 @@ namespace SS3D.Systems.Cargo
         }
 
         public static SupplyCatalog Create(IEnumerable<string> categories, IEnumerable<SupplyPack> packs,
-            int approvalThreshold = DefaultApprovalThreshold,
-            int deliverySeconds = DefaultDeliverySeconds, AccessLevel approvalAccess = AccessLevel.Command)
+            int deliverySeconds = DefaultDeliverySeconds, AccessLevel approvalAccess = AccessLevel.Cargo)
         {
             SupplyCatalog catalog = CreateInstance<SupplyCatalog>();
             catalog._categories = new List<string>(categories);
             catalog._packs = new List<SupplyPack>(packs);
-            catalog._approvalThreshold = approvalThreshold;
             catalog._deliverySeconds = deliverySeconds;
             catalog._approvalAccessBits = (ulong)approvalAccess;
             return catalog;

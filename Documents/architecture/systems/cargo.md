@@ -1,24 +1,23 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Cargo/, Assets/Scripts/SS3D/UI/MachineInterface/CargoConsole*, Assets/Content/Data/Cargo/
 > Entry points: CargoConsoleController, CargoLedger, SupplyCatalog, SupplyCrate, SupplyCrateSpawner, SupplyCrateStyle, CargoPad
 > Status: partial
-> Verified: 07120be5b — 2026-12-21
+> Verified: 8bdeb05a3 — 2026-12-30
 
 # Cargo
 
 ## Overview
 
 The first pass of [cargo.md](../../design/cargo.md) (§2–§5):
-- **Ordering:** a supply ordering console sells catalog packs against the Cargo budget ([economy](economy.md)). Orders over the approval threshold wait for a Command ID at the console.
+- **Ordering:** a supply ordering console sells catalog packs against the Cargo budget ([economy](economy.md)). A Cargo ID orders at once; anyone else's order waits for Cargo's approval.
 - **Ledger:** every credit that moves is a ledger line, the bank's grant and payroll included.
 - **Delivery:** approved orders arrive after a delay as a crate on the nearest free cargo pad, in the style its pack names. The crate is furniture: solid to walk into, dragged or shoved like a locker, never picked up. Examine reads "A medical crate. Too heavy to pick up.", then its label ("Medical supplies, ordered by Hector Duarte."), then how it opens. The contents aren't on the outside: they're on the packing slip taped to it, and can change.
 - **Paperwork (the /tg/ manifest loop):** every crate carries a printed packing slip. About one slip in twenty is deliberately wrong, as on /tg/. Stamp it APPROVED if it matches the crate, DENIED if it doesn't, and hand it back at the console for credits; a bad stamp job costs. Most lids come off by hand; a wooden crate needs a crowbar; a secure crate opens for the orderer's ID or one with the pack's access.
 
 Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports and the cargo shuttle are later passes.
 
-**Deviates from the design (cargo.md §3).** The design has no approval threshold and no Command sign-off: whoever has Cargo access orders and approves at the console, and the rest of the crew files requests. Crew requests exist: the PDA's Supply requests app (`Assets/Scripts/SS3D/Systems/Cargo/SupplyRequestsApp.cs`, [computers](computers.md)) files an order that waits for approval whatever it costs. The code still has the first pass's rules:
-- an order over 500 cr waits for a Command ID (`SupplyCatalog.ApprovalThreshold`, `ApprovalAccess`);
-- a crew request waits for the same Command ID, where the design has Cargo decide;
-- ordering checks no access, so anyone at the console can order under the threshold.
+**Who orders and who approves (cargo.md §3).** A Cargo ID (`SupplyCatalog.ApprovalAccess`) spends the budget: its order at the console is paid and on its way at once, whatever it costs. Anyone else's order at the console, and every order from the PDA's Supply requests app (`Assets/Scripts/SS3D/Systems/Cargo/SupplyRequestsApp.cs`, [computers](computers.md)), waits as a request that costs nothing until a Cargo ID approves or denies it. There is no cost limit and no Command sign-off, as on /tg/. Not built yet from §3: a reason on the request, and charging the asker's own department.
+
+**The jobs.** Cargo Technician and Quartermaster ([gamemodes-roles-traits](gamemodes-roles-traits.md)). The `disposaltest` station has a small bay and a Quartermaster's office to try them in.
 
 ## Start here
 
@@ -26,11 +25,11 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports and 
   - Covers orders (Pending → Approved → Delivered, or Denied) and ledger lines. The money is a `DepartmentBudget` handed to `Sync`; the ledger copies the lines the bank posted on it (grant, payroll) in the order the money moved.
   - One `Shared` instance per server, reset when the round id changes.
   - `Tick(roundSeconds)` copies the bank's new lines and returns orders due on the pad.
-- `Assets/Scripts/SS3D/Systems/Cargo/SupplyCatalog.cs` and `SupplyPack.cs`: the catalog asset. It holds the packs, approval threshold, approval access and delivery delay.
+- `Assets/Scripts/SS3D/Systems/Cargo/SupplyCatalog.cs` and `SupplyPack.cs`: the catalog asset. It holds the packs, the access that orders and approves, and the delivery delay.
 - `Assets/Content/Data/Cargo/SupplyCatalog.asset`: the shipped catalog (13 packs). Balancing data: edit the asset. `SupplyCatalogSetup` only seeds it when it is missing; nothing rebuilds an existing one.
 - `Assets/Scripts/SS3D/UI/MachineInterface/CargoConsoleController.cs`: the console (machine interface).
   - Control ids: `Order` (pack index), `Approve` / `Deny` (order id).
-  - Approval checks the actor's ID with `IdAccessSubSystem.CheckAccess`.
+  - `Order`, `Approve` and `Deny` check the actor's ID with `IdAccessSubSystem.CheckAccess`; an order without the access becomes a request.
   - Its server `Update` ticks the ledger and stands due crates.
   - A pending order is announced on the Supply channel (`CommsSubSystem.SendDeviceRadio`), heard on the headsets that carry it ([comms.md](../../design/comms.md) §6).
 - `CargoConsoleSnapshot` / `Serializer` / `SnapshotMapper` / `ViewModel` and `Bindings/CargoConsoleBinder.cs`; `Templates/CargoConsoleInterface.uxml/.uss`: the panel, with Catalog, Orders and Ledger tabs.
@@ -39,7 +38,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports and 
   - Its look is a SyncVar style (`SupplyCrateStyle`, 14 of Eiko's crate models) and a `secure` flag that swaps in the lid with the lock topper. `SupplyCrateLook[]` on the prefab holds each style's meshes.
   - The root keeps the solid box (Default layer) on a kinematic body, with a `Draggable`; the body is drawn by a `Body` child pivoted at its base, with the lid and the contents preview under it, so the crate can squash and stretch.
   - Interactions: Open crate (by hand), Pry open (wooden crates only, crowbar, 1.5 s), Unlock / Lock (secure crates, an ID the lock accepts), Close crate. Closing leaves the lock as it was.
-  - `ServerAcceptsId`: the orderer's crew record (captured by the console at order time, `CargoOrder.OrderedByRecord`), or `CheckAccess` against the pack's lock access. A secure crate with neither (placed from the map editor) takes any ID.
+  - `ServerAcceptsId`: the orderer's crew record (captured by the console at order time, `CargoOrder.OrderedByRecord`; a crate locked to a department gets none when the person who ordered it also approved it, `CargoOrder.OrdererMayUnlock`, or Cargo could order guns and open them), or `CheckAccess` against the pack's lock access. A secure crate with neither (placed from the map editor) takes any ID.
   - Presentation, client only: the lid stretches up and vanishes when opened, while the crate squashes, stretches after it and springs back; closing drops the lid back on and both squash before settling (DOTween on the `Body` and lid pivots). The topper's lights are red lit while locked and green lit once unlocked. An open crate that holds something shows Eiko's packing chips (a `Packing` child of `Body`) with scaled-down copies of up to three different items nestled in them (`SupplyCrateContentsPreview`, from `ItemMeshCopy`); an empty one shows neither.
   - Examine (`ExamineCargoKeys`): `Describe` (an `IExamineDescriptionProvider`) names the style in the description; `AppendSections` adds the label (pack name, and orderer if any) and the lock or lid state. Never the contents or the order number.
   - **Packing slip:** `ServerPack` also tapes a sheet of paper (`_packingSlip`, the Paper item) to the outside of the crate (`_slipMount`, a [paper](paper.md) `PaperMount` on the body's front face, moved to fit each style), printed by the server with `PackingSlip.Build` ([paper](paper.md)): order number, pack, cost, orderer, approver, crate, shift time, a checklist of the contents, a notes area and a box to stamp. With `PackingSlipAudit.ErrorChance` (1 in 20, /tg/'s rate) the slip is wrong (`ManifestError`): an item it lists was never packed, or it names a decoy pack or orderer instead of the crate label's. The contents preview and the packing chips ignore the slip (`SupplyCrateContentsPreview.GoodsCount`): it's paperwork, not goods.
@@ -56,7 +55,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports and 
 
 - **New packs or prices:** edit `SupplyCatalog.asset`. Every pack's contents must be real items (`SupplyCatalog.Validate`, checked in `CargoScenarios`). Each pack picks its crate style and whether it ships secure.
 - **A new crate style:** add the model to the blend, the name to `STYLES` in `export_cargo.py` and to `SupplyCrateStyle`, then rerun the export and the recipes.
-- **Approval as designed (§3):** gate Order, Approve and Deny on Cargo access, crew requests included, and drop the threshold.
+- **Requests as designed (§3):** a reason, and the choice to charge the asker's department, on `CargoLedger.TryRequest`.
 - **The cargo shuttle:** move `CargoLedger.Shared` and the tick into a `CargoSubSystem`, and have the shuttle take approved orders instead of the pad (cargo.md §6).
 
 ## Pitfalls
@@ -75,15 +74,17 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports and 
 ## Tests
 
 - EditMode:
-  - `CargoLedgerTests`: threshold, approval and denial, overspending, the bank's lines, round reset, manifest text.
+  - `CargoLedgerTests`: ordering with and without the access, approval and denial, whose ID opens a locked crate, overspending, the bank's lines, round reset, manifest text.
   - `CargoConsoleTests`: serializer round trip and caps, mapper.
+  - `CargoJobsTests`: the two jobs' slots, pay, access and clothes.
+- PlayMode `CargoBayScenarios`: a Cargo Technician starts in `disposaltest`'s powered bay, and their ID opens it, not the office, and orders a crate.
 - PlayMode `CargoScenarios`:
   - order → crate on the pad in its pack's style → manifest → opens by hand → shows its contents → closes;
   - a crate stops a walking body; dragged off its pad it leaves the pad free; an old item entry loads as furniture;
   - a delivery goes beside someone standing on the pad; a body that starts inside a crate walks out;
   - a wooden crate refuses a bare hand and pries open with a crowbar;
   - a secure crate refuses no ID and a stranger's, unlocks for the orderer (green light), locks again, and unlocks for an ID with the department's access;
-  - over threshold → refused without an ID → approved with a Command ID → delivered;
+  - an order without a Cargo ID waits → refused without an ID → approved with a Cargo ID → delivered; Cargo's own order of a locked crate doesn't open to the ID that ordered it;
   - the crate carries a printed packing slip for its order; stamped APPROVED and handed in at the console, it earns its reward on the ledger, naming no one.
 
 ## Depends on / Used by
