@@ -449,7 +449,7 @@ namespace SS3D.Systems.Tile
 
                     if(location != null)
                     {
-                        list.AddRange(location.GetAllPlacedObject());
+                        location.AddPlacedObjectsTo(list);
                     }
                 }
             }

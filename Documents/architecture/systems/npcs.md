@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Npc/, Assets/Scripts/SS3D/Systems/Navigation/
 > Entry points: NpcSubSystem, NpcActor, NpcBrain, GridPathfinder, NpcPrefabBuilder
 > Status: partial
-> Verified: 6f4369dee — 2026-12-21
+> Verified: b8fc0bbd6 — 2026-12-30
 
 # NPCs and navigation
 
@@ -37,7 +37,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 **Navigation** (`Systems/Navigation/`, depends on Tile only) is a tile-grid A*:
 - `GridPathfinder` is 8-connected with no corner cutting. It gives up after 1500 tiles (`MaxNodes`) or on a path longer than 80 tiles.
 - `TileNavGrid` reads `TileQueryService.TryGetOccupancy` live, once per tile per search. It applies `NavWalkability`: walls and shut doors block, and a flyer may cross space within 12 tiles of the map. A walker needs a plenum and is also blocked by `TileOccupancy.BlocksWalker`, which `TileOccupancyEvaluator` sets from a FurnitureBase tile object's `TileObjectSo.blocksWalkers` (not on a Draggable: those count where they stand). Tables, seats and floor vents leave it off, so walkers go under them (`WalkerBlockingAuditTests` holds the list).
-- A walker grid also takes `extraBlocked`, `NpcFootprints.IsBlocked`: the cells under every `Draggable` (a locker dragged across the room, a crate, the bomb), read from collider bounds once a frame. A Draggable tile object counts only if its asset has `blocksWalkers`, so walkers still pass under an office chair; creatures, dead or alive, never count. Navigation itself stays Tile-only.
+- A walker grid also takes `extraBlocked`, `NpcFootprints.IsBlocked`: the cells under every `Draggable` (a locker dragged across the room, a crate, the bomb), read from collider bounds: at once for one that moved (after a `Physics.SyncTransforms`, or its colliders still stand where it was), and about once a second for the rest, as a part can move by itself (a locker's door). Measuring all of them every time was the server's largest single cost on Firststation (2026-12). A Draggable tile object counts only if its asset has `blocksWalkers`, so walkers still pass under an office chair; creatures, dead or alive, never count. Navigation itself stays Tile-only.
 - `NpcNavigator` shares one pathfinder and allows one search per tick (`MaxSearchesPerTick`, 30 a second).
 - Pets don't search at all: their steps are `NpcLocalStep` (best free neighbour, no corner cutting) over the navigator's `Walkers` area.
 - The mover re-reads its next two path tiles every tick, so a door that shuts makes it re-path.

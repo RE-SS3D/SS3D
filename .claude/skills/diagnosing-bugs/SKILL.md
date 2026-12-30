@@ -19,12 +19,10 @@ Show commands, outputs and captured artifacts with every secret replaced by `<RE
 
 **This is the skill.** Everything else is mechanical. If you have a **tight** pass/fail signal for the bug (one that goes red on _this_ bug), you will find the cause; bisection, hypothesis-testing, and instrumentation all just consume it. If you don't have one, no amount of staring at code will save you.
 
-Spend disproportionate effort here. **Be aggressive. Be creative. Refuse to give up.**
-
 ### Ways to construct one, tightest first
 
 1. **EditMode test** (`Assets/Scripts/Tests/EditMode`, `SS3D.Tests.EditMode`) against the pure logic. Many systems keep their rules in static/pure classes (e.g. `ArmorSimulation`); if the bug lives in a MonoBehaviour, look for or extract that seam. Run via Unity MCP `run_tests`, or headless per `.cursor/skills/fix-editmode-tests/SKILL.md`.
-2. **PlayMode test** (`Assets/Scripts/Tests/PlayMode`) when the bug needs scenes, frames, or the network stack. Not-yet-fixed repros go in `Assets/Scripts/Tests/KnownIssueReproduction`; promote them into the regular suite once green.
+2. **PlayMode test** (`Assets/Scripts/Tests/PlayMode`) when the bug needs scenes, frames, or the network stack.
 3. **Live editor probe** through Unity MCP: `execute_code` to drive the code path, `read_console` to read the result. Needs `Testing/ui/start-mcp.sh` + `Testing/ui/open-unity.sh` (see `Testing/ui/README.md`). An editor stalled at 0% CPU is a modal dialog: `Testing/ui/watch-dialogs.sh`.
 4. **UI / session pilot**: `Testing/ui/validate.sh --steps <focused step>` (the step list is in `Testing/ui/README.md`) produces a summary, plus screenshots for visual steps. Not `--nightly`.
 5. **Multiplayer smoke**: `Testing/multiplayer/run_smoketest.sh` with a scenario from `Testing/multiplayer/scenarios/` (late-join, reconnect, observer-sync, ...), triaged with `Testing/multiplayer/tools/triage_run.sh`. Slow (needs builds); reach for it when the bug only shows across real client/server processes. See `.cursor/skills/run-multiplayer-smoke/` and `.cursor/skills/triage-multiplayer-smoke/`.
@@ -118,7 +116,7 @@ If a correct seam exists:
 Required before declaring done:
 
 - [ ] Original repro no longer reproduces (re-run the Phase 1 loop)
-- [ ] Regression test passes (or absence of seam is documented); a repro in `KnownIssueReproduction` is promoted into the regular suite
+- [ ] Regression test passes (or absence of seam is documented)
 - [ ] All `[DEBUG-...]` instrumentation removed (`grep` the prefix)
 - [ ] Throwaway prototypes deleted
 - [ ] A silent failure (no error, no log) is banked in the owning system map's **Pitfalls** as symptom → cause → fix, via `update-system-docs`

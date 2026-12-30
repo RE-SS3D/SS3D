@@ -378,7 +378,7 @@ Decisions settled with the owner on 2026-11-28.
     - **Out:** sitting (nothing reaches it and nothing to match; revisit when a seat exists), the injured jump and turns (no callers), the shelved lying clips (cough, seizure, sleeping).
     - **Moved here from Phase 3** (decision 15): the knockdown fall and get-up, and injured movement.
 24. **One-shots are captured from the twin,** as decision 16's actions are. The three falls, both lying poses, both get-ups and the wave become whole-body timed key poses with the hips' motion.
-25. **The crawl is the captured Zombie Crawl loop.** The body follows the floor; hands and knees are not planted. A procedural four-limb crawl gait comes only if the owner's look asks for planted hands.
+25. **The crawl is the captured Zombie Crawl loop.** The body follows the floor; hands and knees are not planted. A procedural four-limb crawl gait comes only if the owner's look asks for planted hands. *Superseded 2026-12-29: the loop is baked from the hand-keyed `ProneNorth` take (see "Lying and crawling on the hand-keyed prone takes").*
 26. **Injured movement is a captured stance plus a procedural limp.** The limp goes on the leg that is actually hurt, a deliberate deviation from the twin.
 27. **Arm injury copies the game's hurting overlay.** A per-arm guard using `InjuredArmLeft` and `InjuredArmRight` is a later improvement.
 28. **The viewer gets a local ragdoll.** The copies' bone rigidbodies, joints and colliders turn back on for a knockdown, viewer only. A viewer driver runs the game's timeline: the push from movement, the timer, and the root following the hips.
@@ -990,6 +990,14 @@ Checked by side pictures in a hosted session; no tests were run (the owner's ins
 - **Timing unchanged:** control comes back 2.06 s (back) or 2.23 s (belly) after recovery, on `GetUpAnimation`'s clock. The root now stands 0.3 m ahead of the hips from the belly and 0.38 m from the back.
 - **Measured** at 60 fps from a dozen hand-made lying poses: no joint moves faster than 4 m/s or turns faster than 700°/s, and nothing goes through the floor. Not played in a round; the EditMode tests are written and not run.
 - **Known:** going Downed again half way up still uses the plain blend into lying, which puts the feet through the floor for a moment.
+
+**Lying and crawling on the hand-keyed prone takes (the owner, 2026-12-29):** "use these animations as the base for the poses, implement them with the pose assisted procedural system", of `HumanCrawlProneSetDef.fbx`. They replace Mixamo's Dying and Zombie Crawl.
+- **What each take became:** the lying pose is the first frame of `ProneNorth_Start`, the crawl is `ProneNorth`, and the get-up from the belly follows `Prone_GetUp`. That last one stays procedural, as the owner asked on 2026-12-23: only its trunk keys (`GetUpSettings.FromBelly`) were set from the take, hips up first, then over the feet. The set-off is still the wave (`CrawlStart`) and the turns are still the trailing hips (`LyingTurn`).
+- **Not used:** `ProneNorth_End`, as a stopped body keeps its crawl pose (2026-12-08); `GetDown` and the `_Slipped` takes, as a standing body ragdolls into Downed (2026-12-15); the hands-and-knees `CrawlNorth` takes, as no body state crawls that way.
+- **Baked, not captured:** `HumanoidKeyPoseBaker.BakeDowned` reads the takes themselves, a key per frame, so the viewer's Downed capture is gone. The take's hands pull at 0.388 m/s; the loop is stretched to 1.38 s so that they pull at the game's 0.375 m/s.
+- **The Animator plays the same takes,** since the ragdoll places the root by its lying state. The still pose now lies on the root, so the 27 cm and 24.5° `LyingAlignment` made up for are gone.
+- **Hands in the floor:** the wave set-off put a hand 6 cm through the floor. `LyingArms` lifts wrists and elbows back over it.
+- **Tests:** `ProceduralDownedTests` (the Animator's takes match the baked ones; arms on the floor and a planted hand that stays; the prone aim). Filmed in the running game; the look awaits the owner.
 
 ### Later phases (planned, not grilled)
 
