@@ -74,8 +74,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Animator VelX/VelZ, body-local gait units, as <c>PublishLocomotionVelocity</c> sends them.</summary>
         public Vector2 LocalGait { get; private set; }
 
+        /// <summary>The program starts over from a stand: a body that was walking does not drift on, or turn to where it went.</summary>
         public void ResetProgram()
         {
+            Stop();
             _programTime = 0f;
             _waypoint = 0;
             _turnTarget = Yaw;
@@ -107,13 +109,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             if (Frozen)
             {
-                TargetMovement = Vector3.zero;
-                IntendedVelocity = Vector3.zero;
-                _movementState = default;
-                Velocity = Vector3.zero;
-                LocalGait = Vector2.zero;
-                Turn = 0f;
-                HasMovementInput = false;
+                Stop();
                 return;
             }
 
@@ -180,6 +176,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             Move(input, run, strafe, facing, turnInPlace, dt);
+        }
+
+        private void Stop()
+        {
+            TargetMovement = Vector3.zero;
+            IntendedVelocity = Vector3.zero;
+            _movementState = default;
+            Velocity = Vector3.zero;
+            LocalGait = Vector2.zero;
+            Turn = 0f;
+            HasMovementInput = false;
         }
 
         private Vector2 FollowWaypoints(Vector2[] points, float tolerance)

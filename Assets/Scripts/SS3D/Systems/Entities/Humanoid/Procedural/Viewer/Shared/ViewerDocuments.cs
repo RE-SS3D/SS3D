@@ -8,6 +8,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     {
         private readonly IViewerDocument[] _all;
         private readonly Action<string, ViewerStatusKind> _say;
+        private bool _closed;
 
         internal ViewerDocuments(Action<string, ViewerStatusKind> say, params IViewerDocument[] all)
         {
@@ -59,9 +60,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return true;
         }
 
-        /// <summary>The viewer goes: what is not saved is dropped, and the console says what that was.</summary>
+        /// <summary>
+        /// The viewer goes: what is not saved is dropped, and the console says what that was. Once: a script reload and a quit close
+        /// them before the viewer is destroyed, which closes them otherwise.
+        /// </summary>
         internal void Close()
         {
+            if (_closed)
+            {
+                return;
+            }
+
+            _closed = true;
             string unsaved = Unsaved();
             if (unsaved != null)
             {

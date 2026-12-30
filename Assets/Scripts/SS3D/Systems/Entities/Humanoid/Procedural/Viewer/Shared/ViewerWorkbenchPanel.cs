@@ -94,11 +94,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
-        private static bool IsTextInput(VisualElement element)
+        /// <summary>The element is a text or number box, or inside one: the box itself is what has the focus.</summary>
+        internal static bool IsTextInput(VisualElement element)
         {
             for (VisualElement current = element; current != null; current = current.parent)
             {
-                if (current.ClassListContains("unity-base-text-field__input"))
+                if (current.ClassListContains(TextInputBaseField<string>.ussClassName))
                 {
                     return true;
                 }
@@ -292,7 +293,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return settings;
         }
 
-        /// <summary>UI Toolkit takes the pointer from an EventSystem; the viewer's scene has none until now.</summary>
+        /// <summary>
+        /// UI Toolkit takes the pointer from an EventSystem; the viewer's scene has none until now. It does not move the focus with the
+        /// keyboard: W, S and the arrows are the viewer's own keys, and Ctrl+S put the keyboard into a number box instead of saving.
+        /// </summary>
         private static void EnsureEventSystem()
         {
             if (EventSystem.current != null)
@@ -301,7 +305,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             GameObject events = new("EventSystem");
-            events.AddComponent<EventSystem>();
+            events.AddComponent<EventSystem>().sendNavigationEvents = false;
             events.AddComponent<InputSystemUIInputModule>();
         }
 

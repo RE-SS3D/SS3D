@@ -182,8 +182,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         internal override void Enter()
         {
-            IReadOnlyList<ViewerItemCatalog.Entry> shown = Bench.Catalog.Shown;
-            Select(Bench.Catalog.LastPicked ?? _picked ?? (shown.Count > 0 ? shown[0].Prefab : null));
+            GameObject last = Bench.Catalog.LastPicked != null ? Bench.Catalog.LastPicked : _picked;
+            Select(last != null ? last : Bench.Catalog.Next(null, 0));
             Bench.Pause.Settle();
             Bench.Framing.Frame();
         }

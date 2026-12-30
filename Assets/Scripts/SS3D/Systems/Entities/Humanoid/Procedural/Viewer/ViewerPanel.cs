@@ -13,7 +13,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     internal sealed class ViewerPanel
     {
         private const float PanelWidth = 340f;
-        private static readonly string[] ModeNames = { "Animation tests", "Item holds", "Objects", "Actions" };
         private static readonly string[] ProgramNames = { "Manual", "Walk course", "Run course", "Strafe box", "Start/stop", "Turn in place", "Circle", "Aim sweep" };
         private static readonly string[] StanceNames = { "Peaceful", "Melee", "Rifle", "Pistol" };
         private static readonly string[] AimNames = { "Off", "Mouse", "Sweep", "Fixed", "Dummy" };
@@ -32,6 +31,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private Rect _panelRect = new(10f, 10f, PanelWidth, 10f);
         private Vector2 _panelScroll;
         private string[] _poseNames;
+        private string[] _modeNames;
 
         /// <summary>The key pose the procedural body holds instead of living (the pose preview), or null.</summary>
         internal string PreviewPose { get; private set; }
@@ -89,6 +89,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _panelRect = GUILayout.Window(_viewer.GetInstanceID(), _panelRect, DrawPanel, "Procedural animation  (H hides)", GUILayout.Width(PanelWidth));
         }
 
+        private static string[] NameModes(IReadOnlyList<ViewerEditMode> modes)
+        {
+            string[] names = new string[modes.Count + 1];
+            names[0] = "Animation tests";
+            for (int i = 0; i < modes.Count; i++)
+            {
+                names[i + 1] = modes[i].Label;
+            }
+
+            return names;
+        }
+
         private void DrawPanel(int windowId)
         {
             // The window sizes itself to the content; only a short screen needs to scroll it.
@@ -99,12 +111,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             ViewerGui.Section("Mode");
-            int mode = (int)_viewer.Workbench.Mode;
-            int picked = GUILayout.Toolbar(mode, ModeNames);
-            if (picked != mode)
+            // This window shows in the animation tests only: the first button is the mode it is in, the others the workbench's modes.
+            _modeNames ??= NameModes(_viewer.Workbench.Modes);
+            int picked = GUILayout.SelectionGrid(0, _modeNames, 3);
+            if (picked != 0)
             {
                 // Switching changes every control of the panel: it waits for the next Layout event (Draw).
-                _pendingMode = (ViewerMode)picked;
+                _pendingMode = _viewer.Workbench.Modes[picked - 1].Kind;
             }
 
             DrawAnimationSections();

@@ -15,6 +15,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private const int FramesToExit = 2;
 
         private readonly ViewerDocuments _documents;
+
         /// <summary>
         /// When the question was last answered: the exit it was about, which comes within a frame or two, does not ask again. A quit
         /// that something else then calls off (an unsaved scene) leaves the viewer running, and the next exit asks as before.
@@ -26,14 +27,32 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _documents = documents;
             EditorApplication.playModeStateChanged += HandlePlayModeStateChanged;
             EditorApplication.wantsToQuit += ConfirmStop;
-            AssemblyReloadEvents.beforeAssemblyReload += SaveOrDiscard;
+            EditorApplication.quitting += HandleQuit;
+            AssemblyReloadEvents.beforeAssemblyReload += HandleReload;
         }
 
         public void Dispose()
         {
             EditorApplication.playModeStateChanged -= HandlePlayModeStateChanged;
             EditorApplication.wantsToQuit -= ConfirmStop;
-            AssemblyReloadEvents.beforeAssemblyReload -= SaveOrDiscard;
+            EditorApplication.quitting -= HandleQuit;
+            AssemblyReloadEvents.beforeAssemblyReload -= HandleReload;
+        }
+
+        /// <summary>
+        /// A reload takes the documents before the viewer is destroyed, so they close here: a discarded edit of a shared asset would
+        /// otherwise stay in the loaded asset, and the project's next save would write it.
+        /// </summary>
+        internal void HandleReload()
+        {
+            SaveOrDiscard();
+            _documents.Close();
+        }
+
+        /// <summary>The Editor saves the project before it destroys the viewer, so a discarded edit is taken back first.</summary>
+        internal void HandleQuit()
+        {
+            _documents.Close();
         }
 
         private void HandlePlayModeStateChanged(PlayModeStateChange state)

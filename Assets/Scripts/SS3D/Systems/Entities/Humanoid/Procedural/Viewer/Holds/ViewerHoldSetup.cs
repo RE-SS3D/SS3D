@@ -615,7 +615,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             TargetChanged();
             Stage.Enter();
-            GameObject wanted = Bench.Catalog.LastPicked ?? _edit?.Prefab ?? Bench.Catalog.Next(null, 0);
+            GameObject last = Bench.Catalog.LastPicked != null ? Bench.Catalog.LastPicked : _edit?.Prefab;
+            GameObject wanted = last != null ? last : Bench.Catalog.Next(null, 0);
             if (wanted != null && wanted != _edit?.Prefab)
             {
                 Select(wanted);

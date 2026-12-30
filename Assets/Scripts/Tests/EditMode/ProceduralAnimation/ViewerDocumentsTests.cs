@@ -16,6 +16,9 @@ namespace EditorTests
 
         private readonly List<string> _said = new();
 
+        [SetUp]
+        public void SetUp() => _said.Clear();
+
         [Test]
         public void SaveAll_SavesOnlyWhatIsUnsaved_AndSaysHowMany()
         {
@@ -71,6 +74,30 @@ namespace EditorTests
             }
         }
 
+        [Test]
+        public void AScriptReload_ClosesTheDocuments_AsTheViewerIsNotDestroyedInTime()
+        {
+            FakeDocument document = new("document", 0);
+            using ViewerExitGuard guard = new(new ViewerDocuments((text, _) => _said.Add(text), document));
+
+            guard.HandleReload();
+
+            Assert.AreEqual(1, document.Closes);
+        }
+
+        [Test]
+        public void AQuit_ClosesTheDocumentsOnce_BeforeTheEditorSavesTheProject()
+        {
+            FakeDocument document = new("document", 0);
+            ViewerDocuments documents = new((text, _) => _said.Add(text), document);
+            using ViewerExitGuard guard = new(documents);
+
+            guard.HandleQuit();
+            documents.Close();
+
+            Assert.AreEqual(1, document.Closes, "The viewer's own OnDestroy closes them again.");
+        }
+
         private sealed class FakeDocument : IViewerDocument
         {
             private int _dirty;
@@ -87,6 +114,8 @@ namespace EditorTests
 
             internal int Saves { get; private set; }
 
+            internal int Closes { get; private set; }
+
             public int DirtyCount() => _dirty;
 
             public bool SaveAll()
@@ -96,9 +125,7 @@ namespace EditorTests
                 return CanSave;
             }
 
-            public void Close()
-            {
-            }
+            public void Close() => Closes++;
         }
     }
 }
