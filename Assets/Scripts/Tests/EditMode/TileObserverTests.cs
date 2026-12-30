@@ -53,6 +53,15 @@ namespace EditorTests
         }
 
         [Test]
+        public void OnlyAStepIntoTheNextCell_MayTakeAFewTicksToLook()
+        {
+            Vector2Int here = new(4, 4);
+            Assert.IsTrue(ObserverPacer.IsNextTo(here, new Vector2Int(5, 3)), "walked, round a corner too");
+            Assert.IsFalse(ObserverPacer.IsNextTo(here, new Vector2Int(6, 4)), "teleported");
+            Assert.IsFalse(ObserverPacer.IsNextTo(null, here), "just came to this body");
+        }
+
+        [Test]
         public void ALongQueue_IsThroughBeforeTheNextCrossing()
         {
             // Metastation: a walker leaves up to ~3,500 objects at a cell edge, and is at the next one 3.5 s later.

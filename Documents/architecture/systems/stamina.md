@@ -38,7 +38,7 @@ Going without a drug the body needs slows regen by a tenth a stage (`Addiction.S
 - **Regen delay is sprint-only:** `StepSprint` resets the regen timer; combat `ServerDepleteStamina` does not, so swings and shots do not pause regen. Change both together if that rule widens, and `PredictedExertion.Step` with them: the owner's prediction must follow the server's pool tick for tick.
 - **Movement slowdown is not the linear penalty:** reticle bloom and melee timing scale with `ExertionPenalty` from the first point spent; movement must go through `SprintExertion.MovementSpeedFactor`, or the "sluggish at half stamina" feel returns.
 - **Stillness is the server's transform, never a client velocity:** `StillnessTracker` measures the planar path the server's transform travels per 0.5 s window, still below 0.1 m/s. Since body network state P4.2 the server steps a body's walk itself, so this is the server's own root. `HumanoidBodyStateMachine`'s velocity is client-fed; don't use it for regen. A body counts as moving until its first full window.
-- **Modifier refresh is server-tick:** `CarriedWeight` and organ function are read each server update — clients see synced `CurrentStamina` / `ExertionPenalty` SyncVars.
+- **Modifier refresh is server-tick:** organ function is read each server update, and `CarriedWeight` twice a second (weighing goes through every bag, so a pick-up shows in the pool within 0.5 s) — clients see synced `CurrentStamina` / `ExertionPenalty` SyncVars.
 
 ## Tests
 

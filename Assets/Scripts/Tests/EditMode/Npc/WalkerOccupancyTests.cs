@@ -58,6 +58,45 @@ namespace EditorTests.Npc
             Assert.IsFalse(occupancy.BlocksWalker, "a dragged locker may stand elsewhere: NpcFootprints reads it");
         }
 
+        // Guards: footprints are kept between asks, so each way one changes has to be noticed: a move, a part that moves by itself, a piece that goes.
+        [Test]
+        public void KeptFootprints_FollowAMoveAtOnce_AndAPartOrARemovalSoon()
+        {
+            GameObject locker = new("Locker");
+            GameObject other = new("Crate");
+            _objects.Add(locker);
+            _objects.Add(other);
+            BoxCollider body = locker.AddComponent<BoxCollider>();
+            body.size = new Vector3(0.8f, 1.8f, 0.6f);
+            other.AddComponent<BoxCollider>().size = Vector3.one * 0.6f;
+            locker.transform.position = new Vector3(100f, 0f, 100f);
+            other.transform.position = new Vector3(110f, 0f, 100f);
+            Physics.SyncTransforms();
+            NpcFootprints.Keeper keeper = new();
+            List<Draggable> pieces = new() { locker.AddComponent<Draggable>(), other.AddComponent<Draggable>() };
+
+            keeper.Refresh(pieces);
+            Assert.IsTrue(keeper.Covers(new TileCoord(0, 100, 100)), "where it stands");
+            Assert.IsTrue(keeper.Covers(new TileCoord(0, 110, 100)), "and the other one");
+
+            locker.transform.position = new Vector3(103f, 0f, 100f);
+            Physics.SyncTransforms();
+            keeper.Refresh(pieces);
+            Assert.IsFalse(keeper.Covers(new TileCoord(0, 100, 100)), "dragged away");
+            Assert.IsTrue(keeper.Covers(new TileCoord(0, 103, 100)), "to here, at once");
+
+            body.center = new Vector3(0f, 0f, 1f);
+            Physics.SyncTransforms();
+            for (int i = 0; i < NpcFootprints.Keeper.AsksPerRound; i++)
+                keeper.Refresh(pieces);
+            Assert.IsTrue(keeper.Covers(new TileCoord(0, 103, 101)), "a part of it moved, and was seen within a round");
+
+            pieces.RemoveAt(0);
+            keeper.Refresh(pieces);
+            Assert.IsFalse(keeper.Covers(new TileCoord(0, 103, 101)), "gone");
+            Assert.IsTrue(keeper.Covers(new TileCoord(0, 110, 100)), "the other one still stands");
+        }
+
         [Test]
         public void ADiagonalStepNeedsBothSidesFree()
         {
