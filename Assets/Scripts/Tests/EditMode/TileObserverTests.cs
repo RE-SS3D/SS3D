@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using FishNet.Component.Observing;
+using FishNet.Connection;
 using FishNet.Object;
 using NUnit.Framework;
 using SS3D.Systems.Networking;
@@ -50,6 +51,18 @@ namespace EditorTests
             for (int tick = 0; tick < ObserverPacer.MostTicks; tick++)
                 sent = ObserverPacer.SliceEnd(window, sent);
             Assert.AreEqual(window.Count, sent, "a whole window is there within MostTicks");
+        }
+
+        [Test]
+        public void ABodyThatJustAppeared_IsNotSentMoreATickThanAClientKeepsUpWith()
+        {
+            // Firststation: ~1,300 objects within 12 m and ~6,000 beyond.
+            List<(float SqrDistance, int Object)> station = Enumerable.Range(0, 1300).Select(i => (i * 0.1f, i))
+                .Concat(Enumerable.Range(0, 6000).Select(i => (400f + i, i))).ToList();
+
+            int sent = ObserverPacer.SliceEnd(station, 0, ObserverPacer.LandingPerTick);
+            Assert.AreEqual(1300, sent, "what is close by never waits");
+            Assert.AreEqual(sent + ObserverPacer.LandingPerTick, ObserverPacer.SliceEnd(station, sent, ObserverPacer.LandingPerTick));
         }
 
         [Test]
@@ -130,6 +143,31 @@ namespace EditorTests
             finally
             {
                 Object.DestroyImmediate(grid.gameObject);
+            }
+        }
+
+        [Test]
+        public void APlayerInTheLobby_IsSentNothingOfTheStation()
+        {
+            GameObject lobbyPlayer = new("Player");
+            GameObject tile = new("tile");
+            HysteresisGridCondition condition = ScriptableObject.CreateInstance<HysteresisGridCondition>();
+            try
+            {
+                // Both at the origin: only that the first object is no body keeps the tile away.
+                NetworkConnection connection = new();
+                typeof(NetworkConnection).GetProperty(nameof(NetworkConnection.FirstObject))!
+                    .SetValue(connection, lobbyPlayer.AddComponent<NetworkObject>());
+                condition.Initialize(tile.AddComponent<NetworkObject>());
+
+                Assert.IsNotNull(connection.FirstObject);
+                Assert.IsFalse(condition.ConditionMet(connection, currentlyAdded: false, out _));
+            }
+            finally
+            {
+                Object.DestroyImmediate(condition);
+                Object.DestroyImmediate(tile);
+                Object.DestroyImmediate(lobbyPlayer);
             }
         }
 

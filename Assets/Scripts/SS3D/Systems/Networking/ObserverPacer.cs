@@ -31,6 +31,13 @@ namespace SS3D.Systems.Networking
         public const int MostTicks = 60;
 
         /// <summary>
+        /// Most objects a tick for a body that just appeared (<see cref="Focus"/>), however long the queue: ~7,000 on Firststation.
+        /// Within <see cref="MostTicks"/> that was over 100 a tick, more than a client builds in one: it fell behind, and froze
+        /// for a second building the rest at once. This many take it about 10 ms.
+        /// </summary>
+        public const int LandingPerTick = 30;
+
+        /// <summary>
         /// Objects FishNet's round may drop a tick once the crossing's own are gone (<see cref="_leaving"/>): what moved out of
         /// reach by itself. The rest are asked about again on its next round.
         /// </summary>
@@ -47,6 +54,7 @@ namespace SS3D.Systems.Networking
         private int _next;
         private int _nextLeaving;
         private bool _sending;
+        private bool _landing;
         private int _drops;
 
         /// <summary>
@@ -63,7 +71,7 @@ namespace SS3D.Systems.Networking
 
         /// <summary>
         /// The client looks out from this body from now on: it joined, respawned, died or came back. What stands close by is
-        /// sent at once and the rest of the station near it as a crossing is: all together it was 4,000 to 6,000 objects on
+        /// sent at once and the rest of the station near it over the next seconds (<see cref="LandingPerTick"/>): all together it was 4,000 to 6,000 objects on
         /// Firststation, 50 to 90 ms of one server tick for everybody. What doesn't depend on where the body is (ghosts) is
         /// settled at once, so no ghost stays on the screen of someone who came back to life.
         /// </summary>
@@ -80,6 +88,7 @@ namespace SS3D.Systems.Networking
             objects.RebuildObservers(_slice, viewer);
 
             _cell = null;
+            _landing = true;
             Tick(objects, viewer, position);
         }
 
@@ -109,10 +118,10 @@ namespace SS3D.Systems.Networking
             }
         }
 
-        /// <summary>Where the tick's share of <paramref name="sorted"/> (nearest first) that starts at <paramref name="from"/> ends.</summary>
-        public static int SliceEnd<T>(IReadOnlyList<(float SqrDistance, T Object)> sorted, int from)
+        /// <summary>Where the tick's share of <paramref name="sorted"/> (nearest first) that starts at <paramref name="from"/> ends, <paramref name="most"/> objects at most beside what is close by.</summary>
+        public static int SliceEnd<T>(IReadOnlyList<(float SqrDistance, T Object)> sorted, int from, int most = int.MaxValue)
         {
-            int share = Math.Max(ObjectsPerTick, (sorted.Count + MostTicks - 1) / MostTicks);
+            int share = Math.Min(most, Math.Max(ObjectsPerTick, (sorted.Count + MostTicks - 1) / MostTicks));
             int end = Math.Min(from + share, sorted.Count);
             while (end < sorted.Count && sorted[end].SqrDistance < AtOnceMetres * AtOnceMetres)
                 end++;
@@ -120,12 +129,12 @@ namespace SS3D.Systems.Networking
         }
 
         /// <summary>Moves this tick's share of <paramref name="queue"/> into the slice, and empties the queue at its end.</summary>
-        private void TakeSlice(List<(float SqrDistance, NetworkObject Object)> queue, ref int next)
+        private void TakeSlice(List<(float SqrDistance, NetworkObject Object)> queue, ref int next, int most = int.MaxValue)
         {
             if (next >= queue.Count)
                 return;
 
-            int end = SliceEnd(queue, next);
+            int end = SliceEnd(queue, next, most);
             for (; next < end; next++)
             {
                 if (queue[next].Object != null && queue[next].Object.IsSpawned)
@@ -188,7 +197,9 @@ namespace SS3D.Systems.Networking
         {
             _drops = 0;
             _slice.Clear();
-            TakeSlice(_waiting, ref _next);
+            // A crossing meanwhile collects what is still to come again, so the cap stays until all of it is there.
+            TakeSlice(_waiting, ref _next, _landing ? LandingPerTick : int.MaxValue);
+            _landing &= _waiting.Count > 0;
             TakeSlice(_leaving, ref _nextLeaving);
         }
     }
