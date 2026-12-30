@@ -7,7 +7,7 @@ Resolves the exact gap four other docs have all pointed at without ever naming i
 business, not round config's." `id-access.md` §5 and §12 defer "gamemode-specific deltas (a Head
 Revolutionary needing nothing extra, a traitor being ordinary crew with a hidden objective)" on the
 same precedent, and separately flag a "standalone, console-independent forging tool... a plausible
-future antag item" (§8, §12). `ai-cyborgs.md` §5 and §12 defer "Malf-AI's actual special-ability
+future antag item" (§8, §12). `ai-cyborgs.md` §5 and §13 defer "Malf-AI's actual special-ability
 roster (turrets, an APC overload burst, hologram duplicates)" the same way. `objectives.md` §12
 defers "uplink or any antag-item-acquisition system... a real and eventually necessary system,
 deliberately not assumed or designed here." This doc is that business, for three concrete antagonist

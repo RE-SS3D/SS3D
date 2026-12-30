@@ -152,7 +152,7 @@ Everything heard gets logged, including muffled lines the player only partially 
 
 This is about hearing each other; speaking instead of typing is §5's voice typing.
 
-Nothing here assumes audio exists. If voice chat gets added later, it runs as an additional channel of the same speech event — the subtitle rendering, occlusion tiers, crowd cap, and log all keep working unchanged; voice supplies audio alongside the text that was already the source of truth.
+Nothing here assumes audio exists. If voice chat gets added later, it runs as an additional channel of the same speech event — the subtitle rendering, occlusion tiers, crowd cap, and log all keep working unchanged; voice supplies audio alongside the text that was already the source of truth. The station AI's spoken lines follow the same rule (`ai-cyborgs.md` §10).
 
 ## 11. Integration notes
 

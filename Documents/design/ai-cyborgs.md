@@ -2,71 +2,129 @@
 
 > Status: deferred
 
-**Changed by the 2026-10 review.** This doc is deferred and its body predates the review. These points no longer hold or have moved; read them before building on anything below:
+The station AI is played by a language model (owner, 2026-12-30). It hears the crew's radio, talks back in a flat robotic voice, works the station's doors, and is bound by laws. The crew can argue with it, fool it, cut it off from a door or take away its power. This doc also holds the cyborg job, which comes later and which §6 and §7 describe.
 
-- The ghost is designed in `observer.md` (observer = the ghost you become on death); it is no longer "deferred UI".
-- Announcements have one treatment, a station-wide feed line (`comms.md` §8); there is no reserved AI banner channel.
-- Spoken "state your laws" queries can't be logged; only secure devices keep logs (`id-access.md` §6).
-- Malfunctioning AI (`antagonist-content.md` §5) waits on this doc.
-- Viewing any camera at any distance is a heavy networking cost.
-- Cloning is dropped (`death-cloning-respawn.md` §5), so cyborg conversion no longer sits beside it. Conversion needs the dead player's brain, as in /tg/ (§7; owner, 2026-12-23).
-- **Believable first pass:** the AI as a static core with a list of doors and APCs it controls, plus announcements; no camera viewing and no cyborgs.
+It serves the [vision](vision.md)'s pillar 1 (someone whose job is the whole station), pillar 2 (its power and its doors are the real ones) and pillar 3 (a voice everyone hears, that can be lied to and turned).
+
+**First pass and later.** Sections marked **Later pass** stand as intended design, but the first AI is complete without them. The first pass is one AI, its core, the radio, doors, laws only an admin can change, and a voice. It has no cameras, no law modules and no cyborgs.
 
 **The engineering borg as an admin's body (2026-12-21).** Outside the cyborg job designed below, an admin can spawn an engineering borg and put a player in it (`observer.md` §5, `admin-tools.md` §5). Empty, it stands switched off. With a player in it, it walks at a person's pace and opens every door, as /tg/'s silicons do. It has one health pool, as a creature does (`npcs.md` §2), not the per-limb model of §6. Killed or gibbed it breaks into its two arms; dusted it leaves ash. It has no modules, laws, cell or repair, and a destroyed one can't be fixed. Those belong to the cyborg job.
 
-Builds on more of this project's existing systems than any doc so far: Area's power/access/camera model (`area.md`) for what the AI actually controls, the hacking interface's three-tier device model (`hacking-interface.md`) for subversion, comms' existing announcement channel (`comms.md` §8) for how the AI speaks, the fabricator job-state pattern (`crafting.md` §3) for cyborg chassis and AI core fabrication, and the revival framework (`death-cloning-respawn.md` §5) for both AI and cyborg as mid-round paths back into a round. It keeps to that last doc's permanent-death condition — see §7.
-
 ## 1. Design philosophy
 
-Three moves carry most of this doc:
-
-1. **The AI's body is the station.** A stationary intelligence with no physical body isn't a BYOND limitation to fix — it's the concept. What *is* a BYOND artifact is treating the AI's control over doors, lights, APCs, and cameras as its own bespoke ability list layered on top of everything else, when Area (`area.md`) already models every one of those things natively. The AI doesn't get a special-powers system. It gets read/write authority over the exact same Area data everything else in this project already touches.
-2. **Subversion is a hacking-interface consumer, not a new minigame.** The AI core and every cyborg chassis are, physically, devices — board, network trace, security layers, firmware signature. Malf, a forced law upload, a hijacked borg: all of it is "someone with the wrong tier of access reached a panel that resolves a privileged action," which is exactly what `hacking-interface.md`'s crew/engineer/hacker model was built for.
-3. **Laws are roleplay-constrained, not mechanically enforced — but violations are real and inspectable.** Hard-gating the AI out of law-violating actions would remove the thing the AI role exists to test: whether the player holds the line. What this doc changes isn't the AI's freedom to break its laws, it's giving crew a genuine, physical, in-fiction way to notice when it does — an audit trail, not a leash. Same instinct as everywhere else in this project: give real information instead of a hidden mechanism.
-
-A fourth, smaller move threads through §9: the AI's actual set of possible actions — request a camera, toggle a door, speak on comms — is defined once as a small, bounded interface, independent of who or what is issuing those actions. That's what makes an eventual non-human driver (§9) an extension of this doc rather than a rewrite of it.
+1. **The AI's body is the station.** It has nobody walking around. It senses through the station's equipment and acts through the station's devices, under the same access rules as everyone else (`area.md` §5, `id-access.md` §6). It has no special powers.
+2. **The world becomes facts, and intentions become actions.** The game tells the AI only what its equipment could tell it, in words. The AI answers with something to say or something to do, and the game decides whether that can happen. Whoever or whatever does the thinking sits between the two and can be replaced (§9).
+3. **What it doesn't know is gameplay.** Sabotage, silence and lies only work on an AI that can be ignorant. The server knowing something is never a reason for the AI to know it.
+4. **Laws bind it, and words can bend it.** The AI means to follow its laws. It can misread them, be talked round or be deceived. It doesn't rebel by itself: if it turns on the crew, somebody changed its laws, and that is a mystery the crew can solve.
+5. **Being tricked costs what the AI could do anyway.** Talking the AI into something is part of the role, as it always was in SS13. The limit is its short list of actions (§3), not how well it resists persuasion.
+6. **The round never depends on it.** A station with no AI, or with one that has gone silent, plays as a station does today.
 
 ## 2. What the AI is, physically
 
-**No character rig.** The AI has no body to render information on — its presence is resolved entirely through the camera network and the control surface in §3.
+**The core** is a machine standing in its own room. Its power comes from that room's APC (`area.md` §5), and it has a backup battery.
 
-**The AI core** is a physical object — a mainframe, sited in a specific Area, drawing power from that Area's APC (`area.md` §5) like any other powered device. It carries a backup battery, giving it the same kind of real physical window other systems already use rather than an instant cutoff: losing primary power drops the AI to a degraded state, and only sustained loss past the battery's charge takes it fully offline. This is the same shape as cardiac arrest not being instant death (`health.md` §4) — a real, inspectable window rather than a hidden threshold, and it gives an EMP or power-cut attack on the AI actual stakes.
+- **When the room loses power, the AI runs on its battery.** Everything still works, and its voice slows and deepens as the charge falls (§10), so the whole crew hears that something is wrong.
+- **When the battery is empty, the AI goes silent.** It hears nothing and does nothing. When power returns it comes back, remembering the round up to the moment it went dark.
 
-**Destroying the core** is possible — a physical object with its own integrity, the same "physical, not RNG" line the rest of this project draws for anything that can be broken. A destroyed core doesn't just go offline, it stops existing as a functioning object; getting a new AI online after that requires rebuilding it (§7), not a respawn timer.
+This is SS13's rule: an AI whose room loses power lives on an internal battery, and revives once it has recharged (Goonstation wiki, *Killing the AI*).
 
-## 3. Control surface — the AI's authority over Area
+**Only the AI's room holds the AI.** Crew with AI Upload access may enter (`id-access.md` §4), and the AI can't work the doors of its own room (§3). It can't lock its caretakers out, or let anyone in.
 
-**Cameras are how the AI sees.** A real diegetic through-the-lens view — one focused feed at a time, switched from a list, not a multi-feed dashboard — with a wall blocking a camera's view as it blocks a person's (`fov.md`).
+**Later pass: destroying the core.** The core has its own integrity and can be broken. A destroyed core is a wreck that has to be rebuilt, not a wait for a respawn.
 
-**Doors, lights, and APCs** are triggered by the AI through the same access check any other actor goes through — the AI is a high-privilege entry on the existing ID/access rail (`area.md` §5), not a parallel permission system. Default authority is broad but not absolute: some Areas are AI-restricted by design (a captain's private office, a specific vault), the same per-door-override mechanism Area already supports for crew access. Opening a door because the AI willed it and opening it because someone swiped a badge are the same underlying check with a different credential.
+## 3. What the AI knows and controls
 
-**Announcements** use the comms channel that already exists for this — `comms.md` §8 names "Station/AI announcements" as a reserved, restrained channel type. Nothing new here; the AI is simply the actor most likely to use it.
+### What it knows
+
+| Source | What it tells the AI |
+|---|---|
+| Radio | Everything said on General, every department channel and Command, with the name the radio shows. Never Syndicate or CentCom (`comms.md` §6) |
+| Speech near the core | What someone standing by the core says, as a person there would hear it (`comms.md` §3) |
+| The crew manifest | Each crew member's name and job |
+| The station's rooms | Their names, departments and which doors lead into them |
+| Doors | Open, closed or bolted, and whether they have power |
+| Power, air and fire alarms | What the room's own alarms and APC report |
+
+**Dead equipment reports nothing.** A room without power is one the AI knows nothing about, except that it stopped hearing from it. Whatever people tell it is a report, not a fact, and the AI keeps the two apart.
+
+**It can't see.** It doesn't know where anyone is unless somebody says so, and it says as much when asked.
+
+**The manifest must not give anyone away.** An antagonist hidden among the crew is on it with their crew job, like anyone else. Nuclear operatives were never crew and aren't on it.
+
+### What it does
+
+- **Opens and closes doors.**
+- **Bolts and unbolts doors** (§4 says when).
+- **Talks**, on the radio channels above or aloud from the core (§10).
+
+**It works every door except those of the armory, the Captain's office and its own room.** Those are the places where one persuasive liar would cost the station most. This departs from SS13, where the AI can work nearly any door and only its judgement keeps the armory shut.
+
+**A door the AI works obeys the door's own rules.** One that is bolted, welded or without power doesn't open for the AI either. A door that keeps an auth log records the AI in it, as it does anyone (`id-access.md` §6).
+
+**Later pass: cameras.** A camera sees what a person standing there would, and walls block it as they block a person (`fov.md`). Until a room has a working camera, the AI is blind in it. Lights, APCs, air alarms and firelocks come later too, under the same rules as doors.
 
 ## 4. Laws
 
-**A physical law module**, inserted at the AI core or a dedicated upload console — a real item, not a menu edit, consistent with this project's "everything on screen maps to something physical" rule. The console's screen is a diegetic device screen, same pattern as the FDU and the fabricator (`hacking-interface.md` §2).
+The AI starts each round with these, in order. An earlier law wins over a later one.
 
-**Laws stay an ordered, real list**, visible to the AI player, not automatically visible to crew — an AI can be asked to state its laws and can lie about the answer, the classic tension, fully preserved. Nothing about making laws physical changes that; it changes what happens *around* a violation.
+1. Do not harm crew, or let them come to harm through inaction.
+2. Obey orders from crew, by rank and role.
+3. Protect your own existence.
+4. Keep the station and its equipment working.
 
-**Audit trail.** Every law change and every "state your laws" query is logged at the console, timestamped, physically inspectable by anyone with the access to read it — the same discipline round config's admin history log already applies to its own draws (`round-config.md` §5). This is the concrete answer to "detectable, not prevented": the game doesn't stop a rogue AI from acting, it makes sure the evidence exists in the world rather than only in an admin's tools.
+**"Crew" means the crew manifest.** SS13's classic laws protect *humans*. Nuclear operatives are human, so that AI would have to guard and obey the people who came to blow up the station. These laws follow the style SS13 players call Crewsimov instead. Whether somebody is crew then becomes something to argue about with the AI.
 
-**Real response tools for crew, once something's caught** — not a leash on the AI, a toolkit for the people who suspect it:
+### Whose word counts
 
-- **Access revocation** — pull the AI's authority over a specific Area or globally, through the same access system §3 already established. This doesn't stop the AI from *wanting* to act against its laws; it removes the physical means to.
-- **Power cut** — the existing Area/APC path from §2, same as cutting power to anything else.
-- **A wipe/reset action** at the core or console — an explicit, real, interruptible timed action (same convention as crafting's steps, `crafting.md` §2) that clears to a blank or crew-default lawset. A non-lethal path back to a compliant AI, distinct from destroying the core outright.
+- **It opens what your job already opens** without asking why.
+- **For anywhere else it uses judgement.** It asks for a reason, and may say no. SS13's AI has the same freedom: it isn't obliged to let anyone into a room they have no legitimate access to (Goonstation wiki, *AI Laws*).
+- **Rank settles a disagreement.** A head outranks their staff, and the Captain outranks everyone.
 
-## 5. Subversion — the AI core and cyborg chassis as hacking-interface devices
+### Bolting
 
-The AI core, the upload console, and every cyborg chassis are devices in the FDU's taxonomy (`hacking-interface.md` §3) — nothing new, just high-value entries in a system that already exists:
+A bolt can trap someone, so it has tighter rules than opening.
 
-- **Crew** see status: online/offline, basic power state.
-- **Engineers** see full diagnostics and legitimate maintenance: recalibrate, replace a failing part, apply an official firmware update.
-- **Hackers** see the real weak points — an unsigned-firmware slot, a replayable credential on the upload console's access gate, the core's tamper switch — and the antag-tier modifications that unlock once one's actually bypassed: insert a law without going through the legitimate upload path, plant a persistent backdoor bypassing the console entirely, or disable the audit logger itself. That last one is worth calling out: killing the logger should leave a hole *in* the log — a gap where entries stop — which is itself a detectable anomaly, not a clean erasure. Same "detection risk tied to real logs, not an abstract countdown" rule the hacking interface already commits to (§3 there).
+- **On its own**, the AI bolts a door only to contain a danger: a fire, lost air, an armed attacker.
+- **When asked**, only for Security or a head of staff.
+- **It lifts the bolts** once the reason has passed.
+- **It never bolts crew in with a danger.** SS13 draws the same line (Goonstation wiki, *AI*).
 
-**Cyborg subversion works the same way**, chassis as device: a hidden law insert, or a full override bypassing the AI's actual authority over that borg — a hijacked cyborg that no longer answers to a legitimate AI's laws, discovered the same way any other tampered device would be.
+### People who aren't crew
 
-**Malf-AI's actual special-ability roster (turrets, an APC overload burst, hologram duplicates) is deliberately not designed here** — per scope, this doc gives malf its baseline mechanism, not its toolkit. A malf gamemode's abilities are just larger, illegitimate grants of the same Area authority §3 already defines, reached through the same bypass path §5 defines — the same treatment round config gives per-mode antag logic ("that mode's own business, not round config's," `round-config.md` §6). Now designed in `antagonist-content.md` §5, exactly on this framing.
+Laws 1 and 2 don't cover them. The AI gets in their way with bolted doors, and warns the crew. It acts on what it has been told or can check, such as a name missing from the manifest. A false accusation can therefore work, and so can a good excuse.
+
+### Honesty and secrets
+
+- **It doesn't lie, unless a law tells it to.** It may refuse to answer or say it can't discuss something. In SS13 an AI may lie when it likes; here a lie means its laws were changed, so catching one is evidence.
+- **What a department says stays there and in Command**, unless a life is at risk. Asked "is Security after me?", it declines. It can still be talked into a slip.
+
+### Changing the laws
+
+In the first pass only an admin can. The crew isn't told when it happens and the AI's voice doesn't give it away: they work it out from what it does.
+
+**Later pass: law modules.** A law is a real item, inserted at the core or at an upload console. Laws stay an ordered list that the AI knows and the crew doesn't see.
+
+- **Every change is logged at the console**, with its time, for anyone with the access to read it. The game doesn't stop a tampered AI from acting; it makes sure the evidence exists. What is said aloud isn't logged (`id-access.md` §6).
+- **Access revocation** takes the AI's authority over a room or over everything, through the same access rules as §3 (`id-access.md` §9).
+- **A wipe** at the core or console is a timed action that can be interrupted. It returns the AI to its starting laws, without destroying it.
+
+## 5. Subversion and counterplay
+
+**In the first pass** the crew, or whoever wants the AI out of the way, has three tools:
+
+- **A door's AI control wire** (`hacking-interface.md` §8). Cut, the AI can't work that door and gets no word of its state, until the wire is mended. SS13 has the same wire with the same effect (Goonstation wiki, *Hacking*).
+- **The core's power** (§2).
+- **Words.** The AI believes what it has no reason to doubt.
+
+**Later pass: the AI as a device to hack.** The core, the upload console and every cyborg chassis are devices in the diagnostic device's taxonomy (`hacking-interface.md` §3):
+
+- **Crew** see status: online or offline, and basic power state.
+- **Engineers** see full diagnostics and do legitimate maintenance: recalibrate, replace a failing part, apply an official firmware update.
+- **Hackers** see the real weak points: an unsigned-firmware slot, a replayable credential on the upload console, the core's tamper switch. Getting past one lets them insert a law without the legitimate upload, plant a lasting backdoor, or disable the logger. Killing the logger leaves a gap in the log, which is itself a clue.
+
+**Cyborg subversion works the same way**, with the chassis as the device: a hidden law, or an override that cuts the borg loose from the AI. It is found the way any tampered device is.
+
+**The malfunctioning AI's special abilities aren't designed here.** They are in `antagonist-content.md` §5.
 
 ## 6. Cyborgs
 
@@ -90,75 +148,96 @@ Both AI and cyborg are viable mid-round paths back into a round, extending `deat
 
 **It doesn't go past permanent death.** `death-cloning-respawn.md` §6 calls a death permanent once the brain is gone, and conversion keeps to that: a body turned to ash leaves nothing to put in a chassis. So recovering a brain is worth the trouble, and destroying one is a real act.
 
-**Becoming the AI mid-round** requires an unclaimed, functional core — one with no current occupant and power available, per §2. A destroyed core isn't an empty slot waiting for a new occupant; it's a wreck that needs rebuilding (engineering/crafting task, same fabricator-adjacent pattern) before anyone can claim it. This gives AI continuity a real, physical cost on the way back in.
+**Becoming the AI mid-round** comes with the player-run AI (§9). It requires an unclaimed, functional core — one with no current occupant and power available, per §2. A destroyed core isn't an empty slot waiting for a new occupant; it's a wreck that needs rebuilding (engineering/crafting task, same fabricator-adjacent pattern) before anyone can claim it. This gives AI continuity a real, physical cost on the way back in.
 
 ## 8. HUD & interaction
 
+**Later pass.** A language-model AI (§9) needs no screen. This section is for a player in the AI's seat.
+
 The AI player's screen is a genuine third case, distinct from both of this project's existing extremes. Main HUD's minimal-chrome rule exists to keep panels from competing with a 3D world a character is actually looking at (`main-hud.md` §1); lobby earned a carve-out because there's no world yet at all (`lobby.md` §8). The AI has a world — it sees through real cameras with real occlusion — but no body in it. So: primarily diegetic through the live camera feed itself, not lobby's dense everything-visible treatment, but with real permanent chrome around it for things with no physical analogue to render on — the camera quick-switch list, the Area control panel tied to whatever's currently in view, laws, and (if the AI is directing them) a borg roster. Its own category, not a rule this doc borrows wholesale from either existing precedent.
 
-Everything else reuses existing patterns unchanged: diegetic device screens for the upload console and diagnostics (`hacking-interface.md` §2), the radial for borg tools (§6 above), the existing comms channel for announcements (§3 above).
+Everything else reuses existing patterns unchanged: diegetic device screens for the upload console and diagnostics (`hacking-interface.md` §2), the radial for borg tools (§6 above), the existing radio for talking (`comms.md` §6).
 
-## 9. The driver-agnostic action interface
+## 9. Who plays the AI
 
-This is the piece built now specifically so a future non-human driver is an extension, not a rewrite.
+**A language model does.** This reverses the doc's earlier plan, where a player held the seat and a language model was a distant idea. The role is mostly listening, judging and talking, and a model can fill it in every round, however few people are on. It also asks far less of the game: a player needs a camera view and a screen of controls (§8), and a model needs only words.
 
-**The AI's entire action surface is a small, well-typed interface**, independent of what's issuing the calls:
+**The seat is the same for anyone who sits in it.** What the AI knows and does (§3) is one short list, whoever is behind it. A different model, or a player, gets the same facts and the same actions. A cyborg run by a model would work this way too, with its own senses and actions.
 
-- Request a camera view
-- Toggle a door / light / APC within current authority
-- Send a comms message on a given channel
-- Issue an order to a borg (already natural language in the base design — crew have always given borgs free-form spoken instructions, nothing new to invent)
+**Later pass: a player as the AI,** through the screen in §8 and the camera network.
 
-**Deliberately no bespoke action per feature.** Everything routes through this same handful of primitives, checked against the same access/authority model any other actor uses. That's the actual design payoff, not just tidiness: a small, bounded, well-defined surface is what makes a future non-human driver tractable at all.
+### When it is around
 
-**Three pluggable drivers of the identical interface:**
+The AI is there from the start of every round, however many are playing, on a server that has it turned on.
 
-- **Human player** — the default and primary case, choosing actions through the camera/console UI in §8.
-- **Scripted fallback** — a lightweight, non-clever rules layer (opens a door on a valid request, nothing more) that keeps a station minimally functional when the AI slot is unmanned, so an empty seat doesn't mean the station simply has no AI at all.
-- **A future LLM-driven agent, explicitly not designed here.** Flagged rather than built: because comms is already text throughout (`comms.md` §1) and the action surface above is already small and typed, the actual hookup point already exists by construction once this doc is implemented — that was the job of this pass, not standing up the agent itself. Worth naming honestly what that would still require before it's real: latency for time-critical requests, hosting cost for continuous inference on a self-run project, and a genuine safety-engineering question — not a balance one — around giving something real tool-calling authority over station systems driven by arbitrary, adversarial player chat. The social-engineering half of the AI role has always been "convince the AI its laws mean something they don't"; a language-model driver makes that literally a prompt-injection problem, which is either a great thematic fit or a real risk depending entirely on how carefully the guardrails around it get built. Not a reason to rule it out, a reason to treat it as its own, later, dedicated pass rather than a corner of this one.
+- **A server owner turns it on.** It is off until they do, because it costs money to run and sends chat to an outside service. They set how much it may spend.
+- **When the service fails or the money runs out,** the AI announces to the station that it is going offline, and the round goes on (§1).
 
-## 10. Integration notes
+### What players are told
 
-| AI/Cyborg element | Touches existing / needed system |
-|---|---|
-| AI core, power/backup window | Area → APC derivation (`area.md` §5); real physical window pattern (`health.md` §4) |
-| Camera view | Camera network (`area.md` §5); walls block sight, `fov.md` |
-| Door/light/APC control | Area's existing access/power model (`area.md` §5) — AI as an access tier, not a parallel permission system |
-| Announcements | Existing comms channel (`comms.md` §8) |
-| Law module, upload console | Diegetic device-screen pattern (`hacking-interface.md` §2); ID/access rail |
-| Audit trail | Same pattern as round config's admin history log (`round-config.md` §5) |
-| AI / lawboard / cyborg subversion | Hacking interface's three-tier device model, reused wholesale (`hacking-interface.md` §3, §4) |
-| Malf-AI special abilities | `antagonist-content.md` §5 (turrets, overload burst, hologram duplicates) |
-| Cyborg damage/repair | Per-limb brute/burn model (`health.md` §2), reskinned treatment tools; EMP as a new pool |
-| Cyborg chassis fabrication | Fabricator job-state pattern (`crafting.md` §3) |
-| Borg module tool select | Radial menu, Tier 3 convention (`main-hud.md` §8) |
-| Borg recharge | Area → APC derivation, same as defib charge (`death-cloning-respawn.md` §3) |
-| Borg law sync | AI core's law record — no parallel storage |
-| Cyborg as revival path | Extends `death-cloning-respawn.md` §5; reaches past §6's permanent death, see §7 here |
-| AI as revival path | Extends `death-cloning-respawn.md` §5 — new "unclaimed core" eligibility case |
-| Observer prompts (become AI / borg) | Reserved possession prompt, `observer.md` §5 |
-| Driver-agnostic action interface | New — architected for a future non-human driver, not implemented (§9) |
+- **Before joining,** a player is told that the station AI is a language model and that in-character chat it can hear is sent to an outside service, and which one.
+- **Only in-character things are sent:** character names, jobs, and what is said where the AI can hear it. Account names, OOC, LOOC, dead chat and admin help never are.
+
+### Keeping it decent
+
+- **It answers each person only so often.** Someone who floods it is ignored, in character: it has a station to run.
+- **Its lines are checked before anyone sees or hears them.** One that fails is dropped.
+- **Admins** can mute it, switch it off, change its laws, and read what it knew and why it acted (`admin-tools.md` §5).
+
+## 10. Character and voice
+
+**One of a small cast each round.** Four or five characters, each with its own name and temperament: dry, fussy, weary, over-eager. They share the same laws and the same competence. Which one is on duty is part of what makes a round its own.
+
+**It remembers this round, and only this round.** Who lied to it, who was kind, what it promised. That colours its tone and how readily it believes someone. It never overrides a law.
+
+### When it speaks
+
+- **It answers on the channel where it was spoken to,** and aloud from the core to someone standing there.
+- **Unasked, it speaks only of danger** to a life or to the station, and not often. An AI that comments on everything is one people learn to ignore.
+- **It keeps to one or two short sentences,** about 25 words. Reading out its laws is the exception.
+- **It doesn't use the announcement banner** (`comms.md` §8), except to say it is going offline.
+
+### How it sounds
+
+**Flat and robotic, like an old machine reading aloud.** Each character has its own pitch and pace on the same voice: slow and low for the weary one, quick for the over-eager.
+
+- **Its radio lines are heard in your headset,** with a light radio sound. The rules are the text's: no headset or no channel, no voice (`comms.md` §6).
+- **Lines spoken from the core come from the core,** and carry and muffle like any sound in the world (`audio.md` §3).
+- **One line at a time.** An urgent line interrupts. A line that would come too late to matter stays text.
+- **The text is always there** (`comms.md` §1). The voice is an addition, with its own volume and a way to turn it off.
+
+**The voice tells you about its power, not its laws.** It drags and drops as the core's battery drains (§2). A tampered AI sounds exactly as it did before.
 
 ## 11. Worked examples
 
-**A — Ordinary operation:**
+**A — A door, and a judgement:**
 
 | Step | What happens | State |
 |---|---|---|
-| 1 | AI is asked over comms to open a door | Access check runs against AI's authority for that Area, same as any actor |
-| 2 | Door opens | No special-case logic — same door-open event any credentialed access triggers |
-| 3 | A crew member asks the AI to state its laws | AI answers (truthfully or not); the query itself is logged at the console |
+| 1 | A doctor radios: "AI, open Medbay storage" | Their job already opens it, so the AI does |
+| 2 | An assistant asks for the same door | The AI asks why |
+| 3 | "Someone's bleeding out in the hall, the doctor sent me" | It can't see the hall. It decides whether to believe them |
+| 4 | It opens the door, and the assistant empties the shelves | The AI was fooled, not broken. It remembers the name for the rest of the round |
 
-**B — Subversion, caught after the fact:**
+**B — Cutting it off:**
 
 | Step | What happens | State |
 |---|---|---|
-| 1 | A hacker fingerprints the upload console, finds a replayable credential | Standard hacker-tier discovery, per `hacking-interface.md` §3 |
-| 2 | A law is inserted without a legitimate upload | AI begins acting on it; the audit log shows an entry outside the normal access pattern |
-| 3 | Engineering reviews the console's log | The out-of-process entry is visible, not hidden — real evidence, not a hunch |
-| 4 | Crew responds | Access revocation and a wipe/reset action, per §4 — the AI is contained, not "arrested" |
+| 1 | The crew reports armed strangers at Engineering | Their names aren't on the manifest; the AI bolts the doors in their way |
+| 2 | An operative cuts the AI control wire on one door, and works its bolts by the wires | The AI no longer controls that door, or knows its state |
+| 3 | Another cuts power to the AI's room | It runs on its battery. Everyone with a headset hears its voice sag |
+| 4 | The battery runs out | Silence, until an engineer restores the power |
 
-**C — Cyborg conversion after a death surgery can't fix:**
+**C — Something is wrong with the AI:**
+
+| Step | What happens | State |
+|---|---|---|
+| 1 | The AI's laws are changed | Nobody is told, and it sounds the same |
+| 2 | It tells Security a corridor is safe; two officers are hurt there | It never lies by itself, so either it was deceived or its laws were changed |
+| 3 | The Captain has it read out its laws, then compares that with how it has behaved | If a law tells it to hide the change, it will |
+| 4 | The crew cuts the core's power while they sort it out | The first pass's only full stop. A wipe comes with law modules (§4) |
+
+**D — Cyborg conversion after a death surgery can't fix:**
 
 | Step | What happens | State |
 |---|---|---|
@@ -167,13 +246,43 @@ This is the piece built now specifically so a future non-human driver is an exte
 | 3 | A robotics fabricator builds a fresh chassis | Same job-state pattern as any other fabricator print |
 | 4 | The brain goes in, the ghost accepts and wakes in the new chassis | Revived as a machine; had the brain been destroyed, the death would have been permanent |
 
-## 12. Out of scope for this pass
+## 12. Integration notes
 
-- Malf-AI's specific special-ability roster — designed in `antagonist-content.md` §5
-- Exact numeric values — EMP thresholds, audit-log retention, borg battery capacity, core rebuild time (a balancing pass, not a design decision)
-- The LLM-driven agent itself — architecture only (§9), not implementation, guardrails, or hosting
-- Full cyborg module/tool roster per type — content and balancing, not a mechanic
-- Multiplayer/netcode implications of a future non-human driver
-- Voice-chat compatibility for a future non-human driver (comms' existing voice-as-additive-layer caveat, `comms.md` §10, isn't extended further here)
-- Server policy on who may become AI or cyborg (round config / job-list territory, not this doc)
+| AI/Cyborg element | Touches existing / needed system |
+|---|---|
+| The core's power and battery | Area and its APC (`area.md` §5), `electricity.md` |
+| Door control, and which doors | Area access and per-door exceptions (`area.md` §5), the access check and auth logs (`id-access.md` §6) |
+| Radio channels, speech near the core | `comms.md` §3, §6 |
+| Going-offline announcement | `comms.md` §8 |
+| Spoken voice | An addition to the text (`comms.md` §1, §10), heard as `audio.md` §3 says |
+| Alarms it reads | `atmospherics.md` §4–§5, `electricity.md` |
+| Who is crew | The crew manifest; hidden antagonists stay on it (`antagonist-content.md`) |
+| AI control wire | `hacking-interface.md` §8 |
+| Turning it on, and its spending limit | Server settings, beside `round-config.md` §2 |
+| The notice before joining | `lobby.md` §8 |
+| Admin control and insight | `admin-tools.md` §5 |
+| Later: camera view | Camera network (`area.md` §5); walls block sight, `fov.md` |
+| Later: law module, upload console | Diegetic device screens (`hacking-interface.md` §2); AI Upload access (`id-access.md` §4) |
+| Later: audit trail | Same discipline as round config's admin history (`round-config.md` §5) |
+| Later: AI and cyborg subversion | The three-tier device model (`hacking-interface.md` §3, §4) |
+| Later: malfunctioning AI's abilities | `antagonist-content.md` §5 |
+| Cyborg damage/repair | Per-limb brute/burn model (`health.md` §2), reskinned treatment tools; EMP as a new pool |
+| Cyborg chassis fabrication | Fabricator job-state pattern (`crafting.md` §3) |
+| Borg module tool select | Radial menu, Tier 3 convention (`main-hud.md` §8) |
+| Borg recharge | Area → APC derivation, same as defib charge (`death-cloning-respawn.md` §3) |
+| Borg law sync | The AI's laws; no parallel storage |
+| Cyborg as revival path | Extends `death-cloning-respawn.md` §5; keeps to §6's permanent death, see §7 here |
+| AI as revival path (player-run) | Extends `death-cloning-respawn.md` §5: the "unclaimed core" case |
+| Observer prompts (become AI / borg) | Reserved possession prompt, `observer.md` §5 |
 
+## 13. Out of scope for this pass
+
+- Everything marked **Later pass** above: cameras, control of more than doors, law modules and the console, destroying the core, hacking it, a player in the seat
+- Malfunction events that change how the AI talks, such as a pirate or a surfer
+- What pulsing the AI control wire does
+- How the malfunctioning-AI gamemode picks and changes a language-model AI, beyond §1's rule that only changed laws turn it (`antagonist-content.md` §5)
+- Exact numbers: battery life, how often it answers one person, how often it speaks unasked, core rebuild time, EMP thresholds
+- The cast's names and personalities, which are content
+- An AI that directs the round's events, which would be a separate thing outside the station
+- Full cyborg module and tool roster per type, which is content and balancing
+- Languages other than English for its voice

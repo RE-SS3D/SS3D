@@ -110,5 +110,5 @@ Set 2026-12-07, after /tg/ `door/close` and `crush`.
 
 - The hacker tier of the diagnostic device (§4)
 - Forged IDs (`id-access.md` §8) and lock bypass on containers (`inventory-storage.md` §8), which wait on that tier
-- What the AI control wire does, until the station AI can work doors (`ai-cyborgs.md`)
+- What the AI control wire does, which comes with the station AI (`ai-cyborgs.md` §5)
 - Damage to furniture a door closes on
