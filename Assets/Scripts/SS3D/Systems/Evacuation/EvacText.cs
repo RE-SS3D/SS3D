@@ -11,6 +11,9 @@ namespace SS3D.Systems.Evacuation
         public static string CalledAutomatically(float seconds) =>
             $"Too few of the crew are left. The emergency shuttle arrives in {Duration(seconds)} and can't be recalled.";
 
+        public static string CalledWithoutConsole(float seconds) =>
+            $"Contact with the station's communications consoles is lost. The emergency shuttle arrives in {Duration(seconds)}.";
+
         public static string Docked(string dock, float seconds) => string.IsNullOrEmpty(dock)
             ? $"The emergency shuttle has docked. It leaves in {Duration(seconds)}."
             : $"The emergency shuttle has docked at {dock}. It leaves in {Duration(seconds)}.";
@@ -31,13 +34,13 @@ namespace SS3D.Systems.Evacuation
         /// <summary>A countdown, as m:ss.</summary>
         public static string Clock(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
 
-        /// <summary>Whole minutes, or seconds below or between them.</summary>
+        /// <summary>Whole minutes, seconds below two of them, or both.</summary>
         private static string Duration(float seconds)
         {
             int whole = (int)System.Math.Ceiling(seconds);
-            if (whole % 60 != 0)
-                return $"{whole} seconds";
-            return whole == 60 ? "1 minute" : $"{whole / 60} minutes";
+            if (whole % 60 == 0)
+                return whole == 60 ? "1 minute" : $"{whole / 60} minutes";
+            return whole < 120 ? $"{whole} seconds" : $"{whole / 60} minutes and {whole % 60} seconds";
         }
     }
 }
