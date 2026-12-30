@@ -84,12 +84,12 @@ namespace SS3D.Tests.EditMode
         public void StationEvents_ShowTheSettings_AndHideWhatOffLeavesUnused()
         {
             LobbyEventSettings view = new();
-            EventDirectorSettings settings = EventDirectorSettings.Default.With("space-dust", enabled: false);
+            EventDirectorSettings settings = EventDirectorSettings.Default.With("meteor-shower", enabled: false);
             settings.Storyteller = Storyteller.Random;
             view.Show(settings, true);
-            Assert.IsFalse(view.Root.Q<Toggle>("server-event-space-dust").value);
+            Assert.IsFalse(view.Root.Q<Toggle>("server-event-meteor-shower").value);
             Assert.IsTrue(view.Root.Q<Toggle>("server-event-carp-migration").value);
-            Assert.AreEqual("EVENTS · 8 OF 9 ON", view.Root.Q<Label>("server-events-count").text);
+            Assert.AreEqual("EVENTS · 7 OF 8 ON", view.Root.Q<Label>("server-events-count").text);
             Assert.AreEqual("server-storyteller-random", view.Root.Q(className: "lobby-admin__teller--on").name);
             Assert.AreEqual(System.Enum.GetValues(typeof(Storyteller)).Length, view.Root.Query(className: "lobby-admin__teller").ToList().Count);
             Assert.IsTrue(Shown(view.Root.Q("server-events-used")));

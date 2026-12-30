@@ -102,7 +102,8 @@ namespace SS3D.Systems.Director
             text.Append("Tension ").AppendLine(_run.Tension.ToString());
             foreach (DirectedEvent running in _run.Active)
             {
-                text.Append($"Under way for {DirectorJournal.Clock(_run.Now - running.At)}: {running.Event.Id}, ").AppendLine(running.Plan.ToString());
+                text.Append(running.IsComing ? $"Announced, starts in {DirectorJournal.Clock(running.At - _run.Now)}" : $"Under way for {DirectorJournal.Clock(_run.Now - running.At)}")
+                    .Append($": {running.Event.Id}, ").AppendLine(running.Plan.ToString());
             }
 
             if (_run.Pending != null)

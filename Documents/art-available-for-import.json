@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-29T12:01:20.003801+00:00",
+  "generated_at": "2026-12-30T22:28:39.271663+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1936,
+  "count": 1933,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -9805,15 +9805,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Objects/LeatherPouch.blend"
     },
     {
-      "name": "Packages.blend",
-      "stem": "packages",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Storage/Objects",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Storage/Objects/Packages.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Objects/Packages.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Objects/Packages.blend"
-    },
-    {
       "name": "Beakers.blend",
       "stem": "beakers",
       "extension": "blend",
@@ -11605,15 +11596,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Weapons/Throwing/Shuriken.blend"
     },
     {
-      "name": "Airlocks.blend",
-      "stem": "airlocks",
-      "extension": "blend",
-      "category": "Models/Structures/Doors",
-      "ss3d_art_path": "Assets/Models/Structures/Doors/Airlocks.blend",
-      "import_target_path": "Assets/Art/Models/Structures/Doors/Airlocks.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Doors/Airlocks.blend"
-    },
-    {
       "name": "CentcomAirlock.blend",
       "stem": "centcomairlock",
       "extension": "blend",
@@ -11999,15 +11981,6 @@
       "ss3d_art_path": "Assets/Models/World/GasGiant.blend",
       "import_target_path": "Assets/Art/Models/World/GasGiant.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/World/GasGiant.blend"
-    },
-    {
-      "name": "Meteor.blend",
-      "stem": "meteor",
-      "extension": "blend",
-      "category": "Models/World",
-      "ss3d_art_path": "Assets/Models/World/Meteor.blend",
-      "import_target_path": "Assets/Art/Models/World/Meteor.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/World/Meteor.blend"
     },
     {
       "name": "Cat Purring.wav",

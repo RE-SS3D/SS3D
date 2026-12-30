@@ -46,7 +46,7 @@ namespace EditorTests.Director
 
             CollectionAssert.IsSupersetOf(phases, new[] { DirectorPhase.BuildUp, DirectorPhase.Peak, DirectorPhase.Recovery });
             Assert.GreaterOrEqual(run.Wave.Number, 2, "the second wave, where large events come, falls inside a round");
-            Assert.That(run.Demand.Work.Values, Is.All.GreaterThan(0), "work for every job the events serve");
+            Assert.IsTrue(run.Demand.Work.All(job => job.Value > 0 || job.Key == "Doctor"), "work for every main job; nobody is hurt, so the Doctor has none");
             Assert.IsTrue(run.Journal.Lines.Any(line => line.Contains("shadow: nothing happens")));
         }
 
@@ -96,6 +96,60 @@ namespace EditorTests.Director
 
             Assert.AreEqual(1, run.Active.Count);
             Assert.IsTrue(run.Active[0].Shadow);
+        }
+
+        [Test]
+        public void AnAnnouncedEvent_GivesTheCrewItsLead_ThenStartsAndSteps()
+        {
+            FakeStationEvent storm = new("storm", StationEventSize.Small, "Engineer") { CanAct = true, Lead = 60f, Announcement = new StationNews("A storm") };
+            DirectorRun run = new(new IStationEvent[] { storm }, With(DirectorMode.On), 1, 0f);
+            List<string> told = new();
+            run.StationTold += news => told.Add(news.Text);
+            StepUntilPending(run);
+            Assert.IsEmpty(told, "only admins hear of it in their time to cancel it");
+            Step(run, (int)DirectorTuning.Warning);
+            CollectionAssert.AreEqual(new[] { "A storm" }, told);
+            Assert.IsTrue(run.Active.Single().IsComing);
+
+            Step(run, 59);
+            Assert.Zero(storm.Starts);
+            storm.Fixed = true;
+            Step(run, 1);
+            Assert.AreEqual(1, storm.Starts);
+            storm.Fixed = false;
+            Step(run, 5);
+            Assert.AreEqual(5f, storm.Stepped);
+            storm.Fixed = true;
+            Step(run, 1);
+            Assert.IsEmpty(run.Active);
+            Assert.AreEqual(1, told.Count);
+        }
+
+        [Test]
+        public void AnAnnouncedEvent_WhoseTargetIsGone_IsDropped()
+        {
+            FakeStationEvent storm = new("storm", StationEventSize.Small, "Engineer") { CanAct = true, Lead = 60f, StartRefusal = "gone" };
+            DirectorRun run = new(new IStationEvent[] { storm }, With(DirectorMode.On), 1, 0f);
+            StepUntilPending(run);
+            Step(run, (int)DirectorTuning.Warning + 60);
+            Assert.IsEmpty(run.Active);
+            Assert.IsTrue(run.Journal.Lines.Any(line => line.EndsWith("Dropped storm: gone")));
+        }
+
+        [Test]
+        public void ARareEvent_IsInFewRounds_ButAnAdminCanAlwaysStartIt()
+        {
+            int rounds = 0;
+            for (int seed = 0; seed < 400; seed++)
+            {
+                FakeStationEvent rare = new("rare", StationEventSize.Small, "Engineer") { CanAct = true, RoundChance = 0.05f };
+                DirectorRun run = new(new IStationEvent[] { rare }, With(DirectorMode.On), seed, 0f);
+                Step(run, 700);
+                rounds += rare.Starts > 0 ? 1 : 0;
+                Assert.IsNull(run.StartByHand(rare));
+            }
+
+            Assert.That(rounds, Is.InRange(8, 35), "about 20 of 400");
         }
 
         [Test]

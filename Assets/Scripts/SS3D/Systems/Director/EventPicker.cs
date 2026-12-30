@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SS3D.Systems.Rounds;
 
 namespace SS3D.Systems.Director
@@ -92,6 +93,9 @@ namespace SS3D.Systems.Director
 
         /// <summary>What running events hit.</summary>
         public IReadOnlyCollection<StationSystem> Occupied;
+
+        /// <summary>Ids of rare events that this round doesn't have; null for none.</summary>
+        public IReadOnlyCollection<string> NotThisRound;
     }
 
     /// <summary>Which event comes next (event-director.md §4).</summary>
@@ -156,11 +160,16 @@ namespace SS3D.Systems.Director
                 return "it can't act yet";
             }
 
+            if (context.NotThisRound?.Contains(stationEvent.Id) == true)
+            {
+                return "it is rare, and not in this round";
+            }
+
             return context.Wave.Refuses(stationEvent.Size, stationEvent.IsRequest)
                 ?? RefusedBySize(stationEvent, context)
                 ?? RefusedByCrew(stationEvent, context.Reading)
                 ?? context.History.Refuses(stationEvent, context.Now)
-                ?? (Contains(context.Occupied, stationEvent.Occupies) ? "another event is on the same system" : null)
+                ?? (context.Occupied.Contains(stationEvent.Occupies) ? "another event is on the same system" : null)
                 ?? stationEvent.WhyNot(context.Reading);
         }
 
@@ -215,19 +224,6 @@ namespace SS3D.Systems.Director
             }
 
             return able.Count > 0 ? able[^1] : null;
-        }
-
-        private static bool Contains(IReadOnlyCollection<StationSystem> occupied, StationSystem system)
-        {
-            foreach (StationSystem each in occupied)
-            {
-                if (each == system)
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
     }
 }

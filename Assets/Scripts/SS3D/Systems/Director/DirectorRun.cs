@@ -16,6 +16,9 @@ namespace SS3D.Systems.Director
             At = at;
         }
 
+        /// <summary>The station was told of it, and it hasn't started yet (<see cref="IStationEvent.Lead"/>).</summary>
+        public bool IsComing { get; internal set; }
+
         public IStationEvent Event { get; }
 
         public EventPlan Plan { get; }
@@ -23,8 +26,8 @@ namespace SS3D.Systems.Director
         /// <summary>It only pretends: nothing happens on the station.</summary>
         public bool Shadow { get; }
 
-        /// <summary>When it starts, or started.</summary>
-        public float At { get; }
+        /// <summary>When its admins' warning is over; once under way, when it starts or started.</summary>
+        public float At { get; internal set; }
     }
 
     /// <summary>
@@ -42,6 +45,9 @@ namespace SS3D.Systems.Director
         private readonly List<DirectedEvent> _active = new();
         private readonly HashSet<StationSystem> _occupied = new();
         private readonly List<PassedOver> _passed = new();
+
+        /// <summary>Events whose <see cref="IStationEvent.RoundChance"/> didn't come up.</summary>
+        private readonly HashSet<string> _notThisRound = new();
         private StorytellerRules _rules;
         private StationReading _reading;
         private float _nextPick;
@@ -55,6 +61,14 @@ namespace SS3D.Systems.Director
             Settings = settings;
             Teller = Drawn(settings.Storyteller);
             _rules = StorytellerRules.For(Teller);
+            foreach (IStationEvent stationEvent in events)
+            {
+                if (stationEvent.RoundChance < 1f && _random.NextDouble() >= stationEvent.RoundChance)
+                {
+                    _notThisRound.Add(stationEvent.Id);
+                }
+            }
+
             Now = now;
             Wave = new DirectorWave(_rules, now) { Pace = DirectorTuning.GapFactor(settings.Frequency) };
             Journal = new DirectorJournal();
@@ -141,7 +155,7 @@ namespace SS3D.Systems.Director
 
             Now += seconds;
             _demand.Step(Now, reading);
-            EndEvents();
+            StepEvents();
             if (IsOff)
             {
                 return;
@@ -203,11 +217,10 @@ namespace SS3D.Systems.Director
                 return whyNot;
             }
 
-            whyNot = stationEvent.Start(plan);
+            whyNot = Begin(new DirectedEvent(stationEvent, plan, false, Now));
             if (whyNot == null)
             {
                 Journal.Told(Now, $"An admin started {stationEvent.Id}: {plan}");
-                Begin(new DirectedEvent(stationEvent, plan, false, Now));
             }
 
             return whyNot;
@@ -284,7 +297,7 @@ namespace SS3D.Systems.Director
             }
 
             DirectedEvent started = Pending;
-            reason = started.Shadow ? null : started.Event.Start(started.Plan);
+            reason = Begin(started);
             if (reason != null)
             {
                 _history.LeaveOut(started.Event, Now, NothingToHit);
@@ -293,19 +306,30 @@ namespace SS3D.Systems.Director
             }
 
             Pending = null;
-            Begin(started);
             ScheduleNext(1f);
         }
 
-        /// <summary>It is under way, for real or in shadow.</summary>
-        private void Begin(DirectedEvent started)
+        /// <summary>
+        /// It is under way, for real or in shadow: started, or announced when the station gets time to prepare. Null when it is,
+        /// else why not.
+        /// </summary>
+        private string Begin(DirectedEvent started)
         {
+            started.IsComing = started.Event.Lead > 0f;
+            started.At = Now + started.Event.Lead;
+            string whyNot = started.IsComing || started.Shadow ? null : started.Event.Start(started.Plan);
+            if (whyNot != null)
+            {
+                return whyNot;
+            }
+
             _active.Add(started);
             _history.Started(started.Event, Now, started.Shadow);
-            _demand.Serve(started.Event, Now);
+            _demand.Serve(started.Event.MainJob, Now);
             Wave.Note(started.Event.Size, Now);
             Journal.Started(Now, started.Event, started.Shadow);
-            Tell(started, started.Event.Announcement);
+            Tell(started, started.Event.AnnouncementOf(started.Plan));
+            return null;
         }
 
         private void Tell(DirectedEvent about, StationNews news)
@@ -316,11 +340,27 @@ namespace SS3D.Systems.Director
             }
         }
 
-        private void EndEvents()
+        private void StepEvents()
         {
             for (int i = _active.Count - 1; i >= 0; i--)
             {
                 DirectedEvent running = _active[i];
+                if (running.IsComing)
+                {
+                    if (Now >= running.At && Arrive(running) is { } whyNot)
+                    {
+                        _active.RemoveAt(i);
+                        Journal.Dropped(Now, running.Event, whyNot);
+                    }
+
+                    continue;
+                }
+
+                if (!running.Shadow)
+                {
+                    running.Event.Step(running.Plan, Now - running.At);
+                }
+
                 float lasted = Now - running.At;
                 bool over = running.Shadow
                     ? lasted >= DirectorTuning.NominalSeconds(running.Event.Size)
@@ -332,6 +372,13 @@ namespace SS3D.Systems.Director
                     Tell(running, running.Event.EndAnnouncement);
                 }
             }
+        }
+
+        /// <summary>The crew's time to prepare is over. Null when it started, else why not.</summary>
+        private static string Arrive(DirectedEvent coming)
+        {
+            coming.IsComing = false;
+            return coming.Shadow ? null : coming.Event.Start(coming.Plan);
         }
 
         private void Drop(string why)
@@ -391,7 +438,7 @@ namespace SS3D.Systems.Director
             return new PickContext
             {
                 Now = Now, Reading = _reading, Wave = Wave, Rules = _rules, Settings = Settings, History = _history,
-                Demand = _demand, Occupied = _occupied,
+                Demand = _demand, Occupied = _occupied, NotThisRound = _notThisRound,
             };
         }
     }

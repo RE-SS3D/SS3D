@@ -41,6 +41,10 @@ namespace EditorTests.Director
 
         public StationSystem Occupies { get; set; }
 
+        public float RoundChance { get; set; } = 1f;
+
+        public float Lead { get; set; }
+
         public StationNews Announcement { get; set; }
 
         public StationNews EndAnnouncement { get; set; }
@@ -63,6 +67,13 @@ namespace EditorTests.Director
 
         /// <summary>The crew dealt with it.</summary>
         public bool Fixed { get; set; }
+
+        /// <summary>The seconds its last step was told.</summary>
+        public float Stepped { get; private set; } = -1f;
+
+        public StationNews AnnouncementOf(EventPlan plan) => Announcement;
+
+        public void Step(EventPlan plan, float seconds) => Stepped = seconds;
 
         public string Start(EventPlan plan)
         {

@@ -33,6 +33,9 @@ namespace SS3D.Systems.Comms
         /// <summary>/tg/'s announcer: unidentified lifesigns coming aboard.</summary>
         public const string Lifesigns = "310e42e543744306bb1fe2be1337fada";
 
+        /// <summary>/tg/'s announcer: meteors on their way.</summary>
+        public const string Meteors = "b1f7a2c94d3e4a5f8c60d9e27a51b3f4";
+
         /// <summary>/tg/'s announcer: the station's power is shut off.</summary>
         public const string PowerOff = "8edf24e58ce24eb1bcc190350b5ee6cf";
 

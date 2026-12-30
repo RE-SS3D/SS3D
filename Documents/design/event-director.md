@@ -14,9 +14,17 @@ This replaces the random timer /tg/station uses (`code/controllers/subsystem/eve
 
 **Doing well is never punished.** A competent crew gets its next event sooner, because the station is calm. It never gets a bigger one for being competent.
 
-**Every job should be needed.** Faults and creatures feed Engineering, Security and Medical, and never give a Bartender or a Chemist anything to do. So there are two kinds of event (§5), and the director looks at who has been waiting (§4). The second kind is postponed, so for now those jobs get nothing from it.
+**Every job should be needed.** Faults and creatures feed Engineering, Security and Medical, and never give a Bartender or a Chemist anything to do. So there are two kinds of event (§5), and the director looks at who has been waiting (§4). The second kind isn't built yet, so for now those jobs get nothing from it.
 
-**Subtle is good.** Most events are noticed by the people near them, not announced to everyone (owner, 2026-12-30, after trying each one).
+**Trouble has a cause, and the crew gets a chance.** Players on Discord disliked that things broke for no apparent reason and couldn't be prevented (owner, 2026-12-30). So every main event:
+
+1. has a cause that makes sense in the world;
+2. warns the crew, by an announcement or by something they can see or hear nearby;
+3. can be prevented, prepared for or limited;
+4. never breaks something a player built well without a cause;
+5. announces the cause, not the exact damage. Finding that is part of the work.
+
+Only a small, rare surprise may come without warning (§5).
 
 ## 2. Tension
 
@@ -63,7 +71,7 @@ The current part of the wave says which sizes are allowed. From those, an event 
 - its **main job** is played by someone alive, for medium and large events. A small event may happen without one, since anyone can cope with it, only worse
 - it doesn't hit a system another event is already hitting
 
-Each event lists the jobs it gives work to. Among those that remain, the director favours the event whose **staffed jobs have waited longest** since an event last gave them something to do. Weight and chance decide the rest, so the same round never plays twice.
+Each event lists the jobs it gives work to. Among those that remain, the director favours the event whose **staffed jobs have waited longest** for something to do. The main job counts in full and the others for half, because a meteor shower may not hurt anyone. For the same reason only the main job counts as served when the event starts. A Doctor's wait ends when there is a patient, and Security's when a hostile creature is near people, whatever caused it. Weight and chance decide the rest, so the same round never plays twice.
 
 ## 5. The events
 
@@ -71,34 +79,46 @@ Each event lists the jobs it gives work to. Among those that remain, the directo
 
 A good event gives work to several jobs in a chain, happens somewhere so that people have to cross the station, can be noticed and fixed, and gets worse if ignored.
 
-**First set:**
+**Main events, built:**
 
-| Event | Size | What happens | Gives work to | Announced? |
-|---|---|---|---|---|
-| **Breaker trip** | Small | One room loses power until someone resets its APC ([electricity](electricity.md) §4). One room and not a department, while stations are this small (owner, 2026-12-28). SS14 `BreakerFlip` | **Engineer** | No |
-| **Burst pipe** | Small | A pipe tears open, and the room and its line trade air until it is welded: a waste line draws the room's air out, a line under pressure blows into it. Never a line at the room's own pressure, where nobody would notice ([atmospherics](atmospherics.md) §8) | **Engineer** | No |
-| **Space dust** | Small | A speck of debris opens a small breach in the hull ([explosives-destruction](explosives-destruction.md) §4). /tg/ `dust.dm` | **Engineer**, Doctor | No |
-| **Vent infestation** | Small; medium with hostile rats | Rats climb out of a vent ([npcs](npcs.md) §8). /tg/ `vent_clog.dm` | **Janitor**; hostile: **Security**, Doctor | No |
-| **Blown lights** | Small | The lights of one room blow, up to eight of them, and it is dark until they are replaced ([electricity](electricity.md)). A quieter cousin of /tg/ `electrical_storm.dm`, which breaks every light within 25 tiles and says so (owner, 2026-12-30) | **Janitor** | No |
-| **Gas leak** | Medium | A pipe leaks plasma or CO₂ into a room. See below | **Engineer**, Doctor | No |
-| **Gravity outage** | Medium | The gravity generator's breaker trips and the station floats until it is reset and has spun up again ([gravity](gravity.md) §1). Once a round. /tg/ `gravity_generator_blackout.dm` | **Engineer**, everyone | Yes |
-| **Grid check** | Medium | The whole station loses power. Each room gets it back by itself after 1–4 minutes, or sooner when someone resets its APC ([electricity](electricity.md) §4). The main engine's rooms and the gravity generator's keep theirs. Once a round. /tg/ `grid_check.dm` (owner, 2026-12-28) | **Engineer**, everyone | Yes, and when it is over |
-| **Carp migration** | Medium; large with more carp | Space carp come in from outside ([npcs](npcs.md)). /tg/ `carp_migration.dm` | **Security**, Doctor, Engineer, Janitor | Yes, as unidentified lifesigns: what they are is for the crew to find out (owner, 2026-12-28) |
+| Event | Size | What happens | The crew can | Gives work to | Warning |
+|---|---|---|---|---|---|
+| **Meteor shower** | Medium; large with more and bigger rocks | Rocks fly at one side of the station for about 45 seconds, and each opens the wall or window it hits ([explosives-destruction](explosives-destruction.md) §4). /tg/ `meteor_waves.dm` | Leave that side's outer rooms, get suits ready | **Engineer**, Doctor | Announced 90 seconds ahead, with the side |
+| **Electrical storm** | Medium | One or two kinds of fault, never all. See below. /tg/ `electrical_storm.dm` only breaks lights | Switch the pump off, pull the cell, reset breakers | **Engineer**, Janitor, Doctor | Announced 60 seconds ahead; the pipe creaks and the cell whines |
+| **Grid check** | Medium | The whole station loses power. Each room gets it back by itself after 1–4 minutes, or sooner when someone resets its APC ([electricity](electricity.md) §4). The main engine's rooms and the gravity generator's keep theirs. Once a round. /tg/ `grid_check.dm`. The solar flare will replace it: this one has no counterplay | Reset APCs | **Engineer**, everyone | Announced, and when it is over |
+| **Gravity outage** | Medium | The gravity generator's breaker trips and the station floats until it is reset and has spun up again ([gravity](gravity.md) §1). Once a round. /tg/ `gravity_generator_blackout.dm` | Reset it within 100 seconds, before anyone floats | **Engineer**, everyone | Announced, which is warning enough (owner, 2026-12-30) |
+| **Carp migration** | Medium; large with more carp | Space carp come in from outside ([npcs](npcs.md)). /tg/ `carp_migration.dm` | Arm up, keep away from windows | **Security**, Doctor, Engineer, Janitor | Announced as unidentified lifesigns: what they are is for the crew to find out (owner, 2026-12-28) |
+| **Vent infestation** | Small; medium with hostile rats | Rats climb out of a vent ([npcs](npcs.md) §8). /tg/ `vent_clog.dm` | | **Janitor**; hostile: **Security**, Doctor | None yet: scratching in the vent, and more often on a dirty station |
 
-**Postponed** (owner, 2026-12-30): too complex for what they add right now. They stay here as the plan for when the first set has proven itself.
+**The electrical storm's faults:**
 
-| Event | Size | What happens | Gives work to | Announced? |
-|---|---|---|---|---|
-| **Scrubber overflow** | Small | Scrubbers in a few rooms spill slippery froth, which stays until mopped ([cleaning](cleaning.md) §2–§3). /tg/ `scrubber_overflow.dm` | **Janitor**, Doctor | Yes |
-| **Bad batch** | Medium | One vending machine's stock is tainted. Whoever eats or drinks from it sickens and vomits, until someone works out what the patients had in common | **Doctor**, Chemist, Janitor, Security | No |
-| **Supply request** | Request | Central Command wants medicine, drinks or materials by a deadline. Anyone can put them on a cargo pad, and the credits go to the department that made them ([cargo](cargo.md)) | One of **Chemist**, **Bartender** or **Engineer**; Assistant | Yes |
-| **Inspection** | Request | Ten minutes' warning, then the station is graded on dirt, dead lights, unpowered rooms and breaches. A good grade pays every department | **Captain**, Janitor, Engineer, Assistant | Yes |
+- **Lights** blow in one or two rooms, up to eight in each. Only in a storm: as an event of their own they had no cause (owner, 2026-12-30).
+- **Breakers** trip in up to three rooms.
+- **A pump goes wild.** It spits sparks and hammers a pipe beside it, which creaks and bursts after a minute unless someone switches the pump off. It doesn't overpressure the line for real ([atmospherics](atmospherics.md) §8): a pump stalls 450 kPa above its inlet, and a line would need far more gas than there is.
+- **A room's power cell overcharges.** It whines for 30 seconds, sparks and smokes for 30 more, then bursts in a small blast. Pulled out of its APC it goes on, so it can be carried off or thrown. Only the cell is lost, never the APC.
 
-The job in bold is the main job. A request may only ask for what this station can make.
+**Rare surprises,** without warning: small, at most once a round, and each in about one round in 20.
 
-**The gas leak** is the one that shows what the director is for. The air alarm is the first sign ([atmospherics](atmospherics.md) §4). People in the room need masks or the door. The leak has to be welded, but plasma burns, and the welder's flame lights it: the room has to be cleared first. Hurry and it becomes a fire. The amount that can leak is limited, so one spark costs a room and not the station. SS14 `GasLeakRule` leaks from a vent and sometimes ends in a spark; here only the crew, or something hot, sets it off.
+| Event | What happens | Gives work to |
+|---|---|---|
+| **Tripped breaker** | One room loses power until someone resets its APC (owner, 2026-12-28) | **Engineer** |
+| **Old pipe bursts** | A pipe tears open, and the room and its line trade air until it is welded. Only a pipe that came with the station, never one a player laid, and never a line at the room's own pressure, where nobody would notice ([atmospherics](atmospherics.md) §8) | **Engineer** |
 
-**Announcing.** An event is announced when Central Command would know about it: something approaching, something the whole station feels, something it asks for. Everything else is found by the crew, through an alarm, a noise or a patient. This is a departure from /tg/, which announces most vent clogs: finding out is part of the work. The end of an event isn't announced, except the grid check's: the whole station is waiting for it (owner, 2026-12-28).
+**Planned:**
+
+| Event | Size | What happens | Gives work to |
+|---|---|---|---|
+| **Vendor recall** | Small or medium | One brand of vending machine was shipped with tainted stock. Whoever had some gets symptoms, and the recall is announced | **Doctor**, Chemist, Security |
+| **Toilet overflow** | Small | A blocked line gurgles, then floods the bathroom until someone unblocks it | **Janitor**, Engineer |
+| **Solar flare** | Medium | Machines draw two to three times their power for a few minutes, with time to charge up first | **Engineer**, everyone |
+| **Radiation storm** | Medium | The outer rooms are irradiated for a few minutes; the middle of the station is safe | **Doctor**, Chemist |
+| **Heart attack** | Rare surprise | Only with a living Doctor | **Doctor** |
+
+**Postponed** (owner, 2026-12-30), too complex for what they add right now: scrubber overflow (froth, **Janitor**), the inspection (a graded station, **Captain**), the supply request (a ship buys medicine or drinks, **Chemist** or **Bartender**) and the stray supply pod (supplies, rats or a leaking canister, **Security**).
+
+The job in bold is the main job. The others may get work, and count as served only once they do (§4). A request may only ask for what this station can make.
+
+**Announcing.** A main event is announced, or noticed by the people near it, before it does harm. The end of an event isn't announced, except the grid check's: the whole station is waiting for it (owner, 2026-12-28).
 
 ## 6. Storytellers
 
@@ -114,7 +134,7 @@ The director is on by default (owner, 2026-12-28). An administrator picks the st
 ## 7. Administrators
 
 - **See** the current tension and its parts, the part of the wave, the event it is leaning towards, and why others were passed over.
-- **Cancel** an event in the short warning they get before it starts.
+- **Cancel** an event in the 30 seconds before the crew hears of it.
 - **Pause** the director, **start** any event by hand, or **switch** storyteller during a round ([admin-tools](admin-tools.md) §5).
 
 **Every decision is logged with its reasons.** The director can also run in **shadow mode**: it decides and logs, and starts nothing. That is how it is tuned on real rounds before it is allowed to touch one.
@@ -137,7 +157,7 @@ The director is on by default (owner, 2026-12-28). An administrator picks the st
 
 ## 9. Worked example
 
-With the postponed requests in it. Without them, the build-up starts with the dark cargo bay and the recovery is quiet.
+With the postponed requests in it. Without them, the build-up starts with the rats and the recovery is quiet.
 
 Central Command, seven crew: Captain, Engineer, Doctor, Chemist, Bartender, Janitor, Security.
 
@@ -145,8 +165,8 @@ Central Command, seven crew: Captain, Engineer, Doctor, Chemist, Bartender, Jani
 |---|---|---|
 | 0–5 min | Jobs start | Settling in |
 | 7 min | Central Command orders ten doses of burn medicine | Build-up. The Chemist has had nothing |
-| 11 min | The cargo bay goes dark | Small. The Engineer has had nothing |
-| 16 min | Plasma leaks in the science corridor. The Engineer welds too early; two people burn | Medium. Peak |
+| 11 min | Rats climb out of a vent in the bar | Small. The Janitor has had nothing |
+| 16 min | Meteors are announced for the north side. Two people stay to fetch their things and are hurt | Medium. Peak |
 | 17–24 min | Medical is full, Science has no air | Tension is high, so it holds, then rests |
 | 25 min | An inspection is announced | Recovery. The Captain and Janitor have waited longest |
 | 36 min | Carp, a large school | Second wave, so large is allowed |
@@ -154,10 +174,10 @@ Central Command, seven crew: Captain, Engineer, Doctor, Chemist, Bartender, Jani
 
 ## 10. Out of scope for this pass
 
-- Requests, scrubber overflow and bad batch (§5, Postponed).
+- What §5 lists as planned or postponed.
 - Antagonists created by the director. /tg/'s Dynamic does this; it waits until the traitor exists.
 - Help for a struggling crew.
 - Players voting on the storyteller.
-- A second set of events: a **stray supply pod** (/tg/ `stray_cargo.dm`), **engine trouble** (/tg/ `supermatter_surge.dm`).
+- **Engine trouble** (/tg/ `supermatter_surge.dm`).
 - Disease, and anything that destroys an APC or a cable, until the crew can treat or repair it.
 - Exact weights, gaps, caps and thresholds. The numbers here are starting points, to be tuned in shadow mode.

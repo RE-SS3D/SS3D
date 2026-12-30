@@ -28,6 +28,7 @@ namespace SS3D.Systems.Director
         private readonly List<float> _deaths = new();
         private readonly List<float> _deathAges = new();
         private readonly HashSet<string> _unpowered = new();
+        private HashSet<PlacedTileObject> _oldPipes;
 
         /// <param name="now">Seconds into the round.</param>
         /// <param name="secondsLeft">Of the round timer; infinite while something holds it.</param>
@@ -35,6 +36,11 @@ namespace SS3D.Systems.Director
         {
             GatherCrew();
             NoteDeaths(now);
+            if (_oldPipes == null && SubSystems.TryGet(out AtmosSubSystem atmos))
+            {
+                _oldPipes = atmos.PipeFaultSync?.Faults.AllPipes();
+            }
+
             StationReading reading = new()
             {
                 LivingCrew = _crew.Count,
@@ -44,6 +50,7 @@ namespace SS3D.Systems.Director
                 NukeArmed = AnyNukeArmed(),
                 EngineFailing = AnyEngineFailing(),
                 Jobs = _jobs,
+                OldPipes = _oldPipes,
             };
             ReadHealth(ref reading);
             EvacPhase shuttle = SubSystems.TryGet(out EvacuationSubSystem evacuation) ? evacuation.Phase : EvacPhase.Idle;

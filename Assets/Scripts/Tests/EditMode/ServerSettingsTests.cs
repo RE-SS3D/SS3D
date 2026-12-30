@@ -52,14 +52,14 @@ namespace EditorTests
         {
             ServerSettings current = ServerSettings.Default;
             current.EventDirector.Storyteller = Storyteller.Ian;
-            current.EventDirector = current.EventDirector.With("space-dust", enabled: false);
+            current.EventDirector = current.EventDirector.With("meteor-shower", enabled: false);
             Assert.AreEqual(Storyteller.Ian, ServerSettings.Default.WithRulesOf(current).EventDirector.Storyteller);
 
             SavedServerInfo saved = new() { hasEventDirector = true, eventDirector = current.EventDirector };
             EventDirectorSettings loaded = JsonUtility.FromJson<SavedServerInfo>(JsonUtility.ToJson(saved)).EventDirector;
             Assert.AreEqual(Storyteller.Ian, loaded.Storyteller);
-            Assert.IsTrue(loaded.IsDisabled("space-dust"));
-            Assert.IsFalse(loaded.With("space-dust", enabled: true).IsDisabled("space-dust"));
+            Assert.IsTrue(loaded.IsDisabled("meteor-shower"));
+            Assert.IsFalse(loaded.With("meteor-shower", enabled: true).IsDisabled("meteor-shower"));
 
             EventDirectorSettings old = JsonUtility.FromJson<SavedServerInfo>("{\"serverName\":\"Old\"}").EventDirector;
             Assert.AreEqual(DirectorMode.On, old.Mode, "a file from before the director gets it switched on");
@@ -83,18 +83,18 @@ namespace EditorTests
         [Test]
         public void OneEventSetting_LeavesTheOthersAsTheServerHasThem()
         {
-            EventDirectorSettings server = EventDirectorSettings.Default.With("space-dust", enabled: false);
+            EventDirectorSettings server = EventDirectorSettings.Default.With("meteor-shower", enabled: false);
             server.Storyteller = Storyteller.Ian;
             EventDirectorSettings stale = EventDirectorSettings.Default;
             stale.Frequency = EventFrequency.Rare;
             Assert.IsTrue(server.TryMerge(ServerSetting.EventFrequency, stale, out EventDirectorSettings merged));
             Assert.AreEqual(EventFrequency.Rare, merged.Frequency);
             Assert.AreEqual(Storyteller.Ian, merged.Storyteller);
-            Assert.IsTrue(merged.IsDisabled("space-dust"));
+            Assert.IsTrue(merged.IsDisabled("meteor-shower"));
 
             stale.Disabled = new[] { "rats" };
             Assert.IsTrue(merged.TryMerge(ServerSetting.EventOff, stale, out merged));
-            Assert.IsTrue(merged.IsDisabled("rats") && merged.IsDisabled("space-dust"));
+            Assert.IsTrue(merged.IsDisabled("rats") && merged.IsDisabled("meteor-shower"));
             Assert.IsTrue(merged.TryMerge(ServerSetting.EventOn, stale, out merged));
             Assert.IsFalse(merged.IsDisabled("rats"));
             Assert.IsFalse(merged.TryMerge(ServerSetting.Map, stale, out _));

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Systems.Tile;
 
 namespace SS3D.Systems.Director
 {
@@ -33,6 +34,9 @@ namespace SS3D.Systems.Director
 
         /// <summary>Living crew by job; null for none.</summary>
         public IReadOnlyDictionary<string, int> Jobs;
+
+        /// <summary>The pipes that came with the station: those that stood as the round's director began. Null for not known.</summary>
+        public HashSet<PlacedTileObject> OldPipes;
 
         /// <summary>The emergency shuttle is on its way, or the round timer is nearly out.</summary>
         public bool ShuttleCalled;

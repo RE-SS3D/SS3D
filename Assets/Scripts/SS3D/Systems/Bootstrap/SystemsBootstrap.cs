@@ -126,6 +126,7 @@ namespace SS3D.Systems.Bootstrap
             EnsureSubSystem<ServerStatusPublisher>();
             EnsureSubSystem<ClientSessionSubSystem>();
             EnsureSubSystem<StructuralDamageSubSystem>();
+            EnsureSubSystem<HazardSubSystem>();
             // Server-run creatures; inert until a server runs (npcs.md).
             EnsureSubSystem<NpcSubSystem>();
             // Chooses station events; inert until a round runs (event-director.md).

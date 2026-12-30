@@ -7,9 +7,9 @@
 
 ## Overview
 
-Starts station events by how the round is going ([event-director.md](../../design/event-director.md)). Built: the waves, tension, the storytellers, and the events of the design's first set. Not built: requests, scrubber overflow and bad batch (postponed).
+Starts station events by how the round is going ([event-director.md](../../design/event-director.md)). Built: the waves, tension, the storytellers, and the events the design lists as built. The rest are planned in the [effort](../2026-12_event-director.md).
 
-`DirectorSubSystem` is a plain server service that syncs nothing. Once a second of an ongoing round (`SimulationClock` channel `director`) it has `StationSense` fill a `StationReading` and hands that to the round's `DirectorRun`. The run holds the wave (`DirectorWave`), who has waited for work (`JobDemand`), what has happened (`EventHistory`), the picked event in its 30 s warning and the ones under way. `EventPicker` says which events are possible and why the others aren't. The rules are plain C# that touch no scene.
+`DirectorSubSystem` is a plain server service that syncs nothing. Once a second of an ongoing round (`SimulationClock` channel `director`) it has `StationSense` fill a `StationReading` and hands that to the round's `DirectorRun`. The run holds the wave (`DirectorWave`), who has waited for work (`JobDemand`), what has happened (`EventHistory`), the picked event in its 30 s warning, in which only an admin hears of it, and the ones under way. An announced event is under way from its announcement and starts after its `Lead`. `EventPicker` says which events are possible and why the others aren't. The rules are plain C# that touch no scene.
 
 On is the default. **Shadow** picks, logs and pretends, and starts nothing. **Off** starts nothing new. Switched off mid-round, the run stays, so running events still end and it remembers them when it is switched on again; what only pretended in shadow doesn't use up an event's share. The settings are a server rule: saved, applied at once in any round state, and edited in Server Settings > Events. Each control sends only its own field (`EventDirectorSettings.TryMerge`), so quick changes and two admins don't undo each other. How often scales the gaps, the build-up and the rest.
 
@@ -27,14 +27,16 @@ The folder is a leaf: only the console, the lobby and `SystemsBootstrap` use it,
 | What it sees of the station | `Systems/Director/StationSense.cs`, `StationReading.cs` |
 | Where events hit | `Systems/Director/StationRooms.cs`, `StationHull.cs`, `DustLine.cs` |
 | The events | `Systems/Director/Events/` |
+| Meteors in flight, and sparks clients see | `Systems/StructuralDamage/HazardSubSystem.cs`, `MeteorView.cs` |
 | The log | `Systems/Director/DirectorJournal.cs` |
 | The `director` command | `Systems/IngameConsoleSystem/Commands/DirectorCommand.cs` |
 | Settings and their form | `Systems/Rounds/EventDirectorSettings.cs`, `UI/Lobby/LobbyEventSettings.cs` |
 
 ## Extension points
 
-- **A new event** is one class in `Events/`, deriving from `StationEvent`; `StationEvents.All` finds it by type. `TryPlan` picks a real target, `Start` hits it, `IsOver` says when it is dealt with. An event keeps no state: what it must remember goes in a subclass of `EventPlan`.
+- **A new event** is one class in `Events/`, deriving from `StationEvent`; `StationEvents.All` finds it by type. `TryPlan` picks a real target, `Start` hits it, `Step` runs once a second for what unfolds over time, `IsOver` says when it is dealt with. `Lead` is the crew's time to prepare, and `RoundChance` makes it a rare surprise. An event keeps no state: what it must remember goes in a subclass of `EventPlan`.
 - **A larger version** is an event of its own with the same `Family`, which the cap, the gap and the switch in the settings count by.
+- **A fault of a larger event** implements only `IStationFault`, so the director never picks it by itself: `PumpSurgeFault`, `CellOverloadFault`. `ElectricalStormEvent.Kinds` lists the storm's, and small events can be faults too.
 - **A request:** `IsRequest` is already understood by the wave and the picker, and no event sets it.
 - **Tuning:** play or simulate rounds in shadow mode and read the `DirectorPick`, `DirectorPhase` and `DirectorTension` lines.
 
@@ -44,7 +46,9 @@ The folder is a leaf: only the console, the lobby and `SystemsBootstrap` use it,
 - **A saved Shadow stays.** A server that saved its settings before the default became On keeps shadow until an admin changes it.
 - **`StationReading` must never hold an antagonist or the mode.** Crew are the players on the public manifest (by ckey, not by a name that can change), so nobody can read secrets from what the director does.
 - **Events that share a `StationSystem` block each other.** Rats and carp are `Vents` and `Space`: as one system, the frequent rats kept the large school away for good.
-- **The supply line sits near room pressure**, so a tear in it does nothing. `PipeEvent` only bursts a line at least 50 kPa off the room, in practice the waste line.
+- **The main job alone is served when an event starts.** A side job's wait ends when `StationReading` shows it has work (`JobDemand.Step`): patients for the Doctor, hostile creatures for Security.
+- **An APC's cell socket is on its `ApcCover`**, not on `AreaRecord.Apc`. An APC breaks at 20 force and can't be repaired, so a blast beside one stays under that.
+- **The supply line sits near room pressure**, so a tear in it does nothing. `BurstPipeEvent` only bursts a line at least 50 kPa off the room, in practice the waste line.
 - **An error stops the director for the round**, logged once, so that it can't stop the others on its clock. `director status` says so.
 
 ## Tests

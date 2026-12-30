@@ -19,6 +19,10 @@ namespace SS3D.Systems.Director.Events
 
         public override IReadOnlyList<string> Jobs { get; } = new[] { Engineer };
 
+        public override int MaxPerRound => 1;
+
+        public override float RoundChance => RareChance;
+
         public override StationSystem Occupies => StationSystem.Power;
 
         public override string WhyNot(in StationReading reading) => reading.AnyStaffed(Fixers) ? null : "nobody alive can reset an APC";

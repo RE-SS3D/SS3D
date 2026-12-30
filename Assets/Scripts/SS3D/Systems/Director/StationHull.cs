@@ -77,13 +77,13 @@ namespace SS3D.Systems.Director
         /// <summary>Nothing built there, or beyond the map.</summary>
         public bool IsSpace(TileCoord tile) => TileAt(tile.Grid) == HullTile.Space;
 
-        /// <summary>The first spot met, lines taken in a random order.</summary>
-        public bool TryFind(System.Random random, out HullSpot spot)
+        /// <summary>The first spot met by a line that goes <paramref name="inward"/>, lines taken in a random order.</summary>
+        public bool TryFind(System.Random random, Vector2Int inward, out HullSpot spot)
         {
             _lines.Shuffle(random);
             foreach ((Vector2Int from, Vector2Int way) in _lines)
             {
-                if (TryLine(from, way, out spot))
+                if (way == inward && TryLine(from, way, out spot))
                 {
                     return true;
                 }
@@ -91,6 +91,30 @@ namespace SS3D.Systems.Director
 
             spot = default;
             return false;
+        }
+
+        /// <summary>The ways in that meet at least <paramref name="fewest"/> spots.</summary>
+        public List<Vector2Int> WaysIn(int fewest)
+        {
+            Dictionary<Vector2Int, int> spots = new();
+            foreach ((Vector2Int from, Vector2Int way) in _lines)
+            {
+                if (TryLine(from, way, out _))
+                {
+                    spots[way] = spots.GetValueOrDefault(way) + 1;
+                }
+            }
+
+            List<Vector2Int> ways = new();
+            foreach (Vector2Int way in Ways)
+            {
+                if (spots.GetValueOrDefault(way) >= fewest)
+                {
+                    ways.Add(way);
+                }
+            }
+
+            return ways;
         }
 
         /// <summary>Every window a line in from space meets first.</summary>

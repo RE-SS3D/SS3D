@@ -14,6 +14,9 @@ namespace SS3D.Systems.Director.Events
         protected const string Security = "Security";
         protected const string Captain = "Captain";
 
+        /// <summary>The <see cref="RoundChance"/> of a surprise: about once in 20 rounds.</summary>
+        protected const float RareChance = 0.05f;
+
         public abstract string Id { get; }
 
         public virtual string Family => Id;
@@ -37,9 +40,14 @@ namespace SS3D.Systems.Director.Events
 
         public virtual int MinCrew => 1;
 
+        public virtual float RoundChance => 1f;
+
+        public virtual float Lead => 0f;
+
         public abstract StationSystem Occupies { get; }
 
-        public virtual StationNews Announcement => null;
+        /// <summary>The same whatever it hits; else override <see cref="AnnouncementOf"/>.</summary>
+        protected virtual StationNews Announcement => null;
 
         public virtual StationNews EndAnnouncement => null;
 
@@ -50,6 +58,12 @@ namespace SS3D.Systems.Director.Events
         public abstract bool TryPlan(in StationReading reading, Random random, out EventPlan plan, out string whyNot);
 
         public abstract string Start(EventPlan plan);
+
+        public virtual StationNews AnnouncementOf(EventPlan plan) => Announcement;
+
+        public virtual void Step(EventPlan plan, float seconds)
+        {
+        }
 
         public abstract bool IsOver(EventPlan plan);
 

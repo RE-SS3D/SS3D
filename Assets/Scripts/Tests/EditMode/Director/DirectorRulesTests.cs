@@ -269,7 +269,7 @@ namespace EditorTests.Director
             PickContext context = Context();
             context.Reading = Crew(4, "Engineer", "Janitor");
             context.Demand.Step(0f, context.Reading);
-            context.Demand.Serve(forEngineer, 290f);
+            context.Demand.Serve("Engineer", 290f);
             context.Now = 310f;
             List<PassedOver> passed = new();
             for (int seed = 0; seed < 20; seed++)
@@ -280,6 +280,27 @@ namespace EditorTests.Director
 
             context.Rules = StorytellerRules.For(Storyteller.Honkmother);
             Assert.AreSame(forEngineer, EventPicker.Pick(new[] { forEngineer, forJanitor }, context, new Random(1), passed), "she doesn't care");
+        }
+
+        // Guards: a shower of meteors picked for an idle Doctor, and the Doctor marked as busy though nobody was hurt.
+        [Test]
+        public void ASideJob_CountsForHalf_AndIsOnlyServedByRealWork()
+        {
+            FakeStationEvent meteors = new("meteors", StationEventSize.Small, "Engineer", "Doctor");
+            JobDemand demand = new();
+            StationReading crew = Crew(4, "Engineer", "Doctor");
+            demand.Step(0f, crew);
+            demand.Serve("Engineer", 100f);
+            Assert.AreEqual(100f, demand.WaitFor(meteors, 200f), "the Engineer's 100 s, or half the Doctor's 200");
+            Assert.AreEqual(200f, demand.WaitFor(meteors, 300f), "the Engineer's 200, more than half the Doctor's 300");
+            FakeStationEvent sickness = new("sickness", StationEventSize.Small, "Doctor");
+            Assert.AreEqual(300f, demand.WaitFor(sickness, 300f), "nobody was hurt, so the Doctor still waits");
+
+            crew.Downed = 1;
+            demand.Step(300f, crew);
+            Assert.Zero(demand.WaitFor(sickness, 300f), "a patient, whatever hurt them");
+            Assert.AreEqual(1, demand.Work["Engineer"]);
+            Assert.Zero(demand.Work["Doctor"]);
         }
 
         private static DirectorWave InBuildUp()

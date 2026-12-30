@@ -2,7 +2,7 @@
 > Touches systems: rounds-lobby, npcs, electricity, atmospherics, gravity, structural-destruction, evacuation, chat-audio-screens, ingame-console
 > Status: in-progress
 
-**Progress:** Phases 1, 1b and 2 are built and tested, and the owner has tried every event by hand (2026-12-30). The director is on by default. Left: a round on Firststation with it on, and a second client. Phase 3 is postponed.
+**Progress:** the director is built, tested and on by default. Players liked the director and not its events (2026-12-30), so the events are being reworked in Phase 5; its first batch is built and hand-tested on a host by the owner (2026-12-31). Where Phases 2 and 3 and the design differ, the design is right.
 
 # Event director (Dec 2026)
 
@@ -142,6 +142,22 @@ Not part of this effort (owner, 2026-12-30): inspection and supply request are t
 
 - [x] A [director](systems/director.md) system map, the INDEX row, slice R7 and row ENG14, and the design doc where the build differed.
 - [ ] The full checks below, then the owner's playtest.
+
+### Phase 5: The events, reworked
+
+Every main event gets a cause, a warning and something the crew can do (design §1). In the same PR.
+
+- [x] **Groundwork.** `Lead` (the crew's time to prepare, after the admins' 30 s), `Step`, `RoundChance`, and `IStationFault` for the parts of a larger event. `JobDemand` serves only the main job when an event starts.
+- [x] **Meteor shower**, for space dust. `HazardSubSystem` throws the rocks: 2.5 s of flight that every client sees, then the hull tile breaks and a small blast goes off behind it. 4 rocks, or 9 bigger ones.
+- [x] **Electrical storm**, for the breaker trip and burst pipe as main events; both stay as rare surprises. A runaway pump can't reach a pipe's 9,000 kPa rating: it stalls 450 kPa above its inlet, and Firststation's main line would take about 800,000 mol. So it hammers one pipe within 6 tiles (`PipeFaults.Hammer`), which strains and creaks as an overpressured one does.
+- [x] **Gas leak** removed, with `PipeFaults.RuptureWithCharge`.
+- [ ] Vendor recall. Check first whether food or drink from a vendor can carry a reagent.
+- [ ] Toilet overflow. SS3D-Art has `Toilet.blend` and `Plunger.blend`; neither is imported, and no map has a toilet.
+- [ ] Solar flare (then the grid check goes), rats (scratching, dirt), heart attack.
+- [ ] Radiation storm. Radiation is built: `BodyRadiation.ServerIrradiate` works per body, so a storm can go by room.
+- [x] **Blown lights** only as a fault of the storm, no longer an event (owner, 2026-12-30).
+
+Left out (owner, 2026-12-30): the supply request and the stray supply pod, too complex for now. The gravity outage stays as it is: its announcement is enough.
 
 ## Owner answers (2026-12-28)
 

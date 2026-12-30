@@ -7,10 +7,12 @@ using SS3D.Systems.Area;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Director;
+using SS3D.Systems.Director.Events;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Gravity;
 using SS3D.Systems.Npc;
 using SS3D.Systems.Rounds;
+using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor;
 using SS3D.Systems.Tile.MapEditor.SystemsView;
@@ -88,7 +90,8 @@ namespace SS3D.Tests
                 yield return null;
             }
 
-            CollectionAssert.AreEquivalent(StationEvents.All.Select(stationEvent => stationEvent.Id), picked, "an event that never comes");
+            CollectionAssert.IsSubsetOf(StationEvents.All.Where(stationEvent => stationEvent.RoundChance >= 1f).Select(stationEvent => stationEvent.Id), picked,
+                "an event that never comes");
             Assert.AreEqual(creatures, SceneRegistry<NpcActor>.All.Count);
             Assert.IsEmpty(SubSystems.Get<AtmosSubSystem>().PipeFaultSync.Faults.Entries);
         }
@@ -140,7 +143,8 @@ namespace SS3D.Tests
         {
             yield return null;
             List<LightFixtureBulb> whole = LightFixtureBulb.All.Where(light => light.IsIntact).ToList();
-            (IStationEvent blown, EventPlan plan) = Begin("blown-lights");
+            BlownLightsFault blown = new();
+            EventPlan plan = Begin(blown);
             List<LightFixtureBulb> broken = whole.Where(light => light.State == LightBulbState.Broken).ToList();
             Assert.That(broken.Count, Is.InRange(2, 8));
             Assert.IsTrue(broken.All(light => StationRooms.NameAt(TileMaps.TileUnder(light.FrontPoint)) == plan.Where), plan.ToString());
@@ -212,38 +216,112 @@ namespace SS3D.Tests
             ((ApcController)failed[0]).ServerSetMainBreaker(true);
         }
 
+        // Guards: rocks that miss, hit one hole twice or come from another side than was announced.
         [UnityTest]
-        public IEnumerator SpaceDust_OpensTheHull()
+        public IEnumerator MeteorShower_OpensTheSideItNamed()
         {
             yield return null;
-            (IStationEvent dust, EventPlan plan) = Begin("space-dust");
-            yield return null;
-            Assert.IsFalse(StationHull.IsSealed(plan.Tile), plan.ToString());
-            Assert.IsFalse(dust.IsOver(plan));
+            foreach (string id in new[] { "meteor-shower", "meteor-shower-large" })
+            {
+                HazardSubSystem hazards = SubSystems.Get<HazardSubSystem>();
+                (IStationEvent shower, EventPlan plan) = Begin(id);
+                StringAssert.Contains(plan.Where.Split(' ')[1], shower.AnnouncementOf(plan).Text);
+                Assert.AreEqual(1, hazards.MeteorsInFlight);
+                Assert.IsFalse(shower.IsOver(plan), "nothing has hit yet");
+                float worst = 0f;
+                // The first is on its way; one step for each of the others, and one to end the shower.
+                int rocks = int.Parse(plan.What.Split(' ')[1]);
+                for (int rock = 0; rock <= rocks; rock++)
+                {
+                    if (rock > 0)
+                    {
+                        shower.Step(plan, rock < rocks ? (rock * 45f / (rocks - 1)) + 0.1f : 50f);
+                    }
+
+                    for (float until = Time.time + HazardSubSystem.FlightSeconds + 0.3f; Time.time < until && hazards.MeteorsInFlight > 0;)
+                    {
+                        yield return null;
+                        worst = Mathf.Max(worst, Time.unscaledDeltaTime);
+                    }
+
+                    Assert.Zero(hazards.MeteorsInFlight);
+                }
+
+                Debug.Log($"[Scenario] {id}: {plan}, longest frame {worst * 1000f:0} ms");
+                Assert.IsFalse(shower.IsOver(plan), "the hull is open");
+            }
         }
 
         [UnityTest]
-        public IEnumerator PipeEvents_TearAPipe_AndAreOverOnceItIsWelded()
+        public IEnumerator ElectricalStorm_StartsOneOrTwoKindsOfFault()
         {
-            PipeFaultSync sync = SubSystems.Get<AtmosSubSystem>().PipeFaultSync;
-            foreach (string id in new[] { "burst-pipe", "gas-leak" })
+            yield return null;
+            IStationEvent storm = StationEvents.Find("electrical-storm");
+            HashSet<string> kinds = new();
+            for (int seed = 0; seed < 30; seed++)
             {
-                (IStationEvent tear, EventPlan plan) = Begin(id);
-                PipeFaults.Entry torn = sync.Faults.Entries.Single(entry => entry.Ruptured);
-                Assert.AreEqual(plan.Tile, torn.Key.Coord);
-                Assert.IsFalse(tear.IsOver(plan));
-                if (id == "burst-pipe")
-                {
-                    Assert.That(Mathf.Abs(sync.Faults.PressureInside(torn.Key)), Is.GreaterThan(40f), "a tear nobody would notice");
-                }
-                else
-                {
-                    yield return WaitFor(() => torn.FlowMolesPerSecond > 0f, "gas pours out, whatever the line's pressure");
-                }
-
-                Assert.IsTrue(sync.Repair(torn.Key.Coord, torn.Key.Layer));
-                Assert.IsTrue(tear.IsOver(plan), id);
+                Assert.IsTrue(storm.TryPlan(FullCrew(), new Random(seed), out EventPlan plan, out string whyNot), whyNot);
+                string[] faults = plan.What.Split(';').Select(fault => fault.Trim().Split(' ')[0]).Distinct().ToArray();
+                Assert.That(faults.Length, Is.InRange(1, 2), plan.What);
+                kinds.UnionWith(faults);
             }
+
+            CollectionAssert.AreEquivalent(new[] { "blows", "trips", "sends", "overcharges" }, kinds, "Firststation has a target for each");
+        }
+
+        [UnityTest]
+        public IEnumerator APumpGoneWild_HammersAPipe_UntilItIsSwitchedOff()
+        {
+            yield return null;
+            PipeFaultSync sync = SubSystems.Get<AtmosSubSystem>().PipeFaultSync;
+            PumpSurgeFault surge = new();
+            EventPlan plan = Begin(surge);
+            AtmosPumpController pump = SubSystems.Get<AtmosSubSystem>().PortRegistry.Ports.OfType<AtmosPumpController>()
+                .Single(each => each.OriginTile == plan.Tile);
+            Assert.IsTrue(pump.IsEnabled);
+            yield return WaitFor(() => sync.Faults.Entries.Any(entry => entry.Over), "a pipe creaks");
+            surge.Step(plan, 5f);
+            Assert.IsFalse(surge.IsOver(plan));
+            pump.ServerSetEnabled(false);
+            surge.Step(plan, 10f);
+            Assert.IsTrue(surge.IsOver(plan), "switched off in time");
+            yield return WaitFor(() => sync.Faults.Entries.Count == 0, "the pipe recovers", 45f);
+        }
+
+        // Guards: a blast that takes the APC with it, which nobody can repair.
+        [UnityTest]
+        public IEnumerator AnOverchargedCell_BurstsAndLeavesItsApc()
+        {
+            yield return null;
+            CellOverloadFault overload = new();
+            EventPlan plan = Begin(overload);
+            ApcController apc = (ApcController)SubSystems.Get<AreaSubSystem>().GetAllAreas()
+                .Single(area => area.Apc != null && area.Apc.OriginTile == plan.Tile).Apc;
+            overload.Step(plan, 31f);
+            Assert.IsTrue(apc.CellPresent);
+            overload.Step(plan, 60f);
+            yield return Hold(0.5f);
+            Assert.IsFalse(apc.CellPresent);
+            Assert.IsFalse(apc.IsBroken, "only the cell is lost");
+            Assert.IsFalse(overload.IsOver(plan), "until the room has another cell");
+        }
+
+        [UnityTest]
+        public IEnumerator BurstPipe_TearsAnOldPipe_AndIsOverOnceItIsWelded()
+        {
+            yield return null;
+            PipeFaultSync sync = SubSystems.Get<AtmosSubSystem>().PipeFaultSync;
+            (IStationEvent tear, EventPlan plan) = Begin("burst-pipe");
+            PipeFaults.Entry torn = sync.Faults.Entries.Single(entry => entry.Ruptured);
+            Assert.AreEqual(plan.Tile, torn.Key.Coord);
+            Assert.IsFalse(tear.IsOver(plan));
+            Assert.That(Mathf.Abs(sync.Faults.PressureInside(torn.Key)), Is.GreaterThan(40f), "a tear nobody would notice");
+            Assert.IsTrue(sync.Repair(torn.Key.Coord, torn.Key.Layer));
+            Assert.IsTrue(tear.IsOver(plan));
+
+            StationReading none = FullCrew();
+            none.OldPipes = new HashSet<PlacedTileObject>();
+            Assert.IsFalse(tear.TryPlan(none, new Random(3), out _, out _), "never one a player laid");
         }
 
         [UnityTest]
@@ -293,6 +371,14 @@ namespace SS3D.Tests
             Assert.IsNull(stationEvent.Start(plan), $"{id}: {plan}");
             Debug.Log($"[Scenario] {id}: {plan}");
             return (stationEvent, plan);
+        }
+
+        private static EventPlan Begin(IStationFault fault)
+        {
+            Assert.IsTrue(fault.TryPlan(FullCrew(), new Random(3), out EventPlan plan, out string whyNot), whyNot);
+            Assert.IsNull(fault.Start(plan), plan.ToString());
+            Debug.Log($"[Scenario] {fault.GetType().Name}: {plan}");
+            return plan;
         }
 
         private static StationReading FullCrew() => new()

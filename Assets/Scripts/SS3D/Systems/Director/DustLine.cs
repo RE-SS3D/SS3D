@@ -18,7 +18,7 @@ namespace SS3D.Systems.Director
         Other,
     }
 
-    /// <summary>A straight line in from space to the first thing in its way (event-director.md §5, Space dust).</summary>
+    /// <summary>A straight line in from space to the first thing in its way (event-director.md §5).</summary>
     public static class DustLine
     {
         /// <summary>

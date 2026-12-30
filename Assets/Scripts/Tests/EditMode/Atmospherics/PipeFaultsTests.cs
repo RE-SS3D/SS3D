@@ -241,30 +241,27 @@ namespace EditorTests.Atmospherics
             Assert.That(Line().GetTotalMoles(AtmosConstants.DefaultGasCount), Is.EqualTo(before).Within(0.01f));
         }
 
-        // The event director's gas leak (event-director.md §5): a limited charge, with the line's own gas untouched meanwhile.
+        // The electrical storm's pump gone wild (event-director.md §5): no pressure needed, and stopping it in time saves the pipe.
         [Test]
-        public void ACharge_PoursOutOverItsTime_BeforeTheLine_AndWeldingStopsIt()
+        public void AHammeredPipe_BurstsInItsTime_UnlessItIsStopped()
         {
             PipeFaults faults = BuildLine(4);
-            Fill(Line(), 2000f);
-            float held = Line().GetTotalMoles(AtmosConstants.DefaultGasCount);
-            GasPipeSegmentKey pipe = Line().Segments.First();
-            Assert.IsTrue(faults.RuptureWithCharge(pipe, AtmosConstants.Plasma, 100f, 20f));
-
-            Run(faults, 10f);
-            Assert.That(_turf.GetMoles(pipe.Coord, AtmosConstants.Plasma), Is.EqualTo(50f).Within(1f));
-            Assert.That(Line().GetTotalMoles(AtmosConstants.DefaultGasCount), Is.EqualTo(held).Within(0.01f));
-            Assert.That(faults.Entries.Single().Gas, Is.EqualTo((byte)AtmosConstants.Plasma.Value), "the jet has its colour");
-
-            Assert.IsTrue(faults.Repair(pipe.Coord, pipe.Layer));
-            Assert.IsFalse(faults.IsRuptured(pipe));
-            Run(faults, 10f);
-            Assert.That(_turf.GetMoles(pipe.Coord, AtmosConstants.Plasma), Is.EqualTo(50f).Within(1f));
-
-            Assert.IsTrue(faults.RuptureWithCharge(pipe, AtmosConstants.Plasma, 100f, 20f));
+            GasPipeSegmentKey pipe = KeyAt(2);
+            Assert.IsTrue(faults.Hammer(pipe, 60f));
             Run(faults, 30f);
-            Assert.That(_turf.GetMoles(pipe.Coord, AtmosConstants.Plasma), Is.EqualTo(150f).Within(1f), "no more than the charge");
-            Assert.That(Line().GetTotalMoles(AtmosConstants.DefaultGasCount), Is.LessThan(held), "then the line empties as from any tear");
+            Assert.IsTrue(faults.Entries.Single().Over, "it creaks");
+            Assert.That(faults.Entries.Single().Strain, Is.EqualTo(0.5f).Within(0.02f));
+            faults.StopHammer(pipe);
+            Run(faults, 25f);
+            Assert.IsEmpty(faults.Entries, "as good as new");
+
+            Assert.IsTrue(faults.Hammer(pipe, 60f));
+            Run(faults, 61f);
+            Assert.IsTrue(faults.IsRuptured(pipe));
+            Assert.IsFalse(faults.Hammer(pipe, 60f), "it has burst already");
+            Assert.IsTrue(faults.Repair(pipe.Coord, pipe.Layer));
+            Run(faults, 5f);
+            Assert.IsEmpty(faults.Entries, "welded, it holds");
         }
 
         private static float SecondsToBurst(float kpa)

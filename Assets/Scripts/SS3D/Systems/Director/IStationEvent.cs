@@ -18,9 +18,6 @@ namespace SS3D.Systems.Director
         /// <summary>What comes in from outside. Apart from <see cref="Vents"/>: a few rats mustn't keep a school of carp away.</summary>
         Space,
         Gravity,
-
-        /// <summary>The bulbs, apart from <see cref="Power"/>: a room nobody relights mustn't keep breakers from tripping.</summary>
-        Lights,
     }
 
     /// <summary>Something Central Command tells the station.</summary>
@@ -63,10 +60,32 @@ namespace SS3D.Systems.Director
     }
 
     /// <summary>
+    /// One thing that can go wrong with the station: an event of its own, or one of the effects of a larger one
+    /// (<see cref="Events.ElectricalStormEvent"/>). It keeps no state; what it hits is in its <see cref="EventPlan"/>.
+    /// </summary>
+    public interface IStationFault
+    {
+        /// <summary>Looks for something to hit. False says why there is nothing.</summary>
+        bool TryPlan(in StationReading reading, Random random, out EventPlan plan, out string whyNot);
+
+        /// <summary>
+        /// Does it to the station: null, or why it couldn't after all. The plan may be minutes old, so what it hits may be gone.
+        /// </summary>
+        string Start(EventPlan plan);
+
+        /// <summary>Once a second while it is under way, for what unfolds over time.</summary>
+        /// <param name="seconds">Since it started.</param>
+        void Step(EventPlan plan, float seconds);
+
+        /// <summary>Whether what it started is dealt with: repaired, reset, dead or gone. Asked once a second.</summary>
+        bool IsOver(EventPlan plan);
+    }
+
+    /// <summary>
     /// One event the director can pick (event-director.md §5). A new event is a new class with a parameterless constructor:
     /// <see cref="StationEvents.All"/> finds it by type. It keeps no state; what it hits is in its <see cref="EventPlan"/>.
     /// </summary>
-    public interface IStationEvent
+    public interface IStationEvent : IStationFault
     {
         /// <summary>Unique: <c>carp-migration-large</c>.</summary>
         string Id { get; }
@@ -97,10 +116,22 @@ namespace SS3D.Systems.Director
 
         int MinCrew { get; }
 
+        /// <summary>
+        /// The share of rounds it can come in at all, 0 to 1, drawn as the round begins: 1 for most, a few in a hundred for a
+        /// surprise nobody is warned of.
+        /// </summary>
+        float RoundChance { get; }
+
+        /// <summary>
+        /// Seconds from <see cref="AnnouncementOf"/> to its start: the crew's time to prepare. It is on top of an admin's time to
+        /// cancel it (<see cref="DirectorTuning.Warning"/>), which nobody else hears of. 0 announces it as it starts.
+        /// </summary>
+        float Lead { get; }
+
         StationSystem Occupies { get; }
 
-        /// <summary>What Central Command says as it starts; null when the crew has to find it.</summary>
-        StationNews Announcement { get; }
+        /// <summary>What Central Command says <see cref="Lead"/> seconds before it starts; null when the crew has to find it. The cause, not the damage.</summary>
+        StationNews AnnouncementOf(EventPlan plan);
 
         /// <summary>What it says once it is over; null for most, whose end the crew sees for itself.</summary>
         StationNews EndAnnouncement { get; }
@@ -112,16 +143,5 @@ namespace SS3D.Systems.Director
 
         /// <summary>A cheap check whether this station has what it needs: null, or why not in words that don't change from second to second.</summary>
         string WhyNot(in StationReading reading);
-
-        /// <summary>Looks for something to hit. False says why there is nothing.</summary>
-        bool TryPlan(in StationReading reading, Random random, out EventPlan plan, out string whyNot);
-
-        /// <summary>
-        /// Does it to the station: null, or why it couldn't after all. The plan may be half a minute old, so what it hits may be gone.
-        /// </summary>
-        string Start(EventPlan plan);
-
-        /// <summary>Whether what it started is dealt with: repaired, reset, dead or gone. Asked once a second.</summary>
-        bool IsOver(EventPlan plan);
     }
 }

@@ -7,8 +7,8 @@ using SS3D.Utils;
 
 namespace SS3D.Systems.Director.Events
 {
-    /// <summary>The lights of one room blow, and it stays dark until they are replaced (event-director.md §5).</summary>
-    public sealed class BlownLightsEvent : StationEvent
+    /// <summary>An electrical storm blows the lights of one room, and it stays dark until they are replaced (event-director.md §5).</summary>
+    public sealed class BlownLightsFault : IStationFault
     {
         /// <summary>One dead light in a room is hardly noticed.</summary>
         private const int Fewest = 2;
@@ -16,15 +16,7 @@ namespace SS3D.Systems.Director.Events
         /// <summary>Fewer than a new light replacer holds, so that one trip mends the room.</summary>
         private const int Most = 8;
 
-        public override string Id => "blown-lights";
-
-        public override string DisplayName => "Blown lights";
-
-        public override IReadOnlyList<string> Jobs { get; } = new[] { Janitor };
-
-        public override StationSystem Occupies => StationSystem.Lights;
-
-        public override bool TryPlan(in StationReading reading, Random random, out EventPlan plan, out string whyNot)
+        public bool TryPlan(in StationReading reading, Random random, out EventPlan plan, out string whyNot)
         {
             Dictionary<AreaRecord, List<LightFixtureBulb>> lit = new();
             foreach (LightFixtureBulb light in LightFixtureBulb.All)
@@ -54,7 +46,9 @@ namespace SS3D.Systems.Director.Events
 
             if (rooms.Count == 0)
             {
-                return Refuse("no room with lights to blow", out plan, out whyNot);
+                plan = null;
+                whyNot = "no room with lights to blow";
+                return false;
             }
 
             AreaRecord picked = rooms[random.Next(rooms.Count)];
@@ -70,7 +64,7 @@ namespace SS3D.Systems.Director.Events
             return true;
         }
 
-        public override string Start(EventPlan plan)
+        public string Start(EventPlan plan)
         {
             bool any = false;
             foreach (LightFixtureBulb light in ((LightsPlan)plan).Lights)
@@ -81,7 +75,11 @@ namespace SS3D.Systems.Director.Events
             return any ? null : "its lights are out already";
         }
 
-        public override bool IsOver(EventPlan plan)
+        public void Step(EventPlan plan, float seconds)
+        {
+        }
+
+        public bool IsOver(EventPlan plan)
         {
             foreach (LightFixtureBulb light in ((LightsPlan)plan).Lights)
             {

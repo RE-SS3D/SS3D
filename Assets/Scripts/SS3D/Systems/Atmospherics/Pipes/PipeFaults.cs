@@ -35,12 +35,8 @@ namespace SS3D.Systems.Atmospherics.Pipes
             /// <summary>The gas its line holds most of, or <see cref="GasCanister.NoGas"/>.</summary>
             public byte Gas { get; internal set; } = GasCanister.NoGas;
 
-            /// <summary>Moles of <see cref="ChargeGas"/> it still pours out before its line's own gas does (<see cref="RuptureWithCharge"/>).</summary>
-            public float Charge { get; internal set; }
-
-            internal GasId ChargeGas { get; set; }
-
-            internal float ChargePerSecond { get; set; }
+            /// <summary>Seconds from sound to burst while a pump gone wild hammers it, whatever its line's pressure; 0 when none does.</summary>
+            internal float HammerSeconds { get; set; }
 
             /// <summary>The pipe itself, so one laid in its place doesn't inherit the damage.</summary>
             internal PlacedTileObject Pipe { get; set; }
@@ -84,6 +80,13 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 {
                     Vent(entry, deltaTime);
                 }
+                else if (entry.HammerSeconds > 0f)
+                {
+                    entry.Over = true;
+                    entry.Strain = Mathf.Clamp01(entry.Strain + (deltaTime / entry.HammerSeconds));
+                    if (entry.Strain >= 1f)
+                        Rupture(entry.Key);
+                }
                 else if (!entry.Over)
                 {
                     entry.Strain = PipeStress.StrainAfter(entry.Strain, 0f, deltaTime);
@@ -110,25 +113,55 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
             entry.Strain = 1f;
             entry.Over = false;
+            entry.HammerSeconds = 0f;
             entry.Ruptured = true;
             _burst.Add(entry);
             return true;
         }
 
         /// <summary>
-        /// As <see cref="Rupture"/>, and first <paramref name="moles"/> of <paramref name="gas"/> from outside the station pour out
-        /// over <paramref name="seconds"/>, while the line keeps its own. After that it is a torn pipe like any other.
+        /// The pipe strains as if its line were over the rating, and bursts after <paramref name="seconds"/> unless
+        /// <see cref="StopHammer"/> comes first; then it recovers like any other. False when there is no such pipe, or it has burst.
         /// </summary>
-        public bool RuptureWithCharge(GasPipeSegmentKey key, GasId gas, float moles, float seconds)
+        public bool Hammer(GasPipeSegmentKey key, float seconds)
         {
-            if (!Rupture(key))
+            Entry entry = Find(key);
+            if (entry == null)
+            {
+                if (!CanRupture(key, out PlacedTileObject pipe))
+                    return false;
+
+                entry = Add(key, pipe);
+            }
+
+            if (entry.Ruptured)
                 return false;
 
-            Entry entry = Find(key);
-            entry.ChargeGas = gas;
-            entry.Charge = moles;
-            entry.ChargePerSecond = moles / seconds;
+            entry.HammerSeconds = seconds;
             return true;
+        }
+
+        public void StopHammer(GasPipeSegmentKey key)
+        {
+            if (Find(key) is { } entry)
+                entry.HammerSeconds = 0f;
+        }
+
+        /// <summary>The line's pipes that can burst within <paramref name="tiles"/> of <paramref name="from"/>, added to <paramref name="pipes"/>.</summary>
+        public void CollectIntact(GasPipeNetworkId line, TileCoord from, int tiles, List<GasPipeSegmentKey> pipes)
+        {
+            if (!_pipes.Registry.TryGetNetwork(line, out GasPipeNetworkRecord record))
+                return;
+
+            foreach (GasPipeSegmentKey key in record.Segments)
+            {
+                Vector2Int apart = key.Coord.Grid - from.Grid;
+                if (key.Coord.MapId == from.MapId && Mathf.Max(Mathf.Abs(apart.x), Mathf.Abs(apart.y)) <= tiles
+                    && CanRupture(key, out _) && Find(key) is not { Ruptured: true })
+                {
+                    pipes.Add(key);
+                }
+            }
         }
 
         /// <summary>
@@ -153,6 +186,26 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 }
             }
         }
+
+        /// <summary>Every pipe on the station now.</summary>
+        public HashSet<PlacedTileObject> AllPipes()
+        {
+            HashSet<PlacedTileObject> pipes = new();
+            foreach (GasPipeNetworkRecord line in _pipes.Registry.NetworkRecords)
+            {
+                foreach (GasPipeSegmentKey key in line.Segments)
+                {
+                    if (PipeAt(key) is { } pipe)
+                        pipes.Add(pipe);
+                }
+            }
+
+            return pipes;
+        }
+
+        /// <summary>The pipe itself; null for none.</summary>
+        public PlacedTileObject PipeAt(GasPipeSegmentKey key) =>
+            AtmosPipeConnectivity.TryGetSegment(_map, key.Coord, key.Layer, out PlacedTileObject pipe) ? pipe : null;
 
         /// <summary>Closes a ruptured pipe; it is as good as new. False when it isn't ruptured.</summary>
         public bool Repair(TileCoord coord, TileLayer layer)
@@ -306,27 +359,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 || turf.GenericType == TileObjectGenericType.Floor;
         }
 
-        // A tick's share of the charge into the room, at room temperature.
-        private void PourCharge(Entry entry, float deltaTime)
-        {
-            float moles = Mathf.Min(entry.ChargePerSecond * deltaTime, entry.Charge);
-            float poured = _pipes.Cells.GiveGasNow(entry.Key.Coord, entry.ChargeGas, moles, AtmosConstants.StandardTemperature, MatterAccount.Supply);
-            entry.Charge -= moles;
-            entry.Gas = (byte)entry.ChargeGas.Value;
-            entry.FlowMolesPerSecond = poured / deltaTime;
-            if (poured > 0f)
-                _pipes.Cells.Simulation.ActivateRegion(entry.Key.Coord, 1);
-        }
-
         private void Vent(Entry entry, float deltaTime)
         {
             entry.FlowMolesPerSecond = 0f;
-            if (entry.Charge > 0f)
-            {
-                PourCharge(entry, deltaTime);
-                return;
-            }
-
             GasPipeNetworkRecord line = entry.Line;
             AtmosSimulation turf = _pipes.Cells.Simulation;
             TileCoord coord = entry.Key.Coord;

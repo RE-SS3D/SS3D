@@ -41,6 +41,7 @@ How sound clips are found, registered and named in code, plus which registered c
   - `Systems/Npc/NpcAudioTrackIds.cs` — SS14's CC0 `Animals/dog_bark1–3` and `small_dog_bark_happy` (`Entities/Fauna/SS14/`), which `CorgiPrefabRecipe` puts in a profile's `BarkSoundIds` / `HappySoundIds`; `NpcActor.PlaySound` plays one of a field's clips at random at the creature (the yelp is a bark at pitch 1.5)
   - `Systems/Liquids/FloorLiquidAudio.cs` — floor liquid's sounds, each client's own: /tg/'s `water1`–`4` (`FootstepWater1`–`4`) over a footfall in half a litre of wet liquid, louder and lower wading (`FootstepAudio.Underfoot`), and `splash` where a spill's drops land (`SplashWhereItLands`)
   - `Systems/Electricity/LightFixtureAudioTrackIds.cs` — a bulb breaking (`BulbBreak`) and seating in or leaving its socket (`Socket`)
+  - `Systems/Electricity/ElectricalHazardAudioTrackIds.cs` — /tg/'s `defib_charge`, the rising whine of an overcharged power cell (`CellOverloadFault`)
   - `Systems/Firefighting/FirefightingAudioTrackIds.cs` — extinguisher `Spray`, `Refill` and `Click` (safety, empty, cabinet door), all /tg/
   - `Systems/Furniture/FireSafety/FireSafetyAudioTrackIds.cs` — a knock on a firelock
   - `Systems/Supermatter/SupermatterAudioTrackIds.cs` — an emitter's shot and something turning to ash on the crystal, both /tg/
