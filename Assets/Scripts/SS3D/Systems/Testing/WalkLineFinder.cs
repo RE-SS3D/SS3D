@@ -122,8 +122,10 @@ namespace SS3D.Systems.Testing
         private static bool TryFloor(Vector3 point, float height, out Vector3 floor)
         {
             floor = default;
+            // Not a body's head: the walker may stand on the line it is asked about.
+            int mask = Physics.DefaultRaycastLayers & ~LayerMask.GetMask("Characters", "BodyParts");
             if (!Physics.Raycast(new Vector3(point.x, height + 1.5f, point.z), Vector3.down, out RaycastHit hit, 2.5f,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    mask, QueryTriggerInteraction.Ignore))
             {
                 return false;
             }
