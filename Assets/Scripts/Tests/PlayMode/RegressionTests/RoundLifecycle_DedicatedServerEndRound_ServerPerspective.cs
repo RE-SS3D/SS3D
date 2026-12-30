@@ -5,7 +5,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: GamemodeSubSystem.EndRound stops an Ongoing round on a dedicated server, without a client broadcast · Not cheaper because: needs the gamemode → RequestRoundEnd → StopRound path on a live server
+    // Guards: GamemodeSubSystem.EndRound stops an Ongoing round on a dedicated server, without a client broadcast, and takes combat dummies with it, dead or alive · Not cheaper because: needs the gamemode → RequestRoundEnd → StopRound path on a live server
     [Category(TestCategories.Lifecycle)]
     [Category(TestCategories.Nightly)]
     public class RoundLifecycle_DedicatedServerEndRound_ServerPerspective : PlayModeTest
