@@ -55,7 +55,7 @@ namespace SS3D.Systems.Botany
             {
                 Live(tray, lit, ref use, neighbours, species, random);
             }
-            else if (tray.Water > LowWater && tray.Nutriment > 0f && GenomeRules.Chance(random, EmptyWeedPercent))
+            else if (tray.Used && tray.Water > LowWater && tray.Nutriment > 0f && GenomeRules.Chance(random, EmptyWeedPercent))
             {
                 tray.AddWeeds(1f);
             }

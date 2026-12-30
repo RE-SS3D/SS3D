@@ -26,6 +26,9 @@ namespace SS3D.Systems.Botany
         /// <summary>A graft was already cut from this plant.</summary>
         public bool Grafted;
 
+        /// <summary>Something has grown in it. Weeds come up only from then on, so an unused tray stays ready for a first plant.</summary>
+        public bool Used;
+
         /// <summary>Steps since it was planted, and its age when it last bore.</summary>
         public int Age;
         public int LastProduce;
@@ -49,6 +52,7 @@ namespace SS3D.Systems.Botany
         {
             seed.Clamp();
             Plant = seed;
+            Used = true;
             Dead = false;
             Harvestable = false;
             Grafted = false;

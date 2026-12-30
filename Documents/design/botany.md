@@ -184,6 +184,7 @@ Service department, 3 jobs, /tg/'s total. Starts with the hydroponics jumpsuit, 
 | The seed extractor always stores its seeds; /tg/ drops them on the floor unless you right-click | Loose packets are hard to pick up in 3D, and the panel is where you compare them |
 | Planting, harvesting, weeding, grafting and shearing take 1–2 seconds; in /tg/ only digging out takes time (owner, 2026-12-29) | At this camera an instant change reads as a glitch, and a moment's work shows others what you are doing |
 | Only a living plant uses up fertiliser; in /tg/ an empty tray does too | The first dose is there for a newcomer's first plant, however late they come to it |
+| Weeds don't come up in a tray until something has been planted in it; in /tg/ any wet, fed tray grows them | Otherwise every unused tray would be full of weeds, then a wild mushroom, before a newcomer got to it |
 | Trays start with 20 nutriment, not 10 (owner, 2026-12-29) | A first plant starved before a newcomer knew to feed it |
 | A graft can be planted in any empty tray; in /tg/ only in vermaculite, a special soil | We have no vermaculite, and a cutting that nothing takes looks broken (owner, 2026-12-29) |
 | A plant bag holds 40, not 100 | The storage panel shows every slot |

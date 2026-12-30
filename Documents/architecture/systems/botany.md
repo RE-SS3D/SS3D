@@ -27,7 +27,7 @@ Crops in hydroponics trays, and the genes they pass on ([botany.md](../../design
 - `PlantSpecies.cs`, `PlantCatalog.cs` (`Assets/Resources/PlantCatalog.asset`): one asset a crop in `Assets/Content/Data/Botany/`; a species' network id is its place in the catalog plus one, so only ever append
 - `TrayChemistry.cs`: what each reagent does in a tray, resolved once per registry
 - `PlantTray.cs`: the server adapter, the synced `TrayView`, and the lights; `TrayGreenery.cs`: the plant and the weeds; `TrayVerbs.cs`: everything a hand does at it, on `TrayWorkVerb` (takes a moment) or `BotanyVerb` (at once)
-- `SeedPacket.cs`, `Produce.cs`, `PlantGraft.cs`: the items (`IGenomeCarrier`); `PlantBag.cs`; `PlantGlow.cs`: the light a glowing gene gives, `ItemGlow.cs`: off while its item is stored
+- `SeedPacket.cs`, `Produce.cs`, `PlantGraft.cs`: the items (`IGenomeCarrier`); `PlantBag.cs`; `PlantGlow.cs`: the light a glowing gene gives, `ItemGlow.cs`: off while its item is stored or its holder is stowed (`BodyLight`)
 - `SeedExtractor.cs`, `SeedStore.cs` (its piles, pure; kept on the server as genomes, not items), `Biogenerator.cs` (a [chemistry](chemistry.md) `VesselMachine`), `BiogeneratorRules.cs`
 - Panels: `UI/MachineInterface/BiogeneratorInterfaceController.cs`, `SeedExtractorInterfaceController.cs`, `PlantAnalyzerInterfaceController.cs`, opened on a target by `PlantScanInteraction`
 

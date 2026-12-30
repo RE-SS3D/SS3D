@@ -130,6 +130,33 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void AnUnusedTrayStaysClean_AndOneThatWasPlantedGrowsWeeds()
+        {
+            TrayChemistry chemistry = Chemistry();
+            MixtureEntry[] starter = { new(chemistry.Starter, 20f) };
+            foreach (bool used in new[] { false, true })
+            {
+                var tray = new TrayState { Water = 100f, Nutriment = 20f };
+                if (used)
+                {
+                    tray.Sow(_crops.NewSeed(Wheat));
+                    tray.Uproot();
+                }
+
+                var random = new Random(14);
+                float weeds = 0f;
+                for (int i = 0; i < 200; i++)
+                {
+                    GrowthRules.Step(tray, true, starter, chemistry, Alone, _crops, random);
+                    weeds = Math.Max(weeds, tray.Weeds);
+                }
+
+                Assert.AreEqual(used, weeds > 0f, $"used {used}");
+                Assert.AreEqual(used, tray.HasPlant, "over an hour later, something wild took only the neglected one");
+            }
+        }
+
+        [Test]
         public void AKillerWorksInAnEmptyTray_AndIsUsedUp()
         {
             TrayChemistry chemistry = Chemistry();
