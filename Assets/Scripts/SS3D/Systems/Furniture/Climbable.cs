@@ -1,5 +1,3 @@
-using Coimbra.Services.Events;
-using Coimbra.Services.PlayerLoopEvents;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
@@ -50,6 +48,9 @@ namespace SS3D.Systems.Furniture
         private GameObject _body;
         private PlacedTileObject _placed;
         private float _phaseStartedAt;
+
+        /// <summary>Runs <see cref="ServerStep"/> while somebody climbs. A station has a hundred tables, so an idle one runs nothing.</summary>
+        private SleepingUpdate _climbStep;
 
         /// <summary>Server: when the climb under way is overdue. Set as it begins, as cuffs put on or off since don't change its length.</summary>
         private float _overdueAt;
@@ -181,14 +182,9 @@ namespace SS3D.Systems.Furniture
         {
             base.OnAwake();
             TryGetComponent(out _placed);
+            _climbStep = SleepingUpdate.On(gameObject, ServerStep);
             _climber.OnChange += HandleClimberChanged;
             _phase.OnChange += HandlePhaseChanged;
-        }
-
-        protected override void OnStart()
-        {
-            base.OnStart();
-            AddHandle(UpdateEvent.AddListener(HandleUpdate));
         }
 
         protected override void OnDestroyed()
@@ -219,6 +215,11 @@ namespace SS3D.Systems.Furniture
             {
                 _phaseStartedAt = Time.time;
             }
+
+            if (asServer && next != ClimbPhase.None)
+            {
+                _climbStep.Wake();
+            }
         }
 
         private void SetBody(GameObject body)
@@ -236,22 +237,28 @@ namespace SS3D.Systems.Furniture
             }
         }
 
-        /// <summary>Server: the recovery ends on time, an overdue climb too, and either at once when the climber left or was knocked down.</summary>
-        private void HandleUpdate(ref EventContext context, in UpdateEvent e)
+        /// <summary>
+        /// The recovery ends on time, an overdue climb too, and either at once when the climber left or was knocked down. Returns
+        /// whether anyone is still climbing.
+        /// </summary>
+        private bool ServerStep()
         {
             if (!IsServerInitialized || _phase.Value == ClimbPhase.None)
             {
-                return;
+                return false;
             }
 
             NetworkObject climber = _climber.Value;
             bool stands = climber != null && climber.TryGetComponent(out HumanoidBodyStateMachine body)
                 && ClimbSpace.Check(body) != ClimbRefusal.NotStanding;
             bool over = _phase.Value == ClimbPhase.Recovering ? PhaseElapsed >= _recoverySeconds : Time.time >= _overdueAt;
-            if (!stands || over)
+            if (stands && !over)
             {
-                ServerRelease();
+                return true;
             }
+
+            ServerRelease();
+            return false;
         }
 
         private void Narrate(string key, HumanoidBodyStateMachine body)

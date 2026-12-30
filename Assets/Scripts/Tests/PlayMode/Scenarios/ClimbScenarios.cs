@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Systems.Assembly;
@@ -30,8 +31,9 @@ namespace SS3D.Tests
     // Guards: climbing tables (catalog U45): the menu's climb puts a body on top, stuck a moment, free to walk on to the next table
     // and off the edge; a disposal bin is no step up from there; a step away stops it; cuffs double it; a shove floors the
     // climber; glass breaks under them, or under a corpse; a table that goes drops them; a dropped item stops it, a lost one
-    // doesn't leave it stuck; no way through a glass pane; no shot over a window · Not cheaper because: the interaction's clock, the
-    // predicted movement step, real tile colliders and the owner's keys only meet on spawned, networked objects
+    // doesn't leave it stuck; no way through a glass pane; no shot over a window or a pane, from another table
+    // or from the floor; an idle table runs nothing · Not cheaper because: the interaction's clock, the predicted movement step,
+    // real tile colliders and the owner's keys only meet on spawned, networked objects
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Climb)]
     public sealed class ClimbScenarios : ScenarioFixture
@@ -78,6 +80,7 @@ namespace SS3D.Tests
             yield return WaitFor(() => Body.transform.position.x < -0.9f, "then they cross to the next table", 4f);
             Assert.AreEqual(TableTop, Feet, 0.05f, "without coming down");
             Assert.AreEqual(ClimbPhase.None, table.Phase);
+            Assert.IsFalse(table.GetComponent<SleepingUpdate>().enabled, "the table runs nothing between climbs");
 
             Walk(Vector3.back);
             yield return WaitFor(() => Feet < 0.05f, "they step off the edge", 3f);
@@ -257,6 +260,29 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator FromTheFloor_AShotGoesOverNoPaneBesideThem()
+        {
+            ChangesRoom = true;
+            Vector3 cell = TableCell + Vector3.forward;
+            PlaceTable(AssemblyNames.TableSteel, cell);
+            yield return StandBeside();
+            Teleport(Body, new Vector3(0f, Body.transform.position.y, cell.z - 4f));
+            Entity dummy = SpawnDummy(cell + (Vector3.up * TableTop));
+            yield return Hold(1f);
+            Vector3 from = ClimbRules.ShotOrigin(Body.GetComponent<CombatInteractionNetwork>().ServerEyePosition(), CombatAimRay.FallbackEyeHeight);
+            Vector3 forehead = dummy.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Head).position + (Vector3.up * 0.15f);
+            Assert.Greater(forehead.z - from.z, 3.5f, "they shoot from four tiles away");
+            Assert.IsTrue(Shoot(from, forehead), "with nothing between, the shot lands");
+
+            GameObject pane = Place(GlassPaneRules.AssetName, cell, Direction.South);
+            yield return Hold(0.5f);
+            Collider[] glass = pane.GetComponentsInChildren<Collider>();
+            Assert.IsTrue(glass.Any(part => part.Raycast(new Ray(from, Vector3.forward), out _, 5f)), "the pane stands between them");
+            Assert.IsFalse(glass.Any(part => part.Raycast(new Ray(from, forehead - from), out _, 5f)), "and the straight line passes above it");
+            Assert.IsFalse(Shoot(from, forehead), "yet it stops the shot");
+        }
+
+        [UnityTest]
         public IEnumerator InHandcuffs_ItTakesTwiceAsLong()
         {
             ChangesRoom = true;
@@ -326,15 +352,17 @@ namespace SS3D.Tests
         public IEnumerator KnockedDownOnATable_TheyGetUpOnItOrBesideIt()
         {
             ChangesRoom = true;
-            PlaceTable(AssemblyNames.TableSteel, TableCell);
+            Climbable table = PlaceTable(AssemblyNames.TableSteel, TableCell);
             PlaceTable(AssemblyNames.TableSteel, NextCell);
             yield return StandBeside();
-            BodyMover.ServerTeleport(Body.gameObject, new Vector3(-0.3f, TableTop, 0f), Quaternion.LookRotation(Vector3.left));
-            yield return Hold(0.4f);
-            Assert.AreEqual(TableTop, Feet, 0.05f);
+            Assert.IsNull(Climb(table));
+            yield return WaitFor(() => Feet > TableTop - 0.05f, "they are on top", 4f);
+            yield return Hold(0.5f);
+            Assert.AreEqual(ClimbPhase.Recovering, table.Phase, "they are still getting their balance");
 
             Body.GetComponent<Ragdoll>().ServerKnockdown(2f);
             yield return WaitFor(() => Body.GetComponent<Ragdoll>().IsKnockedDown, "they are floored", 1f);
+            yield return WaitFor(() => table.Phase == ClimbPhase.None, "and the table is free for the next one", 1f);
             yield return GetsUpWithoutAJump();
             yield return Hold(1f);
             Vector3 stood = Body.transform.position;
