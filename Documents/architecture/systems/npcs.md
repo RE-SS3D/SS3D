@@ -161,6 +161,8 @@ Rerun with rats 2026-12-12, every player invincible (100 hostile rats killed the
 
 ## Pitfalls
 
+- **Go by `NpcMover.Position`, not the body or the transform, between ticks.** The body moves at the next physics step, and on a slow frame several ticks run before one. Going by the body made each tick undo the last, and creatures on one spot never came apart (2026-12-30).
+- **A crowded creature passes a path tile from up to 1 m away.** Within 0.25 m only, a school whose members share a path jams round the tile one of them is on.
 - **A creature's collider is for hits, not for blocking.** The bodies are kinematic, and a walking person's controller skips Characters (body-network Decision 21). `NpcCrowd` keeps creatures off each other and off people; `BodySoftContact` pushes people off living creatures. Ignore Raycast isn't free passage either: people still collide with it (a corpse blocked them until 2026-12-11).
 - **A creature without a `ViewPoint` is deaf.** `LocalSpeechListener` and `TypingBubbles` give a viewer with none nothing to hear. The prefab builder makes one; an NPC prefab built any other way needs it too (found 2026-12-21, before any player was in one).
 - **Despawn a creature through `NpcSubSystem.ServerDespawn`.** `ServerManager.Despawn` on one with a player in it destroys their body and leaves the mind in nothing.

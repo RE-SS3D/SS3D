@@ -49,6 +49,7 @@ namespace SS3D.Systems.Npc
 
         private Vector3 _migrationGoal;
         private float _migrateUntil = float.NegativeInfinity;
+        private int _migrationFailures;
 
         public NpcBrain(NpcBrainSettings settings, int seed)
         {
@@ -65,12 +66,13 @@ namespace SS3D.Systems.Npc
 
         /// <summary>
         /// A hostile creature makes for <paramref name="goal"/> instead of wandering, until it is there, sees someone, finds no
-        /// way or <paramref name="until"/> comes. Then it lives as any other.
+        /// way several times (one in a school gets stuck behind another for a moment) or <paramref name="until"/> comes. Then it lives as any other.
         /// </summary>
         public void Migrate(Vector3 goal, float until)
         {
             _migrationGoal = goal;
             _migrateUntil = until;
+            _migrationFailures = 0;
         }
 
         public NpcIntent Tick(in NpcSenses senses)
@@ -149,7 +151,12 @@ namespace SS3D.Systems.Npc
 
         private NpcIntent KeepMigrating(in NpcSenses senses)
         {
-            if (senses.PathFailed || Horizontal(senses.Position, _migrationGoal) <= NpcBrainSettings.MigrationArriveDistance)
+            if (senses.PathFailed)
+            {
+                _migrationFailures++;
+            }
+
+            if (_migrationFailures >= NpcBrainSettings.MigrationTries || Horizontal(senses.Position, _migrationGoal) <= NpcBrainSettings.MigrationArriveDistance)
             {
                 EndMigration();
                 return Wander(senses);

@@ -99,6 +99,9 @@ namespace SS3D.Systems.Npc
         /// <summary>A migrating school doesn't fit on one tile: this near is there (m).</summary>
         public const float MigrationArriveDistance = 1.5f;
 
+        /// <summary>How often a migrating creature may find no way before it gives up.</summary>
+        public const int MigrationTries = 5;
+
         /// <summary>Close enough to a goal to call it reached.</summary>
         public const float ArriveDistance = 0.6f;
     }

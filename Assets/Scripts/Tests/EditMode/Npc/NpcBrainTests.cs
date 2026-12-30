@@ -305,6 +305,12 @@ namespace EditorTests.Npc
         {
             _brain.Migrate(new Vector3(0, 0, 30), 100f);
             Tick(Vector3.zero, pathFailed: true);
+            Assert.IsTrue(_brain.IsMigrating, "stuck behind another for a moment");
+            for (int i = 1; i < NpcBrainSettings.MigrationTries; i++)
+            {
+                Tick(Vector3.zero, pathFailed: true);
+            }
+
             Assert.IsFalse(_brain.IsMigrating, "no way");
 
             _brain.Migrate(new Vector3(0, 0, 30), _now + 1f);

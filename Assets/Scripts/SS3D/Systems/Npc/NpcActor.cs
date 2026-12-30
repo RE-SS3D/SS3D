@@ -111,6 +111,9 @@ namespace SS3D.Systems.Npc
         /// <summary>Server: the last brain's intent, for tests and the debug log.</summary>
         public NpcIntent Intent => _intent;
 
+        /// <summary>Server: where it is by its own steps (<see cref="NpcMover.Position"/>).</summary>
+        public Vector3 SteppedPosition => _mover.Position;
+
         public NpcBrainState BrainState => _brain?.State ?? NpcBrainState.Idle;
 
         /// <summary>
