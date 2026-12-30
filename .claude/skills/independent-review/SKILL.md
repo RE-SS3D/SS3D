@@ -168,7 +168,7 @@ Every reader works from the sources file and its diff file, with [The bar](#the-
 - **Gameplay** (dimension 1): `pr-<n>.gameplay.diff`, `vision.md` §2–§5, the expected-content rows for the domain, the domain design doc, the milestone gate. Skipped when the gameplay diff is empty. Returns its findings plus the gameplay decisions, each with its verdict.
 - **Engineering** (dimensions 2–4): on the risk route, one reader per 1,500-line slice of the review set (step 1.4), each slice whole systems or folders, so a call path stays in one reader; every reader gets the whole deliveries list and the findings format, and you merge their findings in step 5. `pr-<n>.diff`, the deliveries and stray list, the maps and their Extension points and Pitfalls, the spec, the TECH_DEBT sections The bar cites, and `2026-07_agent-first-composition.md` when the diff adds a SubSystem, entity behaviour, UI surface or prefab wiring. Returns its findings, a 2–4 line summary of what the change does written from the code, the tests mapping, and the architectural decisions, each with its verdict.
 
-**Finding format** (400 words per dimension at most):
+**Finding format** (every finding, each field no longer than its evidence needs):
 
 ```
 - [D<1-4>] <title> · <blocker-candidate | note> · <confirmed | suspected>

@@ -5,9 +5,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
     /// <summary>
     /// Lines the still lying pose up with the crawl (the owner, 2026-12-08: "the camera is still snapping on the crawling movement
-    /// start and end"). The captured still pose (the end of Dying) lies 24.5 degrees off the root's forward with its hips 27 cm to
-    /// the side of the root; the crawl loop lies along the root with its hips on it. Mixing one into the other over the crawl's
-    /// 0.1 s blend swung and slid the whole body under a camera that follows the root. <see cref="FloorPoser"/> turns the still
+    /// start and end"). A still pose that lies off the crawl's line swings and slides the whole body under a camera that follows the
+    /// root as one mixes into the other; the Mixamo one used until 2026-12-29 lay 24.5 degrees and 27 cm off it. <see cref="FloorPoser"/> turns the still
     /// pose about the root's up onto the crawl's line and moves it so its hips sit where the crawl's do on average.
     /// </summary>
     internal static class LyingAlignment

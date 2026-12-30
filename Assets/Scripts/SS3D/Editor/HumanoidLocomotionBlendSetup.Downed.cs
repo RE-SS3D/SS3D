@@ -18,12 +18,12 @@ namespace SS3D.Editor
         private static readonly string[] RetiredFallStates = { "Downed Fall Stand", "Downed Fall Walk", "Downed Fall Run" };
 
         /// <summary>
-        /// Downed on Full Body Override (<see cref="DownedAnimation"/>): the belly-down Crawl blend (still pose to Zombie Crawl
-        /// on Speed, calibrated to the Downed crawl speed); a Downed body always lies on its belly. <see cref="Ragdoll"/> plays
+        /// Downed on Full Body Override (<see cref="DownedAnimation"/>): the belly-down Crawl blend (still pose to the hand-keyed
+        /// prone crawl on Speed, calibrated to the Downed crawl speed); a Downed body always lies on its belly. <see cref="Ragdoll"/> plays
         /// it by name at the end of its bone blend, so Any State does not enter Crawl on IsCrawling. It leaves for Empty
         /// Override when IsCrawling clears.
         /// </summary>
-        public static string WireDownedStates(AnimatorController controller, float humanScale)
+        public static string WireDownedStates(AnimatorController controller)
         {
             if (controller.layers.Length <= DownedAnimation.Layer)
             {
@@ -62,15 +62,15 @@ namespace SS3D.Editor
             // Downed always walks (CanSprint is off), so the crawl sits at the walk Speed value.
             crawlTree.AddChild(crawl, walkValue);
             ChildMotion[] children = crawlTree.children;
-            float clipSpeed = new Vector2(crawl.averageSpeed.x, crawl.averageSpeed.z).magnitude * humanScale;
-            children[1].timeScale = Mathf.Clamp(crawlSpeed / Mathf.Max(clipSpeed, 0.05f), MinCalibratedTimeScale, MaxCalibratedTimeScale);
+            // The take crawls in place, so its own travel says nothing of its speed.
+            children[1].timeScale = Mathf.Clamp(crawlSpeed / DownedAnimation.CrawlClipSpeed, MinCalibratedTimeScale, MaxCalibratedTimeScale);
             crawlTree.children = children;
             AssetDatabase.AddObjectToAsset(crawlTree, controller);
 
             var log = new List<string>();
             AnimatorState crawlState = FindOrCreateState(machine, DownedAnimation.CrawlState, new Vector3(300, 200, 0));
             ConfigureDownedState(crawlState, crawlTree, empty);
-            log.Add($"{DownedAnimation.CrawlState}: crawl {clipSpeed:F2} m/s -> {crawlSpeed:F2} m/s, timeScale {children[1].timeScale:F2}");
+            log.Add($"{DownedAnimation.CrawlState}: crawl {DownedAnimation.CrawlClipSpeed:F2} m/s -> {crawlSpeed:F2} m/s, timeScale {children[1].timeScale:F2}");
 
             foreach (string retiredName in RetiredFallStates.Append(RetiredFaceUpState))
             {
@@ -115,12 +115,11 @@ namespace SS3D.Editor
         }
 
         /// <summary>
-        /// Humanoid import for the Downed clips (<see cref="DownedAnimation"/>). Both bake rotation and height but keep
-        /// their travel out of the pose: the controller moves a crawling body, and the still pose stays centred on the root.
+        /// Import for the Downed clips (<see cref="DownedAnimation"/>), on the avatar the hand-keyed set already has: they loop, and
+        /// bake rotation, height and place into the pose, as the controller moves a crawling body. The set's other takes stay as they are.
         /// </summary>
         private static void ConfigureDownedImports()
         {
-            Avatar xBot = AssetDatabase.LoadAllAssetsAtPath(XBotAvatarPath).OfType<Avatar>().FirstOrDefault();
             var clips = new[] { DownedAnimation.Still, DownedAnimation.Crawl };
             foreach (IGrouping<string, DownedAnimation.Clip> file in clips.GroupBy(clip => clip.File))
             {
@@ -131,26 +130,23 @@ namespace SS3D.Editor
                     continue;
                 }
 
-                string takeName = importer.defaultClipAnimations[0].takeName;
-                ModelImporterClipAnimation[] imports = file.Select(clip => new ModelImporterClipAnimation
+                List<ModelImporterClipAnimation> imports = importer.defaultClipAnimations
+                    .Where(take => file.All(clip => clip.ClipName != take.name)).ToList();
+                imports.AddRange(file.Select(clip => new ModelImporterClipAnimation
                 {
                     name = clip.ClipName,
-                    takeName = takeName,
+                    takeName = clip.Take,
                     firstFrame = clip.FirstFrame,
                     lastFrame = clip.LastFrame,
                     loopTime = clip.Loop,
                     lockRootRotation = true,
                     lockRootHeightY = true,
-                    lockRootPositionXZ = false,
+                    lockRootPositionXZ = true,
                     keepOriginalOrientation = true,
                     keepOriginalPositionY = true,
                     keepOriginalPositionXZ = true,
-                }).ToArray();
-                importer.animationType = ModelImporterAnimationType.Human;
-                importer.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
-                importer.sourceAvatar = xBot;
-                importer.importAnimation = true;
-                importer.clipAnimations = imports;
+                }));
+                importer.clipAnimations = imports.ToArray();
                 importer.SaveAndReimport();
             }
         }

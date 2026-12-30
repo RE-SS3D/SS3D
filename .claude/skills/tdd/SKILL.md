@@ -19,13 +19,11 @@ See [tests.md](tests.md) for examples and [mocking.md](mocking.md) for mocking g
 
 A **seam** is the public boundary you test at: the interface where you observe behavior without reaching inside. Tests live at seams, never against internals.
 
-**Test only at pre-agreed seams.** Before writing any test, write down the seams under test and confirm them with the user. No test is written at an unconfirmed seam. You can't test everything, so agreeing the seams up front is how testing effort lands on the critical paths and complex logic instead of every edge case.
-
-Ask: "What's the public interface, and which seams should we test?"
+**Name the seams first.** Before writing any test, write down the seams under test, tell the user, and carry on. Stop for an answer only when a seam needs a change to shipped behaviour, the network protocol or the save format, since those reach other players. You can't test everything, so naming the seams up front is how testing effort lands on the critical paths and complex logic instead of every edge case.
 
 ### SS3D seams
 
-- **Pure logic, EditMode** (`Assets/Scripts/Tests/EditMode`, NUnit): the default. Rules live in plain/static classes the MonoBehaviour or `NetworkSubSystem` calls into (e.g. `ArmorSimulation.ResolveAbsorption`). When the logic is buried in a MonoBehaviour, extracting that class *is* creating the seam; agree it with the user first.
+- **Pure logic, EditMode** (`Assets/Scripts/Tests/EditMode`, NUnit): the default. Rules live in plain/static classes the MonoBehaviour or `NetworkSubSystem` calls into (e.g. `ArmorSimulation.ResolveAbsorption`). When the logic is buried in a MonoBehaviour, extracting that class *is* creating the seam; say so when you do it.
 - **SubSystem, EditMode**: register a real or test subsystem with `SubSystems.Register` and unregister in teardown (see `EditMode/IdAccessTests/IdAccessTestFixtures.cs`).
 - **Scene / network, PlayMode** (`Assets/Scripts/Tests/PlayMode`): only for behaviour that needs frames, scenes, or FishNet. Add the scenario to an existing fixture; a new fixture meets [testing philosophy](../../../Documents/architecture/2026-11_testing-philosophy.md) rule 4. A SyncVar or other replicated field is an EditMode seam: test the logic that sets it.
 - **Cross-process**: the multiplayer smoke harness (`Testing/multiplayer/`) is a verification loop, not a TDD seam.
