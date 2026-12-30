@@ -109,6 +109,6 @@ A sound line sits at the edge of the view toward the sound.
 
 - The exact narrated line, and visibility level, for each action — each action's own design doc assigns those by §2's test
 - Exact fade timing and distances for the close level and sound lines (balancing, not design)
-- Emotes as a player verb (*waves*, *nods*) — a comms question, not designed here
+- Emotes as a player verb (*waves*, *nods*) — bubbles over the head, not action lines: `comms.md` §5a
 - Sense loss changing what you perceive: blindness turning sight lines into sound lines, deafness removing sound lines
 - Admin or observer views that see every action regardless of visibility (`observer.md`'s territory)

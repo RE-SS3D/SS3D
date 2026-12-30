@@ -1,4 +1,5 @@
 using System;
+using SS3D.Systems.Comms.Emotes;
 using SS3D.Systems.Comms.UI;
 using SS3D.Systems.Entities;
 
@@ -62,10 +63,11 @@ namespace SS3D.Systems.Comms
 
         /// <summary>
         /// <c>/bug</c>, or a slash word still being typed: "/oo" may become /ooc, so it shows nothing until the word ends and
-        /// the line's route is known.
+        /// the line's route is known. An emote is no talk either: the body does it, and no line is being written.
         /// </summary>
         private static bool IsCommand(string draft) =>
-            draft.Length > 0 && draft[0] == '/' && (draft.IndexOf(' ') < 0 || BugCommand.TryParse(draft, out _));
+            EmoteParser.IsEmote(draft)
+            || (draft.Length > 0 && draft[0] == '/' && (draft.IndexOf(' ') < 0 || BugCommand.TryParse(draft, out _)));
 
         private void Report(Entity speaker, TypingState state)
         {

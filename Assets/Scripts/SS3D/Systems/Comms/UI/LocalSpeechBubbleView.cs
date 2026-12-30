@@ -53,6 +53,7 @@ namespace SS3D.Systems.Comms.UI
             "comms-draft--speak",
             "comms-draft--whisper",
             "comms-draft--shout",
+            "comms-draft--emote",
         };
 
         private readonly StyleSheet _bubbleStyleSheet;
@@ -584,6 +585,7 @@ namespace SS3D.Systems.Comms.UI
             {
                 SpeechMode.Whisper => "comms-draft--whisper",
                 SpeechMode.Shout => "comms-draft--shout",
+                SpeechMode.Emote => "comms-draft--emote",
                 _ => "comms-draft--speak",
             };
 
@@ -618,7 +620,7 @@ namespace SS3D.Systems.Comms.UI
             FontStyle fontStyle = mode switch
             {
                 // A shout's weight is the SemiBold face the USS picks (comms-draft--shout), not a synthetic bold.
-                SpeechMode.Whisper => FontStyle.Italic,
+                SpeechMode.Whisper or SpeechMode.Emote => FontStyle.Italic,
                 _ => FontStyle.Normal,
             };
             Color textColor = mode switch

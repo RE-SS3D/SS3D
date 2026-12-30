@@ -6,7 +6,9 @@ using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Permissions;
 using SS3D.Systems.Comms;
+using SS3D.Systems.Comms.Emotes;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -16,7 +18,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: the server refuses speak, whisper, shout and radio from a critical or dead body and allows them again after treatment, and such a body has no typing dots (comms §speech gates, §5, LocalSpeechEmitter.CanSpeak; the old critical-speech pilot); radio is sent and heard only through a worn headset for its channel, and by ghosts without one (comms §6); only admins announce, from any body or none, to the same listeners (§8) · Not cheaper because: needs the server speech handlers, the body's health state and the host's receipt of each message together
+    // Guards: the server refuses speak, whisper, shout and radio from a critical or dead body and allows them again after treatment, and such a body has no typing dots (comms §speech gates, §5, LocalSpeechEmitter.CanSpeak; the old critical-speech pilot); radio is sent and heard only through a worn headset for its channel, and by ghosts without one (comms §6); only admins announce, from any body or none, to the same listeners (§8); a starred line is done and never said, a critical body only gasps, and no client can send its own words as an emote (§5a) · Not cheaper because: needs the server speech handlers, the body's health state and the host's receipt of each message together
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Speech)]
     public class SpeechScenarios : ScenarioFixture
@@ -239,6 +241,54 @@ namespace SS3D.Tests
                 InputSystem.RemoveDevice(keyboard);
                 InputSystem.settings.backgroundBehavior = background;
                 InputSystem.settings.editorInputBehaviorInPlayMode = editor;
+            }
+        }
+
+        // *wave typed in chat reaches everyone as an emote and raises the arm; the rest is refused or said plainly (comms.md §5a).
+        [UnityTest]
+        public IEnumerator StarredLine_IsAnEmote_NeverSaid()
+        {
+            CommsSubSystem comms = SubSystems.Get<CommsSubSystem>();
+            LocalSpeechBubbleController bubbles = Object.FindAnyObjectByType<LocalSpeechBubbleController>();
+            LocalSpeechEmitter emitter = Body.GetComponent<LocalSpeechEmitter>();
+            Animator animator = Body.GetComponent<Animator>();
+            List<EmoteId> done = new();
+            List<SpeechMode> said = new();
+            void See(EmoteDefinition emote, EmoteHow how) => done.Add(emote.Id);
+            void Hear(Entity speaker, SpeechEvent speech) => said.Add(speech.Mode);
+
+            emitter.EmoteReceived += See;
+            comms.OnLocalSpeechReceived += Hear;
+            try
+            {
+                bubbles.ComposeWith("*wave", true);
+                yield return WaitFor(() => done.Count == 1, "the wave arrives");
+                Assert.AreEqual(EmoteId.Wave, done[0]);
+                HumanoidEmoteGesture gesture = Body.GetComponent<HumanoidEmoteGesture>();
+                yield return WaitFor(() => gesture.ArmWeight > 0.95f, "the arm is up");
+                yield return null;
+                bool left = gesture.Side == HandSide.Left;
+                float hand = animator.GetBoneTransform(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand).position.y;
+                float shoulder = animator.GetBoneTransform(left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm).position.y;
+                Assert.Greater(hand, shoulder + 0.1f, "the hand waves above the shoulder");
+                yield return WaitFor(() => gesture.Playing == EmoteGesture.None, "the wave is over");
+
+                MakeCritical(Body);
+                emitter.CmdEmote(EmoteId.Nod);
+                emitter.CmdEmote(EmoteId.Gasp);
+                yield return WaitFor(() => done.Count == 2, "a critical body still gasps");
+                Assert.AreEqual(EmoteId.Gasp, done[1], "and does nothing else");
+                Assert.IsEmpty(said, "no emote is said aloud");
+
+                yield return HealFully();
+                emitter.CmdSpeak(Probe + " forged", SpeechMode.Emote);
+                yield return WaitFor(() => said.Count == 1, "words sent as an emote arrive");
+                Assert.AreEqual(SpeechMode.Speak, said[0], "as plain speech");
+            }
+            finally
+            {
+                emitter.EmoteReceived -= See;
+                comms.OnLocalSpeechReceived -= Hear;
             }
         }
 
