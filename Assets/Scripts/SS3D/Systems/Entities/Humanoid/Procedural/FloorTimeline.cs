@@ -9,10 +9,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// </summary>
     public sealed class FloorTimeline
     {
-        /// <summary>The belly-down lying pose's loop (the controller's Crawl tree at Speed 0: Mix_DownedStill).</summary>
+        /// <summary>The belly-down lying pose's loop (<see cref="DownedAnimation.Still"/>, which the controller's Crawl tree plays at Speed 0).</summary>
         public const string DownedStillActionName = "Downed Still";
 
-        /// <summary>The crawl loop (the controller's Crawl tree at full crawl speed: Zombie Crawl).</summary>
+        /// <summary>The crawl loop (<see cref="DownedAnimation.Crawl"/>, which the controller's Crawl tree plays at full crawl speed).</summary>
         public const string DownedCrawlActionName = "Downed Crawl";
 
         private bool _sawPresentation;

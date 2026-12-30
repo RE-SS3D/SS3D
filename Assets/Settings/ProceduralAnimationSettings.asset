@@ -378,37 +378,45 @@ MonoBehaviour:
     ProneHeadMaxTurn: 70
     GetUp:
       FromBelly:
-      - Time: 0.38
-        Height: 0.13
+      - Time: 0.48
+        Height: 0.245
         Travel: 0
-        Hips: 86
-        Chest: 70
-        Head: 42
+        Hips: 96
+        Chest: 108
+        Head: 33
         Turn: 0
         Lean: 0
       - Time: 0.92
-        Height: 0.37
+        Height: 0.385
         Travel: 0.04
-        Hips: 70
-        Chest: 62
-        Head: 28
-        Turn: 0
-        Lean: -3
-      - Time: 1.38
-        Height: 0.47
-        Travel: 0.42
-        Hips: 42
-        Chest: 50
-        Head: 18
-        Turn: -6
-        Lean: -4
-      - Time: 1.8
-        Height: 0.66
-        Travel: 0.8
-        Hips: 24
-        Chest: 34
-        Head: 10
+        Hips: 95
+        Chest: 114
+        Head: 37
         Turn: -3
+        Lean: -1
+      - Time: 1.18
+        Height: 0.4
+        Travel: 0.2
+        Hips: 76
+        Chest: 106
+        Head: 40
+        Turn: -10
+        Lean: -6
+      - Time: 1.4
+        Height: 0.42
+        Travel: 0.45
+        Hips: 56
+        Chest: 82
+        Head: 40
+        Turn: -14
+        Lean: -5
+      - Time: 1.8
+        Height: 0.62
+        Travel: 0.82
+        Hips: 24
+        Chest: 41
+        Head: 22
+        Turn: -8
         Lean: -1
       FromBack:
       - Time: 0.42
