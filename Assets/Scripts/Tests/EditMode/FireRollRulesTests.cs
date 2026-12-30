@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Health;
 
 namespace SS3D.Tests
 {
@@ -25,8 +26,17 @@ namespace SS3D.Tests
         }
 
         [Test]
-        public void ABodyStaysDownFromOneRollToTheNext() =>
-            Assert.Greater(FireRollRules.StayDownSeconds, FireRollRules.RollSeconds);
+        public void AStimulatedBodyStaysDownThroughTheLongestFrame() =>
+            Assert.Greater(FireRollRules.StayDownSeconds / Nerves.StimulatedKnockdownPace, UnityEngine.Time.maximumDeltaTime);
+
+        [TestCase(HealthState.Healthy, true, false, ExpectedResult = true)]
+        [TestCase(HealthState.Downed, true, false, ExpectedResult = true, TestName = "Downed can still roll")]
+        [TestCase(HealthState.Critical, true, false, ExpectedResult = false, TestName = "Critical lies limp, though conscious")]
+        [TestCase(HealthState.Downed, true, true, ExpectedResult = false, TestName = "In cardiac arrest")]
+        [TestCase(HealthState.Healthy, false, false, ExpectedResult = false, TestName = "Out cold")]
+        [TestCase(HealthState.Dead, true, false, ExpectedResult = false, TestName = "Dead")]
+        public bool WhoIsAwakeEnough(HealthState state, bool conscious, bool arrest) =>
+            FireRollRules.IsAwake(new HealthSnapshot { State = state, IsConscious = conscious, IsCardiacArrest = arrest });
 
         [TestCase(true, true, false, false, false, ExpectedResult = true)]
         [TestCase(false, true, false, false, false, ExpectedResult = false, TestName = "Not on fire")]

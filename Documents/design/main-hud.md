@@ -134,7 +134,7 @@ A plain click never starts a drag, on a body, furniture or an item; only Ctrl + 
 - **Slamming them on a table.** With a hold or a choke, in harm and with the active hand empty, a click on a table next to you puts them on it hard (`combat.md` §5).
 - The held player sees a **Held** or **Choked** alert (§9) that names the resist key.
 
-**One resist key** (C; /tg/'s B opens the build menu here). It does whichever of these is most urgent: rolls out a fire you are burning with (`combat.md` §3), works at your cuffs, gets you out of a hold, or gets you up from a seat, which holding run does too.
+**One resist key** (C; /tg/'s B opens the build menu here). It does whichever of these is most urgent: rolls out a fire you are burning with (`combat.md` §3), works at your cuffs, gets you out of a hold, or gets you up from a seat, which holding run does too. Like the run key it leaves you on a vehicle until that has stopped (`cleaning.md` §4a).
 
 The other two ways to move and stop someone are unchanged:
 
@@ -187,7 +187,7 @@ An ability is a verb the thing you control grants you: a ghost's jump to a playe
 
 ## 9. Alerts
 
-Top-right icon stack, 20 px from the top like the HUD's other edges (owner, 2026-12-16; it was 48). Restyled only — same underlying set as SS13 (pressure, temperature, fire, radiation, hunger/thirst, pulling, restrained, held or choked (§7), and on fire yourself, which names the resist key), plus the acute health alerts **Bleeding**, **Shock** and **Cardiac arrest** (`health.md` §7), **Knocked down** (`combat.md` §5), and two for a suited player: a **seal breach** and a **low tank** (`armor.md` §3). Icons are hidden, not grayed out, when inactive, so the stack is empty on a healthy, unencumbered character and only fills in with what's actually true.
+Top-right icon stack, 20 px from the top like the HUD's other edges (owner, 2026-12-16; it was 48). Restyled only — same underlying set as SS13 (pressure, temperature, fire, radiation, hunger/thirst, pulling, restrained, held or choked (§7), and on fire yourself, which names the resist key while it would roll the fire out), plus the acute health alerts **Bleeding**, **Shock** and **Cardiac arrest** (`health.md` §7), **Knocked down** (`combat.md` §5), and two for a suited player: a **seal breach** and a **low tank** (`armor.md` §3). Icons are hidden, not grayed out, when inactive, so the stack is empty on a healthy, unencumbered character and only fills in with what's actually true.
 
 **Two severities.** An alert can be a **warning** (act soon — light bleeding, pressure dropping) or **critical** (act now — heavy bleeding, a stopped heart, vacuum). The colour says which, so the stack reads at a glance without opening anything. Hunger alone has an orange step between them, and a green one that is no danger and makes no sound: too full to eat (`hunger.md` §5).
 

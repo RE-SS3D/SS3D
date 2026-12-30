@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Entities.Grabbing;
@@ -33,7 +34,6 @@ namespace SS3D.Systems.Combat
         private Transform _hips;
         private Transform _head;
         private float _start;
-        private int _roll;
 
         /// <summary>The fire goes out faster meanwhile.</summary>
         public bool IsRolling { get; private set; }
@@ -42,7 +42,7 @@ namespace SS3D.Systems.Combat
         public static bool MayRoll(HumanHealthController health) =>
             health != null && FireRollRules.MayRoll(
                 NapalmSubSystem.IsAlight(health.NetworkObject),
-                health.Snapshot.State != HealthState.Dead && health.Snapshot.IsConscious,
+                FireRollRules.IsAwake(health.Snapshot),
                 BodyGrab.IsHeld(health),
                 StowRegistry.IsStowed(health.gameObject),
                 health.TryGetComponent(out HumanoidBodyStateMachine body) && body.Snapshot.IsFloating);
@@ -59,6 +59,30 @@ namespace SS3D.Systems.Combat
             return roll.Begin(health, ragdoll);
         }
 
+        /// <summary>
+        /// Server: keeps the body down while it rolls, whatever shortened the knockdown. Someone who shook it calls this at once:
+        /// with the time run out, it could get up before the next physics step.
+        /// </summary>
+        public void ServerHoldDown()
+        {
+            if (PeerGuard.RefuseOnClient(this)) return;
+            if (IsRolling)
+            {
+                _ragdoll.ServerKnockdownAtLeast(FireRollRules.StayDownSeconds);
+            }
+        }
+
+        /// <summary>Server: the fire burned out under the roll, rather than being put out by someone else.</summary>
+        public void ServerBurnedOut()
+        {
+            if (PeerGuard.RefuseOnClient(this)) return;
+            enabled = false;
+            if (FireRollRules.IsAwake(_health.Snapshot))
+            {
+                Tell(ActionMessageKeys.FireRolledOut);
+            }
+        }
+
         private bool Begin(HumanHealthController health, Ragdoll ragdoll)
         {
             if (IsRolling || !Cache(health, ragdoll))
@@ -69,7 +93,6 @@ namespace SS3D.Systems.Combat
             IsRolling = true;
             enabled = true;
             _start = Time.time;
-            _roll = 0;
             _ragdoll.ServerKnockdownAtLeast(FireRollRules.StayDownSeconds, transform.TransformPoint(new Vector3(0f, 1.2f, -0.5f)));
             Tell(ActionMessageKeys.FireRoll);
             return true;
@@ -104,25 +127,14 @@ namespace SS3D.Systems.Combat
 
         private void FixedUpdate()
         {
-            if (!MayRoll(_health))
-            {
-                Stop(NapalmSubSystem.IsAlight(_health.NetworkObject) ? null : ActionMessageKeys.FireRolledOut);
-                return;
-            }
-
             int roll = FireRollRules.RollAt(Time.time - _start);
-            if (roll >= FireRollRules.MostRolls)
+            if (roll >= FireRollRules.MostRolls || !MayRoll(_health))
             {
-                Stop(null);
+                enabled = false;
                 return;
             }
 
-            if (roll != _roll)
-            {
-                _roll = roll;
-                _ragdoll.ServerKnockdownAtLeast(FireRollRules.StayDownSeconds);
-            }
-
+            ServerHoldDown();
             if (_ragdoll.IsRagdollPhase && Physics.Raycast(_hips.position, Vector3.down, LyingHeight, ProceduralGameBody.GroundMask, QueryTriggerInteraction.Ignore))
             {
                 _ragdoll.ServerWakeRagdoll();
@@ -156,15 +168,6 @@ namespace SS3D.Systems.Combat
                 Vector3 wanted = travel + Vector3.Cross(spin, bone.worldCenterOfMass - middle);
                 bone.linearVelocity = Vector3.Lerp(bone.linearVelocity, wanted, share);
                 bone.angularVelocity = Vector3.Lerp(bone.angularVelocity, spin, share);
-            }
-        }
-
-        private void Stop(string line)
-        {
-            enabled = false;
-            if (line != null && _health.Snapshot.IsConscious)
-            {
-                Tell(line);
             }
         }
 
