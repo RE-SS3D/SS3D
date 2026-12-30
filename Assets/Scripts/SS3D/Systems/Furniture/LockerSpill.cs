@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -53,7 +54,6 @@ namespace SS3D.Systems.Furniture
         private Draggable _draggable;
         private LockerContents _contents;
         private AttachedContainer _container;
-        private Collider _solid;
         private Vector3 _last;
         private float _travelled;
         private float _sinceLast;
@@ -62,7 +62,6 @@ namespace SS3D.Systems.Furniture
         {
             _locker = GetComponent<Locker>();
             _draggable = GetComponent<Draggable>();
-            _solid = GetComponent<Collider>();
             _contents = GetComponentInChildren<LockerContents>(true);
             _container = _contents != null ? _contents.GetComponent<AttachedContainer>() : null;
         }
@@ -98,6 +97,28 @@ namespace SS3D.Systems.Furniture
                 _travelled = 0f;
                 _sinceLast = 0f;
                 Drop(item, step / Time.fixedDeltaTime);
+            }
+        }
+
+        /// <summary>
+        /// Server, as the door shuts: loose items lying in the locker, thrown in or dropped by someone standing there, are stored
+        /// (/tg/ <c>take_contents</c>) before the locker is solid where they lie. One there is no room for is pushed out by it.
+        /// </summary>
+        internal void ServerTakeIn()
+        {
+            if (PeerGuard.RefuseOnClient(this) || _container == null)
+            {
+                return;
+            }
+
+            Bounds around = _locker.Walls.Around;
+            foreach (Collider found in Physics.OverlapBox(around.center, around.extents, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+            {
+                Item item = found.GetComponentInParent<Item>();
+                if (item != null && !item.IsInContainer() && IsInside(item))
+                {
+                    _container.AddItem(item);
+                }
             }
         }
 
@@ -214,12 +235,7 @@ namespace SS3D.Systems.Furniture
 
         private bool Touches(Item item)
         {
-            if (_solid == null)
-            {
-                return false;
-            }
-
-            Bounds around = _solid.bounds;
+            Bounds around = _locker.Walls.Around;
             foreach (Collider part in item.NativeColliders)
             {
                 if (part != null && part.enabled && !part.isTrigger && part.bounds.Intersects(around))
@@ -237,7 +253,7 @@ namespace SS3D.Systems.Furniture
         /// </summary>
         private bool IsInside(Item item)
         {
-            Bounds around = _solid.bounds;
+            Bounds around = _locker.Walls.Around;
             Vector3 middle = item.transform.position;
             foreach (Collider part in item.NativeColliders)
             {
@@ -253,16 +269,11 @@ namespace SS3D.Systems.Furniture
 
         private void Ignore(Item item, bool ignore)
         {
-            if (_solid == null)
-            {
-                return;
-            }
-
             foreach (Collider part in item.NativeColliders)
             {
                 if (part != null && part.enabled && part.gameObject.activeInHierarchy)
                 {
-                    Physics.IgnoreCollision(part, _solid, ignore);
+                    _locker.Walls.Ignore(part, ignore);
                 }
             }
         }

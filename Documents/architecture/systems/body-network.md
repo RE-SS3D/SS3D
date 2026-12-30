@@ -103,7 +103,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 - **A new `BodyFacing`:** add its case to `BodyMoveStep.Turn` and raise the bound in `BodyMoveReplicate.Sanitize`, or the server drops it
   to `Keep`. A turn rate it carries is reset by the step, not by the owner (see the pitfall below).
 - **Moving a standing body from server code:** `BodyMover.ServerTeleport`, or a push into the step (`HumanoidLivingController.ServerShove`, `ServerAddCoastImpulse`). Never write the root.
-- **Holding a body inside something:** implement `IBodyStow` and register it with `StowRegistry`; its `Position` is where the step puts the body. Never write a stowed body's root or walking controller from outside the step.
+- **Holding a body inside something:** implement `IBodyStow` and register it with `StowRegistry`; its `Position` is where the step puts the body, and `Turned` which way it faces. Move `Position` a little each frame and the feet step along. Never write a stowed body's root or walking controller from outside the step.
 - **Something new that holds a body's bones still or takes its colliders off:** a new reason in `BodyPhysics`. Never write either component, or remember a value to put back. The Animator likewise: a new `Suppression` or `FullBody` reason in `BodyAnimator`.
 - **Wire changes** need `Protocol-Bump: yes` ([game versioning](../2026-10_game-versioning.md)).
 - **Line caps:** `HumanoidLivingController` and `BodyTimeline` sit near the 900-line class-size cap (partials summed; the check counts `Split('\n')`, so `wc -l` + 1 per file). New helpers go in their own files (`BodyMoveServer.cs`, `BodyPushStep.cs`).

@@ -198,8 +198,8 @@ namespace SS3D.Systems.Furniture
 
         private void AddBody(Entity entity)
         {
-            // Somebody in a disposal pipe is under the floor.
-            if (entity != null && !_bodies.Contains(entity) && !StowRegistry.IsInPipe(entity.gameObject))
+            // Somebody in a disposal pipe is under the floor; one in a locker is as wide as the locker.
+            if (entity != null && !_bodies.Contains(entity) && !StowRegistry.IsHidden(entity.gameObject))
             {
                 _bodies.Add(entity);
             }

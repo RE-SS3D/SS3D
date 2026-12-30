@@ -20,9 +20,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 return false;
             }
 
-            BodyMover.Place(root, stow.Position, root.rotation);
             BodyMoveStep.Stop(ref move);
-            move.Position = stow.Position;
+            (move.Position, move.Rotation) = (stow.Position, stow.Turned(root.rotation));
+            BodyMover.Place(root, move.Position, move.Rotation);
             return true;
         }
     }

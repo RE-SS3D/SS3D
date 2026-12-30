@@ -59,6 +59,9 @@ namespace SS3D.Tests.Recording
         /// <summary>The way every scene faces, which each <see cref="Shot"/> is measured from.</summary>
         protected virtual Vector3 Forward => Vector3.right;
 
+        /// <summary>What the close angles stay on and the studio's light hangs over: the body, unless the scenes hide it.</summary>
+        protected virtual Transform Subject => Body.transform;
+
         /// <summary>The angles a scenario is filmed from unless it names its own.</summary>
         protected virtual Shot[] Shots => new[] { Shot.Side, Shot.Front, Shot.GameView };
 
@@ -175,7 +178,7 @@ namespace SS3D.Tests.Recording
                     yield return stage();
                 }
 
-                _camera.Film(shot, Body.transform, Forward, StudioLight);
+                _camera.Film(shot, Subject, Forward, StudioLight);
                 SubSystems.Get<VisionSubSystem>().SetSuppressed(!shot.IsGameView);
                 yield return Hold(0.8f);
                 UnityEngine.Random.InitState(Seed);

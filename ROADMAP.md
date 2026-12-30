@@ -116,7 +116,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 |---|---|---|---|
 | 🟡 | **Moving** | Walk, run, crawl, sit, and push off and drift in zero-g | ✅✅✅✅🟡 |
 | ✅ | **Hands and storage** | Pick up, use, throw, wear and stow things in bags, lockers and crates | ✅✅✅✅✅✅✅✅ |
-| 🟡 | **Dragging and shoving** | Pull bodies, crates and furniture, and shove people into walls (breaking free is by walking off) | ✅✅✅✅🟡🟡🟡 |
+| 🟡 | **Dragging and shoving** | Pull bodies, crates and furniture, and shove people into walls (breaking free is by walking off) | ✅✅✅✅✅🟡🟡🟡 |
 | 🟡 | **Fighting** | Shoot, swing and stun, with armor and limbs that matter (no spare magazines yet) | ✅✅✅🟡🟡🟡⬜⬜⬜⬜⬜ |
 | ✅ | **Wounds and dying** | Bleed, break bones, go into shock and die, unless someone treats you in time | ✅✅✅✅✅✅✅✅✅✅ |
 | ✅ | **Searching someone** | Take things off a body, or put them on it | ✅✅✅ |
@@ -146,6 +146,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | Dragging and shoving | Shove: right-click in combat mode to push, knock down against a wall, make someone drop a held item |
 | 🟡 | Dragging and shoving | Grab: tighten a drag into a hold, then a choke; throw the person or slam them on a table |
 | 🟡 | Dragging and shoving | Resist: break a pull or grab, unbuckle, slip out of cuffs, stop-drop-roll |
+| ✅ | Dragging and shoving | Hide in a locker, or put or shove someone in; break out of a locked one |
 | ✅ | Dragging and shoving | Drag a patient or body back to medbay |
 | ✅ | Dragging and shoving | Deliver: drag the crate through the station to the department |
 | ✅ | Dragging and shoving | Carry the wounded to medbay, drag crates where they're needed |

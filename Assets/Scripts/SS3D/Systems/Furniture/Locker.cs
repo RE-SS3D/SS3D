@@ -1,12 +1,16 @@
 using Coimbra;
 using DG.Tweening;
 using FishNet.CodeGenerating;
+using FishNet.Connection;
+using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using JetBrains.Annotations;
 using SS3D.Core.Behaviours;
+using SS3D.Attributes;
 using SS3D.Data.Persistence;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Furniture.LockerHiding;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Interactions;
@@ -22,7 +26,8 @@ namespace SS3D.Systems.Furniture
     /// <summary>
     /// Station locker: door open/close + optional ID lock. Storage UI is gated on the door —
     /// view/store only while open; closing the door closes any open storage panels. The door itself is
-    /// <see cref="LockerDoor"/> and what lies inside <see cref="LockerContents"/>.
+    /// <see cref="LockerDoor"/>, what is solid <see cref="LockerWalls"/>, what lies inside <see cref="LockerContents"/> and whoever
+    /// is shut in it <see cref="LockerOccupants"/>, whose synced state is here as only the prefab can hold a networked component.
     /// </summary>
     [RequireComponent(typeof(Selectable))]
     public class Locker : NetworkActor, IInteractionTarget, IStorageAccessGate, IEditableSetup, IUseTarget, IPointedAtTarget
@@ -32,6 +37,18 @@ namespace SS3D.Systems.Furniture
         public readonly SyncVar<bool> IsLocked = new();
 
         public readonly SyncVar<bool> IsOpen = new();
+
+        /// <summary>The value of <see cref="ForcedBy"/> while nobody is at the door.</summary>
+        internal const int Nobody = -1;
+
+        /// <summary>
+        /// Who is shut in, by object id: a late joiner may hear of the locker before the bodies. Only
+        /// <see cref="LockerOccupants"/> changes it.
+        /// </summary>
+        internal readonly SyncList<int> Occupants = new();
+
+        /// <summary>Which of them is breaking out, by object id, or <see cref="Nobody"/>.</summary>
+        internal readonly SyncVar<int> ForcedBy = new(Nobody);
 
         [FormerlySerializedAs("_lockable")]
         [SerializeField]
@@ -59,6 +76,8 @@ namespace SS3D.Systems.Furniture
 
         private LockerDoor _swing;
         private LockerContents _contents;
+        private LockerOccupants _people;
+        private LockerSpill _spill;
 
         // The frame this peer first knew the locker on: how its door stands then is not an opening to act out.
         private int _appearedOn = -1;
@@ -69,6 +88,12 @@ namespace SS3D.Systems.Furniture
 
         /// <inheritdoc />
         public bool AllowsStorageAccess => IsOpen.Value;
+
+        /// <summary>The people shut in it.</summary>
+        public LockerOccupants People => _people;
+
+        /// <summary>What of it is solid, open and shut.</summary>
+        internal LockerWalls Walls { get; private set; }
 
         protected override void OnAwake()
         {
@@ -82,6 +107,10 @@ namespace SS3D.Systems.Furniture
             IsOpen.OnChange += SyncIsOpen;
             _swing = GetComponent<LockerDoor>();
             _contents = GetComponentInChildren<LockerContents>(true);
+            _spill = GetComponent<LockerSpill>();
+            Walls = gameObject.AddComponent<LockerWalls>();
+            _people = gameObject.AddComponent<LockerOccupants>();
+            Occupants.OnChange += (_, _, _, _, _) => _people.Wake();
             _defaultOpen = IsOpen.Value;
             _defaultLocked = IsLocked.Value;
         }
@@ -90,6 +119,19 @@ namespace SS3D.Systems.Furniture
         {
             base.OnStartNetwork();
             _appearedOn = Time.frameCount;
+        }
+
+        /// <summary>Destroyed, taken apart or off the map: whoever is in it stays behind.</summary>
+        public override void OnStopServer()
+        {
+            _people.ServerLetAllOut();
+            base.OnStopServer();
+        }
+
+        public override void OnStopNetwork()
+        {
+            _people.LetGo();
+            base.OnStopNetwork();
         }
 
         public string SetupKey => "locker";
@@ -187,7 +229,11 @@ namespace SS3D.Systems.Furniture
             }
 
             IsOpen.Value = open;
-            ServerPlaySound(LockerAudioTrackIds.Door);
+            if (open || !_people.IsGoingIn)
+            {
+                ServerPlaySound(LockerAudioTrackIds.Door);
+            }
+
             if (!open)
             {
                 CloseStorageUIs();
@@ -206,6 +252,37 @@ namespace SS3D.Systems.Furniture
             return true;
         }
 
+        /// <summary>Server: someone inside broke the lock: it opens now, and never locks again.</summary>
+        internal void ServerBreakLock()
+        {
+            if (this.RefuseOnClient()) return;
+            IsLocked.Value = false;
+            Lockable.Value = false;
+        }
+
+        /// <summary>The owner of <paramref name="body"/>, shut in here, asks to be let out.</summary>
+        internal void RequestOut(NetworkObject body)
+        {
+            if (IsServerInitialized)
+            {
+                _people.ServerTryOut(body);
+            }
+            else
+            {
+                CmdTryOut(body);
+            }
+        }
+
+        [AuthorityCheck(AuthorityKind.OwnerOfArgument)]
+        [ServerRpc(RequireOwnership = false)]
+        private void CmdTryOut(NetworkObject body, NetworkConnection sender = null)
+        {
+            if (body != null && sender != null && body.Owner == sender)
+            {
+                _people.ServerTryOut(body);
+            }
+        }
+
         /// <summary>Server: plays a locker clip (<see cref="LockerAudioTrackIds"/>) at the locker for everyone near it.</summary>
         public void ServerPlaySound(string clipId)
         {
@@ -222,10 +299,29 @@ namespace SS3D.Systems.Furniture
         /// </summary>
         private void SyncIsOpen(bool prev, bool next, bool asServer)
         {
+            // However it came about: by hand, by a body walking into the door, by a push from inside or by an edited setup. What
+            // lies and stands in it is taken in while there is still room for it.
+            if (asServer && !next)
+            {
+                _people.ServerTakeIn();
+                if (_spill != null)
+                {
+                    _spill.ServerTakeIn();
+                }
+            }
+
+            Walls.SetOpen(next);
+            _people.Wake();
+            if (asServer && next)
+            {
+                _people.ServerLetAllOut();
+            }
+
             bool appeared = _appearedOn < 0 || _appearedOn == Time.frameCount;
             if (_swing != null)
             {
                 _swing.SetOpen(next, appeared);
+                _people.HoldDoor();
             }
 
             if (_contents != null)
@@ -266,6 +362,8 @@ namespace SS3D.Systems.Furniture
             {
                 interactions.Add(_contents.WhenFull);
             }
+
+            interactions.Add(new LockerPutInInteraction(_people));
 
             IInteraction[] targetInteractions = interactions.ToArray();
             ListPool.Push(interactions);

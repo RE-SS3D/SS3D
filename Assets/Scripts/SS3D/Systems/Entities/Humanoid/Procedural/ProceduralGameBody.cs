@@ -238,7 +238,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             if (_controller != null && _controller.IsOwner)
             {
-                bool driven = _controller.enabled;
+                bool driven = _controller.enabled && !StowRegistry.IsStowed(gameObject); // whatever holds it moves it, and its feet follow
                 intended = driven ? _controller.IntendedVelocity : Vector3.zero;
                 if (_state != null)
                 {

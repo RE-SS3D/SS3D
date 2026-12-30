@@ -20,7 +20,8 @@ namespace SS3D.Systems.Comms
             }
 
             StringBuilder builder = new(source.Length);
-            int state = seed == 0 ? 1 : seed;
+            // Unsigned: a negative state never turns positive again, and every roll below then kept its letter.
+            uint state = seed == 0 ? 1u : (uint)seed % 233280;
 
             foreach (char character in source)
             {

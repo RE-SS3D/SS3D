@@ -54,6 +54,12 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>How far in front of the unit's middle things and bodies come out, m.</summary>
         private const float ExitDistance = 0.8f;
 
+        /// <summary>Where a rider climbs out, in the unit's space: ahead, either side, then behind.</summary>
+        private static readonly Vector3[] Exits =
+        {
+            Vector3.forward * ExitDistance, Vector3.left * ExitDistance, Vector3.right * ExitDistance, Vector3.back * ExitDistance,
+        };
+
         /// <summary>How far ahead of a chute's middle counts as in front of it, m.</summary>
         private const float FrontMargin = 0.2f;
 
@@ -652,38 +658,7 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             disposal.EndRide(body);
-            Vector3 spot = FindExit(body);
-            if (body.TryGetComponent(out Ragdoll ragdoll) && ragdoll.IsKnockedDown)
-            {
-                StowRegistry.Place(body, spot);
-                return;
-            }
-
-            Vector3 away = spot - transform.position;
-            away.y = 0f;
-            BodyMover.ServerTeleport(body, spot, Quaternion.LookRotation(away.sqrMagnitude > 0.01f ? away : transform.forward));
-        }
-
-        /// <summary>The first spot round the unit with room to stand: ahead, either side, then behind.</summary>
-        private Vector3 FindExit(GameObject body)
-        {
-            Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
-            Vector3 right = Vector3.Cross(Vector3.up, forward);
-            int mask = StationBounds.WithoutCeiling(~0);
-            Vector3[] ways = { forward, -right, right, -forward };
-            foreach (Vector3 way in ways)
-            {
-                Vector3 spot = transform.position + (way * ExitDistance);
-                bool blocked = Physics.OverlapCapsule(spot + (Vector3.up * 0.3f), spot + (Vector3.up * 1.6f), 0.25f, mask,
-                        QueryTriggerInteraction.Ignore)
-                    .Any(hit => !hit.transform.IsChildOf(transform) && !hit.transform.IsChildOf(body.transform));
-                if (!blocked)
-                {
-                    return spot;
-                }
-            }
-
-            return transform.position + (forward * ExitDistance);
+            BodyExit.Put(body, transform, Exits);
         }
 
         private void Flush()
