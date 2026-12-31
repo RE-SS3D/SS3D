@@ -76,9 +76,12 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             /// <summary>Leaves the head hair visible while worn (<see cref="Cloth.HidesHair"/> off); a head garment hides it by default.</summary>
             public readonly bool ShowsHair;
 
+            /// <summary>Nobody can tell who wears it (<see cref="Cloth.HidesFace"/>); <see cref="HidesFacialStyle"/> already implies it.</summary>
+            public readonly bool HidesFace;
+
             public Garment(string name, string set, Slot slot, string displayName, string description, ArmorProfile? armor = null,
                 bool coversBody = false, bool facesBack = false, ClothType[] occludesSlots = null, bool hidesFacialStyle = false,
-                bool showsHair = false)
+                bool showsHair = false, bool hidesFace = false)
             {
                 Name = name;
                 Set = set;
@@ -91,6 +94,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 OccludedClothTypes = occludesSlots ?? Array.Empty<ClothType>();
                 HidesFacialStyle = hidesFacialStyle;
                 ShowsHair = showsHair;
+                HidesFace = hidesFace;
             }
 
             /// <summary>Examine key stem, e.g. <c>jumpsuit_captain</c>.</summary>
@@ -134,7 +138,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("ShoeWorkBoots", "Engineering", Slot.Shoes, "Work Boots", "A pair of laced yellow work boots."),
             // Its faceplate covers the eyes and the mask under it, but the hair stays visible (owner, 2026-12-18).
             new("WeldingMask", "Engineering", Slot.Head, "Welding Helmet", "A dark-visored welding helmet.",
-                occludesSlots: new[] { ClothType.Mask, ClothType.Glasses }, showsHair: true),
+                occludesSlots: new[] { ClothType.Mask, ClothType.Glasses }, showsHair: true, hidesFace: true),
             new("GogglesMeson", "Engineering", Slot.Glasses, "Meson Goggles", "Green-lensed engineering goggles."),
             // /tg/ suits/utility.dm radiation suit and hood: they keep radiation out only together (RadiationGearSetup).
             new("RadiationSuit", "RadiationGear", Slot.Outer, "Radiation Suit",
@@ -579,6 +583,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             for (int i = 0; i < garment.OccludedClothTypes.Length; i++) slots.GetArrayElementAtIndex(i).intValue = (int)garment.OccludedClothTypes[i];
             so.FindProperty("_hidesFacialStyle").boolValue = garment.HidesFacialStyle;
             so.FindProperty("_showsHair").boolValue = garment.ShowsHair;
+            so.FindProperty("_hidesFace").boolValue = garment.HidesFace;
             // New garments start as a copy of JumpsuitGrey; its ankle-only leg meshes fit only the standard jumpsuits.
             so.FindProperty("_bodyMeshOverrides").arraySize = 0;
             so.ApplyModifiedPropertiesWithoutUndo();

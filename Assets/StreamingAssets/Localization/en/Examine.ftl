@@ -1102,11 +1102,13 @@ examine-item-size-huge = <k=size:huge>huge</k>
 
 character_examine-unknown_in_outfit = Unknown crew member in { $arg0 }
 
+character_examine-face_and_id = { $arg0 } (as { $arg1 })
+
 examine-self-presenting = You are presenting: { $arg0 }, { $arg1 }.
 
 examine-self-presenting_no_job = You are presenting: { $arg0 }.
 
-examine-self-presenting_nothing = You are presenting no ID.
+examine-self-presenting_nothing = Nobody can tell who you are.
 
 examine-disposal-tag = Disposal tag: { $arg0 }.
 

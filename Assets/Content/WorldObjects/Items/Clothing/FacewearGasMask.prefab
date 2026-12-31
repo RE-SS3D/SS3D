@@ -337,6 +337,7 @@ MonoBehaviour:
     _new: 0
   _wornMaterials: []
   _occludedBodyRenderers: []
+  _hidesFace: 1
   _bodyMeshOverrides: []
 --- !u!114 &234574913902294794
 MonoBehaviour:

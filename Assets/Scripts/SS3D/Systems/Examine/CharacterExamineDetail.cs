@@ -17,7 +17,7 @@ namespace SS3D.Systems.Examine
         public const string PresentingNoJobKey = "examine.self.presenting_no_job";
         public const string PresentingNoJobFallback = "You are presenting: {0}.";
         public const string PresentingNothingKey = "examine.self.presenting_nothing";
-        public const string PresentingNothingFallback = "You are presenting no ID.";
+        public const string PresentingNothingFallback = "Nobody can tell who you are.";
 
         public const string CuffedKey = "examine.character.handcuffed";
         public const string CuffedFallback = "Is handcuffed.";
@@ -78,26 +78,28 @@ namespace SS3D.Systems.Examine
 
             if (isSelf)
             {
-                sections.Add(new ExamineSection(PresentingLine(presenting, identity)));
+                sections.Add(new ExamineSection(PresentingLine(PresentedIdentity.NameFor(PresentedIdentity.FaceName(inventory), identity.Name), identity)));
             }
 
             return ExamineDetailText.Build(content, withinCloseRange, sections);
         }
 
         /// <summary>"You are presenting: [Name], [Job]" — what others read on you (examine.md §7).</summary>
-        public static string PresentingLine(bool presenting, PresentedIdentity identity)
+        /// <param name="name">Who their face and ID say they are; null for nobody.</param>
+        /// <param name="identity">The ID they present, for its job.</param>
+        public static string PresentingLine(string name, PresentedIdentity identity)
         {
-            if (!presenting)
+            if (name == null)
             {
                 return ExamineText.Get(PresentingNothingKey, PresentingNothingFallback);
             }
 
             if (string.IsNullOrWhiteSpace(identity.Job))
             {
-                return ExamineText.Get(PresentingNoJobKey, PresentingNoJobFallback, identity.Name);
+                return ExamineText.Get(PresentingNoJobKey, PresentingNoJobFallback, name);
             }
 
-            return ExamineText.Get(PresentingKey, PresentingFallback, identity.Name, identity.TaggedJob);
+            return ExamineText.Get(PresentingKey, PresentingFallback, name, identity.TaggedJob);
         }
 
         private static HumanHealthController ResolveHealthController(HumanInventory inventory)
