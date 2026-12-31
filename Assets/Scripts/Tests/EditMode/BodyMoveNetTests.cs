@@ -145,6 +145,12 @@ namespace SS3D.Tests.EditMode
             Assert.IsFalse(inputs.HasInput);
         }
 
+        [TestCase(995u, 995u, TestName = "An honest seen tick is taken as it is")]
+        [TestCase(0u, 1000u - BodyMoveReplicate.MaxTicksBack, TestName = "A claim to have seen nothing doesn't hold off a belt or hunger")]
+        [TestCase(5000u, 1000u, TestName = "Nobody has seen what is to come")]
+        public void TheServerBoundsTheSeenTick(uint claimed, uint taken) =>
+            Assert.AreEqual(taken, BodyMoveReplicate.BoundSeenTick(claimed, 1000));
+
         [Test]
         public void Sanitize_DropsNonFiniteInput_AndHoldsTheIntentToARun()
         {

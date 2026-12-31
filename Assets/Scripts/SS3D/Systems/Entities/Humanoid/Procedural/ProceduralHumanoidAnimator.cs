@@ -50,8 +50,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private readonly ThrowTwistLayer _throwTwist = new();
         private readonly Recoil _recoil = new();
         private readonly HitReactions _reactions = new();
+        private readonly BlowLayers _blows = new();
         private readonly FloorLayer _floor = new();
         private readonly SeatLayer _seat = new();
+        private readonly ClimbLayer _climb = new();
         private readonly FloatPose _float = new();
         /// <summary>The body floated last frame: landing plants the feet afresh on the deck.</summary>
         private bool _floatedLastFrame;
@@ -179,8 +181,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // A body just knocked down is not on the floor path yet: holding its standing pose would yank its ragdoll upright.
             && _frame.State.Presentation == ProceduralPresentation.Standing
             && string.IsNullOrEmpty(_previewPose)
-            // Easing into or out of a seat or a float changes every frame.
-            && !_seat.Moving && !_float.Moving;
+            // Easing into or out of a seat or a float, a climb and a drop change every frame.
+            && !_seat.Moving && !_float.Moving && !_climb.Active;
 
         /// <summary>
         /// Everything a body takes from the game's settings asset: the tunables, the pose and action libraries, and what its feet stand
@@ -255,12 +257,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _frame.Motion.Carry(shift);
             _frame.Gait?.Carry(shift);
             _frame.Bones.Carry(shift);
-            _pelvis.Carry(shift.Degrees);
+            _pelvis.Carry(shift);
             _torso.Carry(shift);
             _aim.Carry(shift);
             _actions.Carry(shift);
             _floor.Carry(shift);
             _seat.Carry(shift);
+            _climb.Carry(shift);
             _turnLean.Carry(shift);
         }
 
@@ -291,6 +294,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             if (_frame.OverAnimator && _floor.Timeline.Phase == ProceduralFloorPhase.Ragdolled)
             {
                 _float.Forget();
+                _blows.Forget();
+                _climb.Forget();
                 _frame.Bones.Record(Rig);
                 OnPosed?.Invoke();
                 return;
@@ -300,6 +305,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             StepGait(dt);
             PoseBody(dt);
             PoseOverBody(dt);
+            _blows.Posed(_frame, _actions, dt);
             _frame.Bones.Record(Rig);
             OnPosed?.Invoke();
 
@@ -331,7 +337,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _frame.Motion.Forget();
         }
 
-        private void OnDisable() => ReleaseAnimator();
+        private void OnDisable()
+        {
+            _blows.Forget();
+            ReleaseAnimator();
+        }
 
         private void LateUpdate()
         {
@@ -367,6 +377,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>Takes what was posed over this frame's pose (the hold poses) into the pose shown again between full ones.</summary>
         public void RecordPose() => _frame.Bones.Record(Rig);
+
+        /// <summary>For whatever lays the hold poses over this body, after them (<see cref="BlowLayers.SettleOverHolds"/>); true when the pose is to be recorded.</summary>
+        public bool SettleArmsOverHolds() => _blows.SettleOverHolds(_frame, _actions);
 
         /// <summary>
         /// The other hand reaches the held item's second grip again: for after the arm that holds the item was turned once the
@@ -489,6 +502,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         private void UpdateState(float dt)
         {
+            if (_climb.TakesDrop(_frame, dt, out GridShift drop)) Carry(drop);
             TrackRoot(dt);
             LeaveSeatOnFloor();
             if (_floor.Update(_frame, dt))
@@ -507,6 +521,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             bool onFloor = _floor.Timeline.Phase != ProceduralFloorPhase.None;
             _limp.UpdateWave(_frame, _actions, onFloor);
             _actions.Update(_frame, onFloor, dt);
+            _blows.Update(_frame, _actions, TargetPullOff, dt);
         }
 
         /// <summary>Writes the pose the body starts from: the stance, the upper-body action and the hurting overlay.</summary>
@@ -573,6 +588,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float pelvisYaw = _pelvis.Place(_frame, _stances, _limp, _legs, dt);
             _actions.Throw.ShiftPelvis(_frame);
             _reactions.ShiftPelvis(_frame);
+            _blows.ShiftPelvis(_frame);
             _torso.Track(_frame, dt);
             // A throw, or its ready, aims the torso itself, as an aim does (Harm without a gun too): no turn toward the walk then.
             _torso.UpdateTurnLead(_frame, Mathf.Max(Mathf.Max(_stances.CombatBlend, _aim.Blend), _actions.Throw.Weight), dt);
@@ -600,6 +616,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             bool seated = _seat.Active;
             _aim.Apply(_frame, _stances.PistolCaptured, _actions.Ownership, Mathf.Max(_actions.SwingAimAside, _actions.Throw.Weight), dt);
             _throwTwist.Apply(_frame, _actions, dt);
+            _blows.LeanIn(_frame);
             _actions.Throw.Apply(_frame);
             if (!TargetPullOff)
             {
@@ -616,22 +633,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _look.TurnHead(_frame);
             _actions.ApplyHead(_frame);
             _recoil.Apply(_frame, dt);
+            _blows.ThrowBack(_frame);
             _seat.HoldHandles(_frame);
             // Seated, a hit tips the body after the seat has eased it (owner, 2026-12-15: a hit sitter showed nothing).
-            if (!seated)
-            {
-                _reactions.Apply(_frame);
-            }
+            if (!seated) _reactions.Apply(_frame);
 
             _floor.Apply(_frame, dt);
             _seat.Carry(_frame, dt);
-            if (seated)
-            {
-                _reactions.Apply(_frame);
-            }
+            _climb.Apply(_frame, dt);
+            if (seated) _reactions.Apply(_frame);
 
             _reactions.Touch.Apply(_frame, _actions.Ownership);
-            _turnLean.Apply(_frame, _floor.Timeline.Phase == ProceduralFloorPhase.None && !_seat.Active, dt);
+            _turnLean.Apply(_frame, _floor.Timeline.Phase == ProceduralFloorPhase.None && !_seat.Active && !_climb.Climbs, dt);
         }
 
         private void TrackRoot(float dt)

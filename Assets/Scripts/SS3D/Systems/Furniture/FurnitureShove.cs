@@ -1,4 +1,7 @@
+using System.Collections.Generic;
+using SS3D.Core;
 using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Shoving;
 using UnityEngine;
@@ -19,6 +22,15 @@ namespace SS3D.Systems.Furniture
         /// <summary>How fast the furniture takes up a jet's speed, and loses it (m/s²).</summary>
         private const float JetAcceleration = 3f;
 
+        /// <summary>How fast a thrown piece slows in space, per second: it ends up some fifty metres off.</summary>
+        private const float SpaceDecay = 0.2f;
+
+        /// <summary>A piece a belt can't move on for this long, with nothing to wait for, is wedged among others.</summary>
+        private const float WedgedSeconds = 1f;
+
+        /// <summary>Then it goes through them for this long.</summary>
+        private const float ThroughSeconds = 1.5f;
+
         private readonly Draggable _draggable;
         private readonly DeckSweep _sweep = new();
         private Vector3 _velocity;
@@ -28,6 +40,12 @@ namespace SS3D.Systems.Furniture
         private Vector3 _jet;
         private Vector3 _jetTarget;
         private float _jetLeft;
+        private float _jetGrip = JetAcceleration;
+        private bool _flung;
+        private Vector3 _carriedFrom;
+        private float _carriedAt = float.NegativeInfinity;
+        private float _heldFor;
+        private float _throughUntil;
 
         public FurnitureShove(Draggable draggable)
         {
@@ -37,6 +55,12 @@ namespace SS3D.Systems.Furniture
         public Transform Root => _draggable != null ? _draggable.transform : null;
 
         public bool IsSliding => _velocity != Vector3.zero || _glide != Vector3.zero || _jet != Vector3.zero;
+
+        /// <summary>It slides, or something pushing it hasn't run out yet: <see cref="Tick"/> has work to do.</summary>
+        public bool NeedsTick => IsSliding || _jetTarget != Vector3.zero || _jetLeft > 0f;
+
+        /// <summary>Server: passing through other loose furniture to clear a wedge (not a throw).</summary>
+        public bool IsPassingLoose => Time.time < _throughUntil;
 
         /// <summary>Unbolted furniture on no one's rope; an occupied seat goes out from under its sitter, who falls.</summary>
         public bool CanBeShovedBy(Transform shover) =>
@@ -60,6 +84,7 @@ namespace SS3D.Systems.Furniture
                 _sweep.Capture(_draggable.transform);
             }
 
+            Unrail();
             if (_draggable.TryGetComponent(out SeatAnchor seat))
             {
                 // A chair goes off slower and eases out over about the same way, on its own glide.
@@ -71,6 +96,8 @@ namespace SS3D.Systems.Furniture
             {
                 _velocity = direction * ShoveRules.Speed;
             }
+
+            _draggable.ServerWake();
         }
 
         /// <summary>
@@ -84,13 +111,108 @@ namespace SS3D.Systems.Furniture
                 _sweep.Capture(_draggable.transform);
             }
 
+            Unrail();
             velocity.y = 0f;
             _glide = Vector3.ClampMagnitude(_glide + velocity, cap);
             _glideDecay = decayRate;
+            _draggable.ServerWake();
         }
 
-        /// <summary>Server: gas jetting from its holes slides it at <paramref name="velocity"/> until the next call or <see cref="JetSeconds"/>.</summary>
+        /// <summary>
+        /// Server: a mass driver throws it at <paramref name="velocity"/>, past walls beside its line and whatever else is
+        /// thrown. Over a floor it slows at <paramref name="decayRate"/> per second; in space it hardly does.
+        /// </summary>
+        public void ServerFling(Vector3 velocity, float decayRate)
+        {
+            Stop();
+            _sweep.Capture(_draggable.transform);
+            _sweep.OnRails = _sweep.PassesLoose = _flung = true;
+            velocity.y = 0f;
+            _glide = velocity;
+            _glideDecay = decayRate;
+            _draggable.ServerWake();
+        }
+
+        private void Unrail() => _sweep.OnRails = _sweep.PassesLoose = _flung = false;
+
+        /// <summary>Server: gas jetting from its holes slides it at <paramref name="velocity"/> until the next call or <see cref="JetSeconds"/>. Not while it is thrown or a belt has it.</summary>
         public void ServerSetJet(Vector3 velocity)
+        {
+            if ((_flung && _glide != Vector3.zero) || (_sweep.OnRails && _jetLeft > 0f))
+            {
+                return;
+            }
+
+            SetJet(velocity, JetSeconds, JetAcceleration);
+            Unrail();
+        }
+
+        /// <summary>
+        /// Server: a belt carries it at <paramref name="velocity"/>, taking hold at <paramref name="grip"/> (m/s²), until the next
+        /// call or <paramref name="seconds"/> pass. One that gets nowhere though the <paramref name="wayIsClear"/>, two lockers side
+        /// by side before a doorway, goes through the others.
+        /// </summary>
+        public void ServerCarryAlong(Vector3 velocity, float seconds, float grip, bool wayIsClear = false)
+        {
+            NoteHeld(velocity, wayIsClear);
+            SetJet(velocity, seconds, grip);
+            if (_glide == Vector3.zero)
+            {
+                Unrail();
+            }
+
+            _sweep.OnRails = true;
+            _sweep.PassesLoose |= wayIsClear && Time.time < _throughUntil;
+        }
+
+        private void NoteHeld(Vector3 velocity, bool wayIsClear)
+        {
+            Vector3 at = _draggable.transform.position;
+            float since = Time.time - _carriedAt;
+            float went = (at - _carriedFrom).magnitude;
+            _carriedAt = Time.time;
+            _carriedFrom = at;
+            if (!wayIsClear)
+            {
+                _heldFor = 0f;
+                _throughUntil = 0f;
+                return;
+            }
+
+            if (since > JetSeconds || went > velocity.magnitude * since * 0.3f)
+            {
+                _heldFor = 0f;
+                return;
+            }
+
+            _heldFor += since;
+            if (_heldFor >= WedgedSeconds && !AnotherPassingNear(_draggable))
+            {
+                _heldFor = 0f;
+                _throughUntil = Time.time + ThroughSeconds;
+            }
+        }
+
+        // One crate at a time slips through a wedge: if two got PassesLoose together, they would slide side by side
+        // into the same spot and arrive at the end of the line overlapping.
+        private static bool AnotherPassingNear(Draggable self)
+        {
+            Vector3 at = self.FootprintPosition;
+            IReadOnlyList<Draggable> all = SceneRegistry<Draggable>.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                Draggable other = all[i];
+                if (other != null && other != self && other.ServerPassingLoose
+                    && (other.FootprintPosition - at).sqrMagnitude < 4f)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void SetJet(Vector3 velocity, float seconds, float grip)
         {
             velocity.y = 0f;
             if (velocity != Vector3.zero && (!_sweep.HasBox || (!IsSliding && _jetTarget == Vector3.zero)))
@@ -99,10 +221,12 @@ namespace SS3D.Systems.Furniture
             }
 
             _jetTarget = velocity;
-            _jetLeft = JetSeconds;
+            _jetLeft = seconds;
+            _jetGrip = grip;
+            _draggable.ServerWake();
         }
 
-        /// <summary>Server, every frame the furniture isn't dragged: one step of the slide, until it stops or hits something.</summary>
+        /// <summary>Server, every frame it isn't dragged while it <see cref="NeedsTick"/>: one step of the slide, until it stops or hits something.</summary>
         public void Tick(float seconds)
         {
             if (_draggable == null)
@@ -116,7 +240,7 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            Vector3 step = ShoveRules.SlideStep(ref _velocity, seconds) + ShoveRules.SlideStep(ref _glide, seconds, _glideDecay);
+            Vector3 step = ShoveRules.SlideStep(ref _velocity, seconds) + ShoveRules.SlideStep(ref _glide, seconds, GlideDecay);
             step.y = 0f;
             if (step.sqrMagnitude >= 0.000001f && _sweep.Move(_draggable.transform, step))
             {
@@ -124,8 +248,17 @@ namespace SS3D.Systems.Furniture
             }
         }
 
-        /// <summary>Ends a slide (a drag took the furniture).</summary>
-        public void Stop() => _velocity = _glide = _jet = _jetTarget = Vector3.zero;
+        // Thrown off the station, it is gone for good and doesn't stand in the way of the next. Over a deck without gravity it isn't.
+        private float GlideDecay =>
+            _flung && HumanoidSpaceSupport.GetDeckAt(_draggable.transform.position) == HumanoidSupportState.Unsupported ? SpaceDecay : _glideDecay;
+
+        /// <summary>Ends a slide (a drag took the furniture), and a belt's hold on it.</summary>
+        public void Stop()
+        {
+            _velocity = _glide = _jet = _jetTarget = Vector3.zero;
+            _jetLeft = 0f;
+            Unrail();
+        }
 
         // Along a wall it scrapes by; held up altogether it is at rest until there is a way on.
         private void TickJet(float seconds)
@@ -136,7 +269,7 @@ namespace SS3D.Systems.Furniture
                 _jetTarget = Vector3.zero;
             }
 
-            _jet = Vector3.MoveTowards(_jet, _jetTarget, JetAcceleration * seconds);
+            _jet = Vector3.MoveTowards(_jet, _jetTarget, _jetGrip * seconds);
             if (_jet == Vector3.zero)
             {
                 return;

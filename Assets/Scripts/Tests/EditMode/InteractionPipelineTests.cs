@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Interactions;
 using SS3D.Tests;
 using UnityEngine;
 
@@ -9,6 +10,13 @@ namespace EditorTests
 {
     public class InteractionPipelineTests : EditModeTest
     {
+        [Test]
+        public void GetViableInteractions_OnADespawnedObject_AreNone()
+        {
+            Assert.IsEmpty(InteractionDiscovery.GetViableInteractionsFromTarget(
+                new StubInteractionSource(), null, Vector3.zero, IntentType.Help, out _));
+        }
+
         [Test]
         public void FilterAndSort_OrdersByPriorityDescending()
         {
@@ -26,6 +34,22 @@ namespace EditorTests
             Assert.AreEqual("High", viable[0].Interaction.Id.Name);
             Assert.AreEqual("Mid", viable[1].Interaction.Id.Name);
             Assert.AreEqual("Low", viable[2].Interaction.Id.Name);
+        }
+
+        // Playtest 2026-12-30: pointing at the PDA a body wore showed CPR three times, once for each of the PDA's targets.
+        [Test]
+        public void FilterAndSort_ListsOneVerbOnce_HoweverManyTargetsItIsOfferedFor()
+        {
+            NamedInteraction cpr = new("Cpr", 10);
+            List<InteractionEntry> entries = new()
+            {
+                CreateEntry(cpr, "Cpr"), CreateEntry(cpr, "Cpr"), CreateEntry(cpr, "Cpr"), CreateEntry("Other", 5), CreateEntry("Other", 5),
+            };
+
+            List<InteractionEntry> viable = InteractionPipeline.FilterAndSort(new StubInteractionSource(), entries, Vector3.zero, Vector3.up, IntentType.Help);
+
+            Assert.AreEqual(3, viable.Count, "Two verbs that only share a name both stay");
+            Assert.AreSame(entries[0].Target, viable[0].Target, "The first target stands for them all");
         }
 
         [Test]

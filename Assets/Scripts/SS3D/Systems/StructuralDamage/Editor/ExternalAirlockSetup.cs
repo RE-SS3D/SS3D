@@ -9,11 +9,9 @@ using SS3D.Systems.Furniture;
 using SS3D.Systems.Tile;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
-using UnityEditor.Localization;
 using UnityEngine;
-using UnityEngine.Localization;
-using UnityEngine.Localization.Tables;
 using DB = UnityEditor.AssetDatabase;
+using SS3D.Localization;
 
 namespace SS3D.Systems.StructuralDamage.Editor
 {
@@ -239,19 +237,15 @@ namespace SS3D.Systems.StructuralDamage.Editor
             const string title = "External Airlock";
             const string description = "A heavy airlock that seals the station off from space. It opens only when someone works it "
                 + "by hand, sinking into the floor, and shuts again on its own once the doorway is clear.";
-            StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection("Examine");
-            StringTable table = (StringTable)collection.GetTable(new LocaleIdentifier("en"));
-            if (table.GetEntry(ExamineKey + ".name") is { } nameEntry) nameEntry.Value = title; else table.AddEntry(ExamineKey + ".name", title);
-            if (table.GetEntry(ExamineKey + ".desc") is { } descEntry) descEntry.Value = description; else table.AddEntry(ExamineKey + ".desc", description);
-            EditorUtility.SetDirty(table);
-            EditorUtility.SetDirty(table.SharedData);
+            FluentSource.UpsertEnglish(ExamineKey + ".name", title);
+            FluentSource.UpsertEnglish(ExamineKey + ".desc", description);
 
             ExamineData baseData = DB.LoadAssetAtPath<ExamineData>("Assets/Content/Data/Examine/String/Structures/Doors/CivilianAirlock.asset");
             ExamineData data = Ensure<ExamineData>(ExaminePath);
             EditorUtility.CopySerialized(baseData, data);
             data.name = Name;
-            data.Name = new LocalizedString("Examine", ExamineKey + ".name");
-            data.Description = new LocalizedString("Examine", ExamineKey + ".desc");
+            data.NameKey = ExamineKey + ".name";
+            data.DescriptionKey = ExamineKey + ".desc";
             EditorUtility.SetDirty(data);
             return data;
         }

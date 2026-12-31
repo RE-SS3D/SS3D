@@ -110,7 +110,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 marks.Insert(0, new ActionMark(spec.MarkName, mark));
             }
 
-            return HumanoidAction.FromPoses(spec.ActionName, length, spec.Part, spec.BlendIn, spec.BlendOutStart,
+            return HumanoidAction.FromPoses(spec.StateName, length, spec.Part, spec.BlendIn, spec.BlendOutStart,
                 spec.BlendOut, marks, Select(times, keys), Select(samples, keys));
         }
 
@@ -120,7 +120,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         private HumanoidKeyPose SampleTwin(ViewerCaptureSpec spec, float time, Transform hips)
         {
-            int layer = spec.Layer >= 0 ? spec.Layer : spec.Part == ActionBodyPart.UpperBody ? ViewerTwin.UpperBodyLayer : 0;
+            int layer = spec.Part == ActionBodyPart.UpperBody ? ViewerTwin.UpperBodyLayer : 0;
             if (spec.ReturnStateName != null && time >= spec.ReturnStart)
             {
                 HumanoidKeyPose back = PoseTwinAt(spec.ReturnStateName, layer, (time - spec.ReturnStart) / spec.ReturnLength, false, hips);

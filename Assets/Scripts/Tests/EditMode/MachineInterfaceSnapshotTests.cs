@@ -135,6 +135,7 @@ namespace EditorTests
             Assert.AreEqual(original.Balance, roundTripped.Balance);
             Assert.AreEqual(original.Products, roundTripped.Products);
             Assert.AreEqual(original.TrayItemCount, roundTripped.TrayItemCount);
+            Assert.AreEqual(original.Tray0.Id, roundTripped.Tray0.Id);
             Assert.AreEqual(original.Tray0.Name, roundTripped.Tray0.Name);
             Assert.AreEqual(original.Tray0.ItemId, roundTripped.Tray0.ItemId);
             Assert.AreEqual(original.LogEntryCount, roundTripped.LogEntryCount);
@@ -154,6 +155,7 @@ namespace EditorTests
             Assert.AreEqual("Ration Bar", model.Products[0].Name);
             Assert.AreEqual(1, model.TrayItems.Count);
             Assert.AreEqual("Space Cola", model.TrayItems[0].Name);
+            Assert.AreEqual(12, model.TrayItems[0].Id);
             Assert.AreEqual(1, model.ActionLog.Count);
         }
 
@@ -172,7 +174,6 @@ namespace EditorTests
 
             Assert.AreEqual(!unlocked, model.Products[0].Locked);
             Assert.AreEqual(unlocked, model.Products[0].CanSelect);
-            Assert.AreEqual(!unlocked, model.TrayItems[0].Locked);
         }
 
         [Test]
@@ -650,7 +651,7 @@ namespace EditorTests
                     },
                 },
                 TrayItemCount = 1,
-                Tray0 = new VendingTrayItemSnapshot { Name = "Space Cola", ItemId = "Items:SpaceCola" },
+                Tray0 = new VendingTrayItemSnapshot { Id = 12, Name = "Space Cola", ItemId = "Items:SpaceCola" },
                 LogEntryCount = 1,
                 Log0 = "[07:45] Space Cola dispensed to tray",
             };

@@ -73,7 +73,7 @@ namespace SS3D.Systems.Entities.Humanoid
         public bool JetpackThrusts => _evaGear != null && _evaGear.JetpackOn;
 
         /// <summary>World speed scale from deep liquid the body wades through: the server's liquid there, a client's as drawn.</summary>
-        public float WadeSpeedFactor => Liquids.FloorLiquidWading.SpeedFactor(transform.position, IsServerInitialized);
+        public float WadeSpeedFactor => ClimbRules.IsOffFloor(transform.position.y) ? 1f : Liquids.FloorLiquidWading.SpeedFactor(transform.position, IsServerInitialized);
 
         /// <summary>
         /// What the movement step carries from tick to tick (<see cref="BodyMoveStep"/>), the coast while floating included.
@@ -223,7 +223,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
         }
 
-        /// <summary>World m/s per gait unit: the stance and gait, health, exertion, gear and hunger.</summary>
+        /// <summary>World m/s per gait unit: the stance and gait, health, exertion, gear, hunger and a held person.</summary>
         private float WorldSpeedPerGaitFor(bool facesAim, bool running)
         {
             // Health rewrite: MovementSpeedMultiplier subsumes the legacy per-foot FeetHealthFactor
@@ -236,7 +236,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 : 1f;
 
             return _movementSpeed * healthMultiplier * GaitSpeedFactor(facesAim, running) * exertionFactor * GearSpeedFactor
-                   * _stepHungerFactor * WadeSpeedFactor * StationGravity.SpeedFactorAt(transform.position) * SeatedStep.SpeedFactor(gameObject);
+                   * _stepHungerFactor * WadeSpeedFactor * StationGravity.SpeedFactorAt(transform.position) * SeatedStep.SpeedFactor(gameObject) * Grabbing.BodyGrab.PaceOf(NetworkObject);
         }
 
         /// <summary>

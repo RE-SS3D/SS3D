@@ -50,6 +50,8 @@ GameObject:
   - component: {fileID: 8006545930481202674}
   - component: {fileID: -5391362389042217762}
   - component: {fileID: 3539374614256954956}
+  - component: {fileID: 4883075730296613425}
+  - component: {fileID: 2649233393676345}
   m_Layer: 10
   m_Name: Multitool
   m_TagString: Untagged
@@ -217,6 +219,7 @@ MonoBehaviour:
     Y: 0
     Z: 0
   _synchronizeRotation: 1
+  _rotationSensitivity: 0.5
   _rotationSnapping:
     X: 0
     Y: 0
@@ -272,7 +275,10 @@ MonoBehaviour:
   <ComponentIndex>k__BackingField: 0
   <PredictedSpawn>k__BackingField: {fileID: 0}
   <PredictedOwner>k__BackingField: {fileID: 0}
-  NetworkBehaviours: []
+  NetworkBehaviours:
+  - {fileID: 4363965162719999430}
+  - {fileID: 6800495836141411361}
+  - {fileID: 4883075730296613425}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -311,6 +317,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 3368721005309584205}
   AttachmentPoint: {fileID: 7991373112210367801}
   AttachmentPointAlt: {fileID: 1309009141279556261}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 270, y: 0, z: 0}
   _restsUpright: 0
   _overrideIconRotation: 1
@@ -353,6 +360,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Audio.NoisyCollision
   _material: 0
+--- !u!114 &4883075730296613425
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2402587210622244651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6413c94c4faccb740842445200a85dd4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.TrashRoom.LinkMemory
+  _componentIndexCache: 2
+  _addedNetworkObject: {fileID: 1602098408367427586}
+  _networkObjectCache: {fileID: 1602098408367427586}
 --- !u!1 &8836114544287156171
 GameObject:
   m_ObjectHideFlags: 0
@@ -384,3 +406,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1660963557818230072}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2649233393676345
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2402587210622244651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 0.05
+    Glass: 0.02
+    Plasma: 0
+    Wood: 0

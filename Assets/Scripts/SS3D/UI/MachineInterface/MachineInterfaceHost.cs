@@ -6,6 +6,7 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Inputs;
 using SS3D.UI.MachineInterface.Components;
+using SS3D.UI.Shell;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -32,9 +33,6 @@ namespace SS3D.UI.MachineInterface
     [RequireComponent(typeof(UIDocument))]
     public class MachineInterfaceHost : View
     {
-        /// <summary>Full-screen scrim alpha behind the diegetic chassis (0..1).</summary>
-        private const float DiegeticBackdropDimAlpha = 0.55f;
-
         private const float AnimDuration = 0.22f;
         private const float OpenScaleFrom = 0.92f;
         private const float OpenTranslateYFrom = 20f;
@@ -53,7 +51,6 @@ namespace SS3D.UI.MachineInterface
         private Sequence _panelSequence;
         private bool _isClosing;
         private Action _pendingCloseComplete;
-        private float _scrimAlpha;
         private float _panelScale = 1f;
         private float _panelTranslateY;
 
@@ -106,6 +103,9 @@ namespace SS3D.UI.MachineInterface
                 layoutRoot.style.marginTop = 24;
                 _overlayRoot.Add(template);
 
+                // The whole panel moves, not the shell: the open and close animation moves that.
+                _diegeticShell?.Header.AddManipulator(new PanelDragManipulator(template, _ => true));
+
                 ApplyDiegeticPanelStyles(template, _diegeticShell, registration);
                 PrepareDiegeticOpenPose(layoutRoot);
             }
@@ -116,7 +116,6 @@ namespace SS3D.UI.MachineInterface
                 _window.Content.Add(template);
                 _overlayRoot.Add(_window);
                 _panelRoot = _window;
-                SetScrimAlpha(0f);
             }
 
             SetOverlayInteractive(true);
@@ -393,7 +392,6 @@ namespace SS3D.UI.MachineInterface
             animRoot.style.opacity = 0f;
             animRoot.style.scale = new Scale(new Vector3(_panelScale, _panelScale, 1f));
             animRoot.style.translate = new Translate(0f, _panelTranslateY);
-            SetScrimAlpha(0f);
         }
 
         private void PlayDiegeticOpen(VisualElement animRoot)
@@ -432,12 +430,6 @@ namespace SS3D.UI.MachineInterface
                     0f,
                     AnimDuration)
                 .SetEase(Ease.OutCirc));
-            _panelSequence.Join(DOTween.To(
-                    () => _scrimAlpha,
-                    SetScrimAlpha,
-                    DiegeticBackdropDimAlpha,
-                    AnimDuration)
-                .SetEase(Ease.OutCirc));
         }
 
         private void PlayDiegeticClose(VisualElement animRoot)
@@ -471,12 +463,6 @@ namespace SS3D.UI.MachineInterface
                         animRoot.style.translate = new Translate(0f, value);
                     },
                     OpenTranslateYFrom,
-                    AnimDuration)
-                .SetEase(Ease.OutCirc));
-            _panelSequence.Join(DOTween.To(
-                    () => _scrimAlpha,
-                    SetScrimAlpha,
-                    0f,
                     AnimDuration)
                 .SetEase(Ease.OutCirc));
             _panelSequence.OnComplete(CompleteDiegeticClose);
@@ -529,13 +515,11 @@ namespace SS3D.UI.MachineInterface
             _window = null;
             _diegeticShell = null;
             _openInterfaceId = null;
-            SetScrimAlpha(0f);
             SetOverlayInteractive(false);
         }
 
         private void ShutdownDocument()
         {
-            SetScrimAlpha(0f);
             _overlayReady = false;
             _overlayRoot = null;
 
@@ -589,7 +573,6 @@ namespace SS3D.UI.MachineInterface
             _overlayRoot.style.flexShrink = 1;
             _overlayRoot.style.minHeight = 0;
             _overlayRoot.style.backgroundColor = Color.clear;
-            _scrimAlpha = 0f;
             _overlayReady = true;
             SetOverlayInteractive(false);
             return true;
@@ -619,19 +602,6 @@ namespace SS3D.UI.MachineInterface
                 _overlayRoot.style.flexShrink = 1;
                 _overlayRoot.pickingMode = PickingMode.Ignore;
             }
-        }
-
-        private void SetScrimAlpha(float alpha)
-        {
-            _scrimAlpha = alpha;
-            if (_overlayRoot == null)
-            {
-                return;
-            }
-
-            _overlayRoot.style.backgroundColor = alpha <= 0.001f
-                ? Color.clear
-                : new Color(0f, 0f, 0f, alpha);
         }
 
         private void WireBinder(IMachineInterfaceBinder binder)

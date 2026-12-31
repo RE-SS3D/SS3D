@@ -53,7 +53,7 @@ namespace SS3D.Systems.Health
             }
         }
 
-        private static HumanBodyBones BoneOf(BodyZone zone) => zone switch
+        internal static HumanBodyBones BoneOf(BodyZone zone) => zone switch
         {
             BodyZone.Head => HumanBodyBones.Head,
             BodyZone.LeftArm => HumanBodyBones.LeftLowerArm,

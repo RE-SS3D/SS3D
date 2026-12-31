@@ -38,7 +38,7 @@ namespace SS3D.Systems.Assembly
         [Tooltip("Optional graph node override; when empty, uses PlacedTileObject.NameString.")]
         [SerializeField] private string _nodeOverride = string.Empty;
 
-        [Tooltip("When true, refuses replacing or dismantling while loose items rest on this furniture's surface (tables).")]
+        [Tooltip("When true, refuses replacing or dismantling while loose items rest on this furniture's surface, or someone stands on it (tables).")]
         [SerializeField] private bool _checkSurfaceClutter;
 
         private PlacedTileObject _placed;
@@ -97,7 +97,7 @@ namespace SS3D.Systems.Assembly
             }
         }
 
-        public bool IsSurfaceClear => !_checkSurfaceClutter || !(HasLooseItemOnSurface() || HasMachineOnTop());
+        public bool IsSurfaceClear => !_checkSurfaceClutter || !(HasLooseItemOnSurface() || HasMachineOnTop() || (TryGetComponent(out Climbable climbable) && climbable.HasBodyOnTop));
 
         public Vector3 Position => transform.position;
 
@@ -220,15 +220,26 @@ namespace SS3D.Systems.Assembly
             }
 
             Vector3 world = GridWorld(_placed);
-            Vector3 dropPosition = transform.position;
+            Vector3 dropPosition = DropSpot();
+            bool givesNothing = step.NoReturnWhenCracked && _placed.IntegrityStage == StructuralIntegrityStage.Cracked;
             if (!tiles.Construction.On(_placed.MapId).TryClearTile(world, step.Layer, _placed.Direction).Success)
             {
                 return false;
             }
 
-            GiveReturns(step, actorHand, dropPosition);
+            if (!givesNothing)
+            {
+                GiveReturns(step, actorHand, dropPosition);
+            }
+
             return true;
         }
+
+        /// <summary>Where its materials land: on it, or for a thing on a wall on the floor in front.</summary>
+        private Vector3 DropSpot() => _placed.Layer is TileLayer.WallMountHigh or TileLayer.WallMountLow
+            ? TileMaps.CentreOf(new TileCoord(_placed.MapId,
+                _placed.WorldOrigin + TileHelper.CoordinateDifferenceInFrontFacingDirection(_placed.Direction)))
+            : transform.position;
 
         public bool TryRepairTile(AssemblyStepRule step) => false;
 

@@ -4,6 +4,7 @@ using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Data;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Screens;
 using UnityEngine;
 
@@ -194,7 +195,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 state.SeatPose = _settings.SeatPoses != null && _settings.SeatPoses.TryGet(seat.PoseId, out HumanoidKeyPose pose) ? pose : null;
             }
 
+            ReadClimb(ref state);
             _procedural.BodyState = state;
+        }
+
+        /// <summary>What this body climbs onto, as this peer sees it (<see cref="ClimbRegistry"/>), and which hands take hold of it.</summary>
+        private void ReadClimb(ref ProceduralBodyState state)
+        {
+            if (ClimbRegistry.TryGetTopOf(gameObject, out IClimbTop top) && top.Phase != ClimbPhase.None)
+            {
+                (state.Climb, state.ClimbElapsed, state.ClimbSeconds, state.ClimbTop) = (top.Phase, top.PhaseElapsed, top.PhaseSeconds, top.Surface);
+                bool cuffed = BodyRestraint.Holds(this);
+                state.ClimbsWithLeft = !cuffed && IsFree(HandSide.Left);
+                state.ClimbsWithRight = !cuffed && IsFree(HandSide.Right);
+            }
         }
 
         /// <summary>How often this body poses and whether its fingers do, from how large it shows on this screen.</summary>

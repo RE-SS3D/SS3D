@@ -11,6 +11,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private SecondOrderFloat _elbowRight;
         private SecondOrderFloat _wristLeft;
         private SecondOrderFloat _wristRight;
+        /// <summary>The arms' own forward speed, which trails the body's.</summary>
+        private SecondOrderFloat _armSpeed;
 
         /// <summary>Settles the springs at rest (first frame, teleports).</summary>
         public void Reset()
@@ -20,6 +22,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _elbowRight.Reset(0f);
             _wristLeft.Reset(0f);
             _wristRight.Reset(0f);
+            _armSpeed.Reset(0f);
         }
 
         /// <summary>
@@ -64,6 +67,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float armHang = Mathf.Lerp(body.WalkArmHang, body.RunArmHang, runBlend);
             float hangLeft = (moveBlend * giveWay * (armHang - frame.Measure.ArmHangLeft)) + chestPitch;
             float hangRight = (moveBlend * giveWay * (armHang - frame.Measure.ArmHangRight)) + chestPitch;
+            // The arms keep the speed the body had: they run on forward as it stops and hang back as it sets off.
+            float bodySpeed = Vector3.Dot(frame.Motion.Velocity, forward);
+            float carried = (_armSpeed.Update(bodySpeed, dt, body.ArmCarrySpring) - bodySpeed) * body.ArmCarryPerSpeed;
+            carried *= body.ArmCarryMax / Mathf.Max(0.01f, body.ArmCarryMax + Mathf.Abs(carried));
+            hangLeft += carried;
+            hangRight += carried;
             // An action holds the arms it plays: no walking swing on them.
             float freeLeft = stances.ArmFreeLeft * (1f - leftOwnership);
             float freeRight = stances.ArmFreeRight * (1f - rightOwnership);

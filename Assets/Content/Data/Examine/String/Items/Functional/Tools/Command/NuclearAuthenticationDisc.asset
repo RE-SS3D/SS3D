@@ -13,24 +13,8 @@ MonoBehaviour:
   m_Name: NuclearAuthenticationDisc
   m_EditorClassIdentifier: 
   Type: 0
-  Name:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: items.tools.command.nuclear_authentication_disc.name
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
-  Description:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: items.tools.command.nuclear_authentication_disc.desc
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
+  NameKey: items.tools.command.nuclear_authentication_disc.name
+  DescriptionKey: items.tools.command.nuclear_authentication_disc.desc
   DetailedImageSize: {x: 260, y: 175}
   DetailedImageRange:
     Horizontal: 1.5

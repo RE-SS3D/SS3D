@@ -28,6 +28,7 @@ GameObject:
   - component: {fileID: 5688413142550680640}
   - component: {fileID: 3808880926473708869}
   - component: {fileID: 8241811317943604770}
+  - component: {fileID: 2947826154451940}
   m_Layer: 10
   m_Name: FireExtinguisher
   m_TagString: Untagged
@@ -657,3 +658,20 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &2947826154451940
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1888703706215615217}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372ccc9f2924b2447ab8628f25bc0453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D::SS3D.Systems.Inventory.Items.ItemMaterials
+  _amounts:
+    Steel: 0.5
+    Glass: 0
+    Plasma: 0
+    Wood: 0

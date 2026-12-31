@@ -1,3 +1,4 @@
+using SS3D.Systems.Health;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -25,7 +26,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public static void ServerApplyToCorpse(Ragdoll ragdoll, Vector3? hitFrom, HumanBodyBones? bone, float shoveShare)
         {
-            if (!TryGetPush(ragdoll.transform.position, hitFrom, shoveShare, true, out Vector3 push))
+            // The blow that bursts a corpse (CorpseRuin) leaves nothing to knock along.
+            if (HumanGibbing.HasBurst(ragdoll.NetworkObject)
+                || !TryGetPush(ragdoll.transform.position, hitFrom, shoveShare, true, out Vector3 push))
             {
                 return;
             }
@@ -39,13 +42,17 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        public static void ServerApply(Ragdoll ragdoll, Vector3? hitFrom, float shoveShare)
+        /// <summary>Returns the push it gave, in m/s: zero for none.</summary>
+        public static Vector3 ServerApply(Ragdoll ragdoll, Vector3? hitFrom, float shoveShare)
         {
-            if (ragdoll != null
-                && TryGetPush(ragdoll.transform.position, hitFrom, shoveShare, ragdoll.Presentation == BodyPresentationState.Locomotion, out Vector3 push))
+            if (ragdoll == null
+                || !TryGetPush(ragdoll.transform.position, hitFrom, shoveShare, ragdoll.Presentation == BodyPresentationState.Locomotion, out Vector3 push))
             {
-                ragdoll.ServerApplyBlast(push, false);
+                return Vector3.zero;
             }
+
+            ragdoll.ServerApplyBlast(push, false);
+            return push;
         }
 
         /// <summary>

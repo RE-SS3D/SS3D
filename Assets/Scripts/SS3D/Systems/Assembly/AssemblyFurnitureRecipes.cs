@@ -27,7 +27,7 @@ namespace SS3D.Systems.Assembly
                 ResultAssetName = AssemblyNames.TableFrameSteel,
                 Layer = TileLayer.FurnitureBase,
                 Priority = 35,
-                FacesBuilder = true,
+                Facing = AssemblyFacing.TowardBuilder,
                 CategoryPath = AssemblyRadialCategories.BuildFurniture,
             },
 
@@ -45,7 +45,7 @@ namespace SS3D.Systems.Assembly
                 ResultAssetName = AssemblyNames.TableFrameWood,
                 Layer = TileLayer.FurnitureBase,
                 Priority = 35,
-                FacesBuilder = true,
+                Facing = AssemblyFacing.TowardBuilder,
                 CategoryPath = AssemblyRadialCategories.BuildFurniture,
             },
 

@@ -318,6 +318,8 @@ MonoBehaviour:
   - {fileID: 7433441132597879392, guid: e7dc176e2babd6a668c2f7a325c6baf8, type: 3}
   _wirePanelTemplate: {fileID: 9197481963319205126, guid: 697e033906d0f5b4193902a99fe4d937, type: 3}
   _wirePanelTemplateStyle: {fileID: 7433441132597879392, guid: 8a01f3aefc9679342a58c576ec0b225f, type: 3}
+  _machinePanelTemplate: {fileID: 9197481963319205126, guid: 88ddb8c51607d2c4a9be9efd2da027ba, type: 3}
+  _machinePanelTemplateStyle: {fileID: 7433441132597879392, guid: bb59619c79f09414b9f111592980ca00, type: 3}
   _supermatterMonitorTemplate: {fileID: 9197481963319205126, guid: 4477d6f2d6b78d75abe0d55888613134, type: 3}
   _supermatterMonitorTemplateStyle: {fileID: 7433441132597879392, guid: 549206a8004cde61488031a49984cc4a, type: 3}
   _commsConsoleTemplate: {fileID: 9197481963319205126, guid: 3343956d271bb76d99cd19a8af0a77e8, type: 3}

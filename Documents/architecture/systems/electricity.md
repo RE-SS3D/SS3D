@@ -28,7 +28,7 @@ Power circuit simulation, APC channel gating, SMES storage, and tile-linked elec
 
 **HV cables:** underfloor Wire-layer runs connect generators, SMES units, and APCs only. Lights, vending machines, air alarms, airlocks, and other area consumers are not cable-linked; they draw from their area APC.
 
-**Consumer visuals:** `ConsumerPowerVisual` dims emissive materials (and optional panel indicators) from `BasicPowerConsumer` / `MachinePowerConsumer` power status and APC channel gating via `PowerGate`. Wired on vendor/jukebox prefabs, air alarms, and airlock panel lights.
+**Consumer visuals:** `ConsumerPowerVisual` dims emissive materials (and optional panel indicators, and the `Light`s in `_lights`) from `BasicPowerConsumer` / `MachinePowerConsumer` power status and APC channel gating via `PowerGate`. Wired on vendor/jukebox prefabs, air alarms, and airlock panel lights. `SetCutOut` shows it dark for a moment although it has power (`HitFlicker`, [structural-destruction](structural-destruction.md)).
 
 **Switches and low cell:** each channel is Off, On or Auto (`ApcBreakers`: an enabled mask and a forced mask), under a main breaker and a charge switch (`ApcController`; either off refuses `AddPowerKw`). Before each APC draws, `ServerShedForCellCharge` marks what a low cell cuts (`ApcLoadShedding`: Equipment below 30%, Lighting below 15%, all at empty; back 5% past the threshold, or a cell hovering there strobes the room) and turns On to Off once the cell is empty. `Channels`, what everything reads, is `ApcBreakers.Feeding(shed)`, and nothing with the main breaker off; the panel shows both the setting and whether the channel is fed. The charge line reads Charging, Discharging or Not charging below full (`ApcBatteryState`).
 
@@ -65,7 +65,7 @@ Power circuit simulation, APC channel gating, SMES storage, and tile-linked elec
 - `Assets/Scripts/SS3D/Systems/Electricity/PowerGate.cs` — `IsPowered` / `IsChannelOpen` / `IsEffectivelyPowered`
 - `Assets/Scripts/SS3D/Systems/Electricity/PowerConsumerAllocation.cs` — channel-priority consumer budgeting
 - `Assets/Scripts/SS3D/Systems/Electricity/ElectricitySubSystem.cs` — subsystem entry point; `IWorldReady`; awaits `AreasFlooded` then notifies `ElectricityReady`; per-APC consumer index; `_circuitByDevice` O(1) lookup
-- `Assets/Scripts/SS3D/Systems/Electricity/PowerLoad.cs` / `PowerLoads.cs`: the kept sums and statuses of one APC's or circuit's consumers, and which consumer is in which
+- `Assets/Scripts/SS3D/Systems/Electricity/PowerLoad.cs` / `PowerLoads.cs`: the kept sums and statuses of one APC's or circuit's consumers, and which consumer is in which; a `MachinePowerConsumer.PrefersCable` one (a belt in wire mode) goes to the circuit while a cable lies on its tile
 - `Assets/Scripts/SS3D/Systems/Electricity/ElectricGraph.cs`: which placed objects are electrically joined; the subsystem rebuilds it and makes a circuit of each group
 - `Assets/Scripts/SS3D/Systems/Electricity/AreaApcPowerDistribution.cs` — area APC powers local consumers without per-device cables
 - `Assets/Scripts/SS3D/Systems/Electricity/ApcStatusDeriver.cs` — APC power/battery state derivation

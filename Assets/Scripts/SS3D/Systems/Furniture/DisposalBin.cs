@@ -17,8 +17,7 @@ namespace SS3D.Systems.Furniture
     {
         private static readonly int FlushStateHash = Animator.StringToHash("DisposalBinFlush");
 
-        /// <summary>A delivery chute wears the outlet's doors, and its animator.</summary>
-        private static readonly int ChuteStateHash = Animator.StringToHash("DisposalOutletOpen");
+        private static readonly int ChuteStateHash = Animator.StringToHash("DeliveryChuteOpen");
 
         [SerializeField]
         [Tooltip("Largest item SizeClass this chute accepts. Mirrors AttachedContainer MaxSizeClass (inventory-storage.md §4).")]
@@ -26,8 +25,6 @@ namespace SS3D.Systems.Furniture
 
         [SerializeField]
         private NetworkAnimator _networkAnimator;
-
-        private readonly DisposalDoors _doors = new();
 
         public GameObject GameObject => this != null ? gameObject : null;
 
@@ -58,23 +55,21 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <summary>
-        /// A flush: a unit's lids close over the load and pull it down, a chute's doors slide open for it. Nothing else
-        /// moves them.
+        /// A flush: a unit's lids close over the load and pull it down. A chute's doors have nothing to do with its flush.
         /// </summary>
         public void PlayFlushAnimation()
         {
-            int state = FlushStateHash;
-            float from = 0f;
-            if (TryGetComponent(out DisposalUnit unit) && unit.IsChute)
+            if (!TryGetComponent(out DisposalUnit unit) || !unit.IsChute)
             {
-                if (!_doors.TryOpen(out from))
-                {
-                    return;
-                }
-
-                state = ChuteStateHash;
+                Play(FlushStateHash, 0f);
             }
+        }
 
+        /// <summary>A chute's doors open for what goes in and shut behind it, from <paramref name="from"/> of the clip on.</summary>
+        public void PlayChuteDoors(float from) => Play(ChuteStateHash, from);
+
+        private void Play(int state, float from)
+        {
             if (_networkAnimator == null)
             {
                 _networkAnimator = GetComponent<NetworkAnimator>();

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
@@ -8,6 +9,7 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
@@ -74,9 +76,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>No dragger: the drag event that ends a drag.</summary>
         internal const int NoDragger = -1;
 
-        /// <summary>A drag's dragger this peer hasn't spawned yet (<see cref="NoDragger"/> for none), and its hand.</summary>
+        /// <summary>A drag's dragger this peer hasn't spawned yet (<see cref="NoDragger"/> for none), and its grip.</summary>
         private int _pendingDragger = NoDragger;
-        private HandSide _pendingDraggerHand;
+        private GrabGrip _pendingGrip;
 
         private BodyTimeline _timeline;
 
@@ -108,14 +110,27 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Server: a placing under way (<see cref="ServerPlace"/>), which the body goes to instead of the tether.</summary>
         private readonly DragPlacing _placing = new();
 
+        /// <summary>Server: the body was thrown or slammed on a table, and is still on its way.</summary>
+        private IBodyFlight _flight;
+
         // Owner.
         private float _lastBreakFreeRequestAt = float.NegativeInfinity;
 
-        private HandSide _draggerHand;
+        private GrabGrip _grip;
+        private BodyGrab _grab;
+
+        /// <summary>On every peer: the dragger or their grip changed (the held player's alert and resist key listen).</summary>
+        public event System.Action GripChanged;
 
         public bool Dragged => _draggerObject != null;
 
-        public HandSide DraggerHand => _draggerHand;
+        public HandSide DraggerHand => _grip.Hand;
+
+        /// <summary>The dragger's grip, meaningless while <see cref="Dragged"/> is false.</summary>
+        public GrabGrip Grip => _grip;
+
+        /// <summary>The hold on this body (main-hud.md §7).</summary>
+        public BodyGrab Grab => _grab ??= new BodyGrab(this);
 
         public NetworkObject DraggerObject => _draggerObject;
 
@@ -165,10 +180,10 @@ namespace SS3D.Systems.Entities.Humanoid
                 : _freeInteractions ??= new IInteraction[] { _dragInteractions[0], new ShoveInteraction(new BodyShove(this)) };
         }
 
-        /// <summary>The body's only interaction target: its drag's verbs, and its handcuffs' whoever drags it.</summary>
+        /// <summary>The body's only interaction target: its drag's verbs, its hold's, and its handcuffs' whoever drags it.</summary>
         public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
-            IInteraction[] drag = CreateDragInteractions(interactionEvent);
+            IInteraction[] drag = Grab.AddInteractions(CreateDragInteractions(interactionEvent), interactionEvent);
             return _restraint != null || TryGetComponent(out _restraint) ? _restraint.AddInteractions(drag) : drag;
         }
 
@@ -216,12 +231,12 @@ namespace SS3D.Systems.Entities.Humanoid
         /// tick for everyone else, and with the body's spawn for a late joiner. <see cref="NoDragger"/> ends the drag. A late
         /// joiner can spawn the body before its dragger: the drag shows once the dragger has spawned here too.
         /// </summary>
-        internal void ApplyDragEvent(int draggerId, HandSide hand)
+        internal void ApplyDragEvent(int draggerId, GrabGrip grip)
         {
             NetworkObject dragger = DraggerObjectFor(draggerId);
             _pendingDragger = dragger == null ? draggerId : NoDragger;
-            _pendingDraggerHand = hand;
-            ApplyDragger(dragger, hand);
+            _pendingGrip = grip;
+            ApplyDragger(dragger, grip);
         }
 
         private NetworkObject DraggerObjectFor(int id)
@@ -235,15 +250,22 @@ namespace SS3D.Systems.Entities.Humanoid
                 .TryGetValue(id, out NetworkObject spawned) ? spawned : null;
         }
 
-        private void ApplyDragger(NetworkObject dragger, HandSide hand)
+        private void ApplyDragger(NetworkObject dragger, GrabGrip grip)
         {
             NetworkObject previous = _draggerObject;
             _draggerObject = dragger;
-            _draggerHand = hand;
+            _grip = grip;
             if (previous != dragger)
             {
                 DragRegistry.OnDraggerChanged(this, previous, dragger);
             }
+
+            if (IsServerInitialized)
+            {
+                Grab.ServerApplyStage();
+            }
+
+            GripChanged?.Invoke();
         }
 
         public bool CanBeDraggedBy(Transform dragger)
@@ -294,7 +316,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             _dragger = dragger;
-            ServerSendDrag(dragger.GetComponent<NetworkObject>(), hand);
+            ServerSendDrag(dragger.GetComponent<NetworkObject>(), new GrabGrip(hand));
             _breakOverSeconds = 0f;
             _breakFreeRequested = false;
             _rope = DragRules.BodyRestDistance;
@@ -310,7 +332,8 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public void ServerPlace(IReadOnlyList<Vector3> route)
         {
-            if (!IsServerInitialized || !Dragged || _dragger == null || route.Count == 0)
+            // Someone held stays in the holder's arms.
+            if (!IsServerInitialized || !Dragged || _dragger == null || route.Count == 0 || Grab.Stage != GrabStage.Drag)
             {
                 return;
             }
@@ -322,7 +345,31 @@ namespace SS3D.Systems.Entities.Humanoid
             _limbLift?.Release();
         }
 
-        private void ServerSendDrag(NetworkObject dragger, HandSide hand)
+        /// <summary>Server: the same dragger grips tighter or looser, or the held one starts or stops struggling (<see cref="BodyGrab"/>).</summary>
+        internal void ServerSetGrip(GrabGrip grip)
+        {
+            if (this.RefuseOnClient()) return;
+            if (!Dragged)
+            {
+                return;
+            }
+
+            _placing.Stop();
+            _holdRope = false;
+            ServerSendDrag(_draggerObject, grip);
+        }
+
+        /// <summary>Server: the held one worked their way out.</summary>
+        internal void ServerBreakFree()
+        {
+            if (this.RefuseOnClient()) return;
+            if (Dragged)
+            {
+                ServerEnd(DragEndReason.BrokeFree);
+            }
+        }
+
+        private void ServerSendDrag(NetworkObject dragger, GrabGrip grip)
         {
             if (this.RefuseOnClient()) return;
             if (_timeline == null)
@@ -330,7 +377,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 _timeline = GetComponent<BodyTimeline>();
             }
 
-            _timeline.ServerDrag(dragger, hand);
+            _timeline.ServerDrag(dragger, grip);
         }
 
         private void ServerEnd(DragEndReason reason)
@@ -339,7 +386,7 @@ namespace SS3D.Systems.Entities.Humanoid
             Log.Information(this, "Drag of {body} ended: {reason}", Logs.ServerOnly, name, reason);
             _dragger = null;
             _placing.Stop();
-            ServerSendDrag(null, _draggerHand);
+            ServerSendDrag(null, new GrabGrip(_grip.Hand));
             if (_bodyState != null)
             {
                 _bodyState.SetBeingDragged(false);
@@ -351,7 +398,7 @@ namespace SS3D.Systems.Entities.Humanoid
             if (_pendingDragger != NoDragger && DraggerObjectFor(_pendingDragger) is NetworkObject pending)
             {
                 _pendingDragger = NoDragger;
-                ApplyDragger(pending, _pendingDraggerHand);
+                ApplyDragger(pending, _pendingGrip);
             }
 
             if (IsServerInitialized && Dragged)
@@ -384,6 +431,11 @@ namespace SS3D.Systems.Entities.Humanoid
                 _smoothing?.Stop();
             }
 
+            if (_flight != null && !_flight.ServerTick())
+            {
+                _flight = null;
+            }
+
             bool pulling = IsPulledHere() && _ragdoll.IsKnockedDown;
             if (pulling && _hips != null)
             {
@@ -399,7 +451,7 @@ namespace SS3D.Systems.Entities.Humanoid
                         PullBones(placed, PullResponse, 0f);
                     }
                 }
-                else if (_limbLift.Pull(_draggerObject.transform, BodyPosition, _draggerHand, _rope,
+                else if (_limbLift.Pull(_draggerObject.transform, BodyPosition, _grip, _rope,
                     Time.fixedDeltaTime, ease, out Vector3 follow, out float turn))
                 {
                     if (follow.sqrMagnitude > 0.0025f || turn != 0f)
@@ -500,7 +552,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _ragdoll.IsDowned ? !_ragdoll.IsFallingDowned : _ragdoll.Presentation == BodyPresentationState.Locomotion;
 
         /// <summary>
-        /// Owner: what a drag does to its keys this tick. A dragged Downed or cuffed body holds still, as the rope moves it (Decision 14):
+        /// Owner: what a drag does to its keys this tick. A dragged Downed, cuffed or held body holds still, as the rope moves it (Decision 14):
         /// true. A standing player who moves walks out of the drag (Decision 86); the server ends it.
         /// </summary>
         internal static bool OwnerHoldsStill(HumanoidBodyStateMachine state, Ragdoll ragdoll, Vector2 keys)
@@ -538,8 +590,27 @@ namespace SS3D.Systems.Entities.Humanoid
             CmdBreakFree();
         }
 
-        /// <summary>A dragged body that can't walk against the rope: Downed, or cuffed (/tg/ "You're restrained! You can't move!").</summary>
-        public static bool HoldsStill(Component body, Ragdoll ragdoll) => (ragdoll != null && ragdoll.IsDowned) || BodyRestraint.Holds(body);
+        /// <summary>A dragged body that can't walk against the rope: Downed, held, or cuffed (/tg/ "You're restrained! You can't move!").</summary>
+        public static bool HoldsStill(Component body, Ragdoll ragdoll) => (ragdoll != null && ragdoll.IsDowned) || BodyGrab.HandsBound(body);
+
+        /// <summary>Owner of a holder: throws whoever this body holds (<see cref="BodyThrow"/>).</summary>
+        [AuthorityCheck(AuthorityKind.Revalidated, "BodyThrow.MayThrow; GrabRules.ThrowAt clamps the aim")]
+        [ServerRpc]
+        internal void CmdThrowHeld(GridPoint aim)
+        {
+            if (RpcInput.IsFinite(aim))
+            {
+                BodyThrow.ServerAsked(this, aim);
+            }
+        }
+
+        internal void ServerFly(IBodyFlight flight)
+        {
+            if (this.RefuseOnClient()) return;
+            _flight?.ServerEnd();
+            _flight = flight;
+            flight.ServerBegin();
+        }
 
         [ServerRpc]
         private void CmdBreakFree() => ServerRequestBreakFree();
@@ -567,7 +638,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 DraggerGone = draggerGone,
                 DraggerCanAct = draggerGone || DragRules.CanDraggerAct(_dragger),
                 Snagged = DragRules.TickBreak(ref _breakOverSeconds, apart.magnitude, seconds),
-                TargetBrokeFree = _breakFreeRequested && !BodyRestraint.Holds(this) && DragRules.MayBreakFree(_ragdoll.Presentation,
+                TargetBrokeFree = _breakFreeRequested && !BodyGrab.HandsBound(this) && DragRules.MayBreakFree(_ragdoll.Presentation,
                     _health != null ? BodyPresentationIntent.FromSnapshot(_health.Snapshot) : _ragdoll.Presentation, true),
                 DraggerFloating = !draggerGone && IsFloating(_dragger, dragger),
                 TargetFloating = HumanoidSpaceSupport.IsUnsupportedAt(body),
@@ -580,6 +651,8 @@ namespace SS3D.Systems.Entities.Humanoid
                 ServerEnd(reason);
                 return;
             }
+
+            Grab.ServerWatch();
 
             // A ragdoll is pulled no closer than a few centimetres, so that counts as there.
             _placing.Tick(body, seconds, DragPlaceRules.NothingToDoDistance);
@@ -614,13 +687,28 @@ namespace SS3D.Systems.Entities.Humanoid
             return true;
         }
 
-        /// <summary>The planar move toward the tether (or onto the tile it is placed on), with the turn after the dragger, held to the deck.</summary>
+        /// <summary>Held on its feet: before the holder, a little to one side, facing as they do. A held body on the floor still trails.</summary>
+        internal bool IsHeldUpright => Grab.Stage != GrabStage.Drag && Cache() && !_ragdoll.IsDowned && !_ragdoll.IsKnockedDown;
+
+        /// <summary>
+        /// The planar move toward the tether (onto the tile it is placed on, or before the holder), with the turn after the
+        /// dragger, held to the deck.
+        /// </summary>
         private Vector3 PullStep(float seconds)
         {
+            Transform dragger = _draggerObject.transform;
+            bool held = IsHeldUpright;
             Vector3 move = _placing.Active
                 ? _placing.Step(transform.position, seconds)
-                : DragRules.MoverStep(transform.position, Tether(), DragRules.CatchUpSpeed, seconds);
-            Vector3 step = move + TurnAfterPull(seconds);
+                : DragRules.MoverStep(transform.position,
+                    held ? GrabRules.HoldPoint(dragger.position, dragger.forward, transform.position, Grip.Hand, seconds) : Tether(),
+                    DragRules.CatchUpSpeed, seconds);
+            if (held)
+            {
+                transform.rotation = Quaternion.AngleAxis(GrabRules.HoldTurn(transform.forward, dragger.forward, seconds), Vector3.up) * transform.rotation;
+            }
+
+            Vector3 step = move + (held ? Vector3.zero : TurnAfterPull(seconds));
             step.y = -2f * seconds; // stay on the deck
             return step;
         }

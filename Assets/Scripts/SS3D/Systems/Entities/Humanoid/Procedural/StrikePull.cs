@@ -93,11 +93,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float recovery = actions.IsPunch
                 ? Mathf.Clamp(action.Source.BlendOutStart - strike, 0.05f, body.StrikePullRecoverySeconds)
                 : body.StrikePullRecoverySeconds;
+            // A punch draws its fist back before it goes in.
+            float drawn = actions.IsPunch ? strike * body.PunchDrawShare : 0f;
             float weight = time < strike
-                ? ProceduralMath.SmoothStep(0f, strike, time)
+                ? ProceduralMath.SmoothStep(drawn, strike, time)
                 : 1f - ProceduralMath.SmoothStep(strike, strike + recovery, time);
             weight *= actions.Ownership;
-            if (weight <= 0.001f)
+            float draw = drawn > 0f && time < strike
+                ? ProceduralMath.SmoothStep(0f, drawn, time) * (1f - ProceduralMath.SmoothStep(drawn, strike, time)) * body.PunchDrawBack
+                : 0f;
+            if (weight <= 0.001f && (drawn <= 0f || time >= strike))
             {
                 return;
             }
@@ -108,7 +113,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector3 offset = frame.Combat.ActionTarget - (anchor.position + (anchor.rotation * _strikeTipInAnchor));
             if (actions.IsPunch)
             {
-                Punch(frame, actions, arm, anchor, offset, weight, dt);
+                // The bow and the crouch have further to go than the fist's part of the windup leaves time for.
+                float lunge = time < strike ? ProceduralMath.SmoothStep(0f, strike, time) * actions.Ownership : weight;
+                Punch(frame, actions, arm, anchor, offset, weight, lunge, draw, dt);
                 return;
             }
 
@@ -148,7 +155,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// from the take's line onto the punch's, and the punch's variation turns the elbow about that line and rolls the fist.
         /// </summary>
         private void Punch(ProceduralFrame frame, ActionPlayer actions, TwoBoneChain arm, Transform anchor, Vector3 offset, float weight,
-            float dt)
+            float lunge, float draw, float dt)
         {
             ProceduralBodySettings body = frame.Body;
             PunchVariation variation = actions.Punch;
@@ -160,14 +167,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector3 punchLine = target - arm.Upper.position;
             Vector3 along = punchLine.sqrMagnitude > 1e-6f ? punchLine.normalized : frame.Root.forward;
             Vector3 goalTip = hand.position + tipOffWrist + (offset * weight);
-            goalTip -= along * Mathf.Max(0f, Vector3.Dot(goalTip - target, along));
+            goalTip -= along * (Mathf.Max(0f, Vector3.Dot(goalTip - target, along)) + (draw * frame.Rig.BodyScale));
 
             Quaternion ontoLine = Quaternion.FromToRotation(takeLine, punchLine);
             Quaternion turn = Quaternion.AngleAxis(variation.FistRoll * weight, along) * Quaternion.Slerp(Quaternion.identity, ontoLine, weight);
             Vector3 goal = goalTip - (turn * tipOffWrist);
             float armReach = arm.Length * ReachSolver.ReachArmExtension;
             Vector3 strikeGoal = target - (Quaternion.AngleAxis(variation.FistRoll, along) * ontoLine * tipOffWrist);
-            LungeToward(frame, arm, strikeGoal, armReach, weight, dt);
+            LungeToward(frame, arm, strikeGoal, armReach, lunge, dt);
 
             Quaternion wrist = hand.localRotation;
             // Shifted from the pose the swing left: solving it afresh lays the upper arm on a pole and rolls it over.

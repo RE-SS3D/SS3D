@@ -4,7 +4,6 @@ using SS3D.Localization;
 using SS3D.Systems.Examine;
 using SS3D.Tests;
 using UnityEngine;
-using UnityEngine.Localization;
 
 namespace EditorTests
 {
@@ -51,12 +50,8 @@ namespace EditorTests
             // another EditMode test (or AssetAudit) has already loaded the table.
             const string missingNameKey = "test.examine_content_resolver.missing.name";
             const string missingDescKey = "test.examine_content_resolver.missing.desc";
-            data.Name = new LocalizedString(
-                ExamineCanonicalKeyGenerator.ExamineTableName,
-                missingNameKey);
-            data.Description = new LocalizedString(
-                ExamineCanonicalKeyGenerator.ExamineTableName,
-                missingDescKey);
+            data.NameKey = missingNameKey;
+            data.DescriptionKey = missingDescKey;
 
             StubExaminable examinable = new(data);
             ExamineContent content = resolver.Resolve(examinable);
@@ -80,12 +75,8 @@ namespace EditorTests
         {
             ExamineContentResolver resolver = new();
             ExamineData data = ScriptableObject.CreateInstance<ExamineData>();
-            data.Name = new LocalizedString(
-                ExamineCanonicalKeyGenerator.ExamineTableName,
-                "test.examine_multi_provider.name");
-            data.Description = new LocalizedString(
-                ExamineCanonicalKeyGenerator.ExamineTableName,
-                "test.examine_multi_provider.desc");
+            data.NameKey = "test.examine_multi_provider.name";
+            data.DescriptionKey = "test.examine_multi_provider.desc";
 
             GameObject host = new("ExamineMultiProviderHost");
             try

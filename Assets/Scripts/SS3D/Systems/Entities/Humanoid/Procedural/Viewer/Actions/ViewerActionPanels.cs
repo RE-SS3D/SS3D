@@ -523,7 +523,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             });
         }
 
-        /// <summary>The punch's tunables (the body settings asset's), live: speed, reach, variety.</summary>
+        /// <summary>The punch's tunables (the body settings asset's), live: speed, variety, how far it bends.</summary>
         private void BuildPunch(VisualElement body)
         {
             VisualElement section = El(body);
@@ -531,7 +531,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Txt(section, "PUNCH", "ih-cap", "ih-cap--field", "ih-hue-punch");
             Setting(section, "FOLLOW-THROUGH SPEED", () => BodySettings.PunchFollowThroughRate, value => BodySettings.PunchFollowThroughRate = Mathf.Max(0.1f, value), "0.00");
             Setting(section, "VARIETY", () => BodySettings.PunchVariety, value => BodySettings.PunchVariety = Mathf.Clamp01(value), "0.00");
-            Setting(section, "REACH (M)", () => BodySettings.SwingTargetReach, value => BodySettings.SwingTargetReach = Mathf.Max(0f, value), "0.00");
             Setting(section, "MAX LEAN (DEG)", () => BodySettings.MaxPunchLean, value => BodySettings.MaxPunchLean = Mathf.Clamp(value, 0f, 120f), "0");
             Setting(section, "MAX CROUCH (M)", () => BodySettings.MaxPunchCrouch, value => BodySettings.MaxPunchCrouch = Mathf.Max(0f, value), "0.00");
 

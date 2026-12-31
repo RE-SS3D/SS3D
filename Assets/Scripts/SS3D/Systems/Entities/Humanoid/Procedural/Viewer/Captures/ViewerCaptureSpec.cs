@@ -7,11 +7,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// <summary>One action to capture: its clip (and return segment), length, timing mark and the controller's blend times.</summary>
     internal readonly struct ViewerCaptureSpec
     {
+        /// <summary>The Animator state, and the name its action is captured under.</summary>
         public readonly string StateName;
-        /// <summary>The captured action's name (the state's, unless one state gives several actions, as the Crawl tree does).</summary>
-        public readonly string ActionName;
-        /// <summary>The Animator layer the state plays on, or -1 for the part's usual one (Upper Body, or the Base Layer).</summary>
-        public readonly int Layer;
         /// <summary>The action's length: the clip's, or the clip's into its return and the return's.</summary>
         public readonly float Length;
         /// <summary>The timing mark's name, or null for none.</summary>
@@ -35,12 +32,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private ViewerCaptureSpec(string stateName, float length, string markName, float mark, float blendIn, float blendOutStart, float blendOut,
             ActionBodyPart part, float clipLength, string returnStateName, float returnLength, float returnStart, float returnBlend,
-            ActionMark[] extraMarks = null, string actionName = null, int layer = -1)
+            ActionMark[] extraMarks = null)
         {
             ExtraMarks = extraMarks ?? Array.Empty<ActionMark>();
             StateName = stateName;
-            ActionName = actionName ?? stateName;
-            Layer = layer;
             Length = length;
             MarkName = markName;
             Mark = mark;
@@ -61,17 +56,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             return new ViewerCaptureSpec(stateName, length, markName, mark, blendIn, exitTime * length, blendOut, ActionBodyPart.UpperBody, length, null,
                 0f, 0f, 0f, extraMarks);
-        }
-
-        /// <summary>
-        /// A Downed clip (a lying loop, a get-up) on <paramref name="layer"/>, captured as <paramref name="actionName"/> over the
-        /// whole body, leaving at <paramref name="blendOutStart"/> seconds over <paramref name="blendOut"/>.
-        /// </summary>
-        public static ViewerCaptureSpec Floor(string actionName, string stateName, float length, ActionBodyPart part, int layer, float blendIn,
-            float blendOutStart, float blendOut)
-        {
-            return new ViewerCaptureSpec(stateName, length, null, 0f, blendIn, blendOutStart, blendOut, part, length, null, 0f, 0f, 0f, null, actionName,
-                layer);
         }
 
         /// <summary>A Base Layer clip over the whole body, leaving at <paramref name="exitTime"/> (normalized) over <paramref name="blendOut"/>.</summary>

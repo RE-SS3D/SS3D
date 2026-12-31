@@ -14,7 +14,7 @@ namespace SS3D.Systems.Tile
     /// </summary>
     public static class StationUnload
     {
-        public static async UniTask Run(TileSubSystem tiles, CancellationToken cancellationToken)
+        public static async UniTask Run(TileSubSystem tiles, CancellationToken cancellationToken, int objectsPerFrame = TileMap.ClearedPerFrame)
         {
             if (tiles.CurrentMap == null)
             {
@@ -23,13 +23,22 @@ namespace SS3D.Systems.Tile
 
             Stopwatch timer = Stopwatch.StartNew();
             int startFrame = UnityEngine.Time.frameCount;
-            IEnumerator clear = tiles.CurrentMap.ClearRoutine();
-            while (clear.MoveNext())
+            tiles.IsUnloading = true;
+            try
             {
-                await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken);
+                IEnumerator clear = tiles.CurrentMap.ClearRoutine(objectsPerFrame);
+                while (clear.MoveNext())
+                {
+                    await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken);
+                }
+
+                UntrackedItemSweep.Run(tiles.CurrentMap);
+            }
+            finally
+            {
+                tiles.IsUnloading = false;
             }
 
-            UntrackedItemSweep.Run(tiles.CurrentMap);
             tiles.SyncFloorDecalsToClients();
             Log.Information(tiles, "Station unloaded in {totalMs} ms over {frames} frames", Logs.ServerOnly,
                 timer.ElapsedMilliseconds, UnityEngine.Time.frameCount - startFrame + 1);

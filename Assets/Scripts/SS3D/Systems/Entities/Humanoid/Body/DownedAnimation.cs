@@ -19,15 +19,18 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             public readonly string StateName;
             /// <summary>Path relative to Assets/Art/Animations.</summary>
             public readonly string File;
+            /// <summary>The take in the file; the frames below count on the file's one timeline.</summary>
+            public readonly string Take;
             public readonly string ClipName;
             public readonly int FirstFrame;
             public readonly int LastFrame;
             public readonly bool Loop;
 
-            public Clip(string stateName, string file, string clipName, int firstFrame, int lastFrame, bool loop)
+            public Clip(string stateName, string file, string take, string clipName, int firstFrame, int lastFrame, bool loop)
             {
                 StateName = stateName;
                 File = file;
+                Take = take;
                 ClipName = clipName;
                 FirstFrame = firstFrame;
                 LastFrame = lastFrame;
@@ -35,12 +38,18 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             }
         }
 
-        /// <summary>The end of Mixamo "Dying" (it folds onto its belly by frame ~99), held: the belly-down pose while not crawling.</summary>
-        public static readonly Clip Still = new(
-            "", "Downed/X Bot@Dying.fbx", "Mix_DownedStill", 106, 132, true);
+        /// <summary>SS3D's hand-keyed crawl and prone set (Probably Not, Maya), on the Human's own avatar.</summary>
+        private const string HandKeyedProne = "Probably Not/Locomotion/HumanCrawlProneSetDef.fbx";
 
-        // Shooter Pack "zombie crawl": flat on the belly, pulling with the arms, legs dragging. 0.38 m/s in place.
+        /// <summary>How fast a planted hand slides back in <see cref="Crawl"/>, an in-place take: the speed it crawls at, m/s.</summary>
+        public const float CrawlClipSpeed = 0.388f;
+
+        /// <summary>The first frame of the start of the prone crawl, held: flat on the belly, both arms ahead, the head down.</summary>
+        public static readonly Clip Still = new(
+            "", HandKeyedProne, "ProneNorth_Start", "ProneStill", 140, 141, true);
+
+        /// <summary>The prone crawl, in place: arm over arm on the forearms, the head up, the legs dragging.</summary>
         public static readonly Clip Crawl = new(
-            "", "Downed/X Bot@Zombie Crawl.fbx", "Mix_ZombieCrawl", 0, 154, true);
+            "", HandKeyedProne, "ProneNorth", "ProneNorth", 150, 190, true);
     }
 }

@@ -4,6 +4,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Screens;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace SS3D.Systems.Testing
 {
@@ -97,6 +98,23 @@ namespace SS3D.Systems.Testing
             return Quaternion.LookRotation(forward).eulerAngles.y;
         }
 
+        /// <summary>The one or two movement keys whose way is nearest <paramref name="to"/>, as the camera stands now.</summary>
+        public static Key[] KeysFor(Vector3 to)
+        {
+            float angle = Mathf.DeltaAngle(KeyYaw(), Quaternion.LookRotation(to).eulerAngles.y);
+            return ((Mathf.RoundToInt(angle / 45f) + 8) % 8) switch
+            {
+                0 => new[] { Key.W },
+                1 => new[] { Key.W, Key.D },
+                2 => new[] { Key.D },
+                3 => new[] { Key.S, Key.D },
+                4 => new[] { Key.S },
+                5 => new[] { Key.S, Key.A },
+                6 => new[] { Key.A },
+                _ => new[] { Key.W, Key.A },
+            };
+        }
+
         /// <summary>
         /// The floor under <paramref name="point"/> within a metre of <paramref name="height"/>: the body's own height can sit
         /// a little off the deck (a server copy mid-step), so the ray starts well above it.
@@ -104,8 +122,10 @@ namespace SS3D.Systems.Testing
         private static bool TryFloor(Vector3 point, float height, out Vector3 floor)
         {
             floor = default;
+            // Not a body's head: the walker may stand on the line it is asked about.
+            int mask = Physics.DefaultRaycastLayers & ~LayerMask.GetMask("Characters", "BodyParts");
             if (!Physics.Raycast(new Vector3(point.x, height + 1.5f, point.z), Vector3.down, out RaycastHit hit, 2.5f,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    mask, QueryTriggerInteraction.Ignore))
             {
                 return false;
             }

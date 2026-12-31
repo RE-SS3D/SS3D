@@ -27,7 +27,7 @@ MonoBehaviour:
   structuralDamageEnabled: 1
   indestructible: 0
   holdsPlating: 0
-  structuralMaxIntegrity: 0
+  structuralMaxIntegrity: 32
   airtight: 1
   blocksVision: 1
   blocksWalkers: 1
@@ -36,3 +36,5 @@ MonoBehaviour:
   impactMaterial: 0
   hasMechanism: 1
   footstepSurface: 0
+  sitsInFloor: 0
+  naturalGround: 0

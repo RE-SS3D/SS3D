@@ -116,7 +116,8 @@ namespace SS3D.Systems.Entities
         }
 
         /// <summary>
-        /// Destroys all "human" components, such as Hands and HumanoidController. Also activates ragdoll
+        /// Destroys what only a player's body needs, such as Hands and the controllers. Its <see cref="HumanInventory"/> stays:
+        /// a corpse is searched and looted through it.
         /// </summary>
 		[ObserversRpc(RunLocally = true)]
 		private void RpcDestroyComponents(Entity originEntity)
@@ -124,7 +125,6 @@ namespace SS3D.Systems.Entities
             // Instead of destroying components it should deactivate them.
 			GameObject originEntityGameObject = originEntity.gameObject;
 			originEntityGameObject.GetComponent<Hands>()?.Dispose(true);
-			originEntityGameObject.GetComponent<HumanInventory>()?.Dispose(true);
             // CombatInteractionNetwork requires InteractionController, so Unity refuses to remove it.
             if (originEntityGameObject.TryGetComponent(out InteractionController interactions))
                 interactions.enabled = false;

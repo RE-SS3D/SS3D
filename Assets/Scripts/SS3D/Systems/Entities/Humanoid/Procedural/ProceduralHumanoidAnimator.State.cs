@@ -61,8 +61,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         internal bool TargetPullOff { get; set; }
 
-        /// <summary>How far this frame's punch carried the hips toward its target, world (<see cref="StrikePull"/>).</summary>
-        public Vector3 PunchLunge => _actions.Strike.Lunge;
+        /// <summary>How far a blow moves the hips this frame, world: toward its target, and back from it once it landed.</summary>
+        public Vector3 StrikeHipShift => _actions.Strike.Lunge + _blows.HipShift;
+
+        internal BlowLayers Blows => _blows;
 
         /// <summary>The windup's playback rate of the playing (or last) action.</summary>
         public float ActionWindupRate => _actions.WindupRate;

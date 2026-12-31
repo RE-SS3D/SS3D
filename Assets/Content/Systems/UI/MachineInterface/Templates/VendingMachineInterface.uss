@@ -1,5 +1,7 @@
 /*
- * The UI bible's vending machine (gameplay "Vending"), laid over the shared diegetic components. Everything here is
+ * The vending machine, laid over the shared diegetic components: the UI bible's look (gameplay "Vending") in a layout of
+ * its own (owner, 2026-12-29), the front of a machine: a lit case of compartments, a control panel beside it, a slot
+ * under both. Everything here is
  * scoped under .vending-interface, so the other machine panels keep their look. Colours are ui-tokens.uss.
  * UI Toolkit has no gap, so spacing is margins. It blends in linear space, so a white or coloured wash is written
  * here at a much lower alpha than the bible's, to land on the bible's shade over these near-black plates.
@@ -12,7 +14,6 @@
 }
 
 .vending-interface .device-identity-block__title,
-.vending-interface .panel-section__header-title,
 .vending-interface .dispense-tray__title,
 .vending-interface .action-log__title {
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
@@ -20,7 +21,7 @@
 
 /* ── The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss) ── */
 .vending-interface.diegetic-device-shell {
-    width: 500px;
+    width: 752px;
 }
 
 .vending-interface .diegetic-device-shell__model-group {
@@ -52,7 +53,7 @@
 
 /* ── Identity ── */
 .vending-interface #identity {
-    margin-bottom: 8px;
+    margin: 0 0 8px 0;
 }
 
 .vending-interface .device-identity-block__title {
@@ -64,17 +65,64 @@
 }
 
 .vending-interface .device-identity-block__subtitle {
-    font-size: 13px;
-    color: var(--ui-text-dim);
-    margin: 2px 0 0 0;
-    padding: 0;
+    display: none;
 }
 
-/* ── Sections ── */
-.vending-interface .panel-section {
+/* ── The case: a lamp along the top, and the compartments behind the glass (ProductCard.uss) ── */
+.vending-interface .vending-front {
+    flex-direction: row;
+    flex-shrink: 0;
     margin-bottom: 8px;
+}
+
+.vending-interface .vending-case {
+    flex-grow: 1;
+    flex-basis: 0;
+    padding: 0 10px;
+    background-color: var(--ui-editor-search);
+    border-width: 3px;
+    border-color: var(--ui-section);
+    border-radius: var(--ui-cell-radius);
+}
+
+.vending-interface .vending-case__lamp {
+    height: 3px;
+    margin: 6px 14px 8px 14px;
+    background-color: var(--ui-text);
+    border-radius: 2px;
+}
+
+.vending-interface.vending-interface--no-power .vending-case__lamp {
+    background-color: var(--ui-menu-field);
+}
+
+/* ── The control panel: a plate with the ID reader, the log as its screen, and a grille at its foot ── */
+.vending-interface .vending-panel {
+    width: 138px;
+    margin-left: 8px;
+    padding: 6px;
+    background-color: var(--ui-section-faint);
+    border-radius: var(--ui-cell-radius);
+}
+
+.vending-interface .vending-panel__grille {
+    flex-grow: 1;
+    justify-content: flex-end;
+    padding: 0 8px 4px 8px;
+}
+
+.vending-interface .vending-panel__slit {
+    height: 3px;
+    margin-top: 5px;
+    background-color: var(--ui-editor-search);
+    border-radius: 1.5px;
+}
+
+/* The ID reader: once the ID is read, what it can spend is its headline. */
+.vending-interface .panel-section {
+    margin-bottom: 6px;
     border-width: 0;
-    background-color: rgba(255, 255, 255, 0.015);
+    background-color: var(--ui-menu-field);
     border-radius: var(--ui-cell-radius);
 }
 
@@ -82,14 +130,13 @@
     background-color: rgba(0, 0, 0, 0);
 }
 
-/* ── ID row ── */
 .vending-interface .vending-id {
     border-bottom-width: 2px;
     border-bottom-color: rgba(0, 0, 0, 0);
 }
 
 .vending-interface .vending-id .panel-section__content {
-    padding: 4px 4px 4px 10px;
+    padding: 8px;
 }
 
 .vending-interface .vending-id--unlocked {
@@ -103,9 +150,9 @@
 }
 
 .vending-interface .panel-section .atmos-id-reader-row__lock {
-    width: 18px;
-    height: 18px;
-    margin-right: 8px;
+    width: 16px;
+    height: 16px;
+    margin-right: 6px;
     opacity: 1;
     background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/LockClosed.png");
     -unity-background-scale-mode: scale-to-fit;
@@ -129,10 +176,12 @@
 
 .vending-interface .panel-section .atmos-id-reader-row__status {
     font-size: 11px;
+    white-space: nowrap;
     color: var(--ui-text);
 }
 
 .vending-interface .vending-id--unlocked .panel-section__content .atmos-id-reader-row__status {
+    font-size: var(--ui-type-name);
     color: var(--ui-ok);
 }
 
@@ -144,6 +193,20 @@
     font-size: 9px;
     color: var(--ui-text-dim);
     margin-top: 1px;
+}
+
+.vending-interface .atmos-id-reader-row {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.vending-interface .atmos-id-reader-row__left {
+    height: 40px;
+    margin: 0 0 8px 0;
+}
+
+.vending-interface .atmos-id-reader-row__button.steel-button {
+    width: auto;
 }
 
 .vending-interface .atmos-id-reader-row__button .steel-button__control {
@@ -161,7 +224,7 @@
     border-radius: var(--ui-cell-radius);
     background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Identification.png");
     background-size: 13px 13px;
-    background-position-x: left 36px;
+    background-position-x: left 18px;
     background-position-y: center;
     background-repeat: no-repeat;
     -unity-background-image-tint-color: var(--ui-text);
@@ -184,7 +247,7 @@
 
 .vending-interface .vending-id--unlocked .atmos-id-reader-row__button .steel-button__control {
     background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/LockClosed.png");
-    background-position-x: left 46px;
+    background-position-x: left 28px;
 }
 
 /* Nothing to read while the machine isn't checking. */
@@ -192,43 +255,23 @@
     display: none;
 }
 
-/* ── Items ── */
-.vending-interface .vending-items__header {
-    flex-direction: row;
-    align-items: center;
-    padding: 5px 10px;
-    background-color: rgba(240, 158, 90, 0.035);
-    border-bottom-width: 1px;
-    border-bottom-color: rgba(240, 158, 90, 0.16);
-    border-top-left-radius: var(--ui-cell-radius);
-    border-top-right-radius: var(--ui-cell-radius);
+/* Three rows and a piece of the fourth: a long list scrolls in here, so the slot under it is always in sight. The bar's
+   look is the frame's (its scroll class on this one too). */
+.vending-interface .vending-items__scroll {
+    max-height: 582px;
 }
 
-.vending-interface .vending-items__icon {
-    width: 14px;
-    height: 14px;
-    margin-right: 6px;
-    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ShoppingBag.png");
-    -unity-background-scale-mode: scale-to-fit;
-    -unity-background-image-tint-color: var(--ui-cat-trade);
+.vending-interface .vending-items__scroll .unity-scroll-view__content-container {
+    flex-shrink: 0;
 }
 
-.vending-interface .panel-section__header-title {
-    font-size: 9px;
-    letter-spacing: 1px;
-    color: var(--ui-text);
-    margin: 0;
-}
-
-.vending-interface .vending-items .panel-section__content {
-    padding: 8px 10px;
-}
-
-/* ── Action log ── */
+/* The log is the panel's screen, tall enough for four entries of two lines. */
 .vending-interface .action-log {
+    height: 146px;
+    flex-shrink: 0;
     margin-bottom: 0;
-    padding: 6px 10px;
-    background-color: var(--ui-menu-field);
+    padding: 6px 8px;
+    background-color: var(--ui-editor-search);
     border-radius: var(--ui-cell-radius);
 }
 
@@ -247,6 +290,9 @@
 }
 
 .vending-interface .action-log__entry {
+    margin: 4px 0 0 0;
+    padding: 0;
     font-size: 9px;
     color: var(--ui-text-dim);
+    white-space: normal;
 }

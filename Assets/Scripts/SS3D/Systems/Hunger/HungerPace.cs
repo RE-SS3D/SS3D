@@ -13,9 +13,6 @@ namespace SS3D.Systems.Hunger
         /// </summary>
         public const double NoticeSeconds = 0.2;
 
-        /// <summary>The oldest seen tick the server believes (ticks back), so a client can't put off its slowdown by claiming to lag.</summary>
-        public const uint MaxTicksBack = 16;
-
         public HungerStage Stage;
         public HungerStage Previous;
 
@@ -27,9 +24,5 @@ namespace SS3D.Systems.Hunger
 
         /// <summary>The stage a step walks by, for an owner that had seen up to <paramref name="seenTick"/>.</summary>
         public readonly HungerStage StageAt(uint seenTick) => seenTick >= FromTick ? Stage : Previous;
-
-        /// <summary>Server: <paramref name="claimed"/> held to at most <see cref="MaxTicksBack"/> behind <paramref name="tick"/>.</summary>
-        public static uint BoundSeenTick(uint claimed, uint tick) =>
-            tick > MaxTicksBack && claimed < tick - MaxTicksBack ? tick - MaxTicksBack : claimed;
     }
 }

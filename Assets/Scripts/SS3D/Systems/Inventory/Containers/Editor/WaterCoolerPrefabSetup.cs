@@ -10,11 +10,9 @@ using SS3D.Systems.Substances.Editor;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Cleaning;
 using UnityEditor;
-using UnityEditor.Localization;
 using UnityEngine;
-using UnityEngine.Localization;
-using UnityEngine.Localization.Tables;
 using DB = UnityEditor.AssetDatabase;
+using SS3D.Localization;
 
 namespace SS3D.Systems.Inventory.Containers.Editor
 {
@@ -357,19 +355,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         private static void AddLines()
         {
-            StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection("Examine");
-            if (collection == null || collection.GetTable(new LocaleIdentifier("en")) is not StringTable table)
-            {
-                throw new System.InvalidOperationException("Missing Examine English table");
-            }
-
             foreach ((string key, string english) in Lines)
             {
-                table.AddEntry(key, english);
+                FluentSource.UpsertEnglish(key, english);
             }
-
-            EditorUtility.SetDirty(table);
-            EditorUtility.SetDirty(table.SharedData);
         }
     }
 }

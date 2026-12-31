@@ -135,6 +135,9 @@ namespace SS3D.UI.MachineInterface.Components
 
         public override VisualElement contentContainer => _screenContent;
 
+        /// <summary>The strip with the model, the state and the close button; the window is dragged by it.</summary>
+        public VisualElement Header => _chassisHeader;
+
         public VisualElement Screen => _screen;
 
         public ScrollView ScreenScroll => _scrollView;

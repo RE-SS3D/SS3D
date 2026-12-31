@@ -5,7 +5,6 @@ using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Inventory.Items;
-using SS3D.Systems.Selection;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,7 +16,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 {
     /// <summary>
     /// Tier-B recipe for building disposals (design disposal.md §3): the loose construct item, which wears the meshes of
-    /// the piece it will become, the pipe dispenser (the table booze dispenser's model, stood on the floor) and the
+    /// the piece it will become, the pipe dispenser (its model from <c>Tools/export_trash_room.py</c>) and the
     /// health of the disposal machines. Run after the unit and pipe recipes. Idempotent. No MenuItem: call
     /// <see cref="SetupAll"/>.
     /// </summary>
@@ -36,8 +35,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string MachineTiles = "Assets/Content/Data/TileMap/Resources/Furniture/Machines/Disposal/";
         private const string Dispenser = "DisposalPipeDispenser";
 
-        /// <summary>The booze dispenser is modelled to sit on a counter; this stands it on the floor.</summary>
-        private const float CounterHeight = 0.75f;
+        private const string DispenserModel = "Assets/Art/Models/Furniture/Machines/Supply/DisposalPipeDispenser.fbx";
 
         /// <summary>/tg/'s disposal machines have twice the health of furniture (200 to 100).</summary>
         private const float MachineIntegrity = 32f;
@@ -311,17 +309,19 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             try
             {
                 root.name = Dispenser;
-                Transform body = root.transform.Find("Body");
-                if (body == null)
+                foreach (Transform child in root.transform.Cast<Transform>().ToArray())
                 {
-                    throw new InvalidOperationException("No Body in " + path);
+                    UnityEngine.Object.DestroyImmediate(child.gameObject);
                 }
 
-                body.localPosition = new Vector3(0f, -CounterHeight, 0f);
-
-                // A click takes the Selectable it lands on and reads that object's interactions, which are on the root.
-                Remove<Selectable>(body.gameObject);
-                GetOrAdd<DisposalPipeDispenser>(root);
+                MeshFilter body = DispenserPart(root, Dispenser, "Body");
+                MeshFilter lever = DispenserPart(root, "DisposalPipeDispenserLever", "Lever");
+                BoxCollider solid = GetOrAdd<BoxCollider>(root);
+                solid.center = body.sharedMesh.bounds.center;
+                solid.size = body.sharedMesh.bounds.size;
+                SerializedObject dispenser = new(GetOrAdd<DisposalPipeDispenser>(root));
+                dispenser.FindProperty("_lever").objectReferenceValue = lever.transform;
+                dispenser.ApplyModifiedPropertiesWithoutUndo();
                 if (!root.TryGetComponent(out FloorBolts _))
                 {
                     FurnitureDragPrefabSetup.Apply(root);
@@ -344,6 +344,15 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             }
 
             DisposalPipePrefabSetup.RegisterTile(reference, path, Dispenser, BoozeTile, MachineTiles + Dispenser + ".asset");
+        }
+
+        private static MeshFilter DispenserPart(GameObject root, string from, string name)
+        {
+            MeshFilter source = Load<GameObject>(DispenserModel).GetComponentsInChildren<MeshFilter>(true)
+                .Single(filter => filter.sharedMesh.name == from);
+            return ImportedItemPrefab.EnsureMeshChild(root, name, source.sharedMesh,
+                ImportedItemPrefab.PaletteMaterials(source.GetComponent<MeshRenderer>().sharedMaterials), source.transform.position)
+                .GetComponent<MeshFilter>();
         }
 
         private static T Load<T>(string path)

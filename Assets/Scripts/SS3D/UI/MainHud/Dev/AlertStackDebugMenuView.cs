@@ -341,6 +341,8 @@ namespace SS3D.UI.MainHud.Dev
                 case AlertHazard.Invincible: _state.Invincible = severity; break;
                 case AlertHazard.TankLow: _state.TankLow = severity; break;
                 case AlertHazard.Shock: _state.Shock = severity; break;
+                case AlertHazard.Held: _state.Held = severity; break;
+                case AlertHazard.Choked: _state.Choked = severity; break;
             }
         }
 

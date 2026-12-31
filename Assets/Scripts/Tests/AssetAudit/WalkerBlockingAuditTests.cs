@@ -21,11 +21,13 @@ namespace SS3D.Tests.AssetAudit
         {
             // Tables and their frames
             "TableGlass", "TablePoker", "TableSteel", "TableWood", "TableFrameSteel", "TableFrameWood",
-            // Seats (/tg/ chairs and sofas aren't dense)
+            // Seats (/tg/ chairs and sofas aren't dense). Not a booth: it is solid to the floor (owner, 2026-12-30).
             "PlasticChair", "PlasticChairBlue", "PlasticChairGrey", "OfficeChair", "OfficeChairBlue", "OfficeChairGrey",
-            "DinnerBooth", "ShuttleSeat", "ShuttleSeatCommand",
+            "ShuttleSeat", "ShuttleSeatCommand",
             // Flat on the floor, or small on a pipe
-            "Vent", "AtmosInjector", "ScrubberIntake", "CargoPad", "AtmosMeter", "FloorDrain",
+            "Vent", "AtmosInjector", "ScrubberIntake", "CargoPad", "AtmosMeter", "FloorDrain", "ConveyorBelt", "MassDriver",
+            // Open at both ends for its belt
+            "Recycler",
         };
 
         [Test]

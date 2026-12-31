@@ -160,6 +160,49 @@ namespace EditorTests
         }
 
         [Test]
+        public void TheCallWithoutAConsole_IsSlower_AndCanBeRecalled()
+        {
+            EvacStateMachine evac = new();
+            Assert.IsFalse(evac.CallWithoutConsole(hasDock: false));
+            Assert.IsTrue(evac.CallWithoutConsole(hasDock: true));
+            Assert.AreEqual(EvacTimes.Arrival * 2.5f, evac.SecondsLeft, 0.01f);
+            StringAssert.Contains("12 minutes and 30 seconds", EvacText.CalledWithoutConsole(evac.SecondsLeft));
+            Assert.IsFalse(evac.CallWithoutConsole(true), "Once");
+            Assert.AreEqual(EvacRefusal.None, evac.Recall(), "From a console built since, or by an admin");
+        }
+
+        [Test]
+        public void LosingTheLastConsole_IsAnsweredOnce()
+        {
+            EvacConsoleWatch watch = new();
+            Assert.IsFalse(watch.IsDue(0, EvacPhase.Idle), "A station that never had one");
+            Assert.IsFalse(watch.IsDue(2, EvacPhase.Idle));
+            Assert.IsFalse(watch.IsDue(1, EvacPhase.Idle), "One is left");
+            Assert.IsTrue(watch.IsDue(0, EvacPhase.Idle));
+            Assert.IsFalse(watch.IsDue(0, EvacPhase.Idle), "An admin's recall isn't overruled");
+
+            watch.IsDue(1, EvacPhase.Idle);
+            Assert.IsTrue(watch.IsDue(0, EvacPhase.Idle), "A rebuilt one counts again");
+        }
+
+        [Test]
+        public void LosingTheLastConsole_WaitsForAShuttleFlyingBack_AndLeavesOneOnItsWay()
+        {
+            EvacConsoleWatch watch = new();
+            watch.IsDue(1, EvacPhase.Returning);
+            Assert.IsFalse(watch.IsDue(0, EvacPhase.Returning));
+            Assert.IsTrue(watch.IsDue(0, EvacPhase.Idle));
+
+            watch.IsDue(1, EvacPhase.Called);
+            Assert.IsFalse(watch.IsDue(0, EvacPhase.Called));
+            Assert.IsFalse(watch.IsDue(0, EvacPhase.Idle));
+
+            watch.IsDue(1, EvacPhase.Idle);
+            watch.Reset();
+            Assert.IsFalse(watch.IsDue(0, EvacPhase.Idle), "Another map");
+        }
+
+        [Test]
         public void AResetAfterAnAutomaticCall_LeavesNothing()
         {
             EvacStateMachine evac = new();

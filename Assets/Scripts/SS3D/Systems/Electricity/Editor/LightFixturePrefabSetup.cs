@@ -10,11 +10,9 @@ using SS3D.Systems.Selection;
 using SS3D.Systems.Tile;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
-using UnityEditor.Localization;
 using UnityEngine;
-using UnityEngine.Localization;
-using UnityEngine.Localization.Tables;
 using DB = UnityEditor.AssetDatabase;
+using SS3D.Localization;
 
 namespace SS3D.Systems.Electricity.Editor
 {
@@ -250,18 +248,13 @@ namespace SS3D.Systems.Electricity.Editor
 
         private static void WireExamine(GameObject root, BulbItem spec)
         {
-            StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection("Examine");
-            if (collection == null || collection.GetTable(new LocaleIdentifier("en")) is not StringTable table)
-                throw new InvalidOperationException("Missing Examine English table");
             string key = "items.parts." + ToSnake(spec.Name);
-            table.AddEntry(key + ".name", spec.Title);
-            table.AddEntry(key + ".desc", spec.Description);
-            EditorUtility.SetDirty(table);
-            EditorUtility.SetDirty(table.SharedData);
+            FluentSource.UpsertEnglish(key + ".name", spec.Title);
+            FluentSource.UpsertEnglish(key + ".desc", spec.Description);
 
             ExamineData data = EnsureAsset<ExamineData>(ExamineFolder + spec.Name + ".asset");
-            data.Name = new LocalizedString("Examine", key + ".name");
-            data.Description = new LocalizedString("Examine", key + ".desc");
+            data.NameKey = key + ".name";
+            data.DescriptionKey = key + ".desc";
             EditorUtility.SetDirty(data);
             if (!root.TryGetComponent(out SimpleExaminable examinable)) examinable = root.AddComponent<SimpleExaminable>();
             SerializedObject examine = new(examinable);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the disposals test station: one brightly lit hall with every disposal piece, machine and item.
+"""Builds the disposals test station: a brightly lit hall with every disposal piece, machine and item, and a trash room.
 
 Writes Builds/Game/Data/StationTemplates/disposaltest.json, where the game lists it. Run from anywhere; no Unity
 needed. --map prints the layout.
@@ -15,6 +15,12 @@ The hall, north up:
   south-east  two units merging through a mirrored junction
   outer ring  one long run, for riding
   south       bare plating, the pipe dispenser, rapid pipe dispensers, loose pieces and tools for building
+  west, outside  the trash room, on the plan of MetaStation's (its disposals area in MetaStation.dmm), a tile for a tile and
+              without its belt in from the corridor, and with plain panes for its sliding panel doors, or nothing where
+              one crosses a belt. The unit by the south-west door sends its load to the outlet; belts take it through
+              the recycler, past the stacker, which picks out the sheets, and on to the mass driver and a blast door to
+              space. The stacker's stacks go down a chute and come out in the hall
+  middle      a nuclear device, its disk, and where operatives start, without which Secret, Quickplay's mode, won't start
 Pipes run over bare plating so they can be seen and clicked.
 """
 
@@ -38,12 +44,41 @@ NORTH, EAST, SOUTH, WEST = 0, 2, 4, 6
 STEP = {NORTH: (0, 1), EAST: (1, 0), SOUTH: (0, -1), WEST: (-1, 0)}
 CHUNK = 16
 # TileLayer.WallMountHigh and WallMountLow hold up to four objects a cell.
-CARDINAL_LAYERS = {5, 6}
+CARDINAL_LAYERS = {5, 6, 14}
 
 # The hall's inside, inclusive.
 MIN_X, MAX_X, MIN_Z, MAX_Z = -12, 12, -9, 9
 BUILDING_AREA = {(x, z) for x in range(-5, 3) for z in range(-6, -3)}
 PILLARS = [(-3, 6), (3, 6), (-10, 4), (0, 4), (3, -2), (-5, -2), (-10, -4), (9, 1)]
+
+# The trash room as MetaStation has it, north up; its right-hand wall is the hall's. '#' wall, 'w' reinforced window, '.' floor,
+# 'D' blast door, 'A' airlock, ' ' space. The two rows under it are the maintenance corridor along its south side,
+# whose belt into the room, beside the airlock, is a wall here.
+ROOM_PLAN = (
+    "##wwwww#",
+    "D.w....#",
+    "#D#....#",
+    "w.#....A",
+    "#.#....#",
+    "#......#",
+    "#......#",
+    "###A####",
+    "#......#",
+    "#......A",
+    "########",
+)
+# Where MetaStation's mass driver is on the hall's grid; room() counts from it, y down as in the map file.
+ROOM_ORIGIN = (MIN_X - 7, 6)
+
+
+def room(x, y):
+    return ROOM_ORIGIN[0] + x, ROOM_ORIGIN[1] - y
+
+
+ROOM = {room(x - 1, y - 1): mark for y, row in enumerate(ROOM_PLAN) for x, mark in enumerate(row) if mark != " "}
+ROOM_INSIDE = {cell for cell, mark in ROOM.items() if mark not in "#w"}
+# What a lever, a button or a console works has its number (MachineLink).
+BELT_LINK, STACKER_LINK, LAUNCH_LINK, VENT_LINK = 1, 2, 3, 4
 
 # Destinations (DisposalDestination) and what a sorting junction stores: one bit each, bit 0 meaning wrapped parcels.
 DISPOSALS, CARGO_BAY, MEDBAY = 1, 2, 9
@@ -57,7 +92,7 @@ MACHINES = ("DisposalBin", "DisposalOutlet", "DeliveryChute")
 
 
 class Assets:
-    """Tile and item assets by name, with the id and layer a save records."""
+    """Tile and item assets by file name, with the id, layer and name a save records."""
 
     def __init__(self):
         self.files = {path.stem: path for path in TILES.rglob("*.asset")}
@@ -75,7 +110,7 @@ class Assets:
             reference = self.by_guid[guid].read_text(encoding="utf-8")
             layer = re.search(r"^  layer: (\d+)", text, re.M)
             self.cache[name] = (re.search(r"^  Id: (\w+)", reference, re.M).group(1),
-                                int(layer.group(1)) if layer else None)
+                                int(layer.group(1)) if layer else None, self.by_guid[guid].stem)
         return self.cache[name]
 
 
@@ -95,7 +130,7 @@ def setup(key, **values):
 def holding(assets, *names):
     """What a parcel holds: the setup its container saves."""
     return setup("container:Container", items=[
-        {"id": assets.get(name)[0], "itemName": name, "position": {"x": index, "y": 0}, "count": 1}
+        {"id": assets.get(name)[0], "itemName": assets.get(name)[2], "position": {"x": index, "y": 0}, "count": 1}
         for index, name in enumerate(names)])
 
 
@@ -106,23 +141,24 @@ class Station:
         self.items = []
 
     def place(self, name, cell, direction=NORTH, *entries):
-        asset_id, layer = self.assets.get(name)
+        asset_id, layer, saved_name = self.assets.get(name)
         placed = self.tiles.setdefault((layer, *cell), [])
         if placed and layer not in CARDINAL_LAYERS:
             raise SystemExit(f"{name} and {placed[0]['tileObjectSOName']} both want layer {layer} at {cell}")
-        record = {"id": asset_id, "tileObjectSOName": name,
+        record = {"id": asset_id, "tileObjectSOName": saved_name,
                   "origin": {"x": cell[0] % CHUNK, "y": cell[1] % CHUNK}, "dir": direction}
         if entries:
             record["setup"] = list(entries)
         placed.append(record)
 
     def item(self, name, x, z, y=0.15, *entries):
-        asset_id, _ = self.assets.get(name)
-        record = {"id": asset_id, "itemName": name, "worldPosition": {"x": x, "y": y, "z": z},
+        asset_id, _, saved_name = self.assets.get(name)
+        record = {"id": asset_id, "itemName": saved_name, "worldPosition": {"x": x, "y": y, "z": z},
                   "rotation": {"x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0}}
         if entries:
             record["setup"] = list(entries)
         self.items.append(record)
+        return record
 
     def segment(self, cell, *ends):
         bits = 0
@@ -201,14 +237,29 @@ def build_shell(station):
             cell = (x, z)
             station.place("Plenum", cell)
             if x in (MIN_X - 1, MAX_X + 1) or z in (MIN_Z - 1, MAX_Z + 1) or cell in PILLARS:
-                if cell in pipes or cell in machines:
+                if ROOM.get(cell) == "A":
+                    continue
+                # The trash room's pipes run under the wall between the two, as a station's do.
+                if cell in machines or (cell in pipes and cell[0] != MIN_X - 1):
                     raise SystemExit(f"a wall stands on the disposals at {cell}")
                 station.place("DualGridSteelWall", cell)
             elif cell in machines or (cell not in pipes and cell not in BUILDING_AREA):
                 station.place("TileWhite", cell)
 
+    for cell, mark in sorted(ROOM.items()):
+        if cell[0] == MIN_X - 1:
+            continue  # the hall's wall
+        station.place("Plenum", cell)
+        if mark in "#w":
+            station.place("DualGridSteelWall" if mark == "#" else "DualGridSteelWindowReinforced", cell)
+        elif mark == "." and cell not in pipes:
+            station.place("TilePlating", cell)
+
 
 def build_lights(station):
+    for x, y, direction in ((0, -1, SOUTH), (-1, 5, EAST), (-1, 3, EAST), (6, 0, WEST), (6, 5, WEST), (4, 6, NORTH), (1, 3, EAST),
+                            (1, 9, NORTH), (4, 9, NORTH)):
+        station.place("LightTubeFixture", room(x, y), direction)
     for x in (-11, -8, -5, -2, 1, 4, 7, 10):
         station.place("LightTubeFixture", (x, MAX_Z + 1), SOUTH)
         station.place("LightTubeFixture", (x, MIN_Z - 1), NORTH)
@@ -301,8 +352,63 @@ def build_disposals(station):
     station.run(path((-3, -4), (0, -4)), head=WEST)
     station.outlet((0, -4), EAST)
 
+    # Into the trash room, onto its belt; and what its stacker sends down the chute, back out into the hall.
+    station.run(path((MIN_X, -1), room(1, 7), room(1, 5), room(0, 5)))
+    station.unit((MIN_X, -1))
+    station.outlet(room(0, 5), EAST)
+    station.run(path(room(2, 3), room(2, 2), (MIN_X, 4), (MIN_X, 6)))
+    station.place("DeliveryChute", room(2, 3), EAST)
+    station.outlet((MIN_X, 6), EAST)
+
     station.place("DisposalPipeDispenser", (-6, -5), EAST)
     station.lay_trunks()
+
+
+def linked(number):
+    return setup("machine.link", id=number)
+
+
+def build_trash_room(station):
+    """MetaStation's machines where it has them."""
+    for cell, mark in ROOM.items():
+        if mark == "A":
+            station.place("AirlockMaintenance", cell, EAST if cell[0] == MIN_X - 1 else NORTH)
+
+    # In from the outlet, through the recycler, round past the stacker and up to the driver.
+    belts = [((1, 5), EAST), ((2, 5), EAST), ((4, 5), NORTH), ((4, 4), WEST), ((3, 4), WEST), ((2, 4), WEST),
+             ((1, 4), WEST), ((0, 4), NORTH), ((0, 3), NORTH), ((0, 2), NORTH), ((0, 1), NORTH), ((3, 3), WEST)]
+    for cell, direction in belts:
+        station.place("ConveyorBelt", room(*cell), direction, linked(BELT_LINK))
+    station.place("Recycler", room(3, 5), EAST, linked(BELT_LINK))
+    # In from the belt to its south, out onto the one to its west.
+    station.place("StackingMachine", room(4, 3), NORTH, linked(STACKER_LINK), setup("stacker", side=1))
+    station.place("StackingConsole", room(6, 3), WEST, linked(STACKER_LINK))
+    station.place("ConveyorLever", room(2, 0), SOUTH, linked(BELT_LINK))
+
+    station.place("MassDriver", room(0, 0), WEST, linked(LAUNCH_LINK))
+    station.place("BlastDoor", room(-1, 0), WEST, linked(LAUNCH_LINK))
+    station.place("LaunchConsole", room(1, 1), EAST, linked(LAUNCH_LINK))
+    # The vent door between the belts and the driver, open until its button or a launch shuts it. A launch does so in place
+    # of MetaStation's pair of air shield generators, and opens it again after.
+    station.place("BlastDoor", room(0, 1), NORTH, linked(VENT_LINK), setup("blastdoor", open=True, sealsFor=LAUNCH_LINK))
+    station.place("DoorButton", room(1, 2), EAST, linked(VENT_LINK))
+
+    # The glass screen between the belts and the room, from the chute round the stacker to the south wall. MetaStation has
+    # small sliding doors in it at (3, 3), (4, 4) and (4, 5), here plain panes: the airlock at (2, 6) leads to the belts. The
+    # one across a belt, (2, 3) east, is left out.
+    for cell, sides in (((2, 3), (NORTH, SOUTH, WEST)), ((3, 3), (NORTH,)), ((4, 3), (NORTH, EAST)), ((4, 4), (EAST,)),
+                        ((4, 5), (EAST,))):
+        for side in sides:
+            station.place("GlassPane", room(*cell), side)
+
+    station.place("PlasticChairGrey", room(2, 1), WEST)
+    station.place("Locker", room(5, 0), SOUTH)
+    # Things to send down the belts: its litter, scrap the recycler takes, and a crate.
+    for name, x, y in (("TrashBag", 0, 2), ("SodaCanCola", 3, 4), ("TrashBag", 1, 4), ("LightTubeBroken", 2, 4)):
+        station.item(name, *room(x, y), 0.32 if name == "LightTubeBroken" else 0.45)
+    for index, name in enumerate(("Crowbar", "Wrench", "FireExtinguisher", "Welder", "ScrewdriverBlue", "Multitool")):
+        station.item(name, room(3, 1)[0] + (index % 3) * 0.5, room(3, 1)[1] - (index // 3) * 0.5)
+    station.place("SupplyCrate", room(4, 7), SOUTH)
 
 
 def build_items(station):
@@ -324,15 +430,22 @@ def build_items(station):
         for index, tool in enumerate(("Wrench", "Welder", "Crowbar", "ScrewdriverBlue", "Multitool")):
             station.item(tool, spot[0] + index * 0.55, spot[1] + base)
 
-    # Filled parcels beside the sorting office's unit, most of them tagged; each takes the shape of what is in it.
-    for index, (name, destination, content) in enumerate((
-            ("Parcel", CARGO_BAY, "Crowbar"), ("ParcelSmall", MEDBAY, "EpinephrineMedipen"),
-            ("ParcelBulky", DISPOSALS, "FireExtinguisher"), ("ParcelHuge", None, "OxygenTank"),
-            ("Parcel", None, "M16A1"))):
+    # To build belts, a lever, buttons and glass panes with.
+    for index, sheets in enumerate(("SteelSheet", "SteelSheet", "SteelSheet", "GlassSheet", "ElectricalCable")):
+        station.item(sheets, 5.0 + index * 0.55, -1.0)
+
+    # Filled parcels beside the sorting office's unit, most of them tagged; each takes the shape of what is in it,
+    # so how high its middle lies on the floor goes by that.
+    for index, (name, destination, content, height) in enumerate((
+            ("Parcel", CARGO_BAY, "Crowbar", 0.08), ("ParcelSmall", MEDBAY, "EpinephrineMedipen", 0.08),
+            ("ParcelBulky", DISPOSALS, "FireExtinguisher", 0.2), ("ParcelHuge", None, "OxygenTank", 0.13),
+            ("Parcel", None, "M16A1", 0.08))):
         entries = [holding(station.assets, content)]
         if destination is not None:
             entries.append(setup("disposal.parcel", destination=destination))
-        station.item(name, -11.0 + index * 1.2, 3.0, 0.4, *entries)
+        parcel = station.item(name, -11.0 + index * 1.2, 3.0, height, *entries)
+        # Its sticker to the south, where the camera starts.
+        parcel["rotation"] = {"x": 0.0, "y": 1.0, "z": 0.0, "w": 0.0}
 
     # Before the chute: a wrapped crate to shove in, one to wrap, and a locker of each kind.
     station.place("SupplyCrate", (-11, -3), SOUTH, setup("disposal.wrapping", destination=CARGO_BAY))
@@ -353,11 +466,17 @@ def build_items(station):
     for x in (-11.8, -11.5):
         station.item("Paper", x, 3.6)
 
+    # A round in Secret or Nuclear Emergency needs both (MapValidator).
+    station.place("NukeCart", (4, 5), SOUTH)
+    station.item("NuclearAuthenticationDisk", 5.0, 5.0)
+
     junk = ("SodaCanCola", "SodaCanTonic", "SodaCanBeepyLime", "SodaCanCannedAir", "LightTubeBroken",
             "LightBulbBroken", "SodaCanDukePurpleTea", "SodaCanBeepsSoda")
     for heap, (x, z) in enumerate(((-11.0, 7.0), (-11.0, 2.0), (6.0, 7.0), (4.0, -5.0), (-11.0, -7.0))):
         for index in range(6):
-            station.item(junk[(heap + index) % len(junk)], x + (index % 3) * 0.4, z + (index // 3) * 0.4)
+            name = junk[(heap + index) % len(junk)]
+            # A light tube stays where it is put, so that is on the floor; the rest drop.
+            station.item(name, x + (index % 3) * 0.4, z + (index // 3) * 0.4, 0.045 if name == "LightTubeBroken" else 0.15)
 
     # One of each loose piece, unwrenched, south of the building area.
     for index, piece in enumerate((PIPE, BENT, JUNCTION, SORTING, TRUNK, UNIT, OUTLET, CHUTE, ROTATOR)):
@@ -373,6 +492,8 @@ def tilemap_payload(station):
     for x in range(MIN_X - 1, MAX_X + 2):
         for z in range(MIN_Z - 2, MAX_Z + 2):
             chunks.setdefault((x // CHUNK, z // CHUNK), [])
+    for _, x, z in station.tiles:
+        chunks.setdefault((x // CHUNK, z // CHUNK), [])
     for (layer, x, z), placed in sorted(station.tiles.items()):
         chunks[(x // CHUNK, z // CHUNK)].append((layer, x % CHUNK, z % CHUNK, placed))
 
@@ -393,7 +514,8 @@ def tilemap_payload(station):
         for local_z in range(CHUNK):
             for local_x in range(CHUNK):
                 cell = (chunk_x * CHUNK + local_x, chunk_z * CHUNK + local_z)
-                if MIN_X <= cell[0] <= MAX_X and MIN_Z <= cell[1] <= MAX_Z and cell not in PILLARS:
+                hall = MIN_X <= cell[0] <= MAX_X and MIN_Z <= cell[1] <= MAX_Z and cell not in PILLARS
+                if hall or cell in ROOM_INSIDE:
                     areas[local_z * CHUNK + local_x] = 1
 
         saved_chunks.append({"chunkKey": {"x": chunk_x, "y": chunk_z},
@@ -410,10 +532,13 @@ def envelope(station):
         "apcWorldPosition": {"x": 0.0, "y": 0.0, "z": MIN_Z - 1}, "hasDepartmentalLightTint": False,
         "departmentalLightTint": {"r": 0.0, "g": 0.0, "b": 0.0, "a": 0.0}, "defaultRequiredAccessBits": 0,
         "lightingSwitchOn": True}]}
-    jobs = ("Assistant", "Engineer", "Captain", "Security", "Doctor")
+    jobs = ("Assistant", "Engineer", "Captain", "Chemist", "Security", "Doctor", "Bartender", "Janitor")
     spawns = {"records": [{"kind": 0, "jobName": job, "antagonistCategory": 0,
-                           "position": {"x": 5.0 + index % 3, "y": 0.0, "z": -1.0 - index // 3}, "direction": 0}
-                          for index, job in enumerate(jobs)]}
+                           "position": {"x": 5.0 + index % 4, "y": 0.0, "z": -1.0 - index // 4}, "direction": 0}
+                          for index, job in enumerate(jobs)]
+              # SpawnPointKind.Antagonist, AntagonistSpawnCategory.NuclearOperatives.
+              + [{"kind": 1, "jobName": "", "antagonistCategory": 2, "position": {"x": 1.0 + index, "y": 0.0, "z": 4.0},
+                  "direction": 0} for index in range(4)]}
 
     def chunk(name, payload):
         return {"contributorId": name, "payloadJson": json.dumps(payload, separators=(",", ":"))}
@@ -427,9 +552,13 @@ def envelope(station):
 
 def print_map(station):
     """North up. Machines: U unit, O outlet, C chute, D dispenser, S storage unit. Pipes: = segment, T trunk,
-    J junction, Y Y-junction, F sorting, R rotator. # wall, . floor, : bare plating."""
+    J junction, Y Y-junction, F sorting, R rotator. Trash room: > belt, L lever, X recycler, P stacking machine, M mass
+    driver, B blast door, b button, c console, + airlock, w window,
+    , plating. # wall, . floor, : bare frame over a pipe."""
     marks = (("DisposalBin", "U"), ("DisposalOutlet", "O"), ("DeliveryChute", "C"), ("DisposalPipeDispenser", "D"),
-             ("SMES", "S"), ("APC", "A"), ("DisposalSorting", "F"), ("DisposalSortingFlipped", "F"),
+             ("ConveyorBelt", ">"), ("ConveyorLever", "L"), ("Recycler", "X"), ("StackingMachine", "P"), ("MassDriver", "M"),
+             ("BlastDoor", "B"), ("DoorButton", "b"), ("LaunchConsole", "c"),
+             ("StackingConsole", "c"), ("AirlockMaintenance", "+"), ("DualGridSteelWindowReinforced", "w"), ("TilePlating", ","), ("SMES", "S"), ("APC", "A"), ("DisposalSorting", "F"), ("DisposalSortingFlipped", "F"),
              ("DisposalYJunction", "Y"), ("DisposalJunction", "J"), ("DisposalJunctionFlipped", "J"),
              ("DisposalRotator", "R"), ("DisposalRotatorFlipped", "R"), ("DisposalPipes", "="), ("DisposalTrunk", "T"), ("DualGridSteelWall", "#"), ("TileWhite", "."), ("Plenum", ":"))
     names = {}
@@ -437,7 +566,7 @@ def print_map(station):
         names.setdefault((x, z), set()).update(o["tileObjectSOName"] for o in placed)
     for z in range(MAX_Z + 1, MIN_Z - 3, -1):
         print("".join(next((mark for name, mark in marks if name in names.get((x, z), ())), " ")
-                      for x in range(MIN_X - 1, MAX_X + 2)), z)
+                      for x in range(ROOM_ORIGIN[0] - 1, MAX_X + 2)), z)
 
 
 def main():
@@ -447,6 +576,7 @@ def main():
 
     station = Station(Assets())
     build_disposals(station)
+    build_trash_room(station)
     build_shell(station)
     build_lights(station)
     build_power(station)

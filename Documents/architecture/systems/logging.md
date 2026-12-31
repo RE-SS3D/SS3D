@@ -37,7 +37,8 @@ Lines a playtest's server log can be read back from (added after the 2026-12-04/
 | `Chat R{roundId} {chatLine}` | `CommsSubSystem.AppendServerLogLine` | Every chat line, also in `Comms.txt` with UTC time, round id and ckey; local speech included |
 | `Death of {character} ({ckey}) at {position}, {openPanels} storage panels open` | `Human.LogDeath` | Every player death |
 | `Client report ({reason}) from {ckey} on {version}: {summary}` | `BugReportIntake`, full report in `ServerMeta/client-reports.jsonl` | Player builds send these without F8 (`ClientAutoReports`): the first of each exception per session, a connection lost without leaving, a crash (session marker left behind, with the end of `Player-prev.log`). They wait on disk until the next accepted login; at most 10 per player per hour |
-| `Server refused … for {ckey}` | `InteractionController.LogRevalidationFailure` | Adds the player, eye distance and the target's container |
+| `Moved {name} back into the station: found at {from} …` | `StationBoundsRescue.LogRescue` | An item or body was above the ceiling or below the deck and was put back: look for the way out. Debug while a round reset or a map load takes the floors away |
+| `Server refused … for {ckey}` | `InteractionController.LogRevalidationFailure` | `InteractionRefusalLog`. Adds the player, eye distance and the target's container. Debug for a lone refusal, which a click on a stale view earns rightly; a warning starting `Repeated:` once the same action on the same target is refused three times with no other refusal and at most 10 s between (`RefusalStreaks`): the client and server disagree, look into it. Clicks on an item that no longer exists stay Debug |
 
 A log watcher on the server host can alert on lag from it: a minute that dropped 5% of its ticks, or bunched ticks in 20% of its frames, is a good threshold.
 

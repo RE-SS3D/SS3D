@@ -202,7 +202,7 @@ namespace SS3D.Systems.Health
         }
 
         // Everything worn and held comes loose where it is.
-        private static List<Item> ReleaseCarried(GameObject body)
+        internal static List<Item> ReleaseCarried(GameObject body)
         {
             List<Item> carried = new();
             foreach (AttachedContainer container in body.GetComponentsInChildren<AttachedContainer>())

@@ -675,9 +675,10 @@ Patterns that were copied instead of shared, each the template the next feature 
   compares. About 17 tool interactions (wrench ×5, pry ×5, cut and screw ×4) are each their own `DelayedInteraction` class
   with its own delay, sound and narration; the four welder jobs share `WelderInteraction` (2026-12-22). Fix: one `ToolKind` resolver and a data-driven "tool step on target" interaction, as
   Assembly steps already are.
-- **Cloning a live object for display, five times,** each copy forgetting a different strip step (`MagazineDrop.cs:61`,
-  `SupplyCrateContentsPreview`, `Item.cs:773`, `OfflineHumanoid`, `ConstructionGhostPresenter.cs:89`): `5b00b4d8`, `8154bbe5`,
-  `f2c9f531`, `1fa8b78f`. Fix: one display-clone helper that strips network, physics, audio and behaviour components.
+- **Cloning a live object for display, four times,** each copy forgetting a different strip step (`MagazineDrop.cs:61`,
+  `Item.cs:773`, `OfflineHumanoid`, `ConstructionGhostPresenter.cs:89`): `5b00b4d8`, `8154bbe5`, `f2c9f531`, `1fa8b78f`. Fix: one
+  display-clone helper that strips network, physics, audio and behaviour components. Where an item's meshes are enough, there is
+  one now: `ItemMeshCopy` (2026-12-29), which `SupplyCrateContentsPreview` and `VendorShelves` share.
 - **Cursor picking in about 14 places** with different masks, ranges and trigger handling (`ReticleReadout.cs:115` hits
   triggers, `StoragePanelHost.cs:709` ignores them at 100 m, `ConstructionItemPick.cs:66` at 500 m), so the reticle and the
   click can disagree. Fix: one pointer-pick service with named query profiles.

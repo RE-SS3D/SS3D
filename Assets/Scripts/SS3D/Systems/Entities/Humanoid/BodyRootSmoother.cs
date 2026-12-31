@@ -86,8 +86,8 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Before the step: a reconcile moved the root for no fault of the owner's (it changed grids, which peers show at
-        /// different ticks). The step runs from where the server says, and the draw gets there over half a second
+        /// Before the step: a reconcile moved the root for no fault of the owner's (it changed grids, or got up on a
+        /// running belt, which peers show at different ticks). The step runs from where the server says, and the draw gets there over half a second
         /// or more (<see cref="FadeOut"/>). A jump during a fade goes on at the speed the fade had: stopping it there would brake the body in one frame.
         /// </summary>
         public void Absorb(Transform root)

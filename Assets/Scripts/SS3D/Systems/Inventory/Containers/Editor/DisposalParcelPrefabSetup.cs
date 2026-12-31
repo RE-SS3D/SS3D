@@ -20,8 +20,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     /// <summary>
     /// Tier-B recipe for wrapped parcels (design disposal.md §4): a parcel per size, the package wrapper that makes them,
     /// the destination tagger that labels them, the box cutter that opens them, the shreds that tearing one leaves and the
-    /// tube a used-up roll leaves; also the rapid pipe dispenser. The art's cardboard box stands for a parcel, its paper roll
-    /// for the wrapper, a tape roll's core for the tube, its hand labeler for the tagger and, until it has one, the kitchen
+    /// tube a used-up roll leaves; also the rapid pipe dispenser. The art's paper roll stands for the wrapper, a tape roll's core for the tube, its hand labeler for the tagger and, until it has one, the kitchen
     /// knife for the box cutter. Idempotent. No MenuItem: call <see cref="SetupAll"/>, or <c>-executeMethod
     /// SS3D.Systems.Inventory.Containers.Editor.DisposalParcelPrefabSetup.SetupAll</c>.
     /// </summary>
@@ -30,7 +29,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string Folder = "Assets/Content/WorldObjects/Items/Functional/Tools/Logistics/";
         private const string SizeTableFolder = "Functional/Tools/Logistics/";
         private const string Art = "Assets/Art/Models/Items/Functional/Tools/Logistics";
-        private const string BoxModel = "Assets/Art/Models/Items/Functional/Storage/Objects/SurvivalBox.fbx";
+        private const string Packages = "Assets/Art/Models/Items/Functional/Storage/Objects/";
         private const string RollModel = "Assets/Art/Models/Items/Functional/Tools/Custodial/ToiletPaper.fbx";
         private const string LabelerModel = "Assets/Art/Models/Items/Functional/Generic/HandLabeler.fbx";
         private const string TubeModel = "Assets/Art/Models/Items/Functional/Tools/Generic/CardboardTube.fbx";
@@ -44,8 +43,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string LeftGripChild = "AttachmentPointAlt";
         private const string NoteChild = "NoteAnchor";
         private const string LabelChild = "TagLabel";
-        private const string LabelModel = "Assets/Art/Models/Items/Functional/Storage/Objects/ParcelTag.fbx";
-        private const string LabelArtMesh = "CardboardBoxBarCode";
+        private const string LabelArtMesh = "ParcelLabel";
         private const string ShredsModel = "Assets/Art/Models/Items/Functional/Storage/Objects/WrappingShreds";
         private const string ShredsPrefab = "Assets/Content/WorldObjects/World/Litter/WrappingShreds.prefab";
         private const string ShredsExamine = "Assets/Content/Data/Examine/String/World/WrappingShreds.asset";
@@ -74,12 +72,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         private static ObjectAssetReference BuildParcel(string name, float length, NetworkObject shreds)
         {
-            Mesh mesh = Fitted(BoxModel, name, length, out Material[] materials, out float scale);
-            // The art's label, where it sits on the box's side.
-            Mesh label = ImportedItemPrefab.BakeMesh(LabelModel, LabelArtMesh, Art + "/" + name + "LabelMesh.asset", false,
+            Mesh mesh = Fitted(Packages + name + ".fbx", name, length, out Material[] materials);
+            // One sticker for every size of parcel.
+            Mesh label = ImportedItemPrefab.BakeMesh(Packages + "Parcel.fbx", LabelArtMesh, Art + "/ParcelLabelMesh.asset", false,
                 out _, out Material[] labelSource);
-            Scale(label, scale);
-            label.name = name + "LabelMesh";
             return Build(name, "Parcel", "items.tools.parcel", "A brown paper delivery parcel.", mesh, materials, keepContainer: true,
                 (root, reference) =>
                 {
@@ -110,6 +106,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                     tag.gameObject.layer = root.layer;
                     GetOrAdd<MeshFilter>(tag.gameObject).sharedMesh = label;
                     Draw(GetOrAdd<MeshRenderer>(tag.gameObject), ImportedItemPrefab.PaletteMaterials(labelSource));
+                    ParcelShape.PlaceSticker(tag, label.bounds, mesh.bounds, Vector3.one);
                     tag.gameObject.SetActive(false);
 
                     SerializedObject parcel = new(GetOrAdd<Parcel>(root));
@@ -123,7 +120,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         private static ObjectAssetReference BuildWrapper(IReadOnlyList<ObjectAssetReference> parcels, ObjectAssetReference tube)
         {
-            Mesh mesh = Fitted(RollModel, "PackageWrapper", 0.22f, out Material[] materials, out _);
+            Mesh mesh = Fitted(RollModel, "PackageWrapper", 0.22f, out Material[] materials);
             return Build("PackageWrapper", "Package Wrapper", "items.tools.package_wrapper",
                 "You can use this to wrap items in.", mesh, materials,
                 keepContainer: false, (root, reference) =>
@@ -149,14 +146,14 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         private static ObjectAssetReference BuildTube()
         {
-            Mesh mesh = Fitted(TubeModel, "CardboardTube", 0.11f, out Material[] materials, out _);
+            Mesh mesh = Fitted(TubeModel, "CardboardTube", 0.11f, out Material[] materials);
             return Build("CardboardTube", "Cardboard Tube", "items.tools.cardboard_tube", "A tube... of cardboard.", mesh,
                 materials, keepContainer: false, (root, reference) => { });
         }
 
         private static void BuildDispenser()
         {
-            Mesh mesh = Fitted(DispenserModel, "RapidPipeDispenser", 0.45f, out Material[] materials, out _);
+            Mesh mesh = Fitted(DispenserModel, "RapidPipeDispenser", 0.45f, out Material[] materials);
             Build("RapidPipeDispenser", "Rapid Pipe Dispenser", "items.tools.rapid_pipe_dispenser",
                 "A device used to rapidly pipe things.", mesh, materials, keepContainer: false,
                 (root, reference) =>
@@ -169,7 +166,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         private static void BuildTagger()
         {
-            Mesh mesh = Fitted(LabelerModel, "DestinationTagger", 0.26f, out Material[] materials, out _);
+            Mesh mesh = Fitted(LabelerModel, "DestinationTagger", 0.26f, out Material[] materials);
             Build("DestinationTagger", "Destination Tagger", "items.tools.destination_tagger",
                 "Used to set the destination of properly wrapped packages.", mesh, materials, keepContainer: false,
                 (root, reference) =>
@@ -215,6 +212,11 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 {
                     UnityEngine.Object.DestroyImmediate(box, true);
                 }
+
+                // The template lies frozen where a map puts it; these drop onto the floor.
+                SerializedObject body = new(root.GetComponent<Rigidbody>());
+                body.FindProperty("m_IsKinematic").boolValue = false;
+                body.ApplyModifiedPropertiesWithoutUndo();
 
                 Transform grip = ImportedItemPrefab.EnsureChild(root, GripChild);
                 if (!existed)
@@ -347,11 +349,11 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         }
 
         /// <summary>The art's mesh in the game's palette, its longest side <paramref name="length"/> m.</summary>
-        private static Mesh Fitted(string model, string name, float length, out Material[] materials, out float scale)
+        private static Mesh Fitted(string model, string name, float length, out Material[] materials)
         {
             ImportedItemPrefab.EnsureFolder(Art);
             Mesh mesh = ImportedItemPrefab.BakeMesh(model, name, Art + "/" + name + "Mesh.asset", true, out _, out Material[] source);
-            scale = length / Mathf.Max(mesh.bounds.size.x, mesh.bounds.size.y, mesh.bounds.size.z);
+            float scale = length / Mathf.Max(mesh.bounds.size.x, mesh.bounds.size.y, mesh.bounds.size.z);
             Scale(mesh, scale);
             materials = ImportedItemPrefab.PaletteMaterials(source);
             return mesh;
