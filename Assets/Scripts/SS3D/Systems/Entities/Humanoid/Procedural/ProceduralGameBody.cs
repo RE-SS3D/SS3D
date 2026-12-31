@@ -93,7 +93,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _gameAnimator.WriteDefaultValues();
             _procedural = gameObject.AddComponent<ProceduralHumanoidAnimator>();
             _procedural.RunOverAnimator();
-            _procedural.SetUp(_settings);
+            _settings.SetUp(_procedural);
             _procedural.DebugDraw = false;
             GridRider.Of(gameObject, _procedural.Carry);
             _held = new GameBodyHeldItem(gameObject, _procedural, _hands, _settings);

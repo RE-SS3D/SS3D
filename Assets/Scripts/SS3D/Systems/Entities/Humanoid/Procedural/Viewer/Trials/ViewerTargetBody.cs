@@ -65,7 +65,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return null;
             }
 
-            body.SetUp(settings);
+            settings.SetUp(body);
             return new ViewerTargetBody(holder, body, settings.KeyPoses);
         }
 

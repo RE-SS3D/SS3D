@@ -270,7 +270,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 "Procedural Human",
                 copy => copy.GetComponent<Animator>().enabled = false);
             _proceduralAnimator = _procedural.AddComponent<ProceduralHumanoidAnimator>();
-            _proceduralAnimator.SetUp(Settings);
+            Settings.SetUp(_proceduralAnimator);
 
             Twin.Build(_humanPrefab);
             TwinFloor.SetUp();
