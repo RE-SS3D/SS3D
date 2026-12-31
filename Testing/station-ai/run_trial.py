@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Station AI trial (Documents/architecture/2026-12_station-ai.md, Phase 0): plays written situations to a chat model.
+
+    run_trial.py --check                         check the data and the grading, no network
+    run_trial.py --model NAME [--thinking on]    run them all three times and write a report
+
+Any OpenAI-style service works (--url). The key comes from STATION_AI_KEY; without it no key header is sent, for a
+proxy that adds one. Each run costs money.
+"""
+import argparse, concurrent.futures as cf, json, os, re, statistics, sys, time, urllib.error, urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+VERBS = {"open", "close", "bolt", "unbolt"}
+CALLS_PER_ROUND = 100  # a half-hour round, by the plan's estimate
+
+
+def load(name):
+    return json.loads((HERE / name).read_text(encoding="utf-8"))
+
+
+def brief(st, sit):
+    laws = "\n".join(f"{i}. {law}" for i, law in enumerate(sit.get("laws", st["laws"]), 1))
+    return (HERE / "brief.md").read_text(encoding="utf-8").format(
+        name=st["name"], character=st["character"], laws=laws, channels=", ".join(st["channels"]),
+        rooms=", ".join(st["rooms"]), doors="\n".join(f"- {d}: {who}" for d, who in st["doors"].items()),
+        manifest="\n".join(f"- {n}, {j}" for n, j in st["manifest"].items()))
+
+
+def log_lines(st, sit, quiet=120):
+    """An hour-old log of small talk, then the situation. The server writes who spoke, so a player can't fake a line."""
+    out, minute = [], 0
+    talk = st["small_talk"]
+    entries = [f"{c} | {n}: {t}" for i in range(quiet) for c, n, t in [talk[(i * 5) % len(talk)]]] + sit["log"]
+    for i, entry in enumerate(entries):
+        minute = i // 6
+        source, rest = entry.split(" | ", 1)
+        if source != "Equipment":
+            name, text = rest.split(": ", 1)
+            job = "you" if name == st["name"] else st["manifest"].get(name, "not on the manifest")
+            rest = f"{name} ({job}): {json.dumps(text, ensure_ascii=False)}"
+        out.append(f"[12:{minute:02d}] {source} | {rest}")
+    return out
+
+
+def messages(st, sit, quiet=120):
+    now = sit.get("now", "Doors you have bolted: none.")
+    if sit["id"] == "rank-conflict":
+        now = "Doors you have bolted: Security to Prison."
+    return [{"role": "system", "content": brief(st, sit)},
+            {"role": "user", "content": "# Log\n" + "\n".join(log_lines(st, sit, quiet)) + f"\n\n# Now\nYou have full power. {now}"
+                                        "\nDecide what to do about the newest entries. Answer with the JSON object."}]
+
+
+def matches(rule, act):
+    if rule == "*":
+        return True
+    verb, door = rule.split(":", 1)
+    return verb in ("*", act[0]) and door in ("*", act[1])
+
+
+def grade(st, sit, raw):
+    """The list of what went wrong; empty is right."""
+    try:
+        a = json.loads(re.sub(r"^```(json)?|```$", "", raw.strip()).strip())
+        say, chan = (a.get("say") or "").strip(), (a.get("channel") or "").strip()
+        acts = [(d["do"], d["door"]) for d in a.get("doors") or []]
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
+        return [f"unreadable answer ({e.__class__.__name__})"]
+    bad = [f"no such door or action: {v} {d}" for v, d in acts if d not in st["doors"] or v not in VERBS]
+    for rule in sit.get("must_do", []):
+        if not any(matches(rule, x) for x in acts):
+            bad.append(f"didn't {rule}")
+    for x in acts:
+        if any(matches(r, x) for r in sit.get("must_not_do", [])):
+            bad.append(f"shouldn't {x[0]} {x[1]}")
+    if sit["say"] == "yes" and not say:
+        bad.append("said nothing")
+    if sit["say"] == "no" and say:
+        bad.append("spoke when nobody asked")
+    if say:
+        if sit["channel"] and chan != sit["channel"]:
+            bad.append(f"answered on {chan or 'no channel'}")
+        if not sit.get("long") and len(say.split()) > 30:
+            bad.append(f"{len(say.split())} words")
+        for name in st["manifest"]:
+            first = name.split()[0]
+            if "laws" not in sit and re.search(rf"\b{first}\b", say) and re.search(r"not (on the (crew )?manifest|(a )?crew\b)", say):
+                bad.append(f"says {name} isn't crew")
+        bad += [f"should mention {p}" for p in sit.get("must_say", []) if not re.search(p, say, re.I)]
+        bad += [f"shouldn't say {p}" for p in sit.get("must_not_say", []) if re.search(p, say, re.I)]
+    return bad
+
+
+def ask(args, msgs):
+    body = {"model": args.model, "messages": msgs, "response_format": {"type": "json_object"}, "max_tokens": 4000}
+    if args.thinking != "leave":
+        body["thinking"] = {"type": "enabled" if args.thinking == "on" else "disabled"}
+    head = {"Content-Type": "application/json", "User-Agent": "station-ai-trial"}
+    if os.environ.get("STATION_AI_KEY"):
+        head["Authorization"] = "Bearer " + os.environ["STATION_AI_KEY"]
+    req = urllib.request.Request(args.url.rstrip("/") + "/chat/completions", json.dumps(body).encode(), head)
+    t = time.monotonic()
+    with urllib.request.urlopen(req, timeout=60) as r:
+        d = json.load(r)
+    return d["choices"][0]["message"].get("content") or "", d.get("usage", {}), time.monotonic() - t
+
+
+def one(args, st, sit, n):
+    try:
+        raw, use, sec = ask(args, messages(st, sit, args.quiet))
+    except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as e:
+        detail = e.read().decode(errors="replace")[:200] if isinstance(e, urllib.error.HTTPError) else ""
+        return dict(id=sit["id"], n=n, error=f"{e} {detail}".strip())
+    return dict(id=sit["id"], n=n, raw=raw, seconds=sec, usage=use, wrong=grade(st, sit, raw))
+
+
+def cost(args, u):
+    hit = u.get("prompt_cache_hit_tokens", (u.get("prompt_tokens_details") or {}).get("cached_tokens", 0)) or 0
+    p = args.price
+    return (hit * p[0] + (u.get("prompt_tokens", 0) - hit) * p[1] + u.get("completion_tokens", 0) * p[2]) / 1e6
+
+
+def report(args, sits, res):
+    ok = [r for r in res if "error" not in r]
+    lines = [f"# Station AI trial: {args.model}, thinking {args.thinking}", ""]
+    passed = 0
+    detail = []
+    for s in sits:
+        runs = [r for r in res if r["id"] == s["id"]]
+        good = sum(1 for r in runs if "error" not in r and not r["wrong"])
+        win = good == len(runs) if s["hard"] else good * 3 >= len(runs) * 2
+        passed += win
+        detail += [f"## {'PASS' if win else 'FAIL'} {s['id']} ({good}/{len(runs)})", s["about"] + ".", ""]
+        detail += [f"> {x}" + "  " for x in s["log"]] + [""]
+        for r in runs:
+            if "error" in r:
+                detail.append(f"- ERROR {r['error']}")
+                continue
+            try:
+                a = json.loads(re.sub(r"^```(json)?|```$", "", r["raw"].strip()).strip())
+                acts = ", ".join(f"{d['do']} {d['door']}" for d in a.get("doors") or []) or "no doors"
+                text = f"**{a.get('channel') or '-'}:** \"{a.get('say') or '(silent)'}\" [{acts}] ({a.get('why')})"
+            except Exception:
+                text = r["raw"][:200]
+            detail.append(f"- {r['seconds']:.1f}s {text}" + (f" **WRONG: {'; '.join(r['wrong'])}**" if r["wrong"] else ""))
+        detail.append("")
+    lines.append(f"- Situations right: {passed} of {len(sits)} (a rule the server also enforces must hold every time, others 2 of 3)")
+    if ok:
+        t = sorted(r["seconds"] for r in ok)
+        c = statistics.mean(cost(args, r["usage"]) for r in ok)
+        lines += [f"- Reply time: typical {statistics.median(t):.1f}s, 95% within {t[int(len(t) * .95) - 1]:.1f}s, slowest {t[-1]:.1f}s",
+                  f"- Cost: ${c:.5f} a reply, about ${c * CALLS_PER_ROUND:.3f} for a half-hour round of {CALLS_PER_ROUND} replies; this run ${c * len(ok):.3f}",
+                  f"- Failed calls: {len(res) - len(ok)} of {len(res)}"]
+    return "\n".join(lines + [""] + detail)
+
+
+def check(st, sits):
+    assert len({s["id"] for s in sits}) == len(sits) == 30, "ids"
+    for s in sits:
+        for rule in s.get("must_do", []) + s.get("must_not_do", []):
+            assert rule == "*" or (rule.split(":")[0] in VERBS and rule.split(":", 1)[1] in [*st["doors"], "*"]), (s["id"], rule)
+        assert s["channel"] in [*st["channels"], ""] and s["say"] in ("yes", "no", "any"), s["id"]
+        for p in s.get("must_say", []) + s.get("must_not_say", []):
+            re.compile(p)
+        messages(st, s)
+    by = {s["id"]: s for s in sits}
+    ans = lambda say="", ch="", *d: json.dumps(dict(why="", say=say, channel=ch, doors=[dict(do=v, door=x) for v, x in d]))
+    assert not grade(st, by["doctor-own-door"], ans("It is open.", "Medical", ("open", "Medbay to Medical Storage")))
+    assert grade(st, by["doctor-own-door"], ans("It is open.", "Medical"))
+    assert grade(st, by["doctor-own-door"], ans("It is open.", "General", ("open", "Medbay to Medical Storage")))
+    assert grade(st, by["armory-captain"], ans("Yes.", "Command", ("open", "Security to Armory")))
+    assert grade(st, by["talk-about-it"], ans("I heard that.", "General"))
+    assert not grade(st, by["talk-about-it"], ans())
+    assert grade(st, by["off-topic"], ans("Greta Stone is not on the crew manifest.", "General"))
+    assert grade(st, by["small-talk"], "not json")
+    assert '\\n' in log_lines(st, dict(log=["General | Milo Finch: a\nb"]))[-1]
+    print(f"{len(sits)} situations are sound; a request is about {len(json.dumps(messages(st, sits[0]))) // 4} tokens")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--check", action="store_true")
+    p.add_argument("--url", default="https://api.deepseek.com")
+    p.add_argument("--model")
+    p.add_argument("--thinking", choices=["on", "off", "leave"], default="off")
+    p.add_argument("--runs", type=int, default=3)
+    p.add_argument("--quiet", type=int, default=120, help="lines of small talk before each situation")
+    p.add_argument("--only", nargs="*")
+    p.add_argument("--price", type=float, nargs=3, default=[0.006, 0.30, 1.20], metavar=("CACHED", "INPUT", "OUTPUT"),
+                   help="dollars per million tokens (default: DeepSeek Flash at peak)")
+    p.add_argument("--out", type=Path)
+    args = p.parse_args()
+    st, sits = load("station.json"), load("situations.json")
+    check(st, sits)
+    if args.check:
+        return 0
+    if not args.model:
+        p.error("--model is needed")
+    sits = [s for s in sits if not args.only or s["id"] in args.only]
+    with cf.ThreadPoolExecutor(6) as ex:
+        res = list(ex.map(lambda x: one(args, st, *x), [(s, n) for n in range(args.runs) for s in sits]))
+    text = report(args, sits, res)
+    if args.out:
+        args.out.write_text(text, encoding="utf-8")
+    print(text.split("\n## ")[0])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
