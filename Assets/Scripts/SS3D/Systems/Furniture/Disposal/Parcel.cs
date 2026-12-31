@@ -9,6 +9,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -48,6 +49,9 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>The scale its contents give it; zero until the server has measured them.</summary>
         private readonly SyncVar<Vector3> _shape = new();
 
+        /// <summary>Where the prefab has it held, for one carried against the chest; null for the rest, held as they are.</summary>
+        private Vector3? _frontGrip;
+
         public AttachedContainer Contents => _contents;
 
         /// <summary><see cref="DisposalDestination.None"/> until tagged.</summary>
@@ -77,6 +81,11 @@ namespace SS3D.Systems.Furniture.Disposal
         protected override void OnAwake()
         {
             base.OnAwake();
+            if (TryGetComponent(out Item item) && item.AttachmentPoint != null && HoldAnimation.TakesBothArms(HoldStyles.Resolve(item)))
+            {
+                _frontGrip = item.AttachmentPoint.localPosition;
+            }
+
             _shape.OnChange += (_, _, _) => ApplyShape();
             _destination.OnChange += (_, _, _) => ApplyLabel();
         }
@@ -151,6 +160,14 @@ namespace SS3D.Systems.Furniture.Disposal
 
             // What is stuck on it keeps its own size.
             Bounds model = paper.sharedMesh.bounds;
+            if (_frontGrip.HasValue)
+            {
+                item.AttachmentPoint.localPosition = ParcelShape.FrontGrip(_frontGrip.Value, model, shape);
+            }
+
+            // Wrapped in the hand, it was put there before it had its size.
+            ContainerItemDisplay.Reseat(item);
+
             if (_noteAnchor != null)
             {
                 float fit = ParcelShape.NoteScale(Vector3.Scale(model.size, shape));

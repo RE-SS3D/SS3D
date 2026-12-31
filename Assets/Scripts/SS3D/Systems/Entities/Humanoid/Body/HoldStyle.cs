@@ -32,6 +32,11 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// index tip to the thumb tip), for paper held by its bottom edge. SS3D's own, not from the blend.
         /// </summary>
         Pinch = 11,
+        /// <summary>
+        /// Against the chest, resting on the forearms (big parcels). The other arm goes under it too while its hand is empty
+        /// (<see cref="HoldAnimation.TakesBothArms"/>). SS3D's own, not from the blend.
+        /// </summary>
+        FrontCarry = 12,
     }
 
     /// <summary>The hold guide's poses for <see cref="HoldStyle"/>, by name.</summary>
@@ -53,6 +58,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             HoldStyle.ShoulderCarry => "Shoulder Carry",
             HoldStyle.Candle => "Candle",
             HoldStyle.Pinch => "Pinch",
+            HoldStyle.FrontCarry => "Front Carry",
             _ => null,
         };
 
@@ -61,7 +67,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         {
             HoldStyle.Briefcase, HoldStyle.BriefcaseFrontHeavy, HoldStyle.BriefcaseBackHeavy, HoldStyle.Soda,
             HoldStyle.Platter, HoldStyle.Underarm, HoldStyle.HugeUnderarm, HoldStyle.ShoulderCarry, HoldStyle.Candle,
-            HoldStyle.Pinch,
+            HoldStyle.Pinch, HoldStyle.FrontCarry,
         };
+
+        /// <summary>The other arm takes this hold too, mirrored, while its hand is empty.</summary>
+        public static bool TakesBothArms(HoldStyle style) => style == HoldStyle.FrontCarry;
     }
 }

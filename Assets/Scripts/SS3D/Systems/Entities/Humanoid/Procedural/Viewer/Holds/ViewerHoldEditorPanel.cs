@@ -23,7 +23,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             HoldStyle.Auto, HoldStyle.None, HoldStyle.Briefcase, HoldStyle.Soda, HoldStyle.Platter, HoldStyle.Underarm,
             HoldStyle.HugeUnderarm, HoldStyle.ShoulderCarry, HoldStyle.Candle, HoldStyle.Pinch, HoldStyle.BriefcaseFrontHeavy,
-            HoldStyle.BriefcaseBackHeavy,
+            HoldStyle.BriefcaseBackHeavy, HoldStyle.FrontCarry,
         };
 
         private static readonly string[] StyleNames =

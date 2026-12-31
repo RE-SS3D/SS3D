@@ -40,6 +40,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             { "MedicalBelt", HoldStyle.Briefcase },
             // A broken light tube is short: carried at the side, not over the shoulder like a whole one.
             { "LightTubeBroken", HoldStyle.Briefcase },
+            // Big boxes rest on the forearms against the chest: hung from one hand they cut into the body.
+            { "ParcelBulky", HoldStyle.FrontCarry },
+            { "ParcelHuge", HoldStyle.FrontCarry },
             // Long things over the shoulder.
             { "SteelRod", HoldStyle.ShoulderCarry },
             { "WoodPlank", HoldStyle.ShoulderCarry },
