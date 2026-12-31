@@ -138,6 +138,7 @@ namespace SS3D.Systems.Cargo.Editor
                 SerializedObject crateSo = new(root.GetComponent<SupplyCrate>());
                 crateSo.FindProperty("_packing").objectReferenceValue = packingFilter;
                 crateSo.FindProperty("_slipMount").objectReferenceValue = slipMount;
+                crateSo.FindProperty("_delivery").objectReferenceValue = Ensure<CrateDeliveryLock>(root);
                 crateSo.ApplyModifiedPropertiesWithoutUndo();
 
                 if (!root.TryGetComponent(out AuthLogDeviceBehaviour log))

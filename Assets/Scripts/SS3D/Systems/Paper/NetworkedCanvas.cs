@@ -61,6 +61,8 @@ namespace SS3D.Systems.Paper
         /// </summary>
         private readonly SyncHashSet<string> _flags = new();
 
+        private readonly SyncVar<string> _title = new(string.Empty);
+
         /// <summary>Server only: who set each flag. Never sent to clients.</summary>
         private readonly Dictionary<string, string> _stampers = new();
 
@@ -86,6 +88,9 @@ namespace SS3D.Systems.Paper
         public event Action<int> SideChanged;
 
         public int SideCount => _sideCount;
+
+        /// <summary>What the sheet is called when it isn't just paper: a printed form's name, or its copy's.</summary>
+        public string Title => _title.Value;
 
         public ushort PageWidth => (ushort)_pageWidth;
 
@@ -124,6 +129,8 @@ namespace SS3D.Systems.Paper
         }
 
         public bool IsBlank(int side) => GetOps(side).Count == 0;
+
+        private void Awake() => _title.OnChange += HandleTitleChanged;
 
         public override void OnStartServer()
         {
@@ -361,8 +368,24 @@ namespace SS3D.Systems.Paper
             merged.AddRange(ops);
             _sides[side] = CanvasSerializer.Pack(merged);
             _decoded[side] = merged;
+            SetStampFlags(ops, "a printer");
             _log.Add((Entity)null, $"printed a form on {CanvasEditLog.SideName(side)}");
             SideChanged?.Invoke(side);
+        }
+
+        /// <summary>Server: names the sheet ("Paper - 'Lunch Bill'"); the name goes with its copies and is saved with the map.</summary>
+        public void ServerSetTitle(string title)
+        {
+            if (this.RefuseOnClient()) return;
+            _title.Value = title ?? string.Empty;
+        }
+
+        private void HandleTitleChanged(string old, string title, bool asServer)
+        {
+            if (!string.IsNullOrEmpty(title) && TryGetComponent(out Item item))
+            {
+                item.Rename(title);
+            }
         }
 
         /// <summary>

@@ -37,7 +37,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - `TrashRoom/IMachinePanel.cs` — a console that is a list with buttons; `UI/MachineInterface/MachinePanelInterfaceController.cs` is the one window for all of them. It checks reach on every press and each tick, and for a machine with a `PanelTool` (the lever's speed) that the tool is in hand
 - The trash room's recipe is `Systems/Cargo/Editor/TrashRoomPrefabSetup.cs`, its models come from `Tools/export_trash_room.py`
 - Recipes, in `Systems/Inventory/Containers/Editor/`, run in this order: `DisposalUnitPrefabSetup` (unit, chute, trash bag), `DisposalParcelPrefabSetup` (wrapper and its tube, parcels and their labels, tagger, box cutter, shreds, rapid pipe dispenser), `DisposalFurniturePrefabSetup` (crates, lockers and canisters, after the parcels and their own recipes), `DisposalPipePrefabSetup` (junction and sorting pieces), `DisposalBuildingPrefabSetup` (construct, dispenser)
-- `Tools/generate_disposal_test_station.py` — writes the `disposaltest` station: every piece, machine and item in one lit hall, and beside it a small [cargo](cargo.md) bay with a Quartermaster's office (`build_cargo`) and a working trash room on the plan of MetaStation's (`ROOM_PLAN` and `room()` count tiles as its map file does)
+- `Tools/generate_disposal_test_station.py` — writes the `disposaltest` station: every piece, machine and item in one hall, lamps on its walls and light floor tiles in the middle, and beside it a small [cargo](cargo.md) bay with a Quartermaster's office (`build_cargo`), a delivery line from the bay to a room of department computers (`build_departments`) and a working trash room on the plan of MetaStation's (`ROOM_PLAN` and `room()` count tiles as its map file does)
 - DMM import: `Tile/MapImport/MapImportDisposalResolver.cs`
 
 ## Extension points
@@ -54,7 +54,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - Something the recycler should pay for: `ItemMaterials` on its prefab, with /tg/'s `custom_materials` in sheets. A new sheet the stacker should take: `SheetMaterial` on its prefab. A brain or the like it should stop for: `MayHoldMind`.
 - Something else that carries bodies: implement `IBodyCarrier` and register it with `SceneRegistry`; its velocity must be readable at a past tick, or the owner's prediction and the server disagree.
 - Another machine that puts things out onto a belt: implement `IBeltFeeder` and call `ConveyorBelt.ServerFeederChanged` in `OnStartServer` and `OnStopServer`, or the belt in front of it won't bend to it, or stays bent.
-- Another console that lists things and has buttons: implement `IMachinePanel` and add `MachinePanelInterfaceController`; no new window.
+- Another console that lists things and has buttons: implement `IMachinePanel` and add `MachinePanelInterfaceController`; no new window. Name its make and purpose in `PanelModel` and `PanelPurpose`; they default to waste handling.
 - Something else that takes a load: implement `IDisposalElement`; it stands on a trunk and `DisposalSubSystem.Deliver` decides what it does. Building one asks `DisposalPipeAdjacencyConnector.CanCarryMachine`.
 - Something that takes a shoved body: implement `IShoveReceiver`. Something an item can be dragged onto off the HUD: `IItemDropReceiver`.
 - Something else that holds bodies out of sight: implement `IBodyStow` and register it with `StowRegistry`.

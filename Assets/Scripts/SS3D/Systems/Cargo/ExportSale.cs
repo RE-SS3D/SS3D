@@ -23,7 +23,8 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>
         /// What stands on every pad, or false when something there may never be sent: a body, a creature, dead or alive, a
-        /// brain that may be somebody, or the nuclear disk, wherever it is packed (/tg/ <c>blacklisted_cargo_types</c>).
+        /// brain that may be somebody, or the nuclear disk, wherever it is packed (/tg/ <c>blacklisted_cargo_types</c>), or a
+        /// department's crate that never got there.
         /// </summary>
         public static bool Gather(List<GameObject> goods)
         {
@@ -106,7 +107,8 @@ namespace SS3D.Systems.Cargo
 
         private static bool MaySend(GameObject thing)
         {
-            if (thing.TryGetComponent(out ICreatureHealth _) || thing.TryGetComponent(out MayHoldMind _) || thing.TryGetComponent(out StationBound _))
+            if (thing.TryGetComponent(out ICreatureHealth _) || thing.TryGetComponent(out MayHoldMind _) || thing.TryGetComponent(out StationBound _)
+                || (thing.TryGetComponent(out CrateDeliveryLock delivery) && delivery.IsLocked))
             {
                 return false;
             }
@@ -126,7 +128,7 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>Takes away what was sold, what was inside a thing before the thing.</summary>
-        private static void ServerTake(IReadOnlyList<GameObject> sold)
+        internal static void ServerTake(IReadOnlyList<GameObject> sold)
         {
             foreach (GameObject thing in sold)
             {

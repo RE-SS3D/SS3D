@@ -1,5 +1,6 @@
 using SS3D.Core;
 using SS3D.Data.AssetDatabases;
+using SS3D.Systems.Npc;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -75,6 +76,25 @@ namespace SS3D.Systems.Cargo
             Vector3 off = cell - crate;
             Direction dir = FreeTile.Facing((Mathf.Atan2(off.x, off.z) * Mathf.Rad2Deg) + 90f, out float _);
             return SubSystems.Get<TileSubSystem>().Construction.TryPlaceTile(tile, cell, dir, replaceExisting: false).Success;
+        }
+
+        /// <summary>Brings a pack's creature (a MULEbot) to life on the free tile nearest its crate, facing as the crate does.</summary>
+        public static bool ServerSpawnBeside(string creature, SupplyCrate crate)
+        {
+            if (NpcCatalog.Instance == null || !NpcCatalog.Instance.TryGet(creature, out NpcActor prefab)
+                || !SubSystems.TryGet(out NpcSubSystem npcs) || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null)
+            {
+                return false;
+            }
+
+            Vector3 at = crate.transform.position;
+            if (crate.TryGetComponent(out PlacedTileObject placed)
+                && FreeTile.TryFindNear(tiles.CurrentMap, placed.tileObjectSO, at, Direction.North, out Vector3 cell))
+            {
+                at = cell;
+            }
+
+            return npcs.ServerSpawn(prefab, at, Quaternion.Euler(0f, crate.transform.eulerAngles.y, 0f)) != null;
         }
 
         private static bool TryResolve(ObjectAssetReference crate, out TileMap map, out TileObjectSo tile)

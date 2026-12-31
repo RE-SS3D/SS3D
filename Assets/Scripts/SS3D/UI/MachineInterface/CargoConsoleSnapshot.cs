@@ -25,8 +25,10 @@ namespace SS3D.UI.MachineInterface
 
         public string PackName;
 
+        /// <summary>What it costs the Cargo budget; 0 for one a department gets free.</summary>
         public int Cost;
 
+        /// <summary>Who ordered it, and their department when it is that department's.</summary>
         public string OrderedBy;
 
         /// <summary><see cref="SS3D.Systems.Cargo.CargoOrderState"/> as a byte.</summary>

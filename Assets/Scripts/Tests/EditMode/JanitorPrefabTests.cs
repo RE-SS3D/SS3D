@@ -97,6 +97,7 @@ namespace SS3D.Tests.EditMode
         [TestCase("Functional/Storage/Substances/SpaceCleaner.prefab")]
         [TestCase("Functional/Tools/Custodial/LightReplacer.prefab")]
         [TestCase("Functional/Tools/Logistics/UniversalScanner.prefab")]
+        [TestCase("Functional/Tools/Logistics/HandLabeler.prefab")]
         public void AimedTool_IsHeldOutAsAPistol(string path)
         {
             GameObject tool = Load(Items + path);

@@ -112,7 +112,7 @@ namespace SS3D.Systems.Npc
                 _lastHurtAt = now;
             }
 
-            _health = Mathf.Max(0f, _health - hit.Brute - hit.Burn);
+            _health = Mathf.Max(0f, _health - (hit.Brute * Profile.BruteTaken) - (hit.Burn * Profile.BurnTaken));
             _band.Value = (byte)NpcHealthBands.For(_health, Profile.MaxHealth);
             ServerHit?.Invoke(hit);
             if (IsDead)
@@ -180,7 +180,7 @@ namespace SS3D.Systems.Npc
         }
 
         /// <summary>Server: an admin kills it, whatever its health.</summary>
-        public void ServerKill() => ServerApplyHit(new CreatureHit(Profile.MaxHealth, 0f, 0f, 0f, transform.position));
+        public void ServerKill() => ServerApplyHit(new CreatureHit(Profile.MaxHealth / Mathf.Max(0.01f, Profile.BruteTaken), 0f, 0f, 0f, transform.position));
 
         /// <summary>Server: mends up to <paramref name="amount"/> (a welder on a bot). False if dead or unhurt.</summary>
         public bool ServerRepair(float amount)

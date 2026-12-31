@@ -7,7 +7,7 @@
 
 ## Overview
 
-Simple robots the server runs ([bots.md](../../design/bots.md)). The first is the Cleanbot: it finds mess, rolls onto it, mops it dry, walks the map's patrol beacons, opens a Janitor's doors, can be switched off, locked and welded, and drops its parts when destroyed. Right-clicking an empty bucket with a proximity sensor and a robot arm to hand builds one. Plan: [cleanbot](../../plans/cleanbot.plan.md).
+Simple robots the server runs ([bots.md](../../design/bots.md)). There are two. The MULEbot has its own section below. The Cleanbot finds mess, rolls onto it, mops it dry, walks the map's patrol beacons, opens a Janitor's doors, can be switched off, locked and welded, and drops its parts when destroyed. Right-clicking an empty bucket with a proximity sensor and a robot arm to hand builds one. Plan: [cleanbot](../../plans/cleanbot.plan.md).
 
 **Not yet played.** The prefab is built (`spawnnpc cleanbot`, the map editor's Creatures tab, or a bucket built up with its parts), but no one has run one. There is one Cleanbot, not a copy per mode: patrol is its `BotControls` switch, on at the start.
 
@@ -29,6 +29,19 @@ A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hi
   not a recipe's.
 - Doors: the mind's `OpensDoor` lets `TileNavGrid` path through a shut door, `NpcMover` waits at it, and `AirLockProximityService` opens it for an `IAirLockPasser` whose `AccessMask` the gate allows.
 - Building: one `Nearby` assembly step on the bucket (`AssemblyBuildCleanbot`): `AssemblyNearby` finds the sensor and the arm in a hand, carried or lying within 2 m, `AssemblyOutcomeKind.BecomeThing` hands the bucket's place to whatever registered the name in `AssemblySpawns` (`BotSpawns` registers the Cleanbot), and the parts are used up with it. No half-built item.
+
+## The MULEbot
+
+`MuleBot.prefab` (catalog `mulebot`), an `NpcActor` whose mind is `MuleMind`. Its parts, all in `Assets/Scripts/SS3D/Systems/Bots/`:
+
+- `MuleBrain` (plain C#): the errand, the destination and home, the three switches. `MuleMind` (server) drives it: it finds the way with the creatures' navigation, unloads or picks up at the beacon, and notices when it is stuck.
+- `MuleControls` (networked): on, locked, damage, number; `ServerOrder(MuleOrder, word)` is the one way in for both screens. It registers in `SceneRegistry<MuleControls>`, which the app lists.
+- `MuleLoad`: what rides on the bed. The load stays its own network object, placed on the bed by every peer each frame, with its colliders off (`UntouchableParts`). It is an `ILiftedLoad`, as a machine on a cart is, so a save and a round's end put it back on the floor.
+- `MuleCell`: an `IPowerCellSocket` behind the hatch, and what a tile costs. `MuleTraffic`: slowing for people, and knocking them down or driving over them with the avoidance wire cut. `MuleLook`: the wheels.
+- `MulePanel` is an `IMachinePanel`, so its screen is the generic machine panel. `BotKeeperApp` and `BotKeeperReport`, with `UI/Computers/Views/BotKeeperView.cs`, are the app.
+- Its wires are `WireKind.Mule` in `Systems/Engineering/WireSets.cs` and `WireBoard.cs`; the hatch asks an `IHatchLock` before a screwdriver opens it.
+- `DeliveryBeacons` reads the map's markers (`SpawnPointKind.DeliveryBeacon`); their names are `SpawnPoints/DeliveryBeaconNames.cs`.
+- Built by `Systems/Npc/Editor/MuleBotRecipe.cs` from `Tools/export_mulebot.py`. Cargo's pack names it by catalog id (`SupplyPack.Creature`), and `SupplyCrateSpawner.ServerSpawnBeside` brings it.
 
 ## Start here
 
@@ -62,12 +75,12 @@ A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hi
 
 ## Tests
 
-EditMode `Assets/Scripts/Tests/EditMode/Bots/` (the brain, the beacon route, who works the locked controls and the Patrol view's plan), `AssemblyGraphTests` and `SpawnPointAuthoringTests` (a beacon's save). PlayMode `CleanbotBuildScenarios` builds one from parts at hand, and `FirststationPatrolScenarios` / `ClassicMinistationPatrolScenarios` walk each shipped map's beacon loop.
+EditMode `Assets/Scripts/Tests/EditMode/Bots/` (both brains, the beacon route, who works the locked controls and the Patrol view's plan), `AssemblyGraphTests` and `SpawnPointAuthoringTests` (a beacon's save). PlayMode `CleanbotBuildScenarios` builds one from parts at hand, and `FirststationPatrolScenarios` / `ClassicMinistationPatrolScenarios` walk each shipped map's beacon loop.
 
 ## Depends on / Used by
 
 **Depends on:** [npcs](npcs.md), [liquids](liquids.md), [id-access](id-access.md), [furniture](furniture.md) (airlocks), [assembly](assembly.md) (spawn hook), [map-editor-systems-views](map-editor-systems-views.md) (the Patrol view's framework).
-**Used by:** nothing; Assembly reaches it only through `AssemblySpawns`.
+**Used by:** nothing; Assembly reaches it only through `AssemblySpawns`, and Cargo through the NPC catalog.
 
 ## Related docs
 

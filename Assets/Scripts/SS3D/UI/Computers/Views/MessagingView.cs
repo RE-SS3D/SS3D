@@ -74,7 +74,7 @@ namespace SS3D.UI.Computers.Views
             _lines = null;
             if (!Device.HasCard)
             {
-                page.Body.Add(ComputerParts.Prompt("Insert an ID card to read messages"));
+                page.Body.Add(ComputerParts.Prompt(AskForCard + " to read messages"));
             }
             else if (OnComputer)
             {

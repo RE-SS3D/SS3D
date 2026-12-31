@@ -167,6 +167,14 @@ namespace SS3D.Systems.Assembly
         public const string ChemMasterBoardName = "ChemMaster circuit board";
         public const string ChemMasterBoardDescKey = "items.parts.circuit_boards.chem_master.desc";
         public const string ChemMasterBoardDesc = "A machine circuit board for building a ChemMaster.";
+        public const string BountyPadBoardNameKey = "items.parts.circuit_boards.bounty_pad.name";
+        public const string BountyPadBoardName = "Civilian bounty pad circuit board";
+        public const string BountyPadBoardDescKey = "items.parts.circuit_boards.bounty_pad.desc";
+        public const string BountyPadBoardDesc = "A machine circuit board for building a civilian bounty pad.";
+        public const string PhotocopierBoardNameKey = "items.parts.circuit_boards.photocopier.name";
+        public const string PhotocopierBoardName = "Photocopier circuit board";
+        public const string PhotocopierBoardDescKey = "items.parts.circuit_boards.photocopier.desc";
+        public const string PhotocopierBoardDesc = "A machine circuit board for building a photocopier.";
 
         public const string CryotubeBoardNameKey = "items.parts.circuit_boards.cryotube.name";
         public const string CryotubeBoardName = "Cryotube circuit board";
@@ -258,6 +266,10 @@ namespace SS3D.Systems.Assembly
             (ChemicalHeaterBoardDescKey, ChemicalHeaterBoardDesc),
             (ChemMasterBoardNameKey, ChemMasterBoardName),
             (ChemMasterBoardDescKey, ChemMasterBoardDesc),
+            (BountyPadBoardNameKey, BountyPadBoardName),
+            (BountyPadBoardDescKey, BountyPadBoardDesc),
+            (PhotocopierBoardNameKey, PhotocopierBoardName),
+            (PhotocopierBoardDescKey, PhotocopierBoardDesc),
             (CryotubeBoardNameKey, CryotubeBoardName),
             (CryotubeBoardDescKey, CryotubeBoardDesc),
             (SleeperBoardNameKey, SleeperBoardName),

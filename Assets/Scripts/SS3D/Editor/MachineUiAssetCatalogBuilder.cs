@@ -140,6 +140,10 @@ namespace SS3D.Editor
 
             VisualTreeAsset wirePanelTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.WirePanelTemplate, missing);
             StyleSheet wirePanelStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.WirePanelTemplateStyle, missing);
+            VisualTreeAsset handLabelerTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.HandLabelerTemplate, missing);
+            StyleSheet handLabelerStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.HandLabelerTemplateStyle, missing);
+            VisualTreeAsset photocopierTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.PhotocopierTemplate, missing);
+            StyleSheet photocopierStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.PhotocopierTemplateStyle, missing);
             VisualTreeAsset machinePanelTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.MachinePanelTemplate, missing);
             StyleSheet machinePanelStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.MachinePanelTemplateStyle, missing);
 
@@ -230,6 +234,10 @@ namespace SS3D.Editor
                 cargoConsoleComponents,
                 wirePanelTemplate,
                 wirePanelStyle,
+                handLabelerTemplate,
+                handLabelerStyle,
+                photocopierTemplate,
+                photocopierStyle,
                 machinePanelTemplate,
                 machinePanelStyle,
                 supermatterMonitorTemplate,

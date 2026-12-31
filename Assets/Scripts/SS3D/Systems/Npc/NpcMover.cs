@@ -152,6 +152,12 @@ namespace SS3D.Systems.Npc
         /// <summary>Server: the shut doors it can open (<see cref="INpcMind.OpensDoor"/>); null, none.</summary>
         public System.Func<Vector2Int, bool> OpensDoor { get; set; }
 
+        /// <summary>Server: how fast it goes, of its profile's speed: a MULEbot's motor wires.</summary>
+        public float SpeedScale { get; set; } = 1f;
+
+        /// <summary>Server: people in its way don't stop it (a MULEbot whose obstacle detection is cut).</summary>
+        public bool IgnoresPeople { get; set; }
+
         public void Init(NpcProfile profile)
         {
             _profile = profile;
@@ -322,7 +328,7 @@ namespace SS3D.Systems.Npc
                 Repath(now, here, goal, position, navigator);
             }
 
-            float speed = _intent.Hurry ? _profile.ChaseSpeed : _profile.CruiseSpeed;
+            float speed = (_intent.Hurry ? _profile.ChaseSpeed : _profile.CruiseSpeed) * SpeedScale;
             Vector3 aim;
             if (_straight || _pathIndex >= _path.Count)
             {
@@ -403,7 +409,7 @@ namespace SS3D.Systems.Npc
                 return Vector3.zero;
             }
 
-            float speed = _intent.Hurry ? _profile.ChaseSpeed : _profile.CruiseSpeed;
+            float speed = (_intent.Hurry ? _profile.ChaseSpeed : _profile.CruiseSpeed) * SpeedScale;
             Vector3 toward = Flat(aim - position);
             float distance = toward.magnitude;
             return distance < 0.01f ? Vector3.zero : toward * (Mathf.Min(speed, distance / Mathf.Max(deltaTime, 0.0001f)) / distance);
@@ -501,6 +507,11 @@ namespace SS3D.Systems.Npc
                 {
                     _crowd.Add(new NpcCrowd.Body(there, SeparationDistance, SeparationSpeed * deltaTime, _id < other.ObjectId));
                 }
+            }
+
+            if (IgnoresPeople)
+            {
+                return;
             }
 
             foreach (HumanoidLivingController person in BodySoftContact.Bodies)

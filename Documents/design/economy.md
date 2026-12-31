@@ -92,6 +92,7 @@ The Cargo budget is the budget `cargo.md` spends: its console, approvals, ledger
 
 - **A request can be charged to a department.** Someone filing a request (`cargo.md` §3) may ask to pay from their own department's budget instead of Cargo's. Cargo still approves or denies it, and the cost leaves that budget on approval. A pack locked behind access the requester lacks can't be charged this way.
 - **Anyone can buy privately.** A pack bought with your own account costs 1.1 times its price and Cargo keeps the extra. It needs no approval, only delivery, and is charged as it is placed. A locked pack needs its access.
+- **A department's free orders** (`cargo.md` §3) touch no budget but Cargo's: Central pays Cargo when the crate is opened in the department.
 - **Paperwork and exports always pay Cargo**, whoever paid for the order.
 
 The first two are /tg/'s (`code/modules/cargo/orderconsole.dm`, and `code/modules/shuttle/mobile_port/variants/supply.dm` for the extra Cargo keeps), with one difference: /tg/ charges when the crate ships, and here the money leaves on approval or placing, like every other order (`cargo.md` §2).
@@ -165,7 +166,7 @@ It asks for no ID of its own; the office door is the gate.
 ## 11. Out of scope for this pass
 
 - Rebalancing cargo pack and export prices against this income
-- Fines, bounties, mail, coupons, gambling, crew-run vendors and medical kiosks
+- Fines, mail, coupons, gambling, crew-run vendors and medical kiosks
 - Restocking vending machines, and the share of sales a machine holds for whoever restocks it
 - The vault terminal that deposits into and drains the Cargo budget, and the Cargo budget card as something to steal
 - Linking a blank card to an account by its number, which waits for replacement cards

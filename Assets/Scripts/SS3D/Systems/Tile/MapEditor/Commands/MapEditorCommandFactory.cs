@@ -40,6 +40,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                     CreateClearSpawnPoint(dto.Position, ctx),
                 MapEditorCommandKind.SetPatrolBeacon =>
                     new EditPatrolBeaconCommand(dto.Position, dto.BeaconName, dto.BeaconNext),
+                MapEditorCommandKind.SetDeliveryBeacon =>
+                    new EditDeliveryBeaconCommand(dto.Position, dto.BeaconName, dto.Direction),
                 MapEditorCommandKind.PlaceGasMarker =>
                     CreatePlaceGasMarker(dto.GasMarker, ctx),
                 MapEditorCommandKind.ClearGasMarker =>
@@ -87,7 +89,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             MapEditorCommandKind.PlaceTile or MapEditorCommandKind.PlaceItem or MapEditorCommandKind.ClearTile
             or MapEditorCommandKind.ClearItem or MapEditorCommandKind.MoveTile or MapEditorCommandKind.SetFloorDecal
             or MapEditorCommandKind.ClearFloorDecal or MapEditorCommandKind.PlaceSpawnPoint
-            or MapEditorCommandKind.ClearSpawnPoint or MapEditorCommandKind.SetPatrolBeacon or MapEditorCommandKind.PlaceGasMarker
+            or MapEditorCommandKind.ClearSpawnPoint or MapEditorCommandKind.SetPatrolBeacon or MapEditorCommandKind.SetDeliveryBeacon or MapEditorCommandKind.PlaceGasMarker
             or MapEditorCommandKind.ClearGasMarker or MapEditorCommandKind.SetFloorPaint
             or MapEditorCommandKind.MoveCells or MapEditorCommandKind.BuildRoom or MapEditorCommandKind.ClearCells
             or MapEditorCommandKind.SetWallPanels or MapEditorCommandKind.StoreItems
@@ -348,6 +350,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         {
             if (string.Equals(dto.AssetName, MapEditorSpawnCatalog.BeaconKey, StringComparison.OrdinalIgnoreCase))
                 return new PlacePatrolBeaconCommand(dto.Position, dto.Direction);
+
+            if (string.Equals(dto.AssetName, MapEditorSpawnCatalog.DeliveryKey, StringComparison.OrdinalIgnoreCase))
+                return new PlaceDeliveryBeaconCommand(dto.Position, dto.Direction);
 
             SpawnPointRecord record = MapEditorSpawnCatalog.ToRecord(dto.AssetName, dto.Position, dto.Direction);
             SpawnPointRecord previous = default;

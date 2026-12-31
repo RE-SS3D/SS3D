@@ -1090,6 +1090,8 @@ examine-item-size = Size: { $arg0 }.
 
 examine-item-stack = <k=amount>{ $arg0 }</k> in the stack.
 
+examine-item-labelled = It has a label with some words written on it. Use a hand labeler to remove it.
+
 examine-item-size-tiny = <k=size:tiny>tiny</k>
 
 examine-item-size-small = <k=size:small>small</k>
@@ -1522,6 +1524,16 @@ examine-cargo-crate_locked = <k=danger>Locked</k>: opens for { $arg0 } access.
 
 examine-cargo-crate_open = <k=good>Open</k>.
 
+examine-cargo-crate_delivery = An electronic delivery lock prevents this from opening until it reaches its destination, <k=warn>{ $arg0 }</k>.
+
+examine-cargo-crate_delivery_sale = This crate cannot be sold until it is opened.
+
+examine-cargo-department_computer = It is set up to order supplies for <k=info>{ $arg0 }</k>.
+
+examine-cargo-bounty_terminal = It assigns civilian bounties to inserted ID cards, and controls the bounty pad.
+examine-cargo-cube_bonus = { $arg0 } remains until the { $arg1 } credits speedy delivery bonus is lost.
+examine-cargo-cube_tip = Scan this on an export pad with an export scanner to register your bank account for the { $arg0 } credits handling tip.
+examine-cargo-card_bounty = There is an active civilian bounty.
 examine-cargo-scanner_scans = It is set to scan for export value.
 
 examine-cargo-scanner_tags = It is set to tag packages for sale.
@@ -3026,6 +3038,20 @@ action-light_replacer_status = Your light replacer holds { $arg0 }.
 
 action-bot_locked = The { $arg2 }'s controls are locked.
 
+action-hatch_locked = The maintenance panel is locked!
+
+action-mule_knocks = The { $arg1 } knocks over { $arg0 }!
+
+action-mule_knocks_felt = The { $arg2 } knocks you over!
+
+action-mule_drives_over = The { $arg1 } drives over { $arg0 }!
+
+action-mule_drives_over_felt = The { $arg2 } drives over you!
+
+action-mule_slows = The { $arg1 } slows down to avoid crushing { $arg0 }.
+
+action-mule_blows_apart = The { $arg0 } blows apart!
+
 action-stasis_lie_down = { $arg0 } lies down on the { $arg1 }.
 
 action-stasis_put_start = { $arg0 } starts putting { $arg1 } on the { $arg2 }.
@@ -4011,3 +4037,38 @@ items-tools-universal_scanner-name = Universal Scanner
 items-tools-universal_scanner-desc = A device used to check objects against Nanotrasen exports database, and to put sales barcodes on packages.
 furniture-machines-export_pad-name = Export pad
 furniture-machines-export_pad-desc = Goods left here are sold off-station from the supply ordering console.
+items-tools-hand_labeler-name = Hand Labeler
+items-tools-hand_labeler-desc = A combined label printer, applicator, and remover, all in a single portable device. Designed to be easy to operate and use.
+items-tools-hand_labeler_refill-name = Hand Labeler Paper Roll
+items-tools-hand_labeler_refill-desc = A roll of paper. Use it on a hand labeler to refill it.
+items-tools-toner_cartridge-name = Toner Cartridge
+items-tools-toner_cartridge-desc = A small, lightweight cartridge of Nanotrasen ValueBrand toner. Fits photocopiers and autopainters alike.
+furniture-machines-photocopier-name = Photocopier
+furniture-machines-photocopier-desc = Used to copy important documents and anatomy studies.
+items-parts-circuit_boards-photocopier-name = Photocopier circuit board
+items-parts-circuit_boards-photocopier-desc = A machine circuit board for building a photocopier.
+examine-cargo-labeler_left = It looks like it could label { $arg0 } more things.
+examine-cargo-labeler_empty = It's out of labels.
+examine-cargo-labeler_off = It is off: it takes labels off things.
+examine-cargo-labeler_no_text = It is on, with no text set.
+examine-cargo-labeler_text = It is on, set to write "{ $arg0 }".
+examine-cargo-copier_tray = There is something inside the scanner tray.
+examine-cargo-copier_paper = Put blank paper in it to print a form on, or to copy something onto.
+examine-cargo-toner_level = The ink level gauge on the side reads { $arg0 }%.
+examine-item-labelled = It has a label with some words written on it. Use a hand labeler to remove it.
+examine-character-held = Someone has hold of them.
+examine-self-held = Someone has hold of you.
+examine-character-choked = Is being strangled!
+examine-self-choked = You are being strangled!
+furniture-machines-bounty_pad-name = Civilian bounty pad
+furniture-machines-bounty_pad-desc = A machine designed to send civilian bounty targets to CentCom.
+items-tools-bounty_cube-name = Bounty Cube
+items-tools-bounty_cube-desc = A bundle of compressed hardlight data, containing a completed bounty. Sell this on an export pad to claim it!
+furniture-machines-bounty_pad-name = Civilian bounty pad
+furniture-machines-bounty_pad-desc = A machine designed to send civilian bounty targets to CentCom.
+items-parts-circuit_boards-bounty_pad-name = Civilian bounty pad circuit board
+items-parts-circuit_boards-bounty_pad-desc = A machine circuit board for building a civilian bounty pad.
+items-tools-bounty_cube-name = Bounty Cube
+items-tools-bounty_cube-desc = A bundle of compressed hardlight data, containing a completed bounty. Sell this on an export pad to claim it!
+entities-fauna-mulebot-name = MULEbot
+entities-fauna-mulebot-desc = A Multiple Utility Load Effector bot.

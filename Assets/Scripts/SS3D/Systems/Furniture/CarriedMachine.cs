@@ -43,7 +43,7 @@ namespace SS3D.Systems.Furniture
     /// Hands knocked down, hurt or gone let it fall on the nearest free tile; with none (in space) it stays where it was let go.
     /// </summary>
     [RequireComponent(typeof(PlacedTileObject), typeof(FloorBolts))]
-    public sealed class CarriedMachine : InteractionTargetNetworkBehaviour, IMovableTileObject, ICarriedLoad
+    public sealed class CarriedMachine : InteractionTargetNetworkBehaviour, IMovableTileObject, ICarriedLoad, ILiftedLoad
     {
         [SerializeField]
         [Tooltip("Where the machine's base is held, from the carrier's feet: right, up, forward (m).")]
@@ -58,8 +58,7 @@ namespace SS3D.Systems.Furniture
         private Transform _rightGrip;
 
         private readonly SyncVar<CarryState> _state = new(new CarryState { CarrierId = CarryState.Nobody });
-        private readonly List<Collider> _hiddenColliders = new();
-        private readonly List<Selectable> _hiddenSelectables = new();
+        private readonly UntouchableParts _parts = new();
         private NetworkObject _carrier;
         private bool _inHands;
         private PutDownMachineInteraction _putDown;
@@ -87,11 +86,18 @@ namespace SS3D.Systems.Furniture
         /// <summary>The map under the feet, which it is put down on.</summary>
         internal TileMap MapUnderFeet => TileMaps.MapWithId(TileMaps.TileUnder(Feet).MapId);
 
+        PlacedTileObject ILiftedLoad.Lifted => Placed.IsLifted ? Placed : null;
+
+        Vector3 ILiftedLoad.LiftedFrom => Feet;
+
+        Direction ILiftedLoad.LiftedFacing => Facing;
+
         private PlacedTileObject Placed => GetComponent<PlacedTileObject>();
 
         /// <summary>
-        /// Server: before the map is cleared, every carried machine goes back on a tile. One with no tile to go to is deleted when
-        /// <paramref name="mapGoes"/>. A save doesn't settle them: <see cref="LiftedMachineSave"/> writes them in where they would land.
+        /// Server: before the map is cleared, everything off its tile (<see cref="ILiftedLoad"/>) goes back on one. One with no
+        /// tile to go to is deleted when <paramref name="mapGoes"/>. A save doesn't settle them: <see cref="LiftedMachineSave"/>
+        /// writes them in where they would land.
         /// </summary>
         public static void ServerSettleAll(bool mapGoes)
         {
@@ -100,19 +106,20 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            List<CarriedMachine> all = new();
-            SceneRegistry<CarriedMachine>.CopyTo(all);
-            foreach (CarriedMachine machine in all)
+            List<ILiftedLoad> all = new();
+            SceneRegistry<ILiftedLoad>.CopyTo(all);
+            foreach (ILiftedLoad load in all)
             {
-                if (machine == null || !machine.Placed.IsLifted)
+                PlacedTileObject placed = load.Lifted;
+                if (placed == null)
                 {
                     continue;
                 }
 
-                machine.ServerLetGo();
-                if (mapGoes && machine.Placed.IsLifted)
+                load.ServerLetGo();
+                if (mapGoes && placed.IsLifted)
                 {
-                    machine.ServerManager.Despawn(machine.NetworkObject);
+                    InstanceFinder.ServerManager.Despawn(placed.gameObject);
                 }
             }
         }
@@ -120,12 +127,12 @@ namespace SS3D.Systems.Furniture
         public override void OnStartNetwork()
         {
             base.OnStartNetwork();
-            SceneRegistry<CarriedMachine>.Register(this);
+            SceneRegistry<ILiftedLoad>.Register(this);
         }
 
         public override void OnStopNetwork()
         {
-            SceneRegistry<CarriedMachine>.Unregister(this);
+            SceneRegistry<ILiftedLoad>.Unregister(this);
             CarryHands.Forget(this);
             base.OnStopNetwork();
         }
@@ -333,45 +340,12 @@ namespace SS3D.Systems.Furniture
             _inHands = inHands;
             if (inHands)
             {
-                foreach (Collider each in GetComponentsInChildren<Collider>(true))
-                {
-                    if (each.enabled)
-                    {
-                        each.enabled = false;
-                        _hiddenColliders.Add(each);
-                    }
-                }
-
-                foreach (Selectable each in GetComponentsInChildren<Selectable>(true))
-                {
-                    if (each.enabled)
-                    {
-                        each.enabled = false;
-                        _hiddenSelectables.Add(each);
-                    }
-                }
-
-                return;
+                _parts.Take(gameObject);
             }
-
-            foreach (Collider each in _hiddenColliders)
+            else
             {
-                if (each != null)
-                {
-                    each.enabled = true;
-                }
+                _parts.GiveBack();
             }
-
-            foreach (Selectable each in _hiddenSelectables)
-            {
-                if (each != null)
-                {
-                    each.enabled = true;
-                }
-            }
-
-            _hiddenColliders.Clear();
-            _hiddenSelectables.Clear();
         }
 
         private sealed class LiftMachineInteraction : IInteraction, INarratedInteraction

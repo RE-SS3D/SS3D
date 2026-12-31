@@ -82,6 +82,14 @@ namespace EditorTests
         }
 
         [Test]
+        public void DeliveryBeacon_SurvivesASave_WithItsNameAndSide()
+        {
+            SpawnPointRecord beacon = SpawnPointRecord.ForDeliveryBeacon("Cargo Bay", new Vector3(5f, 0f, 2f), Direction.West);
+            string json = JsonUtility.ToJson(new SavedSpawnPointChunkPayload { records = new[] { SavedSpawnPointRecord.FromRecord(beacon) } });
+            Assert.AreEqual(beacon, JsonUtility.FromJson<SavedSpawnPointChunkPayload>(json).records[0].ToRecord());
+        }
+
+        [Test]
         public void EvacDock_SurvivesASave_AndTheEditorCommand()
         {
             SpawnPointRecord dock = SpawnPointRecord.ForEvacDock(new Vector3(-12f, 0f, 13f), Direction.North);

@@ -53,7 +53,8 @@ namespace SS3D.Systems.Npc
 
             if (draggable.TryGetComponent(out PlacedTileObject placed))
             {
-                return placed.tileObjectSO != null && placed.tileObjectSO.blocksWalkers;
+                // Lifted off its tile, it is in somebody's hands or on a MULEbot's bed.
+                return placed.tileObjectSO != null && placed.tileObjectSO.blocksWalkers && !placed.IsLifted;
             }
 
             return true;

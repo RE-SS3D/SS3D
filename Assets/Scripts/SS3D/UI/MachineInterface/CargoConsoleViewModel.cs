@@ -42,7 +42,7 @@ namespace SS3D.UI.MachineInterface
 
         public CargoOrderState State { get; set; }
 
-        /// <summary>"Pending", "Approved", "Denied" or "Delivered".</summary>
+        /// <summary>"Pending", "Approved" and so on (<see cref="CargoOrderState"/>).</summary>
         public string StateLabel { get; set; }
 
         public string DecidedBy { get; set; }
@@ -128,7 +128,7 @@ namespace SS3D.UI.MachineInterface
         /// <summary>What the Exports tab says beside its title: how much is waiting, or why nothing goes.</summary>
         public string ExportReadout =>
             ExportPads == 0 ? "No export pad"
-            : ExportsBlocked ? "Can't be sent: clear the pads of people, creatures and remains"
+            : ExportsBlocked ? "Can't be sent: clear the pads of people, creatures, remains and undelivered department crates"
             : Exports.Count == 0 && ExportsLeft == 0 ? "The pads are empty"
             : ExportsLeft > 0 ? $"{ExportTotal} cr to Cargo · {ExportsLeft} nobody buys"
             : $"{ExportTotal} cr to Cargo";

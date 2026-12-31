@@ -54,9 +54,15 @@ namespace SS3D.Systems.Cargo
             line.Credits += credits;
             Total += credits;
             _sold.Add(thing);
+            AddCut(row, payee, cut);
+        }
+
+        /// <summary>Pays <paramref name="cut"/> of what <paramref name="row"/> came to on to <paramref name="payee"/>.</summary>
+        internal void AddCut(ExportRow row, uint payee, int cut)
+        {
             if (payee != 0 && cut > 0)
             {
-                line.Cuts += cut;
+                _lines.Find(known => known.Row == row).Cuts += cut;
                 _cuts[payee] = _cuts.GetValueOrDefault(payee) + cut;
             }
         }

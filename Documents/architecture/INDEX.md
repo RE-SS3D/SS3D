@@ -82,7 +82,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [assembly](systems/assembly.md) | partial | Tile-independent assembly graph and hosts: machine frames (cell charger, microwave), machine teardown, item-on-item hand recipes (makeshift spear) |
 | [asset-organization](systems/asset-organization.md) | partial | Art/Content/Data folder taxonomy, icon placement |
 | [atmospherics](systems/atmospherics.md) | partial | ECS turf gas sim, pressure-driven wind/knockdown, loose items in wind, client VFX sync, host AOI |
-| [bots](systems/bots.md) | partial | The Cleanbot: finding and mopping mess, patrol beacons and the Patrol view, its controls and welder repair, doors for bots, building one |
+| [bots](systems/bots.md) | partial | The MULEbot and its deliveries; the Cleanbot: finding and mopping mess, patrol beacons and the Patrol view, its controls and welder repair, doors for bots, building one |
 | [audio](systems/audio.md) | partial | SFX pool, occlusion, room tone, wind and sound needs air, personal audio cues, footfalls by floor and footwear; child map [audio-content](systems/audio-content.md) for clips |
 | [chemistry](systems/chemistry.md) | partial | Reagent dispensers (chem, drinks), the chemical heater and the ChemMaster: one vessel slot each, on the room's power |
 | [cleaning](systems/cleaning.md) | partial | Mop, bucket and sink, galoshes, dirty soles and footprints, slipping on wet floors, slippery items (banana peel), the feet-first slip launch, the push broom, light replacer, space cleaner spray and cleaner grenade, the janicart's bag hook, floor buffer and vacuum |

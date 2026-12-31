@@ -28,7 +28,39 @@ namespace SS3D.Systems.Examine
         public const string UnlockedFallback = "<k=good>Unlocked</k>.";
         public const string Open = "examine.cargo.crate_open";
         public const string OpenFallback = "<k=good>Open</k>.";
+        public const string Delivery = "examine.cargo.crate_delivery";
+        public const string DeliveryFallback = "An electronic delivery lock prevents this from opening until it reaches its destination, <k=warn>{0}</k>.";
+        public const string DeliverySale = "examine.cargo.crate_delivery_sale";
+        public const string DeliverySaleFallback = "This crate cannot be sold until it is opened.";
+        public const string DepartmentComputer = "examine.cargo.department_computer";
+        public const string DepartmentComputerFallback = "It is set up to order supplies for <k=info>{0}</k>.";
 
+        public const string LabelerLeft = "examine.cargo.labeler_left";
+        public const string LabelerLeftFallback = "It looks like it could label {0} more things.";
+        public const string LabelerEmpty = "examine.cargo.labeler_empty";
+        public const string LabelerEmptyFallback = "It's out of labels.";
+        public const string LabelerOff = "examine.cargo.labeler_off";
+        public const string LabelerOffFallback = "It is off: it takes labels off things.";
+        public const string LabelerNoText = "examine.cargo.labeler_no_text";
+        public const string LabelerNoTextFallback = "It is on, with no text set.";
+        public const string LabelerText = "examine.cargo.labeler_text";
+        public const string LabelerTextFallback = "It is on, set to write \"{0}\".";
+
+        public const string CopierTray = "examine.cargo.copier_tray";
+        public const string CopierTrayFallback = "There is something inside the scanner tray.";
+        public const string CopierPaper = "examine.cargo.copier_paper";
+        public const string CopierPaperFallback = "Put blank paper in it to print a form on, or to copy something onto.";
+        public const string TonerLevel = "examine.cargo.toner_level";
+        public const string TonerLevelFallback = "The ink level gauge on the side reads {0}%.";
+
+        public const string BountyTerminal = "examine.cargo.bounty_terminal";
+        public const string BountyTerminalFallback = "It assigns civilian bounties to inserted ID cards, and controls the bounty pad.";
+        public const string CubeBonus = "examine.cargo.cube_bonus";
+        public const string CubeBonusFallback = "{0} remains until the {1} credits speedy delivery bonus is lost.";
+        public const string CubeTip = "examine.cargo.cube_tip";
+        public const string CubeTipFallback = "Scan this on an export pad with an export scanner to register your bank account for the {0} credits handling tip.";
+        public const string CardBounty = "examine.cargo.card_bounty";
+        public const string CardBountyFallback = "There is an active civilian bounty.";
         public const string ScannerScans = "examine.cargo.scanner_scans";
         public const string ScannerScansFallback = "It is set to scan for export value.";
         public const string ScannerTags = "examine.cargo.scanner_tags";
@@ -65,8 +97,12 @@ namespace SS3D.Systems.Examine
         {
             (string, string)[] lines =
             {
-                (ScannerScans, ScannerScansFallback), (ScannerTags, ScannerTagsFallback), (ScannerPaper, ScannerPaperFallback),
+                (BountyTerminal, BountyTerminalFallback), (CubeBonus, CubeBonusFallback), (CubeTip, CubeTipFallback),
+                (CardBounty, CardBountyFallback), (ScannerScans, ScannerScansFallback), (ScannerTags, ScannerTagsFallback), (ScannerPaper, ScannerPaperFallback),
                 (ScannerPays, ScannerPaysFallback), (ScannerNobody, ScannerNobodyFallback),
+                (LabelerLeft, LabelerLeftFallback), (LabelerEmpty, LabelerEmptyFallback), (LabelerOff, LabelerOffFallback),
+                (LabelerNoText, LabelerNoTextFallback), (LabelerText, LabelerTextFallback),
+                (CopierTray, CopierTrayFallback), (CopierPaper, CopierPaperFallback), (TonerLevel, TonerLevelFallback),
                 (Description, DescriptionFallback), (PackOrderer, PackOrdererFallback), (Pack, PackFallback), (Sealed, SealedFallback),
                 (Closed, ClosedFallback), (Locked, LockedFallback), (LockedOrderer, LockedOrdererFallback),
                 (LockedBoth, LockedBothFallback), (LockedAnyId, LockedAnyIdFallback), (Unlocked, UnlockedFallback),

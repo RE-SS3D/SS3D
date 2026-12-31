@@ -10,6 +10,8 @@ namespace SS3D.UI.Computers
     {
         private readonly List<T> _line = new();
 
+        public bool IsEmpty => _line.Count == 0;
+
         /// <summary>Joins the end of the line, or keeps the place they had. True when it is their turn.</summary>
         public bool Join(T who)
         {

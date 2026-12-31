@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Cargo/, Assets/Scripts/SS3D/UI/MachineInterface/CargoConsole*, Assets/Content/Data/Cargo/
 > Entry points: CargoConsoleController, CargoLedger, SupplyCatalog, SupplyCrate, SupplyCrateSpawner, SupplyCrateStyle, CargoPad, ExportCatalog, ExportSale, UniversalScanner
 > Status: partial
-> Verified: 8bdeb05a3 — 2026-12-30
+> Verified: cd2155173 — 2026-12-31
 
 # Cargo
 
@@ -18,7 +18,20 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). The cargo sh
 
 **Who orders and who approves (cargo.md §3).** A Cargo ID (`SupplyCatalog.ApprovalAccess`) spends the budget: its order at the console is paid and on its way at once, whatever it costs. Anyone else's order at the console, and every order from the PDA's Supply requests app (`Assets/Scripts/SS3D/Systems/Cargo/SupplyRequestsApp.cs`, [computers](computers.md)), waits as a request that costs nothing until a Cargo ID approves or denies it. There is no cost limit and no Command sign-off, as on /tg/. Not built yet from §3: a reason on the request, and charging the asker's own department.
 
-**The jobs.** Cargo Technician and Quartermaster ([gamemodes-roles-traits](gamemodes-roles-traits.md)). The `disposaltest` station has a small bay and a Quartermaster's office to try them in.
+**Department orders (cargo.md §3).** A department's computer orders its packs free, by the card in it. `Assets/Scripts/SS3D/Systems/Cargo/`:
+- `CargoLedger.Departments.cs`: the rules. /tg/'s sums for the wait and Cargo's reward, one wait per department, cancelling. A pack says whose it is (`SupplyPack.Department`; None for Cargo only).
+- `DepartmentConsole.cs`, on `StationComputer.prefab`: the mapper's *Department* setting ([computers](computers.md)), chosen in the map editor's Settings panel by clicking the placed computer with Select. It installs the app and makes it the one that is up when the computer is turned on.
+- `DepartmentOrdersApp.cs`, `DepartmentOrdersReport.cs`, and `UI/Computers/Views/DepartmentOrdersView.cs`: the app. It reads `ComputerDevice.Access`, so only the card in the slot counts.
+- `CrateDeliveryLock.cs`, on the crate: asked by `SupplyCrate.ServerOpen` before any lid comes off, and by `ExportSale`. A room is the department's by its area's department tag (`AreaRecord.ParentTag`).
+
+**Civilian bounties (cargo.md §7a).** `Assets/Scripts/SS3D/Systems/Cargo/Bounties/`:
+- `BountyBoard.cs`, `Bounty.cs`: the rules, plain C#. Who is offered what, the waits, the station's list, what is shipped, a patrol's metres. `BountyCatalog.cs` with `Assets/Content/Data/Cargo/BountyCatalog.asset`: the table, and which job gets which list. A row marked *found only* is drawn only while the round has enough of its goods (`BountySubSystem.IsAboard`).
+- `BountySubSystem.cs`, on the hub: this round's board. It fills the station's list, follows patrols, makes cubes, and adds the bounty to an ID card's examine text. A bounty belongs to the crew record, not to the card.
+- `BountyTerminal.cs`, on `StationComputer.prefab`: the mapper's *Bounty terminal* setting. `BountiesApp.cs`, `BountiesReport.cs` and `UI/Computers/Views/BountiesView.cs`: its app. `BountySheet.cs`: the printout.
+- `BountyPad.cs`, `BountyShipment.cs`: what stands on the pad and what of it a bounty wants. `BountyCube.cs`: the reward; `ExportAppraiser` asks it for its price and cuts before the price table.
+- The pad and the cube are stand-ins built by `Systems/Cargo/Editor/BountySetup.cs` (`BountySetup.SetupAll`), which also seeds the table once.
+
+**The jobs.** Cargo Technician and Quartermaster ([gamemodes-roles-traits](gamemodes-roles-traits.md)). The `disposaltest` station has a small bay and a Quartermaster's office to try them in, with a photocopier and a hand labeler ([paper](paper.md)). South of the hall is one open room with Security's, Engineering's, Medical's, Science's and Service's computers. Its floor is five rooms without walls between them, so each department's crates open on its own colour only. A delivery chute in the bay sends a wrapped, tagged crate to the outlet beside its department's computer ([disposal](disposal.md)): Security, Engineering, Medbay, Research and Bar are the tags; the rest comes out at the room's east end.
 
 ## Start here
 
@@ -62,6 +75,9 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). The cargo sh
 ## Extension points
 
 - **New packs or prices:** edit `SupplyCatalog.asset`. Every pack's contents must be real items (`SupplyCatalog.Validate`, checked in `CargoScenarios`). Each pack picks its crate style and whether it ships secure.
+- **A pack a department may have free:** set its *Department* in the catalog asset.
+- **A pack that brings a creature:** put its NPC prefab in the pack's *Creature* (`SupplyPack.Creature`). Such a pack may have no items. `SupplyCrate` has `SupplyCrateSpawner.ServerSpawnBeside` set it down next to the crate, and the manifest counts it. The MULEbot crate is the one example ([bots](bots.md)).
+- **A new bounty:** add a row to `BountyCatalog.asset` (`BountyCatalog.Validate`). Its goods must be items, or furniture that can be dragged: nothing else gets onto the pad. Tick *Found only* when nobody can make or buy them.
 - **A new export:** add a row to `ExportCatalog.asset`. A thing may be in only one row (`ExportCatalog.Validate`). Then check no pack turns a profit (`ExportTests`).
 - **A new crate style:** add the model to the blend, the name to `STYLES` in `export_cargo.py` and to `SupplyCrateStyle`, then rerun the export and the recipes.
 - **Requests as designed (§3):** a reason, and the choice to charge the asker's department, on `CargoLedger.TryRequest`.
@@ -87,10 +103,12 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). The cargo sh
 
 - EditMode:
   - `CargoLedgerTests`: ordering with and without the access, approval and denial, whose ID opens a locked crate, overspending, the bank's lines, round reset, manifest text.
+  - `ComputerAppTests.ADepartmentsOrders_ArriveWhole`: the department orders app's bytes. Its rules are in `CargoLedgerTests`.
+  - `BountyTests`: the shipped table, offers and waits, patrols, the station's list, the app's bytes.
   - `CargoConsoleTests`: serializer round trip and caps, mapper.
   - `ExportTests`: falling and recovering prices, quotes, ledger lines and cuts, the shipped price table, and no pack sold back at a profit.
   - `CargoJobsTests`: the two jobs' slots, pay, access and clothes.
-- PlayMode `CargoBayScenarios`: a Cargo Technician starts in `disposaltest`'s powered bay, and their ID opens it, not the office, and orders a crate.
+- PlayMode `CargoBayScenarios`: a Cargo Technician starts in `disposaltest`'s powered bay, and their ID opens it, not the office, and orders a crate. Engineering's computer takes a free order by its card only, and the crate opens in Engineering, where it pays Cargo. A wrapped crate down the bay's chute comes out at each department it is tagged for in turn.
 - PlayMode `ExportScenarios`: a crate with goods and a barcoded parcel sold off the pads: refused without a Cargo ID or with somebody on a pad, paid as the scanner quoted, the barcode's owner paid, and the unsold mop left behind.
 - PlayMode `CargoScenarios`:
   - order → crate on the pad in its pack's style → manifest → opens by hand → shows its contents → closes;

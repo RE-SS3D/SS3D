@@ -129,7 +129,8 @@ namespace SS3D.Systems.Tile.MapEditor
 
             foreach (SpawnPointRecord record in _boundSpawnPoints.Records)
             {
-                if (_only == null || record.Kind == _only)
+                // The Patrol tab has the delivery beacons too.
+                if (_only == null || record.Kind == _only || (_only == SpawnPointKind.PatrolBeacon && record.Kind == SpawnPointKind.DeliveryBeacon))
                     _pins.Add(CreatePin(record.Position, ShortLabel(record), ColorFor(record),
                         record.Kind == SpawnPointKind.PatrolBeacon ? null : record.Direction));
             }
@@ -249,6 +250,7 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 SpawnPointKind.Job => new Color(0.25f, 0.75f, 1f, 0.95f),
                 SpawnPointKind.PatrolBeacon => new Color(1f, 0.82f, 0.2f, 0.95f),
+                SpawnPointKind.DeliveryBeacon => new Color(1f, 0.55f, 0.15f, 0.95f),
                 SpawnPointKind.EvacDock => new Color(0.35f, 0.9f, 0.5f, 0.95f),
                 _ => new Color(1f, 0.35f, 0.25f, 0.95f),
             };
@@ -258,7 +260,7 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 SpawnPointKind.Job => record.JobName,
                 SpawnPointKind.Creature => MapEditorSpawnCatalog.FormatCreature(record.CreatureId),
-                SpawnPointKind.PatrolBeacon => record.BeaconName,
+                SpawnPointKind.PatrolBeacon or SpawnPointKind.DeliveryBeacon => record.BeaconName,
                 SpawnPointKind.EvacDock => MapEditorSpawnCatalog.DockLabel,
                 _ => MapEditorSpawnCatalog.FormatAntagonist(record.AntagonistCategory),
             };

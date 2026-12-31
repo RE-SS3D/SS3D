@@ -37,6 +37,8 @@ namespace SS3D.UI.MachineInterface
         /// <summary>A fuel generator (Systems/Electricity FuelPowerGenerator).</summary>
         public const string Generator = "power.generator";
 
+        public const string HandLabeler = "office.hand-labeler";
+        public const string Photocopier = "office.photocopier";
         public const string DestinationTagger = "sanitation.destination-tagger";
 
         /// <summary>The chem and drinks dispensers (Systems/Chemistry ReagentDispenser).</summary>

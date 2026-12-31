@@ -109,6 +109,10 @@ namespace SS3D.Systems.Cargo.Editor
                 Pack("supplies-cleanbot", Supplies, "Cleanbot parts", 600, SupplyCrateStyle.Electrical,
                     "Proximity sensors and robot arms. Bring your own buckets.",
                     AccessLevel.Science, ("ProximitySensor", 4), ("RobotArm", 2)),
+                // Service's in /tg/, which has no Supply tab; its crate type is the large wooden one.
+                SupplyPack.Create("supplies-mulebot", Supplies, "MULEbot crate", 800, null,
+                    description: "Quartermaster not doing the job? Replace them with this tireless worker, today! Contains one MULEbot, delivered beside its crate.",
+                    crateStyle: SupplyCrateStyle.Wooden, department: Department.Service, creature: "mulebot"),
                 Pack("supplies-snacks", Supplies, "Snack crate", 350, SupplyCrateStyle.Freezer,
                     "Donk pockets and a few cans, kept cold.",
                     ("DonkPocket", 6), ("SodaCanCola", 3), ("SodaCanTonic", 3)),
@@ -134,8 +138,22 @@ namespace SS3D.Systems.Cargo.Editor
                 }
             }
 
-            return SupplyPack.Create(id, category, name, cost, references, lockAccess, description, style);
+            return SupplyPack.Create(id, category, name, cost, references, lockAccess, description, style, department: DepartmentOf(id, category));
         }
+
+        /// <summary>Who may have it free: /tg/'s <c>associated_cargo_groups</c>, where its lights and janitor's packs are Service's.</summary>
+        private static Department DepartmentOf(string id, string category) => id switch
+        {
+            "supplies-lighting" or "supplies-janitorial" or "supplies-janitorial-cart" => Department.Service,
+            "supplies-cleanbot" => Department.Science,
+            _ => category switch
+            {
+                Medical => Department.Medical,
+                Engineering => Department.Engineering,
+                Security => Department.Security,
+                _ => Department.None,
+            },
+        };
     }
 }
 #endif

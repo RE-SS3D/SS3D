@@ -86,7 +86,7 @@ namespace SS3D.Systems.Tile.MapEditor.TileGroups
                 tiles = tiles.ToArray(),
                 items = items.ToArray(),
                 spawnPoints = CellMarkers.SpawnPointsIn(ctx, selected)
-                    .Where(record => record.Kind is not (SpawnPointKind.PatrolBeacon or SpawnPointKind.EvacDock))
+                    .Where(record => record.Kind is not (SpawnPointKind.PatrolBeacon or SpawnPointKind.DeliveryBeacon or SpawnPointKind.EvacDock))
                     .Select(record => CellMarkers.Turned(record, toGroup))
                     .ToArray(),
                 gasMarkers = new SavedGasMarkerChunkPayload

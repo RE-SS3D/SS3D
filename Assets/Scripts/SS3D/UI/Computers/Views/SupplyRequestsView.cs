@@ -100,7 +100,7 @@ namespace SS3D.UI.Computers.Views
             page.Body.Add(top);
 
             VisualElement state = ComputerParts.Box("pda-about__state");
-            string no = !_supply.HasCard ? "Insert an ID card to ask for it" : _asked ? _supply.Refusal : string.Empty;
+            string no = !_supply.HasCard ? AskForCard + " to ask for it" : _asked ? _supply.Refusal : string.Empty;
             if (no.Length > 0)
             {
                 state.Add(ComputerParts.Text(no, "pda-about__note", "is-danger"));

@@ -1,11 +1,14 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Systems.Area;
 using SS3D.Systems.Cargo;
+using SS3D.Systems.Computers;
 using SS3D.Systems.Economy;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Roles;
@@ -51,6 +54,95 @@ namespace SS3D.Tests
             CargoOrder order = console.Ledger.Orders.Last();
             Assert.AreEqual(CargoOrderState.Approved, order.State, "The technician's own ID spends the budget");
             Assert.AreEqual(1000 - order.Cost, budget.Balance);
+        }
+
+        // Guards: Engineering's computer comes up with its orders and takes them only by the card in it, and the crate opens nowhere but in Engineering, where it pays Cargo (cargo.md §3)
+        [UnityTest]
+        public IEnumerator EngineeringOrdersFree_ByTheCardInItsComputer_AndOnlyOpensTheCrateAtHome()
+        {
+            ComputerDevice computer = Object.FindObjectsByType<DepartmentConsole>(FindObjectsSortMode.None)
+                .Single(each => each.Department == Department.Engineering).GetComponent<ComputerDevice>();
+            CargoConsoleController console = Object.FindObjectsByType<CargoConsoleController>(FindObjectsSortMode.None)
+                .Single(each => RoomAt(each.transform.position) == "Cargo Bay");
+            CargoLedger ledger = console.Ledger;
+            yield return WaitFor(() => console.IsPowered && computer.ServerTurnOn(), "both have power, and the computer comes on", 15f);
+            Assert.AreEqual(DepartmentOrdersApp.AppId, computer.OpenAppId, "It comes up with its orders");
+
+            int before = ledger.Orders.Count;
+            Ask(computer, DepartmentOrdersApp.Order, 0, "engineering-tools");
+            yield return Hold(1.1f);
+            CrewRecord other = ComputerDeviceScenarios.GiveCard(computer, "Bo Reis", "Doctor", AccessLevel.Medical);
+            yield return WaitFor(() => computer.Card != null && computer.Card.OwnerName == other.Name, "a doctor's card is in");
+            Ask(computer, DepartmentOrdersApp.Order, 0, "engineering-tools");
+            Assert.AreEqual(before, ledger.Orders.Count, "Neither without a card nor by another department's");
+
+            computer.Slots.ServerTakeOut(DeviceSlotKind.Card, null);
+            yield return Hold(1.1f);
+            CrewRecord engineer = ComputerDeviceScenarios.GiveCard(computer, "Ana Lima", "Engineer", AccessLevel.Engineering);
+            yield return WaitFor(() => computer.Card != null && computer.Card.OwnerName == engineer.Name, "an engineer's card is in");
+            int balance = ledger.Balance;
+            Ask(computer, DepartmentOrdersApp.Order, 0, "medical-basic");
+            Assert.AreEqual(before, ledger.Orders.Count, "Not Medical's things");
+            yield return Hold(1.1f);
+            Ask(computer, DepartmentOrdersApp.Order, 0, "engineering-tools");
+            CargoOrder order = ledger.Orders.Last();
+            Assert.AreEqual((before + 1, Department.Engineering, balance), (ledger.Orders.Count, order.Department, ledger.Balance));
+            yield return Hold(1.1f);
+            Ask(computer, DepartmentOrdersApp.Cancel, order.Id, string.Empty);
+            Assert.AreEqual(CargoOrderState.Approved, order.State, "An engineer is no head of staff");
+
+            order.DueAtSeconds = 0;
+            SupplyCrate crate = null;
+            yield return WaitFor(() => (crate = Object.FindObjectsByType<SupplyCrate>(FindObjectsSortMode.None).FirstOrDefault(each => each.OrderId == order.Id)) != null,
+                "its crate comes to the bay", 10f);
+            CrateDeliveryLock delivery = crate.GetComponent<CrateDeliveryLock>();
+            HumanInventory technician = Body.GetComponentInParent<HumanInventory>();
+            Assert.IsTrue(delivery.IsLocked);
+            Assert.IsFalse(crate.ServerOpen(technician), "Not in the bay");
+            float floor = crate.transform.position.y;
+            crate.transform.position = new Vector3(-16f, floor, -8f);
+            yield return Hold(0.3f);
+            List<GameObject> goods = new();
+            Assert.IsFalse(ExportSale.Gather(goods), "Nor can it be sold");
+            CollectionAssert.Contains(goods, crate.gameObject);
+
+            crate.transform.position = new Vector3(-11f, floor, -12f);
+            yield return Hold(0.3f);
+            Assert.AreEqual("Engineering", RoomAt(crate.transform.position));
+            Assert.IsTrue(crate.ServerOpen(technician));
+            Assert.IsFalse(delivery.IsLocked);
+            Assert.AreEqual(balance + CargoLedger.DepartmentReward(order.Cost), ledger.Balance, "Cargo is paid for bringing it");
+        }
+
+        // Guards: the map's delivery line, from the bay's chute to the department a wrapped crate is tagged for; without a tag it comes out at the far end
+        [UnityTest]
+        public IEnumerator AWrappedCrate_DownTheBaysChute_ComesOutAtTheDepartmentItIsTaggedFor()
+        {
+            DisposalUnit chute = Object.FindObjectsByType<DisposalUnit>(FindObjectsSortMode.None)
+                .Single(each => each.IsChute && RoomAt(each.transform.position) == "Cargo Bay");
+            FurnitureParcel crate = Object.FindObjectsByType<SupplyCrate>(FindObjectsSortMode.None)
+                .Select(each => each.GetComponent<FurnitureParcel>()).First(each => !each.Wrapped && !each.Stowed);
+            crate.ServerWrap();
+            (DisposalDestination Tag, string Room)[] deliveries =
+            {
+                (DisposalDestination.Security, "Security"), (DisposalDestination.Engineering, "Engineering"),
+                (DisposalDestination.Medbay, "Medical"), (DisposalDestination.Research, "Science"),
+                (DisposalDestination.Bar, "Service"), (DisposalDestination.None, "Service"),
+            };
+            foreach ((DisposalDestination tag, string room) in deliveries)
+            {
+                crate.ServerSetDestination(tag);
+                Assert.IsTrue(chute.ServerCatch(crate), $"The chute takes it for {tag}");
+                yield return WaitFor(() => !crate.Stowed, $"it comes out for {tag}", 30f);
+                yield return Hold(1f);
+                Assert.AreEqual(room, RoomAt(crate.transform.position), $"tagged {tag}, at {crate.transform.position}");
+            }
+        }
+
+        private static void Ask(ComputerDevice computer, byte action, int value, string text)
+        {
+            Assert.IsTrue(computer.OpenAppId == DepartmentOrdersApp.AppId || computer.ServerOpenApp(DepartmentOrdersApp.AppId));
+            computer.ServerInput(DepartmentOrdersApp.AppId, new ComputerInput(action, value, text));
         }
 
         private static AirLockAccessGate DoorAt(int x, int z) =>

@@ -203,12 +203,12 @@ namespace SS3D.Tests
             return MessagingReport.Read(reader).People.Select(person => person.Id).ToArray();
         }
 
-        internal static CrewRecord GiveCard(ComputerDevice device, string name, string job)
+        internal static CrewRecord GiveCard(ComputerDevice device, string name, string job, AccessLevel access = AccessLevel.None)
         {
-            IdAccessSubSystem access = SubSystems.Get<IdAccessSubSystem>();
-            CrewRecord record = access.CreateCrewRecord(name, job, IdAccessSubSystem.DepartmentForRole(job), AccessMask.None);
+            IdAccessSubSystem ids = SubSystems.Get<IdAccessSubSystem>();
+            CrewRecord record = ids.CreateCrewRecord(name, job, IdAccessSubSystem.DepartmentForRole(job), AccessMask.FromLevels(access));
             Item card = SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Items.IDCard, device.Slots.Slot(DeviceSlotKind.Card));
-            access.BindIdCard((IDCard)card, record.Id);
+            ids.BindIdCard((IDCard)card, record.Id);
             return record;
         }
 

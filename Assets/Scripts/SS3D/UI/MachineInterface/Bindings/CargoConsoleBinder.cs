@@ -504,7 +504,7 @@ namespace SS3D.UI.MachineInterface.Bindings
             VisualElement pack = new();
             pack.AddToClassList("cargo__col-pack");
             pack.Add(MakeLabel(order.PackName, "font-terminal", "cargo__cell", "cargo__cell--strong"));
-            pack.Add(MakeLabel(order.Cost + " cr", "font-terminal", "cargo__cell", "cargo__cell--muted"));
+            pack.Add(MakeLabel(order.Cost > 0 ? order.Cost + " cr" : "Free", "font-terminal", "cargo__cell", "cargo__cell--muted"));
             row.Add(pack);
 
             row.Add(Cell(order.OrderedBy, "cargo__col-by"));

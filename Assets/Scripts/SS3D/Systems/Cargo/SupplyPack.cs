@@ -24,6 +24,10 @@ namespace SS3D.Systems.Cargo
         private string _category;
 
         [SerializeField]
+        [Tooltip("The department that may order it for itself, free but with a wait (/tg/'s departmental orders). None: only Cargo orders it.")]
+        private Department _department;
+
+        [SerializeField]
         private string _name;
 
         [SerializeField]
@@ -38,6 +42,10 @@ namespace SS3D.Systems.Cargo
         [SerializeField]
         [Tooltip("Items packed into the crate, in order.")]
         private List<ObjectAssetReference> _contents = new();
+
+        [SerializeField]
+        [Tooltip("A creature delivered beside the crate, by its NPC catalog id: a MULEbot. Empty for none.")]
+        private string _creature;
 
         [SerializeField]
         [Tooltip("Access bits. 0: no department opens it. Otherwise an ID with this access opens the crate's lock, as well as the orderer's.")]
@@ -56,6 +64,9 @@ namespace SS3D.Systems.Cargo
 
         public string Category => _category;
 
+        /// <summary>The department that may have it free (<see cref="CargoLedger.TryOrderForDepartment"/>); None when only Cargo orders it.</summary>
+        public Department Department => _department;
+
         public string Name => _name;
 
         public int Cost => _cost;
@@ -63,6 +74,9 @@ namespace SS3D.Systems.Cargo
         public string Description => _description;
 
         public IReadOnlyList<ObjectAssetReference> Contents => _contents;
+
+        /// <summary>The <see cref="SS3D.Systems.Npc.NpcCatalog"/> id of what is delivered beside the crate, alive; empty for nothing.</summary>
+        public string Creature => _creature ?? string.Empty;
 
         public AccessLevel LockAccess => (AccessLevel)_lockAccessBits;
 
@@ -74,12 +88,14 @@ namespace SS3D.Systems.Cargo
 
         public static SupplyPack Create(string id, string category, string name, int cost,
             IEnumerable<ObjectAssetReference> contents, AccessLevel lockAccess = AccessLevel.None, string description = null,
-            SupplyCrateStyle crateStyle = SupplyCrateStyle.Plain, bool secure = false)
+            SupplyCrateStyle crateStyle = SupplyCrateStyle.Plain, bool secure = false,
+            Department department = Department.None, string creature = null)
         {
             return new SupplyPack
             {
                 _id = id,
                 _category = category,
+                _department = department,
                 _name = name,
                 _cost = cost,
                 _description = description,
@@ -87,6 +103,7 @@ namespace SS3D.Systems.Cargo
                 _lockAccessBits = (ulong)lockAccess,
                 _crateStyle = crateStyle,
                 _secure = secure,
+                _creature = creature,
             };
         }
     }

@@ -160,6 +160,27 @@
 .pda-install__end { flex-shrink: 0; }
 .pda-install__end > .pda-push { height: 28px; min-width: 150px; margin: 2px 0 2px 12px; }
 
+/* ── Department orders ── */
+.pda--mouse .pda-order { height: 46px; margin-bottom: 6px; border-width: 1px; border-color: var(--pda-line); }
+.pda-order > .pda-push { height: 28px; min-width: 150px; }
+.pda-install__app.pda-order__pack { height: 112px; }
+.pda .pda-order__contents { white-space: normal; font-size: var(--pda-type-now); color: var(--pda-dim); }
+
+/* ── Bounties ── */
+.pda-bounty { padding: 10px; }
+.pda-bounty__acts { flex-direction: row; flex-shrink: 0; margin-bottom: 8px; }
+.pda-bounty__acts > .pda-push { height: 28px; min-width: 136px; margin-right: 8px; }
+.pda .pda-bounty__ask { font-size: var(--pda-type-row); -unity-text-align: middle-left; }
+.pda-bounty__cards { flex-grow: 1; flex-basis: 0; }
+.pda-bounty__card { flex-shrink: 0; padding: 3px 10px; margin-bottom: 4px; border-width: 1px; border-color: var(--pda-line); background-color: var(--pda-plate); }
+.pda-bounty__head { flex-direction: row; flex-shrink: 0; justify-content: space-between; align-items: center; }
+.pda-bounty__card:hover { border-color: var(--pda-live); }
+.pda .pda-bounty__name { flex-shrink: 0; white-space: normal; font-size: var(--pda-type-title); }
+.pda .pda-bounty__text { flex-shrink: 0; white-space: normal; font-size: var(--pda-type-row); }
+.pda .pda-bounty__pay { font-size: var(--pda-type-row); color: var(--pda-live); }
+.pda-bounty__info { flex-grow: 0; flex-shrink: 0; margin-top: 14px; min-height: 92px; }
+.pda .pda-bounty__report { flex-shrink: 0; height: 38px; margin-top: 4px; white-space: normal; font-size: var(--pda-type-row); }
+
 /* ── Retro: raised plates and sunken fields ── */
 .pda-theme--retro .pda-window__close, .pda-theme--retro .pda-tab, .pda-theme--retro .pda-table__head, .pda-theme--retro .pda-menu__list, .pda-theme--retro .pda-mail__from { border-width: 2px; border-left-color: var(--pda-plate-lit); border-top-color: var(--pda-plate-lit); border-right-color: var(--pda-line); border-bottom-color: var(--pda-line); background-color: var(--pda-plate); }
 .pda-theme--retro .pda-tab { border-bottom-width: 0; }

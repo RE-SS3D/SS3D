@@ -8,7 +8,7 @@ using UnityEngine;
 namespace SS3D.Systems.Furniture
 {
     /// <summary>
-    /// Writes the machines that are off the map (carried, or left hanging over space) into a map save without moving them:
+    /// Writes what is off the map (a carried machine, one left hanging over space, a crate on a MULEbot) into a map save without moving them:
     /// each goes on the tile it would fall to, else on the one it was lifted from. A save changes nothing in the round, so a
     /// bug report with the map attached leaves every carrier holding their machine.
     /// </summary>
@@ -22,19 +22,19 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            List<CarriedMachine> all = new();
-            SceneRegistry<CarriedMachine>.CopyTo(all);
+            List<ILiftedLoad> all = new();
+            SceneRegistry<ILiftedLoad>.CopyTo(all);
             HashSet<Vector2Int> taken = new();
-            foreach (CarriedMachine machine in all)
+            foreach (ILiftedLoad load in all)
             {
-                PlacedTileObject placed = machine != null ? machine.GetComponent<PlacedTileObject>() : null;
-                if (placed == null || !placed.IsLifted || TileMaps.TileUnder(machine.Feet).MapId != map.MapId)
+                PlacedTileObject placed = load.Lifted;
+                if (placed == null || TileMaps.TileUnder(load.LiftedFrom).MapId != map.MapId)
                 {
                     continue;
                 }
 
-                Direction facing = machine.Facing;
-                if (!TryPickCell(map, machine, placed, facing, taken, out Vector2Int cell)
+                Direction facing = load.LiftedFacing;
+                if (!TryPickCell(map, load, placed, facing, taken, out Vector2Int cell)
                     || !TryAdd(map, saved, placed, cell, facing))
                 {
                     Log.Warning(typeof(LiftedMachineSave), "{machine} is off the map with no tile to save it on; the save leaves it out",
@@ -46,10 +46,10 @@ namespace SS3D.Systems.Furniture
             }
         }
 
-        private static bool TryPickCell(TileMap map, CarriedMachine machine, PlacedTileObject placed, Direction facing,
+        private static bool TryPickCell(TileMap map, ILiftedLoad load, PlacedTileObject placed, Direction facing,
             HashSet<Vector2Int> taken, out Vector2Int cell)
         {
-            if (CarryRules.TryFindNear(map, placed, machine.Feet, facing, out cell) && !taken.Contains(cell))
+            if (CarryRules.TryFindNear(map, placed, load.LiftedFrom, facing, out cell) && !taken.Contains(cell))
             {
                 return true;
             }

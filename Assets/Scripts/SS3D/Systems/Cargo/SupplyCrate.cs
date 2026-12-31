@@ -60,6 +60,10 @@ namespace SS3D.Systems.Cargo
         private PaperMount _slipMount;
 
         [SerializeField]
+        [Tooltip("Keeps a department's free crate shut until it is where it was going.")]
+        private CrateDeliveryLock _delivery;
+
+        [SerializeField]
         [Tooltip("Draws the crate body, on a child pivoted at its base so it can squash and stretch. The lid and the "
             + "contents preview ride on it.")]
         private MeshFilter _body;
@@ -200,9 +204,11 @@ namespace SS3D.Systems.Cargo
         /// <summary>
         /// Server: packs the crate for <paramref name="pack"/>: its style and lock, its manifest and orderer, and its contents
         /// in the storage. What the grid cannot take is set down beside the crate rather than lost. A secure crate
-        /// opens for <paramref name="orderer"/>'s ID as well as one with the pack's lock access.
+        /// opens for <paramref name="orderer"/>'s ID as well as one with the pack's lock access. One a
+        /// <paramref name="department"/> gets free stays shut until it is there, and its slip is never wrong.
         /// </summary>
-        public void ServerPack(SupplyPack pack, int orderId, string orderedBy = null, CrewRecordId orderer = default, string approvedBy = null)
+        public void ServerPack(SupplyPack pack, int orderId, string orderedBy = null, CrewRecordId orderer = default, string approvedBy = null,
+            Department department = Department.None)
         {
             if (this.RefuseOnClient()) return;
             if (pack == null)
@@ -220,6 +226,7 @@ namespace SS3D.Systems.Cargo
             _secure.Value = pack.IsSecure;
             _locked.Value = _secure.Value;
             _open.Value = false;
+            _delivery.ServerSet(department, orderId);
 
             if (!SubSystems.TryGet(out ItemSubSystem items))
             {
@@ -228,7 +235,7 @@ namespace SS3D.Systems.Cargo
             }
 
             // Now and then the paperwork is wrong (PackingSlipAudit): an item never packed, or the wrong pack or name.
-            ManifestError error = RollManifestError(pack);
+            ManifestError error = department == Department.None ? RollManifestError(pack) : ManifestError.None;
             int skipped = error == ManifestError.MissingItem ? UnityEngine.Random.Range(0, pack.Contents.Count) : -1;
             int index = -1;
             int overflow = 0;
@@ -259,6 +266,11 @@ namespace SS3D.Systems.Cargo
             if (overflow > 0)
             {
                 Debug.LogWarning($"Supply crate for order #{orderId} ({pack.Name}): {overflow} item(s) did not fit and were set down beside it", this);
+            }
+
+            if (pack.Creature.Length > 0 && !SupplyCrateSpawner.ServerSpawnBeside(pack.Creature, this))
+            {
+                Debug.LogWarning($"Supply crate for order #{orderId} ({pack.Name}): no {pack.Creature} came with it", this);
             }
 
             PackSlip(items, pack, orderId, approvedBy, error);
@@ -327,7 +339,7 @@ namespace SS3D.Systems.Cargo
                 Crate = SupplyManifest.Readable(pack.CrateStyle.ToString()),
                 Secure = pack.IsSecure,
                 ShippedAtSeconds = SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.CurrentTimerSeconds : 0,
-                Lines = SupplyManifest.Count(pack.Contents),
+                Lines = SupplyManifest.Count(pack),
             };
             canvas.ServerPrint(0, PackingSlip.Build(data, PaperSettings.Get().PrintFont));
             // A quick stamp (a click with a stamp) lands in the slip's box.
@@ -341,16 +353,20 @@ namespace SS3D.Systems.Cargo
             });
         }
 
-        /// <summary>Server: takes the lid off. False when it is already open or a lock holds it.</summary>
-        public bool ServerOpen()
+        /// <summary>
+        /// Server: takes the lid off for <paramref name="user"/>, who hears of it when it isn't where it was going yet. False
+        /// when it is already open or a lock holds it.
+        /// </summary>
+        public bool ServerOpen(HumanInventory user = null)
         {
             if (this.RefuseOnClient()) return false;
-            if (_open.Value || IsLocked)
+            if (_open.Value || IsLocked || !_delivery.ServerMayOpen(user))
             {
                 return false;
             }
 
             _open.Value = true;
+            _delivery.ServerOpened();
             return true;
         }
 
@@ -754,7 +770,7 @@ namespace SS3D.Systems.Cargo
             {
                 if (CanInteract(e))
                 {
-                    _crate.ServerOpen();
+                    _crate.ServerOpen(e.Source.GetComponentInParent<HumanInventory>());
                 }
 
                 return false;
@@ -784,7 +800,7 @@ namespace SS3D.Systems.Cargo
 
             protected override void StartDelayed(InteractionEvent e, InteractionReference reference)
             {
-                if (_crate.ServerOpen())
+                if (_crate.ServerOpen(e.Source.GetComponentInParent<HumanInventory>()))
                 {
                     ConstructionToolAudio.ServerPlayCrowbar(_crate.transform.position);
                 }

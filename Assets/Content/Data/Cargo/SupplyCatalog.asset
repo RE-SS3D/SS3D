@@ -22,6 +22,7 @@ MonoBehaviour:
   _packs:
   - _id: medical-basic
     _category: Medical
+    _department: 4
     _name: Medical supplies
     _cost: 350
     _description: Two medkits, a health scanner and gauze for the medbay shelves.
@@ -31,11 +32,13 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 8b24dd8aaf23acb41b038d6e4394f749, type: 2}
     - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
     - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
+    _creature: 
     _lockAccessBits: 0
     _crateStyle: 5
     _secure: 0
   - _id: medical-trauma
     _category: Medical
+    _department: 4
     _name: Trauma response kit
     _cost: 300
     _description: Brute and burn patches and gauze, for when the clinic runs dry.
@@ -50,11 +53,13 @@ MonoBehaviour:
     - {fileID: 11400000, guid: e28b644ad26ceae45acf3ceb84b8cbff, type: 2}
     - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
     - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
+    _creature: 
     _lockAccessBits: 0
     _crateStyle: 5
     _secure: 0
   - _id: medical-defib
     _category: Medical
+    _department: 4
     _name: Portable defibrillator
     _cost: 800
     _description: 'A portable defibrillator with a spare scanner and patches. Heart
@@ -64,11 +69,13 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 8b24dd8aaf23acb41b038d6e4394f749, type: 2}
     - {fileID: 11400000, guid: 1a9f9df755637c3478bf4649e7ab04fd, type: 2}
     - {fileID: 11400000, guid: 1a9f9df755637c3478bf4649e7ab04fd, type: 2}
+    _creature: 
     _lockAccessBits: 8
     _crateStyle: 5
     _secure: 0
   - _id: engineering-tools
     _category: Engineering
+    _department: 3
     _name: Engineering toolkit
     _cost: 400
     _description: Two toolboxes with a wrench, crowbar, wirecutters and screwdriver
@@ -84,11 +91,13 @@ MonoBehaviour:
     - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
     - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
     - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
+    _creature: 
     _lockAccessBits: 0
     _crateStyle: 1
     _secure: 0
   - _id: engineering-materials
     _category: Engineering
+    _department: 3
     _name: Construction materials
     _cost: 750
     _description: 'Steel and glass sheets and rods for building and repairs. Nailed
@@ -104,21 +113,25 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 3c8e8f4d958f81744a729dc344342955, type: 2}
     - {fileID: 11400000, guid: 3f647cba5228eee4c96dcb4d68c089af, type: 2}
     - {fileID: 11400000, guid: 3f647cba5228eee4c96dcb4d68c089af, type: 2}
+    _creature: 
     _lockAccessBits: 0
     _crateStyle: 13
     _secure: 0
   - _id: engineering-fuel
     _category: Engineering
+    _department: 3
     _name: Generator fuel
     _cost: 2000
     _description: Ten plasma sheets for the portable generators.
     _contents:
     - {fileID: 11400000, guid: f10741b09f28c4f92a9ab50e2ed743f7, type: 2}
+    _creature: 
     _lockAccessBits: 0
     _crateStyle: 2
     _secure: 0
   - _id: engineering-hazard
     _category: Engineering
+    _department: 3
     _name: Hazard gear
     _cost: 450
     _description: Insulated gloves, hard hats, welding masks, meson goggles and welders.
@@ -133,11 +146,13 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 78d20e2cb9c3219f48a440ae5ac1902e, type: 2}
     - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
     - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
+    _creature: 
     _lockAccessBits: 0
     _crateStyle: 9
     _secure: 0
   - _id: security-armor
     _category: Security
+    _department: 2
     _name: Riot armor
     _cost: 1000
     _description: 'Armored vests, helmets and HUD glasses. Locked: Security access.'
@@ -150,11 +165,13 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 8e57b1e1d9b7a8b55823d77e562a4597, type: 2}
     - {fileID: 11400000, guid: 1d46e679073c04069896f66c8d13dd94, type: 2}
     - {fileID: 11400000, guid: 1d46e679073c04069896f66c8d13dd94, type: 2}
+    _creature: 
     _lockAccessBits: 2
     _crateStyle: 11
     _secure: 0
   - _id: security-sidearms
     _category: Security
+    _department: 2
     _name: Security sidearms
     _cost: 900
     _description: 'Three security pistols. Locked: Security access.'
@@ -162,11 +179,13 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 4a2a9822c275d2db7a581057fba1cb36, type: 2}
     - {fileID: 11400000, guid: 4a2a9822c275d2db7a581057fba1cb36, type: 2}
     - {fileID: 11400000, guid: 4a2a9822c275d2db7a581057fba1cb36, type: 2}
+    _creature: 
     _lockAccessBits: 2
     _crateStyle: 12
     _secure: 0
   - _id: security-tasers
     _category: Security
+    _department: 2
     _name: Taser crate
     _cost: 1000
     _description: 'Three tasers. Locked: Security access.'
@@ -174,11 +193,13 @@ MonoBehaviour:
     - {fileID: 11400000, guid: c023289bfe65e6fb78be1944ced31875, type: 2}
     - {fileID: 11400000, guid: c023289bfe65e6fb78be1944ced31875, type: 2}
     - {fileID: 11400000, guid: c023289bfe65e6fb78be1944ced31875, type: 2}
+    _creature: 
     _lockAccessBits: 2
     _crateStyle: 12
     _secure: 0
   - _id: supplies-oxygen
     _category: Supplies
+    _department: 0
     _name: Emergency oxygen
     _cost: 300
     _description: Emergency oxygen tanks and gas masks, for the day the hull goes.
@@ -191,11 +212,13 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
     - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
     - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
+    _creature: 
     _lockAccessBits: 0
     _crateStyle: 6
     _secure: 0
   - _id: supplies-lighting
     _category: Supplies
+    _department: 7
     _name: Replacement lights
     _cost: 400
     _description: 'Three boxes of replacement lights: forty-two tubes and twenty-one
@@ -204,11 +227,13 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 52ab08f10ae3d944897187a0117b6e43, type: 2}
     - {fileID: 11400000, guid: 52ab08f10ae3d944897187a0117b6e43, type: 2}
     - {fileID: 11400000, guid: 52ab08f10ae3d944897187a0117b6e43, type: 2}
+    _creature: 
     _lockAccessBits: 0
     _crateStyle: 2
     _secure: 0
   - _id: supplies-janitorial
     _category: Supplies
+    _department: 7
     _name: Janitorial supplies
     _cost: 400
     _description: Three buckets, caution signs and cleaner grenades, with a mop,
@@ -227,11 +252,13 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 5d84af2ef1671cf48ab2c9fd1ff3f2dd, type: 2}
     - {fileID: 11400000, guid: 5d84af2ef1671cf48ab2c9fd1ff3f2dd, type: 2}
     - {fileID: 11400000, guid: 5d84af2ef1671cf48ab2c9fd1ff3f2dd, type: 2}
+    _creature: 
     _lockAccessBits: 0
     _crateStyle: 0
     _secure: 0
   - _id: supplies-janitorial-cart
     _category: Supplies
+    _department: 7
     _name: Janitorial cart and galoshes
     _cost: 800
     _description: A cart for the Janitor's kit, with a pair of galoshes. The cart
@@ -239,11 +266,13 @@ MonoBehaviour:
     _contents:
     - {fileID: 11400000, guid: c59558041816c1d40bdda92c5d334187, type: 2}
     - {fileID: 11400000, guid: 7d828a1de714df549aa3a90cedb80fa9, type: 2}
+    _creature: 
     _lockAccessBits: 0
     _crateStyle: 0
     _secure: 0
   - _id: supplies-cleanbot
     _category: Supplies
+    _department: 5
     _name: Cleanbot parts
     _cost: 600
     _description: Proximity sensors and robot arms. Bring your own buckets.
@@ -254,11 +283,25 @@ MonoBehaviour:
     - {fileID: 11400000, guid: c1b2cf462b4bc4f4d8c38d6639424ead, type: 2}
     - {fileID: 11400000, guid: ace0664febee6594d94f161a0828167b, type: 2}
     - {fileID: 11400000, guid: ace0664febee6594d94f161a0828167b, type: 2}
+    _creature: 
     _lockAccessBits: 16
     _crateStyle: 2
     _secure: 0
+  - _id: supplies-mulebot
+    _category: Supplies
+    _department: 7
+    _name: MULEbot crate
+    _cost: 800
+    _description: Quartermaster not doing the job? Replace them with this tireless
+      worker, today! Contains one MULEbot, delivered beside its crate.
+    _contents: []
+    _creature: mulebot
+    _lockAccessBits: 0
+    _crateStyle: 13
+    _secure: 0
   - _id: supplies-snacks
     _category: Supplies
+    _department: 0
     _name: Snack crate
     _cost: 350
     _description: Donk pockets and a few cans, kept cold.
@@ -275,6 +318,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 532f39f1310fc5d41b37195bc4d0ae11, type: 2}
     - {fileID: 11400000, guid: 532f39f1310fc5d41b37195bc4d0ae11, type: 2}
     - {fileID: 11400000, guid: 532f39f1310fc5d41b37195bc4d0ae11, type: 2}
+    _creature: 
     _lockAccessBits: 0
     _crateStyle: 3
     _secure: 0

@@ -94,7 +94,7 @@ namespace SS3D.UI.Computers.Views
             page.AddRow(ComputerParts.Row("theme", "Theme", theme.DisplayName, () => Turn(Page.Theme)));
             page.AddRow(ComputerParts.Row("light", "Light", Device.LightOn ? "On" : "Off", () => Turn(Page.Light)));
             page.AddRow(ComputerParts.Row("alerts", "Alerts", Device.Muted ? "Muted" : "On", () => Turn(Page.Alerts)));
-            page.AddRow(ComputerParts.Row("card", "ID card", Device.HasCard ? "Inserted" : "None", () => Turn(Page.IdCard)));
+            page.AddRow(ComputerParts.Row("card", "ID card", !Device.HasCard ? "None" : Device.CardIsWorn ? "On you" : "Inserted", () => Turn(Page.IdCard)));
             page.AddRow(ComputerParts.Row("about", "About", null, () => Turn(Page.About)));
             page.AddRow(ComputerParts.AskingRow("shut-down", "Shut down", Again("shut down"), () => Send(SettingsApp.ShutDown)));
         }
@@ -149,7 +149,10 @@ namespace SS3D.UI.Computers.Views
             inside.Add(words);
             card.Add(ComputerParts.Box("pda-card__stripe"));
             card.Add(inside);
-            slot.Add(ComputerParts.Push("Eject card", () => Send(SettingsApp.EjectCard)));
+            if (!Device.CardIsWorn)
+            {
+                slot.Add(ComputerParts.Push("Eject card", () => Send(SettingsApp.EjectCard)));
+            }
 
             VisualElement access = ComputerParts.Box("pda-access");
             access.Add(ComputerParts.Head("Access"));

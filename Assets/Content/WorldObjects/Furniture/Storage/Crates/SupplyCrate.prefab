@@ -218,6 +218,7 @@ GameObject:
   - component: {fileID: 7002791248614858046}
   - component: {fileID: 88511576679964153}
   - component: {fileID: 2213221769222256754}
+  - component: {fileID: 3131055346367547826}
   m_Layer: 0
   m_Name: SupplyCrate
   m_TagString: Untagged
@@ -453,6 +454,7 @@ MonoBehaviour:
   _storage: {fileID: 8971779418653373357}
   _packingSlip: {fileID: 11400000, guid: 3c916419837573b44ac4d9154d72425c, type: 2}
   _slipMount: {fileID: 3845354745919600968}
+  _delivery: {fileID: 3131055346367547826}
   _body: {fileID: 6612072448692402551}
   _lid: {fileID: 6280304099804928029}
   _lidMesh: {fileID: 359475858260155815}
@@ -677,6 +679,21 @@ MonoBehaviour:
   _cover: {fileID: 9032167177179044567}
   _label: {fileID: 3457852882661994044}
   _shreds: {fileID: 2745641096552489115, guid: 0b74d5819a0c0b843950bf7e03034569, type: 3}
+--- !u!114 &3131055346367547826
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2402587210622244651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0655237e3f72a3d47862c8e297bf32cd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cargo.CrateDeliveryLock
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 1602098408367427586}
+  _networkObjectCache: {fileID: 0}
 --- !u!1 &3457852882661994044
 GameObject:
   m_ObjectHideFlags: 0

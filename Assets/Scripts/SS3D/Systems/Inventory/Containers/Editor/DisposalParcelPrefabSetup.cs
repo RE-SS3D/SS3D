@@ -349,11 +349,14 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             EditorUtility.SetDirty(mesh);
         }
 
-        /// <summary>The art's mesh in the game's palette, its longest side <paramref name="length"/> m.</summary>
-        public static Mesh Fitted(string model, string name, float length, out Material[] materials)
+        /// <summary>
+        /// The art's mesh in the game's palette, its longest side <paramref name="length"/> m. Of a model with several,
+        /// the one called <paramref name="part"/>.
+        /// </summary>
+        public static Mesh Fitted(string model, string name, float length, out Material[] materials, string part = null)
         {
             ImportedItemPrefab.EnsureFolder(Art);
-            Mesh mesh = ImportedItemPrefab.BakeMesh(model, name, Art + "/" + name + "Mesh.asset", true, out _, out Material[] source);
+            Mesh mesh = ImportedItemPrefab.BakeMesh(model, part ?? name, Art + "/" + name + "Mesh.asset", true, out _, out Material[] source);
             float scale = length / Mathf.Max(mesh.bounds.size.x, mesh.bounds.size.y, mesh.bounds.size.z);
             Scale(mesh, scale);
             materials = ImportedItemPrefab.PaletteMaterials(source);

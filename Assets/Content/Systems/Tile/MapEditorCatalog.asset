@@ -1178,6 +1178,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: CircuitBoardPhotocopier
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: CircuitBoardSMES
     Mode: 2
     Subcategory: 301
@@ -2401,6 +2410,24 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: HandLabeler
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
+  - AssetName: HandLabelerRefill
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: Handcuffs
     Mode: 2
     Subcategory: 300
@@ -4196,6 +4223,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: Photocopier
+    Mode: 0
+    Subcategory: 105
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: PicoManipulator
     Mode: 2
     Subcategory: 301
@@ -6432,6 +6467,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - floors
+  - AssetName: TonerCartridge
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: Toolbelt
     Mode: 2
     Subcategory: 302

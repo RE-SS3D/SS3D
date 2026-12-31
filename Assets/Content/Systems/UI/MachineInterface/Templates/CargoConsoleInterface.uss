@@ -532,7 +532,8 @@
     border-color: var(--ss3d-feedback-info-border);
 }
 
-.cargo__chip--denied {
+.cargo__chip--denied,
+.cargo__chip--cancelled {
     color: var(--ss3d-feedback-danger);
     background-color: var(--ss3d-feedback-danger-bg);
     border-color: var(--ss3d-feedback-danger-border);

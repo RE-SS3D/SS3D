@@ -65,6 +65,10 @@ namespace SS3D.Systems.Computers
         private IPowerConsumer _mains;
         private float _unbilledSeconds;
 
+        // Who works a station computer now, and the card they have on them.
+        private HumanInventory _user;
+        private IDCard _worn;
+
         public ComputerKinds Kind => _kind;
 
         /// <summary>Its owner is kept off the lists other devices show (/tg/ <c>messenger.invisible</c>).</summary>
@@ -86,6 +90,9 @@ namespace SS3D.Systems.Computers
 
         public string OpenAppId => _openApp != null ? _openApp.Id : string.Empty;
 
+        /// <summary>Server: the app that is up when it is turned on, if it is still installed; null for the home page.</summary>
+        public string StartApp { get; set; }
+
         /// <summary>Server: goes up each time an app or the home page comes up, so a screen can tell the same app opened anew from more of the same.</summary>
         public int Opening { get; private set; }
 
@@ -101,10 +108,23 @@ namespace SS3D.Systems.Computers
         /// <summary>Server: an index into <see cref="ComputerLightColours"/>.</summary>
         public int LightColour { get; private set; }
 
-        /// <summary>The card in it, which is who the device belongs to; null without one.</summary>
-        public IDCard Card => Slots.ItemIn(DeviceSlotKind.Card) as IDCard;
+        /// <summary>
+        /// The card it goes by: the one in it, which is who the device belongs to; at a station computer without one, that of
+        /// whoever works it (/tg/ <c>computer.stored_id || user.get_idcard()</c>). Null for neither.
+        /// </summary>
+        public IDCard Card
+        {
+            get
+            {
+                IDCard inserted = Slots.ItemIn(DeviceSlotKind.Card) as IDCard;
+                return inserted != null ? inserted : _worn;
+            }
+        }
 
-        /// <summary>Server: what the card in it opens.</summary>
+        /// <summary>Server: <see cref="Card"/> isn't in the device: its holder has it on them.</summary>
+        public bool CardIsWorn => _worn != null && Slots.ItemIn(DeviceSlotKind.Card) == null;
+
+        /// <summary>Server: what its <see cref="Card"/> opens.</summary>
         public AccessMask Access =>
             Card != null && SubSystems.TryGet(out IdAccessSubSystem ids) && ids.TryGetRecord(Card.BoundRecordId, out CrewRecord record)
                 ? record.Access
@@ -152,6 +172,8 @@ namespace SS3D.Systems.Computers
             }
 
             _apps.Clear();
+            _user = null;
+            _worn = null;
             base.OnStopServer();
         }
 
@@ -268,11 +290,20 @@ namespace SS3D.Systems.Computers
         public void ServerInput(string appId, in ComputerInput input)
         {
             if (this.RefuseOnClient()) return;
+            ReadWornCard();
             ComputerApp app = OpenApp;
             if (IsOn && app != null && OpenAppId == appId && CanWork(_openApp) && input.Text.Length <= app.MaxTextLength)
             {
                 app.Input(input);
             }
+        }
+
+        /// <summary>Server: who works a station computer now, so it can go by the card they have on them; null when they are done.</summary>
+        public void ServerSetUser(HumanInventory user)
+        {
+            if (this.RefuseOnClient()) return;
+            _user = user;
+            ReadWornCard();
         }
 
         /// <summary>Server: someone uses it. False when it has no power: its cell is flat or missing, or the room's is off.</summary>
@@ -287,7 +318,11 @@ namespace SS3D.Systems.Computers
             IsOn = true;
             StartClock();
             ShowShine();
-            ServerChanged();
+            if (!ServerOpenApp(StartApp))
+            {
+                ServerChanged();
+            }
+
             return true;
         }
 
@@ -369,6 +404,7 @@ namespace SS3D.Systems.Computers
                 return;
             }
 
+            ReadWornCard();
             _running.Clear();
             _running.AddRange(_apps.Values);
             foreach (ComputerApp app in _running)
@@ -438,12 +474,35 @@ namespace SS3D.Systems.Computers
                 return;
             }
 
+            _worn = FindWornCard();
+            ShowCard(container == Slots.Slot(DeviceSlotKind.Card));
+        }
+
+        /// <summary>The one working it may have put their card away, or taken another.</summary>
+        private void ReadWornCard()
+        {
+            IDCard now = FindWornCard();
+            if (now != _worn)
+            {
+                _worn = now;
+                ShowCard(true);
+            }
+        }
+
+        private IDCard FindWornCard() =>
+            IsWired && _user != null && Slots.ItemIn(DeviceSlotKind.Card) == null
+                && AccessCredentialResolver.TryResolveBoundRecord(_user, out _, out IDCard card)
+                ? card
+                : null;
+
+        private void ShowCard(bool changed)
+        {
             // Another card may not run what is open.
             if (_openApp != null && !ComputerAppAccess.MayRun(_openApp, Access))
             {
                 ServerGoHome();
             }
-            else if (container == Slots.Slot(DeviceSlotKind.Card) && OpenApp is { IsTheCards: true })
+            else if (changed && OpenApp is { IsTheCards: true })
             {
                 // Somebody else is at it now, and a swap never leaves the slot empty for the screen to see.
                 BringUp(_openApp);

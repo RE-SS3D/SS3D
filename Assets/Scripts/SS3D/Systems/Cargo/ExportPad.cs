@@ -26,6 +26,27 @@ namespace SS3D.Systems.Cargo
 
         private void OnDisable() => SceneRegistry<ExportPad>.Unregister(this);
 
+        /// <summary>Server: whether <paramref name="item"/> lies on one of the pads.</summary>
+        public static bool IsOnOne(Item item)
+        {
+            foreach (ExportPad pad in SceneRegistry<ExportPad>.All)
+            {
+                if (pad != null)
+                {
+                    pad._spot.Look(pad._over);
+                    foreach (Item lying in pad._spot.Items)
+                    {
+                        if (lying == item)
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// Server: adds what stands on the pad to <paramref name="goods"/>. False when somebody, or a living creature, is on it.
         /// </summary>

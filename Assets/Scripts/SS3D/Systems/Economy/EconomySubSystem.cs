@@ -104,7 +104,7 @@ namespace SS3D.Systems.Economy
                 return false;
             }
 
-            TellCarriers(holder, $"{price} cr deducted from your account.");
+            ServerTellCarriers(holder, $"{price} cr deducted from your account.");
             return true;
         }
 
@@ -116,7 +116,7 @@ namespace SS3D.Systems.Economy
                 return false;
             }
 
-            TellCarriers(holder, $"{what} recorded. {amount} cr added to your account.");
+            ServerTellCarriers(holder, $"{what} recorded. {amount} cr added to your account.");
             return true;
         }
 
@@ -135,8 +135,8 @@ namespace SS3D.Systems.Economy
 
             if (result == TransferResult.Sent)
             {
-                TellCarriers(from.Holder, $"You sent {amount} cr to {to.HolderName}. Your account holds {from.Balance} cr.");
-                TellCarriers(to.Holder, $"You received {amount} cr from {from.HolderName}.");
+                ServerTellCarriers(from.Holder, $"You sent {amount} cr to {to.HolderName}. Your account holds {from.Balance} cr.");
+                ServerTellCarriers(to.Holder, $"You received {amount} cr from {from.HolderName}.");
             }
 
             return result;
@@ -153,7 +153,7 @@ namespace SS3D.Systems.Economy
             _payoutsRun++;
             foreach (PaydayResult result in _bank.PayOut(RoundSeconds()))
             {
-                TellCarriers(result.Account.Holder, result.Paid
+                ServerTellCarriers(result.Account.Holder, result.Paid
                     ? $"Payday processed, account now holds {result.Account.Balance} cr."
                     : "ERROR: Payday aborted, departmental funds insufficient.");
             }
@@ -162,7 +162,7 @@ namespace SS3D.Systems.Economy
         private static int RoundSeconds() => SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.CurrentTimerSeconds : 0;
 
         /// <summary>Walks out of whatever holds the card (a PDA, a bag) to the body carrying it.</summary>
-        private static bool TryFindCarrier(Item item, out HumanInventory carrier)
+        public static bool TryFindCarrier(Item item, out HumanInventory carrier)
         {
             const int MaxNesting = 8;
             for (int depth = 0; item != null && depth < MaxNesting; depth++)
@@ -189,7 +189,7 @@ namespace SS3D.Systems.Economy
         private static void Tell(NetworkConnection connection, string message) =>
             SubSystems.GetOrNull<CommsSubSystem>()?.SendPrivateFeed(connection, FeedHeader, message);
 
-        private void TellCarriers(CrewRecordId holder, string message)
+        public void ServerTellCarriers(CrewRecordId holder, string message)
         {
             if (!SubSystems.TryGet(out IdAccessSubSystem idAccess))
             {

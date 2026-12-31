@@ -34,6 +34,11 @@ namespace SS3D.Systems.Assembly
                 (AssemblyNames.Capacitor, 1),
                 (AssemblyNames.ElectricalCable, 2)),
 
+            // /tg/'s takes a card reader too, which there is none of here.
+            Board(AssemblyNames.BountyPadBoard, AssemblyNames.BountyPad, "civilian bounty pad",
+                (AssemblyNames.ScanningModule, 1),
+                (AssemblyNames.MicroLaser, 1)),
+
             // Engineering
             LooseBoard(AssemblyNames.EmitterBoard, AssemblyNames.Emitter, "emitter",
                 (AssemblyNames.MicroLaser, 1),
@@ -66,6 +71,12 @@ namespace SS3D.Systems.Assembly
                 (AssemblyNames.Manipulator, 1),
                 (AssemblyNames.GlassSheet, 1),
                 (AssemblyNames.PowerCell, 1)),
+
+            // Office
+            Board(AssemblyNames.PhotocopierBoard, AssemblyNames.Photocopier, "photocopier",
+                (AssemblyNames.ScanningModule, 1),
+                (AssemblyNames.MicroLaser, 1),
+                (AssemblyNames.MatterBin, 1)),
 
             // Medical
             Board(AssemblyNames.ChemicalDispenserBoard, AssemblyNames.ChemicalDispenser, "chem dispenser",

@@ -130,7 +130,10 @@ namespace SS3D.Systems.Inventory.Items
         /// <summary>Dragging this item on a rope, on physics: <see cref="ItemDrag"/>, which the <see cref="IDragTarget"/> members forward to.</summary>
         private readonly ItemDrag _drag = new();
 
-        public string Name
+        /// <summary>Its name with the label a hand labeler stuck on it (<see cref="NameLabelSubSystem"/>).</summary>
+        public string Name => NameLabelSubSystem.Labelled(PlainName, NameLabelSubSystem.LabelOf(NetworkObject));
+
+        public string PlainName
         {
             get
             {

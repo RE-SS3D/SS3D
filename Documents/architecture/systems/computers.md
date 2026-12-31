@@ -25,6 +25,8 @@ Devices that run apps ([pda.md](../../design/pda.md) §2–4): the PDA and the s
 
 **Another card is another person.** When the card changes, the device brings the open app up again: `OnClosed` and `OnOpened` run, `ComputerDevice.Opening` goes up, and the screen makes a new view, so nothing half done passes to whoever is next. Notes, the Hub and Settings are the device's own and carry on (`ComputerApp.IsTheCards`).
 
+**A station computer goes by its user's own card.** `StationComputerController` tells the device whose turn it is (`ComputerDevice.ServerSetUser`), and with the slot empty `ComputerDevice.Card` is the card they have on them (`AccessCredentialResolver`), looked up again each tick and before each input. Apps read `Card` and `Access` and need not know; `CardIsWorn` tells, for the screen and for messaging, which doesn't list such a computer as a person's device. For the slot itself ask `DeviceSlots.ItemIn`.
+
 **The two kinds** (`ComputerKinds`) differ in four places, and an app needn't care:
 
 | | PDA | Station computer |
@@ -58,8 +60,8 @@ Devices that run apps ([pda.md](../../design/pda.md) §2–4): the PDA and the s
 - `Assets/Scripts/SS3D/Systems/Computers/ComputerDevice.cs` — the device; `ServerInstall`, `ServerRemove`, `ServerOpenApp`, `TryGetApp<T>`
 - `Assets/Scripts/SS3D/Systems/Computers/ComputerApp.cs`, `ComputerAppDefinition.cs` — an app's server half and its data
 - `Assets/Scripts/SS3D/Systems/Computers/ComputerStorage.cs`, `ComputerAppAccess.cs`, `ComputerPower.cs`, `StationNetwork.cs` — /tg/'s rules for space, access, watts and signal, as plain code
-- `Assets/Scripts/SS3D/Systems/Computers/Apps/` — Notes, Settings and the Software Hub. The rest sit with their systems: `Systems/Roles/CrewManifestApp.cs`, `Systems/Comms/MessagingApp.cs`, `Systems/Economy/PayApp.cs`, `Systems/Cargo/SupplyRequestsApp.cs`, `Systems/Supermatter/SupermatterApp.cs`, `Systems/Atmospherics/AirScanApp.cs`, `Systems/Cleaning/CustodialLocatorApp.cs`
-- `Assets/Scripts/SS3D/Systems/Comms/Conversation.cs` — a private conversation as a device keeps it, and whose card began it (`Of`); `MessagingApp` finds the device holding a person's card, and on a computer shows each card only its own
+- `Assets/Scripts/SS3D/Systems/Computers/Apps/` — Notes, Settings and the Software Hub. The rest sit with their systems: `Systems/Roles/CrewManifestApp.cs`, `Systems/Comms/MessagingApp.cs`, `Systems/Economy/PayApp.cs`, `Systems/Cargo/SupplyRequestsApp.cs`, `DepartmentOrdersApp.cs` and `Bounties/BountiesApp.cs`, `Systems/Supermatter/SupermatterApp.cs`, `Systems/Atmospherics/AirScanApp.cs`, `Systems/Cleaning/CustodialLocatorApp.cs`, `Systems/Bots/BotKeeperApp.cs`
+- `Assets/Scripts/SS3D/Systems/Comms/Conversation.cs` — a private conversation as a device keeps it, and whose card began it (`Of`); `MessagingApp` finds the devices that go by a person's card, and on a computer shows each card only its own
 - `Assets/Scripts/SS3D/UI/Computers/ComputerAppView.cs`, `ComputerPage.cs`, `ComputerParts.cs` — an app's client half, and the rows, facts, buttons and fields it draws with
 - `Assets/Scripts/SS3D/UI/Computers/ComputerScreen.cs`, `ComputerTouch.cs`, `ComputerMouse.cs`, `PullList.cs` — the screen; taps, clicks, lists
 - `Assets/Content/Systems/UI/Computers/` — the layout, the styles, and a block of colours per theme in `Tokens/computer-tokens.uss`
@@ -85,6 +87,7 @@ Devices that run apps ([pda.md](../../design/pda.md) §2–4): the PDA and the s
 - **Losing the network:** `StationNetwork.HasSignalAt` is the one place that decides.
 - **Another item with a screen:** implement `IItemScreen`, and its slot in the HUD gets the open button.
 - **A desktop layout for an app:** `if (OnComputer)` in its `Draw`, and the layout in `<Name>View.Computer.cs`. Without one it works as it is.
+- **A computer that opens on an app:** call `ComputerDevice.ServerDedicate` (`ComputerDedication.cs`) with the app's id: it installs it and sets `StartApp`, so it comes up each time the computer is turned on. `DepartmentConsole` and `BountyTerminal` ([cargo](cargo.md)) do.
 - **An app for a job:** add it to *Job Apps* on that job's PDA prefab. **A disk with apps:** a variant of the disk items with other *Apps*.
 - **Another kind of device:** a controller from `ComputerInterfaceBehaviour` that says who may use it.
 - **Something else for the pen slot:** put the `Traits/Identification/PDAPen.asset` trait in the item's starting traits. It must be Tiny.

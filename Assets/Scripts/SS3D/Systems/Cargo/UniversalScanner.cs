@@ -8,6 +8,7 @@ using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Cargo.Bounties;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Economy;
 using SS3D.Systems.Examine;
@@ -196,6 +197,11 @@ namespace SS3D.Systems.Cargo
             {
                 Tell(user, $"Export barcode detected! This parcel, upon export, will pay out to {tagged.SalePayeeName}, "
                     + $"with a {Mathf.RoundToInt(tagged.SaleCut * 100f)}% split to them (part of the value above).");
+            }
+
+            if (thing.TryGetComponent(out BountyCube cube) && cube.ServerScan(user) is { } tip)
+            {
+                Tell(user, tip);
             }
 
             return report;

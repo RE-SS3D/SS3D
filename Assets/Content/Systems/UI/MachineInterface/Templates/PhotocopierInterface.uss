@@ -1,0 +1,150 @@
+/* The window: what is this machine's own in the shared frame (Components/DiegeticDeviceShell.uss). */
+.diegetic-device-shell.diegetic-device-shell--photocopier {
+    width: 720px;
+}
+
+.diegetic-device-shell--photocopier .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Printer.png");
+}
+
+#identity {
+    margin-bottom: 14px;
+}
+
+.copier-columns {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.copier-column--left {
+    width: 47%;
+}
+
+.copier-column--right {
+    width: 51%;
+}
+
+.copier-row {
+    flex-direction: row;
+    align-items: center;
+    height: 24px;
+}
+
+.copier-row__label {
+    width: 60px;
+    font-size: var(--ui-type-body);
+    color: var(--ss3d-text-secondary);
+    padding: 0;
+}
+
+.copier-row__value {
+    width: 92px;
+    font-size: 12px;
+    -unity-text-align: middle-right;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.copier-row__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    -unity-text-align: middle-right;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.copier-bar {
+    flex-grow: 1;
+    height: 10px;
+    border-width: 1px;
+    border-color: var(--ss3d-border-subtle);
+    background-color: var(--ss3d-diegetic-inset);
+}
+
+.copier-bar__fill {
+    height: 100%;
+    width: 0;
+    background-color: rgb(214, 160, 62);
+}
+
+.copier-buttons {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-top: 8px;
+}
+
+.copier-button {
+    width: 49%;
+}
+
+.copier-search {
+    height: 26px;
+    margin: 0 0 8px 0;
+    padding: 0;
+}
+
+.copier-search > .unity-text-field__input,
+.copier-search .unity-base-text-field__input {
+    margin: 0;
+    padding: 0 8px;
+    border-width: 1px;
+    border-color: var(--ss3d-border-subtle);
+    border-radius: var(--ss3d-radius-sm);
+    background-color: var(--ss3d-diegetic-inset);
+    color: var(--ss3d-text-primary);
+    font-size: 12px;
+    -unity-text-align: middle-left;
+}
+
+.copier-search .unity-base-text-field__input--placeholder {
+    color: var(--ss3d-text-tertiary);
+}
+
+.copier-categories {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+/* As tall as the longest department's list, so the window keeps its size. */
+.copier-forms {
+    height: 253px;
+}
+
+.copier-choice {
+    height: 21px;
+    margin: 0 4px 2px 0;
+    padding: 0 6px;
+    font-size: 11px;
+    border-width: 1px;
+    border-color: var(--ss3d-border-subtle);
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--ss3d-text-secondary);
+}
+
+.copier-form {
+    margin-right: 0;
+    -unity-text-align: middle-left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.copier-choice:hover {
+    background-color: rgba(214, 160, 62, 0.18);
+}
+
+.copier-choice--selected {
+    background-color: rgb(214, 160, 62);
+    color: rgb(10, 10, 10);
+    -unity-font-style: bold;
+}
+
+.copier-none {
+    font-size: 12px;
+    color: var(--ss3d-text-tertiary);
+}

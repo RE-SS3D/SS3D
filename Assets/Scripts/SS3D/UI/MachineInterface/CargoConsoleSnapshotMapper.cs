@@ -136,6 +136,7 @@ namespace SS3D.UI.MachineInterface
             CargoOrderState.Delivered => "Delivered",
             CargoOrderState.Received => "Received",
             CargoOrderState.Disputed => "Disputed",
+            CargoOrderState.Cancelled => "Cancelled",
             _ => "Unknown",
         };
 

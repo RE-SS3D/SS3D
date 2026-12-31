@@ -29,6 +29,9 @@ namespace SS3D.UI.Computers
         /// </summary>
         protected bool OnComputer => Device.Kind == ComputerKinds.Computer;
 
+        /// <summary>What to do for the device to have a card to go by; a station computer reads the one its user wears.</summary>
+        protected string AskForCard => OnComputer ? "Wear or insert an ID card" : "Insert an ID card";
+
         /// <summary>It shows something of <see cref="Device"/>, so it is drawn again when that changes and not only its own data.</summary>
         protected virtual bool ShowsDevice => false;
 

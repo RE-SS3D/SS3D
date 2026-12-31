@@ -42,6 +42,21 @@ namespace SS3D.UI.MachineInterface
             public const byte Breaker = 0;
         }
 
+        public static class Copier
+        {
+            /// <summary>The wanted number.</summary>
+            public const byte Copies = 0;
+
+            public const byte Copy = 1;
+
+            /// <summary>Its value is the form's place in <c>BlankForms.All</c>.</summary>
+            public const byte Print = 2;
+
+            public const byte EjectOriginal = 3;
+
+            public const byte EjectToner = 4;
+        }
+
         public static class Generator
         {
             /// <summary>The wanted state.</summary>

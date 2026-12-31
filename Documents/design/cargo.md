@@ -35,6 +35,14 @@ A station-placed device in cargo bay with a machine screen (`main-hud.md` §4).
 
 **Telling Cargo.** In the first pass the console announces a new request on the cargo radio channel (`comms.md` §6). A PDA with the supply requests app can ask for a pack (`pda.md` §3), but the approve/deny action only exists at the console.
 
+**Departments order some packs free.** Security, Engineering, Medical, Science and Service each have a computer with a Department orders app (`pda.md` §3), as in /tg/. It lists the packs that are that department's business, and none of them costs anyone anything:
+
+- **Whoever has the department's access orders,** by the ID card in the computer, or the one they have on them when there is none in it (`pda.md` §2).
+- **The price is a wait.** After an order the department waits before its next one, longer for a dearer pack: about 7 minutes for a 300-credit pack and 14 for a 2000-credit one. The department's radio channel hears when it is over.
+- **It needs no approval.** The crate is on its way at once. The Supply channel hears of it, and the console lists it as free, with the department's name.
+- **A head of staff with the department's access can cancel it** until the crate comes, which also ends the wait. So far that is only the Captain.
+- **The crate's electronic delivery lock opens nowhere but in that department** (§5), and opening it there pays Cargo: 468 credits for a 300-credit pack, 720 for a 2000-credit one. This is what Cargo has to do when its own budget is dry.
+
 ## 4. The budget ledger
 
 A history tab on the console — same "real, inspectable data" instinct round config's admin log and the AI's audit trail already established. Every transaction is a timestamped line: order placed (and by whom), order approved or denied (and by whom), a crate sold, a grant received, a payroll paid. Nothing is summarized away; if the budget changed, there's a line explaining why.
@@ -49,6 +57,8 @@ A history tab on the console — same "real, inspectable data" instinct round co
 
 Every order ships in a supply crate. As in /tg/station, a crate blocks movement and players can drag it across the floor and through any door they fit through themselves, though it fills its tile (owner, 2026-12-30; so do freezers, vending machines and the like). The build menu groups supply crates with furniture because they take up walking space. A placed crate behaves like a delivered one. Walking into one stops you, as with a locker; it does not bump along as it does in /tg/. One crate stands on a tile: a delivery takes a free cargo pad, or a tile beside one when every pad is taken or someone is standing on it. A hand truck is a later pass.
 
+**Orders that are alive.** The MULEbot is ordered like anything else, as in /tg/station (800 credits). It comes in with its crate and stands beside it, since a crate here holds only items. How it carries crates to the departments is in [bots.md](bots.md).
+
 **The crate's label names the pack and who ordered it**, visible via examine without opening it (`examine.md` §5, §7) — "Medical Supplies, ordered by Hector Duarte." The contents aren't on the label: they can change once the crate is open, and they're on the slip.
 
 **The manifest is a packing slip taped to the crate** (the /tg/ manifest loop). Every crate ships with a printed sheet of paper (`paper.md` §6): order, pack, cost, orderer, approver, a checklist of the contents, and a box to stamp. Anyone can tear it off with an empty hand, even while the crate is closed or locked, and stick it back on. The receiving tech checks the contents against it, stamps it APPROVED if they match or DENIED if they don't, and hands it back at the console (§4).
@@ -56,6 +66,8 @@ Every order ships in a supply crate. As in /tg/station, a crate blocks movement 
 **One slip in twenty is wrong**, as on /tg/: an item it lists was never packed (and really is missing from the crate), or it names a different pack or orderer than the crate's label. Catching a wrong slip earns a refund; approving one, or denying a correct one, costs (§4). Anyone can hand a slip in.
 
 **How a crate opens depends on the crate**, as on /tg/. An ordinary lid comes off by hand and can be put back. A wooden crate is nailed shut and takes a crowbar, matching the tool-possession-as-gate convention already used everywhere (`surgery.md` §7). A secure crate (weapons, restricted chemistry) is ID-locked (`id-access.md` §3, §6): it opens for the ID of whoever ordered it, or for one with the access its pack asks for. Its lights show red while locked and green once unlocked.
+
+**A crate a department ordered free (§3) has a delivery lock on top of that.** Outside the department's rooms it buzzes "Access denied until delivery!", whoever tries and with whatever tool, and the export pads won't send it. In any of those rooms anyone opens it as they would any other crate, and the lock burns out in a shower of sparks. A cryptographic sequencer burns it out anywhere, and then Cargo isn't paid. On a station without a room for that department the crate comes without the lock. Its slip is never wrong.
 
 ## 6. The cargo shuttle
 
@@ -105,6 +117,36 @@ Circuit boards, power cells, machine parts and lockers sell for nothing, as in /
 
 /tg/'s third job, pricing goods for a custom vending machine, waits for those machines.
 
+## 7a. Civilian bounties
+
+/tg/'s, whole: something for anybody to do for money, which Cargo gets paid for too.
+
+**A bounty terminal** is a computer a mapper sets up as one, with a **bounty pad** within four tiles. It works for the ID card in it, or the one its user has on them (`pda.md` §2; /tg/'s console wants the card in it).
+
+| Bounties | Who | What |
+|---|---|---|
+| Personal | One card at a time | Three to pick from: one anybody can do, the others for that card's job (any kind for a job with no list of its own). Another three after five minutes, or at once when one is done. Better parts in the pad shorten the wait |
+| Station | Everybody | A list of five, longer with a big crew, which anybody adds to. One in five is high priority and pays half as much again. Each one done is replaced, and every three done make the list one longer. It prints on paper |
+
+**Sending:** what is wanted goes on the pad and the terminal sends it after three seconds. What nobody asked for stays there. Security's usual bounty is a **patrol** instead: so many metres on foot in one part of the station with the ID card along, which tells its holder how far they are.
+
+**A finished bounty is a cube,** not money. Sold on an export pad (§7) it pays:
+
+| Share of the price | To |
+|---|---|
+| Three tenths | Whoever did it, split by how much each brought |
+| A tenth | Whoever scanned it on the export pad with the universal scanner (somebody who also did it gets the larger share only) |
+| The rest | Cargo's budget |
+
+It pays a fifth more for the first five minutes. After that Supply's radio asks for it, less and less often. So a bounty needs Cargo, and Cargo hears of it.
+
+**Only what the crew can finish today is asked for** (owner, 2026-12-31):
+
+- **Goods they can make, buy or find:** spears, a stocked toolbox, donk-pockets, drinks, convermol, and patrols.
+- **Goods they can only find,** only while the station has enough of them: paper bins, water and fuel tanks, a PACMAN, an emitter, a tesla coil. So a small station is asked for less.
+- **Not yet,** each for want of the work behind it: organs (surgery), crops (botany), popcorn and bread (cooking), contraband (nobody but an antagonist gets any), dead mice (rats don't come aboard by themselves), a flamethrower (no recipe), running tablets (nowhere to get spares).
+- **Never:** things SS3D lacks, and furniture that can't be dragged onto a pad (potted plants, power storage units, computers).
+
 ## 8. Mining — the natural hook, not designed here
 
 Mining (ore veins, extraction tools, an actual trip to an asteroid or exploration site) is its own system and a large enough one to deserve its own pass — flagged the same way this project has flagged the material silo and R&D tree elsewhere: assumed to exist as an input, not redesigned here.
@@ -127,6 +169,7 @@ No new permanent chrome.
 | Ordering console screen | Machine screen (`main-hud.md` §4) |
 | First-pass delivery and exports | Cargo pad and export pad in the cargo bay (§2, §7) |
 | Order approval gate | ID/access check (`id-access.md` §6) |
+| Department orders | A station computer and its app (`pda.md` §3), the ID card it goes by (`pda.md` §2), the department's rooms and radio channel (§3, §5) |
 | Approval-pending notification | Cargo radio channel (`comms.md` §6) |
 | Budget ledger | Same real-inspectable-transaction discipline as round config's admin log (`round-config.md` §5) and the AI's audit trail (`ai-cyborgs.md` §4) |
 | Crate as physical object | Existing heavy-object move convention; tool-possession-as-gate for prying a wooden crate (`surgery.md` §7) |
@@ -169,11 +212,19 @@ No new permanent chrome.
 | 3 | Ledger updates | "Sold: crates (3) for 600" and "Sold: steel sheets (20) for 98, 49 of it to the crew on its barcode": real lines, not a background tick. The engineer's account gets the 49 |
 | 4 | Later, once the cargo shuttle exists | The same staged crate rides the shuttle's outbound leg instead, and its line posts when the shuttle docks back |
 
+**D — A department's free order:**
+
+| Step | What happens | Cargo state |
+|---|---|---|
+| 1 | An engineer wearing their ID sits down at Engineering's computer and orders an Engineering toolkit | Free. Supply hears of it, and Engineering waits 8 minutes for its next order |
+| 2 | The crate comes to the cargo pad, locked until delivery | The tech drags it to Engineering |
+| 3 | It is opened in there | The lock sparks and burns out, and the ledger gains 504 credits: "Order #7: Engineering toolkit, brought to Engineering" |
+
 ## 12. Out of scope for this pass
 
 - The mining/ore-extraction system itself (§8) — a separate, larger pass
 - Exact catalog contents and prices (a balancing pass, not a design decision)
-- Tuning export prices away from /tg/'s, and its stock market, bounties and custom vending machines (§7)
+- Tuning export prices away from /tg/'s, and its stock market and custom vending machines (§7)
 - Black-market or antag-specific ordering variants (a gamemode-specific extension, not a base mechanic)
 - Persistence of the budget across rounds — server meta layer (`persistence-save.md` §4)
 - Full server-side transaction logging beyond the console's own ledger tab (server logging, cross-cutting infra)

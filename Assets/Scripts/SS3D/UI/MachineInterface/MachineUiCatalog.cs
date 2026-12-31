@@ -94,6 +94,10 @@ namespace SS3D.UI.MachineInterface
 
         public VisualTreeAsset WirePanelTemplate { get; init; }
         public StyleSheet WirePanelTemplateStyle { get; init; }
+        public VisualTreeAsset HandLabelerTemplate { get; init; }
+        public StyleSheet HandLabelerTemplateStyle { get; init; }
+        public VisualTreeAsset PhotocopierTemplate { get; init; }
+        public StyleSheet PhotocopierTemplateStyle { get; init; }
         public VisualTreeAsset MachinePanelTemplate { get; init; }
         public StyleSheet MachinePanelTemplateStyle { get; init; }
         public VisualTreeAsset SupermatterMonitorTemplate { get; init; }
@@ -393,6 +397,32 @@ namespace SS3D.UI.MachineInterface
                     TemplateStyle = assets.WirePanelTemplateStyle,
                     ShellKind = MachineInterfaceShellKind.DiegeticDevice,
                     CreateBinder = root => new WirePanelBinder(root),
+                });
+            }
+
+            if (assets.HandLabelerTemplate != null)
+            {
+                MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
+                {
+                    InterfaceId = MachineInterfaceIds.HandLabeler,
+                    Template = assets.HandLabelerTemplate,
+                    TemplateStyle = assets.HandLabelerTemplateStyle,
+                    ComponentStyles = assets.DestinationTaggerComponentStyles,
+                    ShellKind = MachineInterfaceShellKind.DiegeticDevice,
+                    CreateBinder = root => new HandLabelerBinder(root),
+                });
+            }
+
+            if (assets.PhotocopierTemplate != null)
+            {
+                MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
+                {
+                    InterfaceId = MachineInterfaceIds.Photocopier,
+                    Template = assets.PhotocopierTemplate,
+                    TemplateStyle = assets.PhotocopierTemplateStyle,
+                    ComponentStyles = assets.DestinationTaggerComponentStyles,
+                    ShellKind = MachineInterfaceShellKind.DiegeticDevice,
+                    CreateBinder = root => new PhotocopierBinder(root),
                 });
             }
 

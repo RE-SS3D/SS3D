@@ -19,17 +19,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private readonly List<Action> _refreshers;
         private readonly ViewerHoldPosePanel _pose;
 
-        private static readonly HoldStyle[] Styles =
+        /// <summary>The holds an item can be given, with their buttons' words.</summary>
+        private static readonly (HoldStyle Style, string Name)[] Styles =
         {
-            HoldStyle.Auto, HoldStyle.None, HoldStyle.Briefcase, HoldStyle.Soda, HoldStyle.Platter, HoldStyle.Underarm,
-            HoldStyle.HugeUnderarm, HoldStyle.ShoulderCarry, HoldStyle.Candle, HoldStyle.Pinch, HoldStyle.BriefcaseFrontHeavy,
-            HoldStyle.BriefcaseBackHeavy, HoldStyle.FrontCarry,
-        };
-
-        private static readonly string[] StyleNames =
-        {
-            "AUTO", "NONE", "BRIEFCASE", "SODA", "PLATTER", "UNDERARM", "HUGE UNDER", "SHOULDER", "CANDLE", "PINCH", "BRIEF FRONT",
-            "BRIEF BACK",
+            (HoldStyle.Auto, "AUTO"), (HoldStyle.None, "NONE"), (HoldStyle.Briefcase, "BRIEFCASE"), (HoldStyle.Soda, "SODA"),
+            (HoldStyle.Platter, "PLATTER"), (HoldStyle.Underarm, "UNDERARM"), (HoldStyle.HugeUnderarm, "HUGE UNDER"),
+            (HoldStyle.ShoulderCarry, "SHOULDER"), (HoldStyle.Candle, "CANDLE"), (HoldStyle.Pinch, "PINCH"),
+            (HoldStyle.BriefcaseFrontHeavy, "BRIEF FRONT"), (HoldStyle.BriefcaseBackHeavy, "BRIEF BACK"),
+            (HoldStyle.FrontCarry, "FRONT CARRY"),
         };
 
         private VisualElement _gripBody;
@@ -224,10 +221,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _refreshers.Add(() => SetShown(carryOnly, _setup.Target.Context == ViewerHoldContext.Carry));
             Txt(carryOnly, "HOLD", "ih-cap");
             VisualElement styles = El(carryOnly, "ih-chips", "ih-chips--holds");
-            for (int i = 0; i < Styles.Length; i++)
+            foreach ((HoldStyle style, string name) in Styles)
             {
-                HoldStyle style = Styles[i];
-                Label chip = Btn(styles, StyleNames[i], () => _setup.SetStyle(style), "ih-pick");
+                Label chip = Btn(styles, name, () => _setup.SetStyle(style), "ih-pick");
                 _refreshers.Add(() => chip.EnableInClassList("is-on", _setup.Edit != null && _setup.Edit.OwnStyle == style));
             }
 

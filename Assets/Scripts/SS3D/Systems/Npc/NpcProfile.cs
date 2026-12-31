@@ -42,6 +42,10 @@ namespace SS3D.Systems.Npc
         public float MaxHealth = 40f;
         public float MaxStamina = 100f;
 
+        [Tooltip("How much of a hit's brute and burn it takes (/tg/ damage_coeff).")]
+        public float BruteTaken = 1f;
+        public float BurnTaken = 1f;
+
         [Tooltip("Stamina damage and knockdowns stun it. Off for a machine (bots.md §2).")]
         public bool Stuns = true;
 

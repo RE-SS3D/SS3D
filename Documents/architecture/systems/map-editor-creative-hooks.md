@@ -40,6 +40,8 @@ Patrol beacons (**Scripts → Patrol**, [bots](bots.md)): the `spawn:beacon` ent
 - Commands: placing, clearing and `SetPatrolBeacon` go through `Commands/PatrolBeaconCommands.cs`, which changes the neighbours in the same undo step (`SpawnPoints/PatrolBeaconRoute`)
 - List: `UI/MapEditorPatrolPanel.cs` (names and next stops), held with the room panel by `UI/MapEditorSidePanels.cs`
 
+Delivery beacons (same panel, below the patrol list): the `spawn:delivery` entry (`SpawnPointKind.DeliveryBeacon`), a name and the side a MULEbot puts its load down on, which is the marker's direction. Commands: `Commands/DeliveryBeaconCommands.cs`. One marker a tile here too, so a MULEbot's own marker goes beside its home beacon (`DeliveryBeacons.TryFindBeside`).
+
 Gas markers authoring (**Substances → Starting Air**, [atmos-machinery](../../archive/plans/atmos-machinery.plan.md)):
 
 - Catalog: `gas-marker:{Kind}` through `MapEditorGasMarkerCatalog`: gas source, line fill, room air

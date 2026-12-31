@@ -194,7 +194,9 @@ Sheets on a clear floor offer two things: the girder stays the plain click, and 
   | Cryotube | 1 matter bin, 1 cable, 4 glass sheets | `cryo_tube` |
   | Sleeper | 1 matter bin, 1 manipulator, 1 cable, 2 glass sheets | `sleeper` |
   | Jukebox | 1 capacitor, 1 micro laser, 2 cable, 1 glass sheet | none: an SS3D recipe in line with comparable machines |
-  | Cargo pad | 1 matter bin, 1 micro laser, 1 capacitor, 2 cable | none: /tg/'s civilian bounty pad needs a card reader and scanning module SS3D lacks |
+  | Photocopier | 1 scanning module, 1 micro laser, 1 matter bin | `photocopier` |
+  | Cargo pad | 1 matter bin, 1 micro laser, 1 capacitor, 2 cable | none |
+  | Civilian bounty pad | 1 scanning module, 1 micro laser | 1 scanning module, 1 micro laser, 1 card reader (SS3D has none) |
 
   - **Any grade fills a slot.** A board names a basic part, and any grade of that part takes the slot, as /tg/'s `req_components` do: a super capacitor where a capacitor is listed, a bluespace megacell in an SMES, any power cell in a dispenser. A megacell is not a power cell, nor the other way round.
   - **The gibber, blender and cryotube have no gameplay yet.** They are buildable anyway, so a room can be put back as it was mapped; building one gives the same prop the map places.
@@ -212,7 +214,7 @@ Sheets on a clear floor offer two things: the girder stays the plain click, and 
 | Micro laser | micro laser | high-power | ultra-high-power | quad-ultra |
 | Matter bin | matter bin | advanced | super | bluespace |
 
-Power cells and megacells keep the grades they already have (`electricity.md` §3). No board asks for a scanning module yet; the four are there for the machines that will.
+Power cells and megacells keep the grades they already have (`electricity.md` §3). Of the machines so far, only the photocopier takes a scanning module (`paper.md` §9).
 
 **The Rapid Part Exchange Device (RPED)** is a tool that holds up to 50 stock parts and cells, and nothing else (/tg/ `code/modules/research/part_replacer.dm`). Used on a machine:
 

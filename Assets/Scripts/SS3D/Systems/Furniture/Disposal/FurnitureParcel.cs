@@ -314,6 +314,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 ItemLifecycle.ServerReleaseToWorld(note, at, Quaternion.identity, onSurface: true);
             }
 
+            SubSystems.GetOrNull<NameLabelSubSystem>()?.ServerSet(NetworkObject, null, onCover: true); // it was on the paper
             _wrapped.Value = false;
             _destination.Value = 0;
             ServerTagForSale(0, string.Empty, 0f);

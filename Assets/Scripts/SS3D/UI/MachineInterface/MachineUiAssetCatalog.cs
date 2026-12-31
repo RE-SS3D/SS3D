@@ -233,6 +233,18 @@ namespace SS3D.UI.MachineInterface
         private StyleSheet _wirePanelTemplateStyle;
 
         [SerializeField]
+        private VisualTreeAsset _handLabelerTemplate;
+
+        [SerializeField]
+        private StyleSheet _handLabelerTemplateStyle;
+
+        [SerializeField]
+        private VisualTreeAsset _photocopierTemplate;
+
+        [SerializeField]
+        private StyleSheet _photocopierTemplateStyle;
+
+        [SerializeField]
         private VisualTreeAsset _machinePanelTemplate;
 
         [SerializeField]
@@ -328,6 +340,10 @@ namespace SS3D.UI.MachineInterface
                 CargoConsoleComponentStyles = _cargoConsoleComponentStyles,
                 WirePanelTemplate = _wirePanelTemplate,
                 WirePanelTemplateStyle = _wirePanelTemplateStyle,
+                HandLabelerTemplate = _handLabelerTemplate,
+                HandLabelerTemplateStyle = _handLabelerTemplateStyle,
+                PhotocopierTemplate = _photocopierTemplate,
+                PhotocopierTemplateStyle = _photocopierTemplateStyle,
                 MachinePanelTemplate = _machinePanelTemplate,
                 MachinePanelTemplateStyle = _machinePanelTemplateStyle,
                 SupermatterMonitorTemplate = _supermatterMonitorTemplate,
@@ -432,6 +448,10 @@ namespace SS3D.UI.MachineInterface
             StyleSheet[] cargoConsoleComponentStyles,
             VisualTreeAsset wirePanelTemplate,
             StyleSheet wirePanelTemplateStyle,
+            VisualTreeAsset handLabelerTemplate,
+            StyleSheet handLabelerTemplateStyle,
+            VisualTreeAsset photocopierTemplate,
+            StyleSheet photocopierTemplateStyle,
             VisualTreeAsset machinePanelTemplate,
             StyleSheet machinePanelTemplateStyle,
             VisualTreeAsset supermatterMonitorTemplate,
@@ -512,6 +532,10 @@ namespace SS3D.UI.MachineInterface
             _cargoConsoleComponentStyles = cargoConsoleComponentStyles;
             _wirePanelTemplate = wirePanelTemplate;
             _wirePanelTemplateStyle = wirePanelTemplateStyle;
+            _handLabelerTemplate = handLabelerTemplate;
+            _handLabelerTemplateStyle = handLabelerTemplateStyle;
+            _photocopierTemplate = photocopierTemplate;
+            _photocopierTemplateStyle = photocopierTemplateStyle;
             _machinePanelTemplate = machinePanelTemplate;
             _machinePanelTemplateStyle = machinePanelTemplateStyle;
             _supermatterMonitorTemplate = supermatterMonitorTemplate;

@@ -1,7 +1,7 @@
-> Code paths: Assets/Scripts/SS3D/Systems/Paper/, Assets/Content/WorldObjects/Items/Functional/Generic/Paper/ and /Stamps/, Assets/Art/Font/Fonts/Paper/, Assets/Art/Textures/Items/Paper/Stamps/
-> Entry points: NetworkedCanvas, Paper (Read / Write, Crumple, Fold, Put together), PaperForm, PaperStack, PaperEditorController, PaperPrefabSetup.SetupAll (editor recipe)
+> Code paths: Assets/Scripts/SS3D/Systems/Paper/, Assets/Scripts/SS3D/Systems/Bureaucracy/, Assets/Content/WorldObjects/Items/Functional/Generic/Paper/ and /Stamps/, Assets/Art/Font/Fonts/Paper/, Assets/Art/Textures/Items/Paper/Stamps/
+> Entry points: NetworkedCanvas, Paper (Read / Write, Crumple, Fold, Put together), PaperForm, PaperStack, PaperEditorController, PaperPrefabSetup.SetupAll (editor recipe), Photocopier, BlankForms, HandLabeler, NameLabelSubSystem
 > Status: partial
-> Verified: b8fc0bbd6 — 2026-12-30
+> Verified: cd2155173 — 2026-12-31
 
 # Paper and networked canvases
 
@@ -119,6 +119,17 @@ slip), which is how a note on a door can be traced to its writer.
 page saves every side's edits and its flags (not who made them), and loads back with a "loaded from the map" log
 line. A blank page saves nothing. A mapper's door note, or a pre-filled form, survives a save.
 
+## The photocopier and the hand labeler
+
+Both live in `Assets/Scripts/SS3D/Systems/Bureaucracy/`. Nothing else under `Systems/` may use that folder (`SystemsFolderCycleTests`), so what others need sits outside it: names in `Inventory/Items/NameLabelSubSystem.cs`, the stock a machine drops in `Inventory/Containers/IMachineStock.cs`.
+
+- **`Photocopier`** ([design §9](../../design/paper.md)): two one-item slots (tray and toner), a synced sheet count and a server coroutine that makes one sheet at a time. A copy is a new `Paper` printed with the original's edits in greys (`BlankForms.Photocopy`), title and stamp flags included. Paying and scrapping happen once, in `Settle`. Its stock-part grades set speed, capacity and ink.
+- **`BlankForms`**: /tg/'s `strings/blanks` as `Resources/BlankForms.json`, laid out into edits. What is to be filled in is a printed line, not characters, so the 2,000-character limit stays free for the player. `NetworkedCanvas.ServerPrint` puts it on the sheet.
+- **`TonerCartridge`**: a synced charge.
+- **`HandLabeler`**: an aimed tool like the [universal scanner](cargo.md). It writes to `NameLabelSubSystem`, a synced dictionary on the `NetworkSystemsHub` by object id, so any networked object can carry a label with no component of its own. `Item.Name` and `ExamineContentResolver` add it; `Item.PlainName` leaves it out.
+- Windows: `PhotocopierInterfaceController` and `HandLabelerInterfaceController` ([machine-interface](machine-interface.md)).
+- Recipes: `Systems/Bureaucracy/Editor/PhotocopierSetup.cs` and `HandLabelerSetup.cs`, each with a `SetupAll`; `NameLabelHubRecipe` adds the label system to the hub. The toner cartridge and the label roll borrow the megacell's and toilet paper's models until they have their own.
+
 ## Guard rails
 
 - **Server (`CanvasLimits`, `CanvasRateLimiter`, `NetworkedCanvas.CmdCommit`):**
@@ -150,7 +161,7 @@ line. A blank page saves nothing. A mapper's door note, or a pre-filled form, su
 - `Paper.cs`, `PaperForm.cs`, `PaperStack.cs`, `WritingUtensil.cs`, `Handwriting.cs`, `PaperSettings.cs`, `PaperFonts.cs`
 - `Assets/Scripts/SS3D/Systems/Inventory/Containers/Editor/PaperPrefabSetup.cs`: settings asset (fonts, stamps), pens
   and stamps (SS3D-Art blends via `Tools/export_item_meshes.py`), the sheet with its shapes, the bundle and the bin
-- Tests: `Tests/EditMode/PaperCanvasTests.cs`, `Tests/PlayMode/Scenarios/PaperScenarios.cs`
+- Tests: `Tests/EditMode/PaperCanvasTests.cs` and `BureaucracyTests.cs`, `Tests/PlayMode/Scenarios/PaperScenarios.cs` and `BureaucracyScenarios.cs`
 
 ## Pitfalls
 
@@ -175,6 +186,7 @@ line. A blank page saves nothing. A mapper's door note, or a pre-filled form, su
 
 ## Not yet
 
+- The photocopier copies single sheets: no bundles, photos or people. Labels aren't saved with maps.
 - Clipboards and folders (SS3D-Art has both), borgs with their
   straight-line writer, photos: see the plan's phases. Stamp art for lawyers, security officers and detectives exists
   (`Lawstuff`, `Sec4`, `sec`) with no stamp model yet.

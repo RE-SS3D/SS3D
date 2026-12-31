@@ -23,7 +23,8 @@ namespace SS3D.Tests.EditMode
                 new[] { "Medical", "Security" },
                 new[]
                 {
-                    SupplyPack.Create("medical", "Medical", "Medical resupply", 200, new[] { Item("Medkit"), Item("Medkit"), Item("HealthScanner") }),
+                    SupplyPack.Create("medical", "Medical", "Medical resupply", 200, new[] { Item("Medkit"), Item("Medkit"), Item("HealthScanner") },
+                        department: Department.Medical),
                     SupplyPack.Create("armor", "Security", "Armor plates", 900, new[] { Item("ArmorVest") }, AccessLevel.Security),
                 },
                 deliverySeconds: 60);
@@ -113,6 +114,36 @@ namespace SS3D.Tests.EditMode
             _ledger.TryRequest(_catalog.At(1), "Bob", 8, 13, out CargoOrder crew);
             _ledger.TryApprove(crew.Id, "Ada", 7, true, 14);
             Assert.IsTrue(crew.OrdererMayUnlock, "Cargo let Bob have it");
+        }
+
+        [Test]
+        public void ADepartmentsOrder_IsFree_ShipsAtOnce_AndMakesItWait_UntilAHeadTakesItBack()
+        {
+            Assert.AreEqual((441, 468), (CargoLedger.DepartmentWaitSeconds(300), CargoLedger.DepartmentReward(300)), "/tg/'s sums");
+            Assert.AreEqual(CargoRefusal.NotForDepartment, _ledger.TryOrderForDepartment(_catalog.At(1), Department.Medical, "Ada", 7, 10, out _));
+            Assert.AreEqual(CargoRefusal.NotForDepartment, _ledger.TryOrderForDepartment(_catalog.At(1), Department.None, "Ada", 7, 10, out _));
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryOrderForDepartment(_catalog.At(0), Department.Medical, "Ada", 7, 10, out CargoOrder order));
+            Assert.AreEqual(1000, _ledger.Balance);
+            Assert.AreSame(order, _ledger.DepartmentOrderOnItsWay(Department.Medical));
+            int wait = CargoLedger.DepartmentWaitSeconds(200);
+            Assert.AreEqual(wait, _ledger.DepartmentWaitLeft(Department.Medical, 10));
+            Assert.AreEqual(0, _ledger.DepartmentWaitLeft(Department.Security, 10), "Each department has its own wait");
+            Assert.AreEqual(CargoRefusal.DepartmentWaits, _ledger.TryOrderForDepartment(_catalog.At(0), Department.Medical, "Ada", 7, 9 + wait, out _));
+            Assert.IsFalse(_ledger.TryEndDepartmentWait(Department.Medical, 9 + wait));
+
+            Assert.AreEqual(CargoRefusal.NoAuthority, _ledger.TryCancelForDepartment(order.Id, Department.Medical, "Ada", false, 20));
+            Assert.AreEqual(CargoRefusal.NoSuchOrder, _ledger.TryCancelForDepartment(order.Id, Department.Security, "Cass", true, 20));
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryCancelForDepartment(order.Id, Department.Medical, "Cass", true, 20));
+            Assert.AreEqual(CargoOrderState.Cancelled, order.State);
+            Assert.IsEmpty(_ledger.Tick(500), "It never ships");
+
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryOrderForDepartment(_catalog.At(0), Department.Medical, "Ada", 7, 21, out CargoOrder next), "and there is no wait left");
+            _ledger.MarkDelivered(_ledger.Tick(81).Single(), 81);
+            Assert.AreEqual(CargoRefusal.AlreadyShipped, _ledger.TryCancelForDepartment(next.Id, Department.Medical, "Cass", true, 82));
+            _ledger.PostDepartmentDelivery(next.Id, 90);
+            Assert.AreEqual(1000 + CargoLedger.DepartmentReward(200), _ledger.Balance, "Central pays Cargo for the trip");
+            Assert.IsTrue(_ledger.TryEndDepartmentWait(Department.Medical, 21 + wait));
+            Assert.IsFalse(_ledger.TryEndDepartmentWait(Department.Medical, 21 + wait), "Told once");
         }
 
         [Test]

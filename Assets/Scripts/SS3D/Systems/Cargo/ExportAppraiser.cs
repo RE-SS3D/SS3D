@@ -1,5 +1,6 @@
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Atmospherics.Canisters;
+using SS3D.Systems.Cargo.Bounties;
 using SS3D.Systems.Construction;
 using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Hunger;
@@ -48,6 +49,18 @@ namespace SS3D.Systems.Cargo
                         Visit(stored.gameObject, catalog, market, report, tag);
                     }
                 }
+            }
+
+            if (thing.TryGetComponent(out BountyCube cube) && cube.Value > 0)
+            {
+                // It says itself what it pays and to whom, whatever barcode it is wrapped in.
+                report.Add(thing, BountyCube.Row, 1, cube.Price, 0, 0);
+                foreach ((uint payee, int credits) in cube.Cuts(cube.Price))
+                {
+                    report.AddCut(BountyCube.Row, payee, credits);
+                }
+
+                return;
             }
 
             foreach (ExportRow row in catalog.Rows)
@@ -120,10 +133,10 @@ namespace SS3D.Systems.Cargo
             return amount > 0;
         }
 
-        private static string AssetIdOf(GameObject thing) =>
+        internal static string AssetIdOf(GameObject thing) =>
             thing.TryGetComponent(out IWorldObjectAsset asset) && asset.Asset != null ? asset.Asset.Id : string.Empty;
 
-        private static int Pieces(GameObject thing) =>
+        internal static int Pieces(GameObject thing) =>
             thing.TryGetComponent(out Item item) && item.IsStackable ? item.StackCount : 1;
 
         private static MaterialAmounts MaterialsOf(GameObject thing) =>

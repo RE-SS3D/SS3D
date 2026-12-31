@@ -451,7 +451,8 @@ namespace SS3D.UI.MachineInterface
             string orderedBy = CargoLedger.IsNamed(order.OrderedBy) ? order.OrderedBy : null;
             // Which leaves a crate locked to a department to that department when Cargo ordered it for itself.
             bool ordererOpens = pack.LockAccess == AccessLevel.None || order.OrdererMayUnlock;
-            supply.ServerPack(pack, order.Id, orderedBy, new CrewRecordId(ordererOpens ? order.OrderedByRecord : CrewRecordId.None), order.DecidedBy);
+            supply.ServerPack(pack, order.Id, orderedBy, new CrewRecordId(ordererOpens ? order.OrderedByRecord : CrewRecordId.None), order.DecidedBy,
+                order.Department);
             return true;
         }
 
@@ -491,8 +492,8 @@ namespace SS3D.UI.MachineInterface
                 {
                     Id = order.Id,
                     PackName = order.PackName,
-                    Cost = order.Cost,
-                    OrderedBy = order.OrderedBy,
+                    Cost = order.Department == Department.None ? order.Cost : 0,
+                    OrderedBy = order.Department == Department.None ? order.OrderedBy : $"{order.OrderedBy}, {DepartmentDisplay.GetName(order.Department)}",
                     State = (byte)order.State,
                     DecidedBy = order.DecidedBy ?? string.Empty,
                     ArrivesInSeconds = order.State == CargoOrderState.Approved ? Mathf.Max(0, order.DueAtSeconds - seconds) : 0,

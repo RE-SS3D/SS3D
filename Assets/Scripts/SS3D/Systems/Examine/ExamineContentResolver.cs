@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using FishNet.Object;
 using SS3D.Interactions.Interfaces;
 using SS3D.Localization;
 using SS3D.Systems.Inventory.Items;
@@ -29,7 +30,39 @@ namespace SS3D.Systems.Examine
 
         public static void RemoveEverywhere(IExamineContentProvider provider) => Everywhere.Remove(provider);
 
+        /// <summary>What it is, with the label a hand labeler stuck on it (<see cref="NameLabelSubSystem"/>).</summary>
         public ExamineContent Resolve(IExaminable examinable)
+        {
+            ExamineContent content = ResolvePlain(examinable);
+            string label = LabelOn(examinable);
+            if (string.IsNullOrEmpty(label) || string.IsNullOrEmpty(content.Name))
+            {
+                return content;
+            }
+
+            List<ExamineSection> sections = new(content.Sections)
+            {
+                new ExamineSection(ExamineText.Get(ExamineItemKeys.Labelled, ExamineItemKeys.LabelledFallback), ExamineBand.Close),
+            };
+            return new ExamineContent(NameLabelSubSystem.Labelled(content.Name, label), content.Description, sections);
+        }
+
+        /// <summary>Its name with no label.</summary>
+        public string PlainName(IExaminable examinable) => ResolvePlain(examinable).Name;
+
+        private static string LabelOn(IExaminable examinable)
+        {
+            if (examinable is ItemFallbackExaminable fallback)
+            {
+                return fallback.Item != null ? NameLabelSubSystem.LabelOf(fallback.Item.NetworkObject) : null;
+            }
+
+            return examinable is Component part
+                ? NameLabelSubSystem.LabelOf(part.GetComponentInParent<NetworkObject>(), part.TryGetComponent(out IObjectCover cover) && cover.Covering)
+                : null;
+        }
+
+        private static ExamineContent ResolvePlain(IExaminable examinable)
         {
             if (examinable is ItemFallbackExaminable fallback)
             {
@@ -41,7 +74,7 @@ namespace SS3D.Systems.Examine
                 List<ExamineSection> itemSections = new();
                 ItemExamineLines.Append(fallback.Item, itemSections);
                 AppendProviders(fallback.Item.GetComponents<IExamineContentProvider>(), examinable, itemSections);
-                return new ExamineContent(fallback.Item.Name, string.Empty, itemSections);
+                return new ExamineContent(fallback.Item.PlainName, string.Empty, itemSections);
             }
 
             ExamineData data = examinable?.GetData();

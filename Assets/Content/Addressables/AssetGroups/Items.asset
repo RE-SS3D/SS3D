@@ -20,6 +20,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 00650d0c1a208ef44b5e17f0c4bf937a
+    m_Address: HandLabeler
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0093915e8d4bab14a89227b85146dc6a
     m_Address: CardboardTube
     m_ReadOnly: 0
@@ -817,6 +822,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2eb0bc26adcdc7c46a86040fb1710803
     m_Address: ChemicalHeater
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2f4847c44b667e44bb3c4ae32e0ade95
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardPhotocopier.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2535,6 +2545,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9a76cbd92d46eb246a41aefbbf57d920
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardBountyPad.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9a9b55a8af9b53a49c0d1189530e41e3
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterKC13DOESNOTEXIST.prefab
     m_ReadOnly: 0
@@ -2732,6 +2747,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a4cdaa01c2e4e802585967ddf6aa83ed
     m_Address: LightTube
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a5d1b73f55da7ca41adedd77f4debd82
+    m_Address: BountyCube
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3295,6 +3315,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cc0ea305802f1d84f87f938ed210df12
+    m_Address: HandLabelerRefill
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: cc1b7e8558e50594089a64af537ff781
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorYouTool.prefab
     m_ReadOnly: 0
@@ -3690,6 +3715,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e45335c287b45834f8edf0d6f48d8901
+    m_Address: BountyPad
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e4673ea958f65aa58b29b5b45070a10c
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterERPYes.prefab
     m_ReadOnly: 0
@@ -3935,6 +3965,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f35e540c188707b4daf41144b129da1a
+    m_Address: TonerCartridge
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f490a74616c067c4f83995017e10b420
     m_Address: Assets/Content/WorldObjects/Items/Consumable/Drinks/Soda/SodaCanBeepsSoda.prefab
     m_ReadOnly: 0
@@ -4067,6 +4102,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: febb5704a85754a3841e934a15e07daa
     m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/RoboticistPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fec05ffd47ffd3d4eaf0757c6a6ed888
+    m_Address: Photocopier
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

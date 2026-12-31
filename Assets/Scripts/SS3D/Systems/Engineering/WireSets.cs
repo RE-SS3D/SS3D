@@ -9,6 +9,7 @@ namespace SS3D.Systems.Engineering
     {
         Airlock = 0,
         Vending = 1,
+        Mule = 2,
     }
 
     /// <summary>Insulation colours. The panel draws them; the order is the wire bay's palette.</summary>
@@ -42,6 +43,14 @@ namespace SS3D.Systems.Engineering
         Speaker = 10,
         Contraband = 11,
         IdScan = 12,
+        Power2 = 13,
+        Avoidance = 14,
+        LoadCheck = 15,
+        Motor1 = 16,
+        Motor2 = 17,
+        Receive = 18,
+        Transmit = 19,
+        Beacon = 20,
     }
 
     /// <summary>What a status lamp shows. Off is dark; the rest are the bible's ok / warn / danger tones.</summary>
@@ -105,14 +114,40 @@ namespace SS3D.Systems.Engineering
             new(WireColour.Brown, WireJob.Dud, string.Empty),
         };
 
+        /// <summary>/tg/ <c>wires/mulebot.dm</c>, with every wire it has there.</summary>
+        private static readonly WireSpec[] Mule =
+        {
+            new(WireColour.Red, WireJob.Power, "Power 1"),
+            new(WireColour.Pink, WireJob.Power2, "Power 2"),
+            new(WireColour.Yellow, WireJob.Avoidance, "Avoidance"),
+            new(WireColour.Blue, WireJob.LoadCheck, "Load check"),
+            new(WireColour.Purple, WireJob.Motor1, "Motor 1"),
+            new(WireColour.Green, WireJob.Motor2, "Motor 2"),
+            new(WireColour.Orange, WireJob.Receive, "Receiver"),
+            new(WireColour.Cyan, WireJob.Transmit, "Transmitter"),
+            new(WireColour.White, WireJob.Beacon, "Beacon"),
+        };
+
         private static readonly string[] AirlockLamps = { "Power", "AI link", "Check wiring", "Timer", "Fast close" };
 
         private static readonly string[] VendingLamps = { "Charge", "Feed", "Extra stock", "ID check", "Speaker" };
 
-        public static IReadOnlyList<WireSpec> For(WireKind kind) => kind == WireKind.Vending ? Vending : Airlock;
+        private static readonly string[] MuleLamps = { "Power", "Avoidance", "Load check", "Motors", "Radio" };
+
+        public static IReadOnlyList<WireSpec> For(WireKind kind) => kind switch
+        {
+            WireKind.Vending => Vending,
+            WireKind.Mule => Mule,
+            _ => Airlock,
+        };
 
         /// <summary>The status lamps down the panel's right side, top to bottom.</summary>
-        public static IReadOnlyList<string> LampLabels(WireKind kind) => kind == WireKind.Vending ? VendingLamps : AirlockLamps;
+        public static IReadOnlyList<string> LampLabels(WireKind kind) => kind switch
+        {
+            WireKind.Vending => VendingLamps,
+            WireKind.Mule => MuleLamps,
+            _ => AirlockLamps,
+        };
 
         public static string ColourName(WireColour colour) => colour.ToString().ToLowerInvariant();
     }

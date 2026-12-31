@@ -20,7 +20,7 @@ namespace SS3D.Systems.Bots
     /// and how damaged it is. It starts on and locked. While locked only a Service or Science ID works it; a welder mends it.
     /// </summary>
     [RequireComponent(typeof(NpcActor), typeof(NpcHealth))]
-    public sealed class BotControls : InteractionTargetNetworkBehaviour, IExamineContentProvider, IAirLockPasser, IUseTarget, ICustodialTool
+    public sealed class BotControls : InteractionTargetNetworkBehaviour, IExamineContentProvider, IAirLockPasser, IUseTarget, ICustodialTool, IWeldedBot
     {
         /// <summary>What one welding gives back: /tg/'s 10 of 25, on 40.</summary>
         public const float RepairHealth = 16f;
@@ -61,6 +61,12 @@ namespace SS3D.Systems.Bots
         AccessMask IAirLockPasser.Access => BotAccess.Doors;
 
         bool IAirLockPasser.Passing => IsOn && IsWhole;
+
+        Vector3 IWeldedBot.WorkPoint => transform.position;
+
+        bool IWeldedBot.NeedsWelding => IsWhole && Damage != BotDamage.Pristine;
+
+        void IWeldedBot.ServerWelded() => ServerRepair();
 
         protected override void OnAwake()
         {
@@ -153,6 +159,15 @@ namespace SS3D.Systems.Bots
             }
 
             return true;
+        }
+
+        /// <summary>Server: told to patrol or not from afar (<see cref="BotKeeperApp"/>, which has checked the card).</summary>
+        public void ServerSetPatrol(bool patrols)
+        {
+            if (IsServerInitialized && IsWhole)
+            {
+                _patrols.Value = patrols;
+            }
         }
 
         /// <summary>Server: a welder's work is done.</summary>

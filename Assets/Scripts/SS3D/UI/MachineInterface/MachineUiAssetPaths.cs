@@ -243,6 +243,18 @@ namespace SS3D.UI.MachineInterface
         public const string WirePanelTemplateStyle =
             "Assets/Content/Systems/UI/MachineInterface/Templates/WirePanelInterface.uss";
 
+        public const string HandLabelerTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/HandLabelerInterface.uxml";
+
+        public const string HandLabelerTemplateStyle =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/HandLabelerInterface.uss";
+
+        public const string PhotocopierTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/PhotocopierInterface.uxml";
+
+        public const string PhotocopierTemplateStyle =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/PhotocopierInterface.uss";
+
         public const string MachinePanelTemplate =
             "Assets/Content/Systems/UI/MachineInterface/Templates/MachinePanelInterface.uxml";
 

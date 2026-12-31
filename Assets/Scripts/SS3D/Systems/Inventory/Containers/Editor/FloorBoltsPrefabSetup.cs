@@ -27,6 +27,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             Furniture + "Machines/Vendors/VendorJaniDrobe.prefab",
             Furniture + "Machines/Vendors/VendorBoozeOMat.prefab",
             Furniture + "Machines/Vendors/VendorGetmore.prefab",
+            Furniture + "Machines/Generic/Photocopier.prefab",
         };
 
         public static readonly string[] CarriedPaths =
@@ -114,29 +115,40 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             return grip;
         }
 
+        /// <summary>Gives an open furniture prefab its floor bolts; false when it has them.</summary>
+        public static bool Bolt(GameObject root, bool bolted = true)
+        {
+            if (root.TryGetComponent(out FloorBolts _))
+            {
+                return false;
+            }
+
+            if (bolted)
+            {
+                FurnitureDragPrefabSetup.Apply(root);
+
+                // A drag never turns furniture, and a running generator shakes: don't send that to every client.
+                SerializedObject sync = new(root.GetComponent<NetworkTransform>());
+                sync.FindProperty("_synchronizeRotation").boolValue = false;
+                sync.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            SerializedObject bolts = new(root.AddComponent<FloorBolts>());
+            bolts.FindProperty("_boltedByDefault").boolValue = bolted;
+            bolts.ApplyModifiedPropertiesWithoutUndo();
+            return true;
+        }
+
         private static bool Setup(string path, bool bolted)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(path);
             try
             {
-                if (root.TryGetComponent(out FloorBolts _))
+                if (!Bolt(root, bolted))
                 {
                     return false;
                 }
 
-                if (bolted)
-                {
-                    FurnitureDragPrefabSetup.Apply(root);
-
-                    // A drag never turns furniture, and a running generator shakes: don't send that to every client.
-                    SerializedObject sync = new(root.GetComponent<NetworkTransform>());
-                    sync.FindProperty("_synchronizeRotation").boolValue = false;
-                    sync.ApplyModifiedPropertiesWithoutUndo();
-                }
-
-                SerializedObject bolts = new(root.AddComponent<FloorBolts>());
-                bolts.FindProperty("_boltedByDefault").boolValue = bolted;
-                bolts.ApplyModifiedPropertiesWithoutUndo();
                 PrefabUtility.SaveAsPrefabAsset(root, path);
                 return true;
             }

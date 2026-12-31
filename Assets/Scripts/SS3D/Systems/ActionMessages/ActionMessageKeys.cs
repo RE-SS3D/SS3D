@@ -64,6 +64,13 @@ namespace SS3D.Systems.ActionMessages
         public const string KickCreature = "action.kick_creature";
         public const string KickCreatureNamed = "action.kick_creature_named";
         public const string BotLocked = "action.bot_locked";
+        public const string HatchLocked = "action.hatch_locked";
+        public const string MuleKnocks = "action.mule_knocks";
+        public const string MuleKnocksFelt = "action.mule_knocks_felt";
+        public const string MuleDrivesOver = "action.mule_drives_over";
+        public const string MuleDrivesOverFelt = "action.mule_drives_over_felt";
+        public const string MuleSlows = "action.mule_slows";
+        public const string MuleBlowsApart = "action.mule_blows_apart";
         public const string DisposalInsert = "action.disposal_insert";
         public const string DisposalEmptyBag = "action.disposal_empty_bag";
         public const string DisposalHandleDown = "action.disposal_handle_down";
@@ -328,6 +335,13 @@ namespace SS3D.Systems.ActionMessages
             { KickCreature, "{0} kicks the {1}." },
             { KickCreatureNamed, "{0} kicks {1}." },
             { BotLocked, "The {2}'s controls are locked." },
+            { HatchLocked, "The maintenance panel is locked!" },
+            { MuleKnocks, "The {1} knocks over {0}!" },
+            { MuleKnocksFelt, "The {2} knocks you over!" },
+            { MuleDrivesOver, "The {1} drives over {0}!" },
+            { MuleDrivesOverFelt, "The {2} drives over you!" },
+            { MuleSlows, "The {1} slows down to avoid crushing {0}." },
+            { MuleBlowsApart, "The {0} blows apart!" },
             { DisposalInsert, "{0} puts the {2} into the {1}." },
             { DisposalEmptyBag, "{0} empties the {2} into the {1}." },
             { DisposalHandleDown, "{0} pulls the {1}'s handle." },
@@ -498,7 +512,7 @@ namespace SS3D.Systems.ActionMessages
         /// an injury with nobody behind it, which is sent to them alone.
         /// </summary>
         public static bool IsHostile(string key) =>
-            key is TakeBlind or TakeOpen or PutOn or BatonStun or ShockFelt or CrushFelt or CuffInteraction.Trying or CuffInteraction.Done
+            key is TakeBlind or TakeOpen or PutOn or BatonStun or ShockFelt or CrushFelt or MuleKnocksFelt or MuleDrivesOverFelt or CuffInteraction.Trying or CuffInteraction.Done
                 or GrabLines.Held or GrabLines.Tightening or GrabLines.Choked or GrabLines.Thrown or GrabLines.Crashed or GrabLines.Slammed;
 
         /// <summary>

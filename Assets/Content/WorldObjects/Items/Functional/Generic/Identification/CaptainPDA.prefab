@@ -18,12 +18,16 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4882141214780870825, guid: 79260483ae5d3e04fa272e092b49abac, type: 3}
       propertyPath: _jobApps.Array.size
-      value: 1
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 4882141214780870825, guid: 79260483ae5d3e04fa272e092b49abac, type: 3}
       propertyPath: '_jobApps.Array.data[0]'
       value: 
       objectReference: {fileID: 11400000, guid: 7d12d5d57046b23687087cc0581ebd18, type: 2}
+    - target: {fileID: 4882141214780870825, guid: 79260483ae5d3e04fa272e092b49abac, type: 3}
+      propertyPath: '_jobApps.Array.data[1]'
+      value: 
+      objectReference: {fileID: 11400000, guid: 5869264367f3444f834ab62a774fe641, type: 2}
     - target: {fileID: 5261116577612792016, guid: 79260483ae5d3e04fa272e092b49abac, type: 3}
       propertyPath: m_Name
       value: CaptainPDA

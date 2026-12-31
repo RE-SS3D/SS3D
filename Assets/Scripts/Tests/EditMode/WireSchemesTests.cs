@@ -8,7 +8,7 @@ namespace SS3D.Tests.EditMode
     // Guards: the wire sets and how a round deals them out (hacking-interface.md, /tg/ wire_color_directory): every machine in a group shares one colouring per round, colours never repeat within a set, the node rows are true shuffles, groups and rounds deal differently, and a blank group falls back to the generic one · Not cheaper because: already the cheapest tier (plain C#, no scene)
     public class WireSchemesTests
     {
-        private static readonly WireKind[] Kinds = { WireKind.Airlock, WireKind.Vending };
+        private static readonly WireKind[] Kinds = { WireKind.Airlock, WireKind.Vending, WireKind.Mule };
 
         [Test]
         public void EachWireSet_HasOneWirePerJob_AndFitsThePanel([ValueSource(nameof(Kinds))] WireKind kind)
@@ -17,8 +17,8 @@ namespace SS3D.Tests.EditMode
 
             Assert.That(wires.Count, Is.LessThanOrEqualTo(WireSets.MaxWires));
             Assert.That(wires.Select(w => w.Job), Is.Unique);
-            Assert.That(wires.Count(w => w.Job == WireJob.Dud), Is.EqualTo(1));
-            Assert.That(wires.Where(w => w.Job == WireJob.Dud).Single().Name, Is.Empty, "A dud has no name, as in /tg/");
+            Assert.That(wires.Count(w => w.Job == WireJob.Dud), Is.EqualTo(kind == WireKind.Mule ? 0 : 1), "/tg/'s MULEbot has no dud");
+            Assert.That(wires.Where(w => w.Job == WireJob.Dud).Select(w => w.Name), Is.All.Empty, "A dud has no name, as in /tg/");
             Assert.That(WireSets.LampLabels(kind).Count, Is.EqualTo(5));
         }
 

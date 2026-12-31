@@ -23,6 +23,9 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>Its packing slip came back to the console DENIED: something was wrong with the shipment.</summary>
         Disputed = 5,
+
+        /// <summary>A department's order that a head of staff took back before its crate came. Cost nothing.</summary>
+        Cancelled = 6,
     }
 
     public enum CargoLedgerKind : byte
@@ -44,6 +47,11 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>Goods sent off an export pad.</summary>
         Export = 9,
+
+        Cancelled = 10,
+
+        /// <summary>Central paid for a department's crate, opened where it was going.</summary>
+        DepartmentDelivery = 11,
     }
 
     public enum CargoRefusal : byte
@@ -58,6 +66,9 @@ namespace SS3D.Systems.Cargo
         NothingToSell,
         UnsafeCargo,
         NoExportAuthority,
+        NotForDepartment,
+        DepartmentWaits,
+        AlreadyShipped,
     }
 
     public sealed class CargoOrder
@@ -73,6 +84,10 @@ namespace SS3D.Systems.Cargo
 
         public int OrderedAtSeconds;
         public CargoOrderState State;
+
+        /// <summary>The department that gets it free (<see cref="CargoLedger.TryOrderForDepartment"/>); None when Cargo pays.</summary>
+        public Department Department;
+
         public string DecidedBy;
 
         /// <summary>The crew record of whoever approved it, the orderer's own when Cargo ordered it at the console; zero without an ID.</summary>
@@ -110,7 +125,7 @@ namespace SS3D.Systems.Cargo
     /// rules are EditMode-testable; one <see cref="Shared"/> instance per server, reset when the round changes (the
     /// same round-keyed shape as the uplink's squad stock).
     /// </summary>
-    public sealed class CargoLedger
+    public sealed partial class CargoLedger
     {
         public static readonly CargoLedger Shared = new();
 
@@ -152,6 +167,7 @@ namespace SS3D.Systems.Cargo
             _entries.Clear();
             _nextOrderId = 1;
             _lastBudgetLine = 0;
+            _departmentReadyAt.Clear();
         }
 
         /// <summary>
@@ -352,8 +368,11 @@ namespace SS3D.Systems.Cargo
             CargoRefusal.NoExportPad => "There's no export pad to send from.",
             CargoRefusal.NothingToSell => "Nothing on the export pads is worth sending.",
             CargoRefusal.UnsafeCargo => "For safety and ethical reasons, the export pads cannot send live organisms, "
-                + "human remains, or classified nuclear weaponry.",
+                + "human remains, classified nuclear weaponry, or undelivered departmental order crates.",
             CargoRefusal.NoExportAuthority => "Sending exports needs a Cargo ID.",
+            CargoRefusal.NotForDepartment => "Your department can't order that.",
+            CargoRefusal.DepartmentWaits => "Your department has to wait before its next order.",
+            CargoRefusal.AlreadyShipped => "The crate already shipped.",
             _ => "Refused.",
         };
 

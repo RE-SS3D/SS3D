@@ -24,7 +24,7 @@ namespace SS3D.Systems.Cargo.Editor
         public const string TileAssetPath = "Assets/Content/Data/TileMap/Resources/Furniture/Machines/Supply/CargoPad.asset";
 
         internal const string Template = "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorHotDrinks.prefab";
-        private const string MaterialFolder = "Assets/Art/Models/Furniture/Machines/Supply/";
+        internal const string MaterialFolder = "Assets/Art/Models/Furniture/Machines/Supply/";
 
         // All but flat: a paper lies 1.5 mm off the floor, and has to show on a pad.
         private const float BorderSize = 0.96f;
@@ -67,7 +67,7 @@ namespace SS3D.Systems.Cargo.Editor
         }
 
         /// <summary>A flat box lying on the floor: <paramref name="size"/> square, <paramref name="height"/> tall.</summary>
-        private static void Slab(Transform parent, string name, float size, float height, Material material)
+        internal static GameObject Slab(Transform parent, string name, float size, float height, Material material)
         {
             GameObject slab = new(name);
             slab.transform.SetParent(parent, false);
@@ -77,6 +77,7 @@ namespace SS3D.Systems.Cargo.Editor
             MeshRenderer renderer = slab.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return slab;
         }
     }
 }

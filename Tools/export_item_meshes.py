@@ -88,6 +88,7 @@ ITEMS = {
     # Two machines, exported as an item is: their prefabs stand the centred mesh on its feet.
     'ChemicalHeater': ('Furniture/Machines/Medical/ChemicalHeaterV2', 'ChemicalHeater', [], ['ChemicalHeaterDoor']),
     'ChemMaster': ('Furniture/Machines/Medical/ChemMaster3000', 'ChemMaster3000', [], []),
+    'Photocopier': ('Furniture/Machines/Generic/Photocopier', 'Photocopier', [], ['PhotocopierCover', 'PhotocopierDrawer']),
     # The graduated one of the blend's three, stood up as the other vessels are.
     'Dropper': ('Items/Functional/Tools/Medical/Dropper', 'DropperV2', [], []),
     'Syringe': ('Items/Functional/Tools/Medical/Syringe', 'Syringe', [], []),

@@ -1,4 +1,5 @@
 using FishNet;
+using FishNet.Managing;
 using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Tile.MapEditor.SystemsView;
@@ -26,7 +27,7 @@ namespace SS3D.Systems.Bots.SystemsView
 
         private void Update()
         {
-            if (InstanceFinder.IsServerStarted)
+            if (NetworkManager.Instances.Count > 0 && InstanceFinder.IsServerStarted)
             {
                 _registration.Ensure(_source ??= PatrolSystemsViewSource.ForStation());
             }
