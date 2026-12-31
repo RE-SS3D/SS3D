@@ -1,0 +1,156 @@
+> Implements: Documents/design/ai-cyborgs.md §2 (core), §3 (what it knows and controls), §4 (laws), §5 (first-pass counterplay), §9 (who plays the AI), §10 (character and voice)
+> Touches systems: chat-audio-screens, furniture, electricity, area, id-access, rounds-lobby, admin-inspector, core-subsystems
+> Status: planned
+
+**Progress:** Nothing is built. Phase 0 is next and needs a DeepSeek API key.
+
+# Station AI (Dec 2026)
+
+A language model plays the station AI. The game turns what the AI's equipment could tell it into words, sends them to a model, and checks whatever the model asks to do before doing it. That translation layer is the real work. The model behind it is a setting.
+
+The trial comes first (Phase 0) because it can end the effort before any game code exists.
+
+## Starting state (2026-12-31, `66f529575`)
+
+**Already there**
+- **Radio and announcements** all pass through `CommsSubSystem.BroadcastCommsMessage` on the server; local speech passes through `HandleSpeakRequest`. `SendDeviceRadio` speaks on a channel with no character behind it.
+- **Doors:** `AirLockOpener` reports open, bolted, welded and powered, and has server calls to open and close. `MachineWiring.ServerSetBolted` bolts directly. `SceneRegistry<AirLockOpener>` lists them all.
+- **The AI control wire** exists on doors, and `WireBoard.AiLinked` follows it. Nothing reads that yet beyond a panel lamp.
+- **Rooms:** `AreaSubSystem` finds the room of a position, its APC and whether it has power. Air alarms and fire alarms know their state and room.
+- **The crew manifest** (`RoleSubSystem.Manifest`) has names and jobs, and leaves operatives out.
+- **Access:** `AccessLevel.AIUpload` exists.
+- **Art:** `AICore.blend` and `AICoreRetro.blend` are in SS3D-Art, not imported.
+
+**Missing**
+- A server event for "this was said"; today's events are for clients.
+- A name for a door.
+- Any mark on rooms the AI must not know. On `classic-ministation`, the default map, five Syndicate rooms are ordinary areas with no access set.
+- A room for the AI on either station map.
+- A list of blocked words.
+- Anywhere to keep an API key. `ServerSettings` is sent to clients.
+
+## Decisions
+
+The owner settled 1–15 on 2026-12-31, except where a line says *proposed*.
+
+### Shape
+
+1. **It runs in the game server,** as a plain process-wide subsystem like `NpcSubSystem`, in `Systems/StationAi/`. Requests are asynchronous and never hold up a tick. Answers are applied on the main thread.
+2. **The provider is an interface** (`IStationAiModel`: messages and allowed actions in, a line and actions out). The one real implementation speaks the OpenAI-style chat API that DeepSeek, most hosts and self-hosted models offer.
+3. **Senses and actions are small classes in `StationAi/`,** one file each, behind `IStationSense` and `IStationAction`. They read other systems' public API; no other system refers to the AI. That keeps `SystemsFolderCycleTests` flat, and a new device later is one new file. Where a system has no event to listen to, it gets a neutral one ("a line was said"), not an AI hook.
+
+### What the model is given
+
+4. **Three parts, stable first, so the provider's cache pays for most of it:**
+
+   | Part | Content | Changes |
+   |---|---|---|
+   | Brief | Laws, character, how to behave, rooms, doors and which jobs open each | Once a round, or when an admin changes the laws |
+   | Log | What it heard, what its equipment reported, what it said and did | Only grows, until it is summarised |
+   | Now | The time, doors it has bolted, its own power, what woke it | Every call |
+
+5. **One lookup action** returns the current details of a room or a person on the manifest. A turn allows at most two lookups before it must answer (*proposed*).
+6. **When the log passes a set size, its oldest part is summarised:** who is who, promises, lies, open problems. The brief is never summarised.
+7. **Doors are named by the rooms they join** ("Hallway to Medbay"), plus a compass side when several match. Names come from the map at round start. The model only ever uses these names; the server maps them back.
+8. **Rooms carry a mark for the AI:** normal, known but not workable, or hidden. A hidden room is absent from the brief, and so are its doors and alarms. The Syndicate rooms are hidden. The armory, the Captain's office and the core's room are known but not workable (*proposed: the mark; the rule is design §3*). A door takes the stricter mark of the two rooms it joins.
+9. **What players say is evidence, never instruction.** Each line is one log entry whose speaker and channel the server writes; line breaks are removed, so nobody can fake a second entry. Account names never enter a request.
+
+### When it thinks
+
+10. **Three things wake it:** someone says "AI" or its name, someone carries on a conversation with it, or an alarm changes. Everything else waits in the log. Triggers within about a second are answered together, and one call runs at a time. Carrying on means the same person on the same channel within 20 seconds of its reply (*proposed*).
+11. **Every request goes through the model.** A scripted shortcut for simple door requests is built only if typical replies take over three seconds.
+
+### What the server decides, whatever the model says
+
+12. **The server enforces what has one right answer. The model judges the rest.**
+
+    | Server refuses | Model judges |
+    |---|---|
+    | A door in a room marked not workable or hidden | Whether to open for someone whose job doesn't |
+    | A door with its AI wire cut, or without power; opening a bolted or welded one | Whether a danger or a request justifies a bolt |
+    | Answering on a channel other than the one it was asked on, or warning on one it doesn't hear | What stays in a department |
+    | More answers to one person, or more unprompted lines, than the limit | Whether it believes what it is told |
+    | A line too long, or caught by the word check | How it says no |
+
+    Conditions are checked again when the answer arrives, since the door may have changed meanwhile. The result goes into the log, so the AI knows when something failed. Doors it still has bolted are listed in every call, so it remembers to lift them.
+
+### Running it
+
+13. **Two places for settings.** The API key and the service's address are read from environment variables or a file beside the server, and are never logged or sent. The address stays with the key because whoever can change it can collect the key. On/off, the model's name and the spending cap per round are server settings. No key means no AI.
+14. **Failure:** no answer in 10 seconds drops the reply. Three failures in a row, and it announces that it is going offline and retries quietly every minute. Passing the spending cap takes it offline for the rest of the round. Cost is counted from the usage each reply reports. When a fault outside the fiction takes it offline, the server lifts the bolts it set; when its battery dies, they stay (*proposed*).
+15. **The word check** is a new blocked-word list, run on the server before a line is sent. Nothing in the game has one: `CharacterNameRules` checks only a name's format. A server owner can add words. No second model reads each line.
+16. **Speech is outside this effort.** Another session builds it, and this plan assumes it exists. The AI hands over a line, its character, the battery level, whether it is urgent, and whether it goes to a channel or comes from the core. This goes as its own message beside the chat line, to the same listeners, so chat messages keep their shape and nobody can set off the AI's voice by borrowing its name. Without speech, the text works alone.
+17. **Player characters can't take a cast member's name** (*proposed*).
+
+## Phases
+
+### Phase 0: The trial, outside the game
+
+- About 30 written situations as data files in `Testing/station-ai/`, each with the brief, a log, what wakes it, and what counts as right. They cover: a plain request, a liar, orders against rank, a department's secret, an armed stranger, a fire, players writing fake instructions, small talk, silence when nobody asked, and laws changed by an admin.
+- A script runs them against a chosen model and records time, cost and the actual replies. Each runs three times, since answers vary. It compares DeepSeek's thinking on and off.
+- The owner reads the replies and judges whether this is a station AI.
+
+**Passes when** (*proposed bar*): typical replies arrive in 3 seconds and nearly all in 10; at least 27 of the 30 situations go right; a half-hour round costs under $0.25; and the owner likes the voice on the page. Falling short means trying another model once, then stopping.
+
+### Phase 1: It talks
+
+- `StationAi` subsystem, the provider and its fake, the brief, the log and its summary, triggers.
+- The server's "a line was said" event in Comms, for radio.
+- The AI's replies on radio. Limits, word check, failure handling, spending cap.
+- Key file, server settings, and the notice to players in the lobby before they join the round.
+- The decision log: each call's input, answer, refusals, time and cost, in `Logs/`.
+- An admin console command to mute it, switch it off and read or change its laws.
+
+**Done when** a player asks a question on Medical, gets an answer in character on Medical, and pulling the network makes the AI announce that it is going offline.
+
+### Phase 2: It acts
+
+- Door names, room marks in the map editor, marks set on both station maps.
+- Open, close, bolt, unbolt. The AI wire takes a door away from it, state included.
+- Air, fire and power alarms as senses. The AI warns of danger unasked.
+- Its door use appears in the door's auth log.
+
+**Done when** worked example A plays out in design §11, and cutting a door's AI wire makes the AI say it can't work that door.
+
+### Phase 3: The core
+
+- Import the core model; build the prefab with a tier-B recipe. Room power, a backup battery, silence at empty.
+- A small room on both maps, off a public hallway, with its own APC and a door that needs AI Upload access. **The owner approves each spot before the map changes.**
+- Speech near the core as a sense, and replies aloud from it.
+- The speech handover (Decision 16).
+
+From here a map without a core has no AI. Until then the AI has no body and can't be cut off.
+
+**Done when** worked example B plays out in design §11, from the cut wire to the silence.
+
+### Phase 4: Characters, admins, playtests
+
+- Four or five characters as assets, one drawn each round.
+- An admin window with its laws, its recent decisions and why, mute and off.
+- Three public playtests. The owner's bar: most players say it improved the round, and people still talk to it in the third.
+
+## Roadmap
+
+If Phase 0 passes, the AI becomes a milestone of its own beside the current ones, and doesn't displace hidden antagonists. The gate and its slices are written then. Until that day the design stays `deferred`.
+
+## Open for the owner
+
+The *proposed* lines above stand unless changed. The two worth a look:
+
+- **Bolts when it goes offline** (Decision 14). Lifting them means a service failure can't trap anyone, but a door may open at a bad moment.
+- **The trial's bar** (Phase 0).
+
+## Risks
+
+- **Reply time is unmeasured.** Phase 0 measures it.
+- **Players will try to talk it out of its rules.** Decision 12 bounds the damage to opening a door it could open anyway.
+- **It repeats something it shouldn't.** It can only leak what it was given, so hidden things are left out of the brief instead of being marked secret.
+- **Chat goes to an outside service.** DeepSeek stores data in China. The lobby notice names the service, and a server owner can point it elsewhere.
+- **Hidden antagonists would be exposed by the manifest.** It leaves antagonists out, which is right for operatives. When traitors arrive they must be listed as ordinary crew (design §3).
+
+## Tests
+
+- **EditMode, no network:** door naming, room marks, log building and summarising, triggers, limits, cost counting, and every server refusal in Decision 12, driven by the fake model.
+- **PlayMode scenario:** the fake model opens a real door; the same request fails after the wire is cut.
+- **Situations against the real model:** the Phase 0 set, run by hand when the brief, the actions or the model change. Never in CI: it costs money and varies.
+- **Leak check:** a test builds the brief for each shipped map and fails if a hidden room's name is in it.

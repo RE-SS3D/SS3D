@@ -16,7 +16,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 |---|---|---|---|
 | action-messages | [action-messages](../design/action-messages.md) | [examine-and-action-feedback](2026-11_examine-and-action-feedback.md) — in-progress | [action-messages](systems/action-messages.md) — partial |
 | admin-tools | [admin-tools](../design/admin-tools.md) | [admin-inspector](2026-12_admin-inspector.md) — in-progress | [admin-inspector](systems/admin-inspector.md) — partial, [ingame-console](systems/ingame-console.md) — partial |
-| ai-cyborgs | [ai-cyborgs](../design/ai-cyborgs.md) | none yet | none yet |
+| ai-cyborgs | [ai-cyborgs](../design/ai-cyborgs.md) | [station-ai](2026-12_station-ai.md) — planned | none yet |
 | antagonist-content | [antagonist-content](../design/antagonist-content.md) | [round-end-loop](../archive/architecture/2026-11_round-end-loop.md) — shipped | [gamemodes-roles-traits](systems/gamemodes-roles-traits.md) — partial |
 | area | [area](../design/area.md) | [area-foundation](../archive/architecture/2026-07_area-foundation.md) — shipped | [area](systems/area.md) — partial |
 | armor | [armor](../design/armor.md) | [combat plan](../plans/combat_implementation_plan.md) Phase 5 — in-progress; [EVA gear plan](../archive/plans/eva-gear.plan.md) — shipped; [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (zero-g movement, §8 deviation) — shipped | [combat](systems/combat.md) — partial; [entities](systems/entities.md) (zero-g movement) — partial |
@@ -182,6 +182,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-12_matter-model](2026-12_matter-model.md) | in-progress |
 | [2026-12_map-lifecycle](2026-12_map-lifecycle.md) | in-progress |
 | [2026-12_pda-and-apps](2026-12_pda-and-apps.md) | in-progress |
+| [2026-12_station-ai](2026-12_station-ai.md) | planned |
 | [2026-11_project-infrastructure](2026-11_project-infrastructure.md) | shipped (reference) |
 | [2026-11_autonomous-dev-loop](2026-11_autonomous-dev-loop.md) | in-progress |
 | [2026-11_independent-review](2026-11_independent-review.md) | in-progress |

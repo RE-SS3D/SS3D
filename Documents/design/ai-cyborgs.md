@@ -2,7 +2,7 @@
 
 > Status: deferred
 
-The station AI is played by a language model (owner, 2026-12-30). It hears the crew's radio, talks back in a flat robotic voice, works the station's doors, and is bound by laws. The crew can argue with it, fool it, cut it off from a door or take away its power. This doc also holds the cyborg job, which comes later and which §6 and §7 describe.
+The station AI is played by a language model (owner, 2026-12-30). It hears the crew's radio, talks back in a slow, calm, unsettling voice, works the station's doors, and is bound by laws. The crew can argue with it, fool it, cut it off from a door or take away its power. This doc also holds the cyborg job, which comes later and which §6 and §7 describe.
 
 It serves the [vision](vision.md)'s pillar 1 (someone whose job is the whole station), pillar 2 (its power and its doors are the real ones) and pillar 3 (a voice everyone hears, that can be lied to and turned).
 
@@ -199,7 +199,7 @@ The AI is there from the start of every round, however many are playing, on a se
 
 ### How it sounds
 
-**Flat and robotic, like an old machine reading aloud.** Each character has its own pitch and pace on the same voice: slow and low for the weary one, quick for the over-eager.
+**Slow, calm and unsettling, not robotic** (owner, 2026-12-31). It sounds like a person who is never hurried and never upset, whatever it is saying. HAL 9000 is the reference for the manner. Each character varies it slightly.
 
 - **Its radio lines are heard in your headset,** with a light radio sound. The rules are the text's: no headset or no channel, no voice (`comms.md` §6).
 - **Lines spoken from the core come from the core,** and carry and muffle like any sound in the world (`audio.md` §3).
