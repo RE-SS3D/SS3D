@@ -74,8 +74,8 @@ namespace SS3D.Systems.Entities.Humanoid
         private bool RootIsRagdolls => (BodyRagdoll != null && BodyRagdoll.IsRagdollPhase) || HeldDownByServer
             || StowRegistry.IsStowed(gameObject);
 
-        /// <summary>The step moves the root this tick: the walk is on and no ragdoll holds the root.</summary>
-        private bool StepMovesRoot => !RootIsRagdolls && enabled;
+        /// <summary>The step moves the root this tick: the walk is on, or a drag takes the body along as it gets up, and no ragdoll holds the root.</summary>
+        private bool StepMovesRoot => !RootIsRagdolls && (enabled || BodyDraggable.IsPulledUp(BodyRagdoll));
 
         public override void OnStartNetwork()
         {
@@ -611,7 +611,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// Owner: the server's step at a past tick; FishNet replays the owner's inputs since from here. Not while a ragdoll or
-        /// a get-up has the root: the first reconcile after it brings the server's. One with the body down on the server holds
+        /// a get-up nobody drags has the root: the first reconcile after it brings the server's. One with the body down on the server holds
         /// it where it stands, until one finds it up again (<see cref="HeldDownByServer"/>); the collapse eases it over (BodyTimeline).
         /// </summary>
         [Reconcile]
