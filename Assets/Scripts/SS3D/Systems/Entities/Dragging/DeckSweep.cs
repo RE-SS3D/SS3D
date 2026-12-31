@@ -21,6 +21,12 @@ namespace SS3D.Systems.Entities.Dragging
         /// <summary>Half of a tile, less a little to pass between two walls.</summary>
         private const float HalfTile = 0.42f;
 
+        /// <summary>Half of the gap an open door leaves between its leaves (0.8 m), less room to line up with it.</summary>
+        private const float HalfDoor = 0.35f;
+
+        /// <summary>How far past <see cref="HalfDoor"/> a door's frame may start, off the middle of it as the piece may be.</summary>
+        private const float FrameReach = 0.12f;
+
         /// <summary>Half as wide as a body, less a little: it passes wherever one walked.</summary>
         private const float HalfWalker = 0.2f;
 
@@ -33,6 +39,8 @@ namespace SS3D.Systems.Entities.Dragging
 
         private static readonly RaycastHit[] Hits = new RaycastHit[16];
         private static int Mask = -1;
+
+        private readonly Collider[] _around = new Collider[16];
 
         /// <summary>The solid colliders' box relative to the transform, captured while the object was at rest.</summary>
         private Vector3 _centreOffset;
@@ -50,8 +58,9 @@ namespace SS3D.Systems.Entities.Dragging
         public bool Turns { get; private set; }
 
         /// <summary>
-        /// A piece that turns, caught in a place it is too long for: it is cast no longer than a tile and turns freely, so it goes
-        /// wherever any other piece does, its ends brushing the walls, until it stands clear again.
+        /// Caught in a place it is too big for, it is cast smaller and brushes the walls until it stands clear again. A piece that
+        /// turns is cast no longer than a tile, no wider than a door, and turns freely. Any other is cast no wider than a door across the way it goes
+        /// (<see cref="TrySqueeze"/>): a crate fills its tile and an open door is narrower than that.
         /// </summary>
         public bool Squeezing { get; private set; }
 
@@ -114,8 +123,49 @@ namespace SS3D.Systems.Entities.Dragging
             return _fit.Turn(target, facing);
         }
 
-        /// <summary>Squeezes a piece that turns past what holds it up (<see cref="Squeezing"/>), once it is <paramref name="late"/>.</summary>
-        public void Squeeze(Transform target, bool late) => Squeezing = Turns && HasBox && (late || (Squeezing && _fit.Overlaps(target)));
+        /// <summary>
+        /// Squeezes a piece that turns past what holds it up (<see cref="Squeezing"/>), once it is <paramref name="late"/>, and ends
+        /// a squeeze that is through.
+        /// </summary>
+        public void Squeeze(Transform target, bool late) => Squeezing = HasBox
+            && (Turns ? late || (Squeezing && _fit.Overlaps(target)) : Squeezing && Crowded(target, target.position));
+
+        /// <summary>
+        /// Starts to squeeze a piece that doesn't turn through what stopped it dead on its way along <paramref name="along"/>, if
+        /// that is a gap as wide as a door, straight ahead or a step to the side; a wall or its corner stops it as before.
+        /// </summary>
+        public bool TrySqueeze(Transform target, Vector3 along)
+        {
+            along.y = 0f;
+            if (Turns || Squeezing || !HasBox || along.sqrMagnitude < 1e-6f)
+            {
+                return false;
+            }
+
+            Squeezing = true;
+            Squeezing = IsClearAhead(target, target.position, along.normalized) || TryFindSidestep(target, along.normalized, out _);
+            return Squeezing;
+        }
+
+        /// <summary>A squeezed piece that stands in a wall on one side only comes off it, up to <paramref name="most"/>; between two it stays.</summary>
+        public void EaseOut(Transform target, Vector3 along, float most)
+        {
+            if (Turns || !Squeezing || !Crowded(target, target.position))
+            {
+                return;
+            }
+
+            Vector3 side = Vector3.Cross(Vector3.up, Mathf.Abs(along.x) > Mathf.Abs(along.z) ? Vector3.right : Vector3.forward);
+            for (int way = -1; way <= 1; way += 2)
+            {
+                Vector3 aside = side * (way * (HalfTile - HalfDoor + SidestepBy));
+                if (!Crowded(target, target.position + aside))
+                {
+                    target.position += Vector3.ClampMagnitude(aside, most);
+                    return;
+                }
+            }
+        }
 
         /// <summary>
         /// Whether a dragger could walk straight from <paramref name="target"/> to <paramref name="point"/>: a box narrower than
@@ -136,27 +186,88 @@ namespace SS3D.Systems.Entities.Dragging
         public bool Sidestep(Transform target, Vector3 along, float most)
         {
             along.y = 0f;
-            Vector3 side = Vector3.Cross(Vector3.up, along.normalized);
+            if (!TryFindSidestep(target, along.normalized, out Vector3 aside))
+            {
+                return false;
+            }
+
+            target.position += Vector3.ClampMagnitude(aside, most);
+            return true;
+        }
+
+        private bool TryFindSidestep(Transform target, Vector3 ahead, out Vector3 aside)
+        {
+            Vector3 side = Vector3.Cross(Vector3.up, ahead);
             for (float off = SidestepBy; off <= HalfTile; off += SidestepBy)
             {
                 for (int way = -1; way <= 1; way += 2)
                 {
-                    Vector3 aside = side * (off * way);
-                    if (!TrySweep(target, aside, out _)
-                        && !TryCast(target, target.position + aside, Facing(target), along.normalized * SidestepAhead, CastExtents, out _, out _))
+                    aside = side * (off * way);
+                    if (!TrySweep(target, aside, out _) && IsClearAhead(target, target.position + aside, ahead))
                     {
-                        target.position += Vector3.ClampMagnitude(aside, most);
                         return true;
                     }
+                }
+            }
+
+            aside = Vector3.zero;
+            return false;
+        }
+
+        private bool IsClearAhead(Transform target, Vector3 from, Vector3 ahead) =>
+            !TryCast(target, from, Facing(target), ahead * SidestepAhead, CastExtents(ahead), out _, out _)
+            && (Turns || !Squeezing || IsBetween(target, from, ahead));
+
+        // Whether it is too wide for a door and something ahead stands on both sides of a door's width: a gap, not a wall's corner.
+        private bool IsBetween(Transform target, Vector3 from, Vector3 ahead)
+        {
+            bool alongX = Mathf.Abs(ahead.x) > Mathf.Abs(ahead.z);
+            const float half = FrameReach / 2f;
+            if ((alongX ? _extents.z : _extents.x) <= HalfDoor)
+            {
+                return false;
+            }
+
+            Vector3 flank = alongX ? new Vector3(_extents.x, _extents.y, half) : new Vector3(half, _extents.y, _extents.z);
+            Vector3 aside = (alongX ? Vector3.forward : Vector3.right) * (HalfDoor + half);
+            return TryCast(target, from + aside, Quaternion.identity, ahead * SidestepAhead, flank, out _, out _)
+                && TryCast(target, from - aside, Quaternion.identity, ahead * SidestepAhead, flank, out _, out _);
+        }
+
+        // Whether its whole box stands in something at a place.
+        private bool Crowded(Transform target, Vector3 at)
+        {
+            int count = Physics.OverlapBoxNonAlloc(BoxCentre(target, at), Trimmed(_extents), _around, Facing(target), SweepMask,
+                QueryTriggerInteraction.Ignore);
+            float deck = count > 0 ? DeckUnder(target) : 0f;
+            for (int i = 0; i < count; i++)
+            {
+                if (!Ignores(target, _around[i], deck))
+                {
+                    return true;
                 }
             }
 
             return false;
         }
 
-        // Half-size of what is cast. Squeezing, no longer than a tile.
-        private Vector3 CastExtents => Squeezing
-            ? new Vector3(Mathf.Min(_extents.x, HalfTile), _extents.y, Mathf.Min(_extents.z, HalfTile)) : _extents;
+        // Half-size of what is cast. Squeezing, no wider than a door across the way it goes.
+        private Vector3 CastExtents(Vector3 delta)
+        {
+            if (!Squeezing)
+            {
+                return _extents;
+            }
+
+            if (Turns)
+            {
+                return new Vector3(Mathf.Min(_extents.x, HalfDoor), _extents.y, Mathf.Min(_extents.z, HalfTile));
+            }
+
+            return Mathf.Abs(delta.x) > Mathf.Abs(delta.z)
+                ? new Vector3(_extents.x, _extents.y, Mathf.Min(_extents.z, HalfDoor))
+                : new Vector3(Mathf.Min(_extents.x, HalfDoor), _extents.y, _extents.z);
+        }
 
         private Vector3 RailExtents(Vector3 delta) => Mathf.Abs(delta.x) > Mathf.Abs(delta.z)
             ? new Vector3(Mathf.Min(_extents.x, HalfTile), _extents.y, Mathf.Min(_extents.z, HalfRail))
@@ -207,7 +318,7 @@ namespace SS3D.Systems.Entities.Dragging
 
         /// <summary><see cref="TrySweep(Transform, Vector3, out float)"/>, with the normal of the surface it hit first.</summary>
         public bool TrySweep(Transform target, Vector3 delta, out float hitDistance, out Vector3 hitNormal) =>
-            TryCast(target, target.position, Facing(target), delta, OnRails ? RailExtents(delta) : CastExtents, out hitDistance, out hitNormal);
+            TryCast(target, target.position, Facing(target), delta, OnRails ? RailExtents(delta) : CastExtents(delta), out hitDistance, out hitNormal);
 
         private bool TryCast(Transform target, Vector3 from, Quaternion facing, Vector3 delta, Vector3 half, out float hitDistance,
             out Vector3 hitNormal)
@@ -223,15 +334,10 @@ namespace SS3D.Systems.Entities.Dragging
             // The place from the transform, not the colliders' bounds: with auto sync transforms off, a collider only catches up
             // with this Update-rate move at the next physics step, so its bounds can already sit inside the wall, where a
             // cast has no distance to stop at (owner hand test 2026-11-20: a locker walked through a wall).
-            if (Mask == -1)
-            {
-                Mask = LayerMask.GetMask("Default", "Walls");
-            }
-
             Vector3 extents = Trimmed(half);
-            Vector3 centre = from + (Facing(target) * _centreOffset) + (Vector3.up * FloorClearance);
+            Vector3 centre = BoxCentre(target, from);
             int count = Physics.BoxCastNonAlloc(centre, extents, delta / distance, Hits, facing, distance,
-                Mask, QueryTriggerInteraction.Ignore);
+                SweepMask, QueryTriggerInteraction.Ignore);
 
             bool hit = false;
             float deck = count > 0 ? DeckUnder(target) : 0f;
@@ -239,9 +345,7 @@ namespace SS3D.Systems.Entities.Dragging
             for (int i = 0; i < count; i++)
             {
                 RaycastHit candidate = Hits[i];
-                if (candidate.collider == null || candidate.collider.transform.IsChildOf(target) || DeckSteps.IsStep(candidate.collider)
-                    || PassesOver(candidate.collider, deck)
-                    || (PassesLoose && candidate.collider.GetComponentInParent<IDragTarget>() != null))
+                if (Ignores(target, candidate.collider, deck))
                 {
                     continue;
                 }
@@ -266,6 +370,14 @@ namespace SS3D.Systems.Entities.Dragging
 
             return hit;
         }
+
+        private static int SweepMask => Mask == -1 ? Mask = LayerMask.GetMask("Default", "Walls") : Mask;
+
+        private Vector3 BoxCentre(Transform target, Vector3 at) => at + (Facing(target) * _centreOffset) + (Vector3.up * FloorClearance);
+
+        private bool Ignores(Transform target, Collider thing, float deck) =>
+            thing == null || thing.transform.IsChildOf(target) || DeckSteps.IsStep(thing) || PassesOver(thing, deck)
+            || (PassesLoose && thing.GetComponentInParent<IDragTarget>() != null);
 
         /// <summary>
         /// From <paramref name="other"/> to <paramref name="centre"/>: from its nearest point, or from its middle when the

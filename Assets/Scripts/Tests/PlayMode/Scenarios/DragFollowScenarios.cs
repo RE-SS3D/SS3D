@@ -5,6 +5,7 @@ using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -15,7 +16,7 @@ using UnityEngine.TestTools;
 namespace SS3D.Tests
 {
     // Guards: furniture on a rope moves in step with the walking body as it is drawn, turns without shaking, and follows the way
-    // it walked round a hairpin without standing in a wall · Not cheaper because: the network tick, the body's drawn root and real tile
+    // it walked round a hairpin and through a door without standing in a wall · Not cheaper because: the network tick, the body's drawn root and real tile
     // colliders only meet on spawned, networked objects
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Drag)]
@@ -92,7 +93,7 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator Furniture_FollowsRoundAHairpin_OutOfTheWalls([Values("Locker", "JanitorialCart")] string asset)
+        public IEnumerator Furniture_FollowsRoundAHairpin_OutOfTheWalls([Values("Locker", "SupplyCrate", "JanitorialCart")] string asset)
         {
             // On the right of the room; a table and a cart stand on the left.
             foreach (int z in new[] { 1, 0, -1 })
@@ -120,6 +121,35 @@ namespace SS3D.Tests
             Assert.Greater(_furniture.transform.position.z, -1.4f, "and up behind the dragger");
             // The cart is nearly two tiles long: now and then an end grazes a corner on the way round.
             Assert.LessOrEqual(secondsInWalls, asset == "JanitorialCart" ? 0.3f : 0f, "It keeps out of the walls");
+        }
+
+        // A supply crate is 0.98 m wide and an open door leaves 0.8 m: it stuck there (owner hand test 2026-12-30).
+        [UnityTest]
+        public IEnumerator BigPiece_GoesThroughADoor([Values("SupplyCrate", "LockerFreezer")] string asset, [Values(0f, 0.3f)] float aside)
+        {
+            AirLockOpener door = Object.FindFirstObjectByType<AirLockOpener>();
+            yield return WaitFor(() => door.IsPowered, "the door's APC powers it");
+            Assert.IsTrue(door.ServerDebugHoldOpen(), "The door opens");
+            Vector3 doorway = door.transform.position;
+            Vector3 east = Vector3.right * Mathf.Sign(ScenarioAtmos.SideRoom.center.x - doorway.x);
+            yield return Drag(asset, doorway - (east * 1.5f), doorway - (east * 0.5f));
+            yield return WaitFor(() => !door.PanelsInMotion, "it stands open", 5f);
+
+            foreach (Vector3 stop in new[] { doorway + (Vector3.forward * aside) - (east * 0.4f), doorway + (east * 0.7f), doorway + (east * 2f) })
+            {
+                Vector3 from = Body.transform.position, to = new(stop.x, from.y, stop.z);
+                float length = Vector3.Distance(from, to);
+                for (float walked = 0f; walked < length; walked += 1.6f * Time.deltaTime)
+                {
+                    Teleport(Body, Vector3.Lerp(from, to, walked / length));
+                    yield return null;
+                }
+            }
+
+            yield return Hold(0.6f);
+            Assert.IsTrue(_drag.Dragged, "Nothing held it back");
+            Assert.Greater(Vector3.Dot(_furniture.transform.position - doorway, east), 0.8f, "It came through the door");
+            Assert.LessOrEqual(DepthInWalls(), 0.03f, "and stands clear of it");
         }
 
         /// <summary>How much the speed jumps from frame to frame while it moves, as a share of the speed.</summary>

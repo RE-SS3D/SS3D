@@ -200,10 +200,13 @@ namespace SS3D.Systems.Entities.Dragging
 
             // Slides along a wall it is pulled into at an angle, so a door frame doesn't catch it and snag the drag.
             Vector3 from = target.position;
-            if (_sweep.Slide(target, delta) && (target.position - from).sqrMagnitude < delta.sqrMagnitude * 0.1f)
+            if (SlideStops(target, delta) && !_sweep.Sidestep(target, toward, delta.magnitude) && _sweep.TrySqueeze(target, toward)
+                && SlideStops(target, delta))
             {
                 _sweep.Sidestep(target, toward, delta.magnitude);
             }
+
+            _sweep.EaseOut(target, toward, delta.magnitude);
 
             bool held = (target.position - from).sqrMagnitude < delta.sqrMagnitude * 0.25f;
             _heldSeconds = held ? _heldSeconds + seconds : 0f;
@@ -214,6 +217,13 @@ namespace SS3D.Systems.Entities.Dragging
                 _swing.Pull(target.eulerAngles.y, held ? dragger.position - target.position : toward);
                 Swing(target, seconds);
             }
+        }
+
+        /// <summary>Slides it by <paramref name="delta"/>; true when something all but stopped it dead.</summary>
+        private bool SlideStops(Transform target, Vector3 delta)
+        {
+            Vector3 from = target.position;
+            return _sweep.Slide(target, delta) && (target.position - from).sqrMagnitude < delta.sqrMagnitude * 0.1f;
         }
 
         /// <summary>A long piece turns on, on a slack rope too, so it comes to rest instead of stopping dead.</summary>
