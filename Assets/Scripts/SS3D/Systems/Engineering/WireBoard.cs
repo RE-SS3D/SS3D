@@ -101,6 +101,24 @@ namespace SS3D.Systems.Engineering
 
         public bool AiLinked { get; private set; } = true;
 
+        /// <summary>The bolt wire is whole, so the bolts can be raised or dropped from afar.</summary>
+        public bool BoltsAnswer
+        {
+            get
+            {
+                IReadOnlyList<WireSpec> wires = WireSets.For(Kind);
+                for (int i = 0; i < wires.Count; i++)
+                {
+                    if (wires[i].Job == WireJob.Bolts && IsCut(i))
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+        }
+
         public bool Throwing { get; private set; }
 
         public bool ExtraStock { get; private set; }

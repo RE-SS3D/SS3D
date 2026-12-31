@@ -53,6 +53,11 @@ namespace SS3D.Systems.StationAi
         /// <summary>Characters past which the oldest half is dropped when no summary can be had.</summary>
         public const int DropAt = 48000;
         public const int MaxSummaryLength = 3000;
+        /// <summary>Doors one answer may work; a room's worth, not the station's.</summary>
+        public const int MaxDoors = 8;
+        /// <summary>Times it is asked again after a door didn't do as it said, so that it never claims what didn't happen.</summary>
+        public const int MaxSecondThoughts = 2;
+        private const double SenseSeconds = 1;
 
         private const string SummaryBrief =
             "You keep the notes of {name}, the artificial intelligence of a space station. Below is the oldest part of its log: "
@@ -68,6 +73,8 @@ namespace SS3D.Systems.StationAi
         private readonly StationAiPrices _prices;
         private readonly StationAiCharacter _character;
         private readonly IReadOnlyList<string> _channels;
+        private readonly IReadOnlyList<IStationSense> _senses;
+        private readonly IStationAction _doors;
         private readonly StationAiAttention _attention;
         private readonly StationAiLog _log = new();
         private readonly Queue<double> _warnings = new();
@@ -76,14 +83,18 @@ namespace SS3D.Systems.StationAi
         private Call _summary;
         private double _now;
         private double _retryAt;
+        private double _senseAt;
         private double _summariseAfter;
         private int _failures;
         private string _recordedBrief;
         private bool _disposed;
 
         public StationAiMind(IStationAiModel model, IStationAiBody body, StationAiBrief brief, StationAiWords words,
-            StationAiPrices prices, StationAiCharacter character, IReadOnlyList<string> channels, string modelName, double cap)
+            StationAiPrices prices, StationAiCharacter character, IReadOnlyList<string> channels, string modelName, double cap,
+            IReadOnlyList<IStationSense> senses, IStationAction doors)
         {
+            _senses = senses;
+            _doors = doors;
             _model = model;
             _body = body;
             _brief = brief;
@@ -148,6 +159,7 @@ namespace SS3D.Systems.StationAi
             if (_disposed) return;
             _now = now;
             GiveUpOnLateCalls();
+            Sense();
             if (IsMuted || State == StationAiState.OutOfBudget) return;
             if (Spent >= Cap)
             {
@@ -161,13 +173,14 @@ namespace SS3D.Systems.StationAi
                 return;
             }
 
-            if (_call == null && _attention.TakeReady(now) is { } callers) Ask(callers);
+            if (_call == null && _attention.TakeReady(now, out bool hasAlarm) is { } callers) Ask(callers, hasAlarm);
             if (_log.Length > SummariseAt && _summary == null && now >= _summariseAfter) AskForSummary();
         }
 
         public void Dispose()
         {
             if (_disposed) return;
+            _doors.LetGo();
             _disposed = true;
             _call = null;
             _summary = null;
@@ -186,7 +199,22 @@ namespace SS3D.Systems.StationAi
             return $"{_character.Name} is {state}. Spent {Dollars(Spent)} of {Dollars(Cap)} this round on {ModelName}.";
         }
 
-        private void Ask(List<StationAiCaller> callers)
+        /// <summary>Its equipment reports even while it can't answer, so that it knows what it missed.</summary>
+        private void Sense()
+        {
+            if (_now < _senseAt) return;
+            _senseAt = _now + SenseSeconds;
+            foreach (IStationSense sense in _senses)
+            {
+                foreach (StationAiReport report in sense.Sense(_now))
+                {
+                    Note("Equipment", report.Text);
+                    if (report.IsDanger && !IsMuted && State == StationAiState.Working) _attention.Alarm(_now);
+                }
+            }
+        }
+
+        private void Ask(List<StationAiCaller> callers, bool hasAlarm = false, int secondThoughts = 0)
         {
             string brief = _brief.Write(_character, Laws.All, _channels, _body.Crew);
             if (brief != _recordedBrief)
@@ -198,7 +226,7 @@ namespace SS3D.Systems.StationAi
             string situation = "# Log\n" + _log.Write() + "\n# Now\n" + Situation(callers)
                 + "\nDecide what to do about the newest entries. Answer with the JSON object.";
             StationAiRequest request = new(ModelName, brief, situation, AnswerSeconds);
-            Call call = new(callers, _now, request.Characters);
+            Call call = new(callers, _now, request.Characters) { HasAlarm = hasAlarm, SecondThoughts = secondThoughts };
             _call = call;
             _model.Ask(request, reply => Finish(call, reply));
         }
@@ -206,7 +234,10 @@ namespace SS3D.Systems.StationAi
         private string Situation(List<StationAiCaller> callers)
         {
             StringBuilder text = new($"The shift is at {StationAiLog.Clock(_now)}. You have full power. ");
-            if (callers == null) return text.Append("Nobody is waiting for you.").ToString();
+            foreach (IStationSense sense in _senses)
+                foreach (string standing in sense.Standing) text.Append('\n').Append(standing);
+            text.Append('\n');
+            if (callers == null || callers.Count == 0) return text.Append("Nobody is waiting for you.").ToString();
             text.Append("Waiting for you: ");
             for (int i = 0; i < callers.Count; i++)
                 text.Append(i == 0 ? "" : ", ").Append(callers[i].Name).Append(" on ").Append(callers[i].Channel);
@@ -244,13 +275,39 @@ namespace SS3D.Systems.StationAi
 
             // An admin may have muted it while it thought.
             if (IsMuted || call.Callers == null) return;
-            Speak(call.Callers, answer.Lines);
+            if (!WorkDoors(answer.Doors))
+            {
+                // What it meant to say was about doors that didn't do it, so it thinks again with the outcome before it.
+                if (answer.Lines.Count > 0) Note("Radio", "Your line was not sent, because of what the doors did. Say what is true now.");
+                if (call.SecondThoughts < MaxSecondThoughts) Ask(call.Callers, call.HasAlarm, call.SecondThoughts + 1);
+                return;
+            }
+
+            Speak(call.Callers, answer.Lines, call.HasAlarm);
         }
 
-        private void Speak(List<StationAiCaller> callers, IReadOnlyList<StationAiLine> lines)
+        /// <summary>False when any of them couldn't be done.</summary>
+        private bool WorkDoors(IReadOnlyList<StationAiDoorOrder> orders)
+        {
+            bool allDone = true;
+            for (int i = 0; i < orders.Count; i++)
+            {
+                StationAiDeed deed = i < MaxDoors
+                    ? _doors.Do(orders[i].Door, orders[i].Deed)
+                    : new StationAiDeed(false, $"You did not reach the other doors: {MaxDoors} at a time.");
+                Note("Equipment", deed.Text);
+                allDone &= deed.IsDone;
+                if (i >= MaxDoors) break;
+            }
+
+            return allDone;
+        }
+
+        private void Speak(List<StationAiCaller> callers, IReadOnlyList<StationAiLine> lines, bool hasAlarm)
         {
             HashSet<string> used = new();
-            bool answersSomeone = false;
+            // With an alarm it may warn unasked.
+            bool answersSomeone = hasAlarm;
             foreach (StationAiLine line in lines) answersSomeone |= Asked(callers, ChannelNamed(line.Channel));
             foreach (StationAiLine line in lines)
             {
@@ -380,6 +437,7 @@ namespace SS3D.Systems.StationAi
             _retryAt = _now + RetrySeconds;
             _attention.Drop();
             Note("You", "You lost your connection and went offline.");
+            LetGo();
             _body.Announce($"{_character.Name}, the station's artificial intelligence, has gone offline.");
         }
 
@@ -390,9 +448,16 @@ namespace SS3D.Systems.StationAi
             _call = null;
             _summary = null;
             _attention.Drop();
+            LetGo();
             _body.Record($"spending cap of {Dollars(Cap)} reached");
             if (wasHeard)
                 _body.Announce($"{_character.Name}, the station's artificial intelligence, has gone offline for the rest of the shift.");
+        }
+
+        /// <summary>Nobody should be locked in by bolts whose keeper has gone for a reason outside the story.</summary>
+        private void LetGo()
+        {
+            if (_doors.LetGo() is { } lifted) Note("Equipment", lifted);
         }
 
         private void Note(string source, string text)
@@ -419,6 +484,9 @@ namespace SS3D.Systems.StationAi
             public int Characters { get; }
             /// <summary>For a summary: how many log entries it covers.</summary>
             public int Entries { get; set; }
+            /// <summary>An alarm woke it, so it may speak unasked.</summary>
+            public bool HasAlarm { get; set; }
+            public int SecondThoughts { get; set; }
         }
     }
 }

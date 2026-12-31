@@ -34,11 +34,52 @@ namespace EditorTests.StationAi
 
         public void Say(params (string Channel, string Text)[] lines) => Reply(StationAiReply.Answered(Answer(lines), new StationAiUsage(3000, 100, 50)));
 
+        /// <summary>Answers with doors to work, and maybe a line on Medical.</summary>
+        public void Work(string line, params (string Door, string Deed)[] doors)
+        {
+            List<string> written = new();
+            foreach ((string door, string deed) in doors) written.Add($"{{\"door\": \"{door}\", \"do\": \"{deed}\"}}");
+            string say = line == null ? "" : $"{{\"channel\": \"Medical\", \"text\": \"{line}\"}}";
+            Reply(StationAiReply.Answered($"{{\"why\": \"a reason\", \"say\": [{say}], \"doors\": [{string.Join(", ", written)}]}}", new StationAiUsage(3000, 100, 50)));
+        }
+
         public static string Answer(params (string Channel, string Text)[] lines)
         {
             List<string> written = new();
             foreach ((string channel, string text) in lines) written.Add($"{{\"channel\": \"{channel}\", \"text\": \"{text}\"}}");
             return $"{{\"why\": \"a reason\", \"say\": [{string.Join(", ", written)}]}}";
+        }
+    }
+
+    /// <summary>A door a test can break in every way a real one breaks.</summary>
+    internal sealed class FakeDoor : IStationAiDoor
+    {
+        public bool IsLinked { get; set; } = true;
+        public bool HasPower { get; set; } = true;
+        public bool IsOpen { get; set; }
+        public bool IsBolted { get; set; }
+        public bool IsWelded { get; set; }
+        public bool IsSealed { get; set; }
+        public bool BoltsAnswer { get; set; } = true;
+        public bool IsBlocked { get; set; }
+        public int Uses { get; private set; }
+
+        public void Open() => IsOpen = true;
+        public void Close() => IsOpen = IsBlocked;
+        public void SetBolted(bool bolted) => IsBolted = bolted;
+        public void LogUse() => Uses++;
+    }
+
+    /// <summary>Equipment that reports what the test puts in it.</summary>
+    internal sealed class ScriptedSense : IStationSense
+    {
+        public Queue<StationAiReport> News { get; } = new();
+
+        public IEnumerable<string> Standing => new[] { "Alarms now: none." };
+
+        public IEnumerable<StationAiReport> Sense(double now)
+        {
+            while (News.Count > 0) yield return News.Dequeue();
         }
     }
 

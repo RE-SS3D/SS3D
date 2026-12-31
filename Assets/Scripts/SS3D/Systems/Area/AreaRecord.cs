@@ -46,6 +46,9 @@ namespace SS3D.Systems.Area
         /// </summary>
         public bool NeedsNoPower;
 
+        /// <summary>What the station AI may do with this room.</summary>
+        public AreaAiAccess AiAccess;
+
         // Future: NormalFixtures[], EmergencyFixtures[]
     }
 }

@@ -63,6 +63,9 @@ namespace SS3D.Systems.Furniture.FireSafety
         /// </summary>
         public bool IsRinging => _ringing.Value && IsPowered();
 
+        /// <summary>It has power, so its silence means no fire.</summary>
+        public bool IsReporting => IsPowered();
+
         public bool IsLoopRunning => IsRinging;
 
         public bool GetState() => _ringing.Value;

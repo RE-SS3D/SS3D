@@ -16,9 +16,17 @@ namespace SS3D.Systems.StationAi
 
         private readonly string _template;
 
-        public StationAiBrief(string template)
+        /// <param name="rooms">The rooms it knows of.</param>
+        /// <param name="doors">The doors it knows of; with none, it is told that it only hears and speaks.</param>
+        public StationAiBrief(string template, IReadOnlyList<string> rooms, IReadOnlyList<StationAiKnownDoor> doors)
         {
-            _template = Part(Part(template.Replace("\r", string.Empty), DoorsPart, false), NoDoorsPart, true);
+            bool hasDoors = doors.Count > 0;
+            StringBuilder doorText = new();
+            foreach (StationAiKnownDoor door in doors)
+                doorText.Append(doorText.Length == 0 ? "" : "\n").Append("- ").Append(door.Name).Append(": ").Append(door.IsOffLimits ? "off limits" : door.OpenedBy);
+            _template = Part(Part(template.Replace("\r", string.Empty), DoorsPart, hasDoors), NoDoorsPart, !hasDoors)
+                .Replace("{rooms}", string.Join(", ", rooms))
+                .Replace("{doors}", doorText.ToString());
         }
 
         public string Write(StationAiCharacter character, IReadOnlyList<string> laws, IReadOnlyList<string> channels,

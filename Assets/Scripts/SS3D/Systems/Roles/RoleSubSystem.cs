@@ -219,6 +219,9 @@ namespace SS3D.Systems.Roles
         /// </summary>
         public string DescriptionOf(string job) => RoleDataOf(job)?.Description ?? string.Empty;
 
+        /// <summary>What a new holder of the job's ID opens; nothing for an unknown job.</summary>
+        public AccessMask StartingAccessOf(string job) => RoleDataOf(job)?.StartingAccess ?? AccessMask.None;
+
         /// <summary>
         /// The prefabs of the job's loadout equipment (worn slots, bag, ID, PDA), from the local role assets; the
         /// character window dresses its preview in the High job's clothing (lobby effort Decision 14). An unknown job

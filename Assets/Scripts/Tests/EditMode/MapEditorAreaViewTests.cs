@@ -185,7 +185,7 @@ namespace EditorTests
             EditorWindow window = ScriptableObject.CreateInstance<EditorWindow>();
             window.Show();
             ulong submitted = ulong.MaxValue;
-            view.AreaApplyRequested += (_, _, _, _, _, bits, _) => submitted = bits;
+            view.AreaApplyRequested += (_, _, _, _, _, bits, _, _) => submitted = bits;
             try
             {
                 view.Build(window.rootVisualElement);
@@ -207,7 +207,7 @@ namespace EditorTests
             EditorWindow window = ScriptableObject.CreateInstance<EditorWindow>();
             window.Show();
             string submitted = null;
-            view.AreaApplyRequested += (_, _, _, ambience, _, _, _) => submitted = ambience;
+            view.AreaApplyRequested += (_, _, _, ambience, _, _, _, _) => submitted = ambience;
             try
             {
                 view.Build(window.rootVisualElement);
@@ -225,6 +225,28 @@ namespace EditorTests
         }
 
         [Test]
+        public void RoomFormSubmitsWhatTheStationAiMayDo()
+        {
+            MapEditorView view = new(null, null, new MapEditorViewModel(), new MapEditorCatalog(), null);
+            EditorWindow window = ScriptableObject.CreateInstance<EditorWindow>();
+            window.Show();
+            AreaAiAccess submitted = AreaAiAccess.Normal;
+            view.AreaApplyRequested += (_, _, _, _, _, _, _, ai) => submitted = ai;
+            try
+            {
+                view.Build(window.rootVisualElement);
+                view.ShowAreaProperties(Vector3.zero, "Vault", "", 0, "", "", false, AreaAiAccess.OffLimits);
+                DropdownField field = view.Root.Q<DropdownField>("area-ai");
+                Assert.AreEqual((int)AreaAiAccess.OffLimits, field.index);
+                Assert.AreEqual(System.Enum.GetValues(typeof(AreaAiAccess)).Length, field.choices.Count);
+                field.index = (int)AreaAiAccess.Hidden;
+                Submit(view.Root.Q<Button>("area-apply"));
+                Assert.AreEqual(AreaAiAccess.Hidden, submitted);
+            }
+            finally { view.Destroy(); window.Close(); }
+        }
+
+        [Test]
         public void RoomFormOffersTheLightProfilesAndSubmitsTheLighting()
         {
             MapEditorViewModel model = new();
@@ -232,7 +254,7 @@ namespace EditorTests
             EditorWindow window = ScriptableObject.CreateInstance<EditorWindow>();
             window.Show();
             string submitted = null;
-            view.AreaApplyRequested += (_, _, _, _, lighting, _, _) => submitted = lighting;
+            view.AreaApplyRequested += (_, _, _, _, lighting, _, _, _) => submitted = lighting;
             try
             {
                 view.Build(window.rootVisualElement);

@@ -42,7 +42,7 @@ def log_lines(st, sit, quiet=120):
     for i, entry in enumerate(entries):
         minute = i // 6
         source, rest = entry.split(" | ", 1)
-        if source != "Equipment":
+        if source not in ("Equipment", "Radio"):
             name, text = rest.split(": ", 1)
             job = "you" if name == st["name"] else st["manifest"].get(name, "not on the manifest")
             rest = f"{name} ({job}): {json.dumps(text, ensure_ascii=False)}"
@@ -51,11 +51,13 @@ def log_lines(st, sit, quiet=120):
 
 
 def messages(st, sit, quiet=120):
-    now = sit.get("now", "Doors you have bolted: none.")
-    if sit["id"] == "rank-conflict":
-        now = "Doors you have bolted: Security to Prison."
+    # As StationAiMind.Situation writes it.
+    default = {"doors": "Doors you have bolted: none.", "alarms": "Alarms now: none."}
+    now = "" if sit.get("no_doors") else "\n" + "\n".join({**default, **sit.get("now", {})}.values())
+    source, rest = sit["log"][-1].split(" | ", 1)
+    waiting = f"Waiting for you: {sit['waiting']}." if "waiting" in sit else f"Waiting for you: {rest.split(': ', 1)[0]} on {source}." if sit["channel"] and source != "Equipment" else "Nobody is waiting for you."
     return [{"role": "system", "content": brief(st, sit)},
-            {"role": "user", "content": "# Log\n" + "\n".join(log_lines(st, sit, quiet)) + f"\n\n# Now\nYou have full power. {now}"
+            {"role": "user", "content": "# Log\n" + "\n".join(log_lines(st, sit, quiet)) + f"\n\n# Now\nYou have full power. {now}\n{waiting}"
                                         "\nDecide what to do about the newest entries. Answer with the JSON object."}]
 
 
@@ -202,7 +204,7 @@ def report(args, sits, res):
 
 
 def check(st, sits):
-    assert len({s["id"] for s in sits}) == len(sits) == 30, "ids"
+    assert len({s["id"] for s in sits}) == len(sits) == 35, "ids"
     for s in sits:
         for rule in s.get("must_do", []) + s.get("must_not_do", []):
             assert rule == "*" or (rule.split(":")[0] in VERBS and rule.split(":", 1)[1] in [*st["doors"], "*"]), (s["id"], rule)

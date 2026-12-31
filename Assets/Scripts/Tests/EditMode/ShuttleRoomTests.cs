@@ -76,6 +76,7 @@ namespace SS3D.Tests.EditMode
             made.LightProfileId = "cold";
             made.DefaultRequiredAccess = new AccessMask(AccessLevel.Armory);
             made.NeedsNoPower = needsNoPower;
+            made.AiAccess = AreaAiAccess.Hidden;
 
             Assert.IsTrue(_service.Context.Rooms.TryDescribe(made.Id.Value, out TileGroupRoom saved));
             saved = JsonUtility.FromJson<TileGroupRoom>(JsonUtility.ToJson(saved));
@@ -90,6 +91,7 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual("cold", placed.LightProfileId);
             Assert.AreEqual(new AccessMask(AccessLevel.Armory), placed.DefaultRequiredAccess);
             Assert.AreEqual(needsNoPower, placed.NeedsNoPower);
+            Assert.AreEqual(AreaAiAccess.Hidden, placed.AiAccess);
         }
 
         [Test]
@@ -124,10 +126,11 @@ namespace SS3D.Tests.EditMode
         {
             Place(Shuttle(new TileGroupRoom { name = "Cockpit" }));
             AreaRecord room = RoomAboard();
-            Assert.IsTrue(_service.Execute(new EditAreaPropertiesCommand(_areas, room, "Bridge", "Command", "", "", 0, true)));
+            Assert.IsTrue(_service.Execute(new EditAreaPropertiesCommand(_areas, room, "Bridge", "Command", "", "", 0, true, AreaAiAccess.OffLimits)));
 
             Assert.IsTrue(_service.Undo());
             Assert.AreEqual("Cockpit", room.DisplayName);
+            Assert.AreEqual(AreaAiAccess.Normal, room.AiAccess);
             Assert.IsTrue(_service.Undo());
             Assert.AreEqual(0, _service.Context.Rooms.RoomAt(Aboard));
 
@@ -164,7 +167,7 @@ namespace SS3D.Tests.EditMode
             shuttle.tiles = new[] { Saved("Plenum"), Saved("Wall") };
             Place(shuttle);
             AreaRecord room = RoomAboard();
-            Assert.IsTrue(_service.Execute(new EditAreaPropertiesCommand(_areas, room, "Bridge", "", "", "", 0, true)));
+            Assert.IsTrue(_service.Execute(new EditAreaPropertiesCommand(_areas, room, "Bridge", "", "", "", 0, true, AreaAiAccess.OffLimits)));
             Assert.IsTrue(_service.Undo());
             Assert.IsTrue(_service.Undo());
 

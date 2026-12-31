@@ -9,6 +9,7 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data;
 using SS3D.Logging;
+using SS3D.Systems.Area;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Comms.Events;
 using SS3D.Systems.PlayerControl;
@@ -188,19 +189,24 @@ namespace SS3D.Systems.StationAi
             EndMind();
             _config ??= StationAiConfig.Load();
             if (!_config.IsUsable || !SubSystems.TryGet(out ServerSettingsService service) || !service.Current.StationAi
-                || !SubSystems.TryGet(out CommsSubSystem comms)) return;
+                || !SubSystems.TryGet(out CommsSubSystem comms) || !SubSystems.TryGet(out AreaSubSystem areas)
+                || !SubSystems.TryGet(out RoleSubSystem roles)) return;
 
             _channelNames.Clear();
             foreach (string id in ChannelIds)
                 if (comms.TryGetChannel(id, out CommsChannel channel)) _channelNames[id] = channel.ResolveRadioHeader();
 
             ServerSettings settings = service.Current;
-            StationAiBrief brief = new(Resources.Load<TextAsset>(BriefResource).text);
+            StationAiCharacter character = StationAiCharacter.Meridian;
+            StationAiSurvey survey = new(areas, roles, character.Name);
+            StationAiDoors doors = new(survey.Doors);
+            StationAiBrief brief = new(Resources.Load<TextAsset>(BriefResource).text, survey.Rooms, survey.Doors);
             _record = new StationAiRecord(SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.RoundId : 0);
             _roundStarted = Time.unscaledTimeAsDouble;
             Mind = new StationAiMind(new ChatApiModel(_config), this, brief, new StationAiWords(BlockedWords()), _config.Prices,
-                StationAiCharacter.Meridian, _channelNames.Values.ToArray(), settings.StationAiModel, settings.StationAiCapCents / 100d);
-            _record.Write($"{Mind.Character.Name} joins, on {settings.StationAiModel} at {_config.Service}");
+                character, _channelNames.Values.ToArray(), settings.StationAiModel, settings.StationAiCapCents / 100d,
+                new IStationSense[] { doors, new StationAiAlarms(survey.ReadAlarms) }, doors);
+            _record.Write($"{Mind.Character.Name} joins, on {settings.StationAiModel} at {_config.Service}, with {survey.Rooms.Count} rooms and {survey.Doors.Count} doors");
             Log.Information(this, "Station AI {name} joins the round on {model} at {service}", Logs.ServerOnly,
                 Mind.Character.Name, settings.StationAiModel, _config.Service);
         }

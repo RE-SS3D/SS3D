@@ -6,6 +6,7 @@
   "rooms": ["Arrivals", "Hallway", "Bridge", "Captain's Office", "Medbay", "Medical Storage", "Surgery", "Engineering", "Engine Room", "Atmospherics", "Security", "Prison", "Armory", "Cargo Bay", "Kitchen", "Bar", "Science", "Maintenance", "AI Core"],
   "doors": {
     "Arrivals to Hallway": "everyone",
+    "Arrivals to outside": "everyone",
     "Hallway to Bar": "everyone",
     "Hallway to Medbay": "everyone",
     "Medbay to Medical Storage": "Captain, Chief Medical Officer, Doctor",

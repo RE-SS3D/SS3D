@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using SS3D.Systems.Area;
 using UnityEngine.UIElements;
 
 namespace SS3D.Systems.Tile.MapEditor.UI
@@ -140,6 +141,33 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             field.AddToClassList("map-editor-area-field");
             container.Add(field);
             return field;
+        }
+
+        /// <summary>The room form's station AI choice; its index is the <see cref="AreaAiAccess"/>.</summary>
+        public static DropdownField AddAreaFormAiAccess(VisualElement container, AreaAiAccess selected)
+        {
+            string[] labels = { "Works its doors", "Can't work its doors", "Doesn't know it exists" };
+            DropdownField field = AddAreaFormDropdown(container, "Station AI", "area-ai", labels[0], labels[1..], labels[(int)selected]);
+            field.tooltip = "A door joining two rooms takes the stricter one's";
+            return field;
+        }
+
+        /// <summary>Says how the access levels below it work; the form shows its mistakes there too.</summary>
+        public static Label AddAreaFormAccessHint(VisualElement container)
+        {
+            Label hint = new("All selected access levels are required. Department access applies when no override is selected.");
+            hint.style.whiteSpace = WhiteSpace.Normal;
+            container.Add(hint);
+            container.Add(new Label("Access override — scroll for all levels"));
+            return hint;
+        }
+
+        public static ScrollView AddAreaFormAccessLevels(VisualElement container)
+        {
+            ScrollView levels = new() { name = "area-access-levels" };
+            levels.AddToClassList("map-editor-area-access");
+            container.Add(levels);
+            return levels;
         }
 
         private static void AddHintText(VisualElement bar, string text)

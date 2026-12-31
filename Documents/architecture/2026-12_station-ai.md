@@ -15,7 +15,7 @@ The trial comes first (Phase 0) because it can end the effort before any game co
 **Already there**
 - **Radio and announcements** all pass through `CommsSubSystem.BroadcastCommsMessage` on the server; local speech passes through `HandleSpeakRequest`. `SendDeviceRadio` speaks on a channel with no character behind it.
 - **Doors:** `AirLockOpener` reports open, bolted, welded and powered, and has server calls to open and close. `MachineWiring.ServerSetBolted` bolts directly. `SceneRegistry<AirLockOpener>` lists them all.
-- **The AI control wire** exists on doors, and `WireBoard.AiLinked` follows it. Nothing reads that yet beyond a panel lamp.
+- **The AI control wire** exists on doors, and `WireBoard.AiLinked` follows it. Phase 2 reads it.
 - **Rooms:** `AreaSubSystem` finds the room of a position, its APC and whether it has power. Air alarms and fire alarms know their state and room.
 - **The crew manifest** (`RoleSubSystem.Manifest`) has names and jobs, and leaves operatives out.
 - **Access:** `AccessLevel.AIUpload` exists.
@@ -139,6 +139,16 @@ Costs are at DeepSeek's peak prices. Between the runs the brief gained two sente
 - Open, close, bolt, unbolt. The AI wire takes a door away from it, state included.
 - Air, fire and power alarms as senses. The AI warns of danger unasked.
 - Its door use appears in the door's auth log.
+
+**As built (2026-12-31)**
+- `IStationSense` and `IStationAction` are there, with one class each for the doors (`StationAiDoors`, both) and the alarms (`StationAiAlarms`). `StationAiSurvey` reads the map into words once, as the round starts.
+- **The room mark** is `AreaRecord.AiAccess` (saved, schema 11), a **Station AI** choice in the map editor's room form. Hidden: the Syndicate's rooms on `classic-ministation`, and `Unknown`, the operatives' start, on `Firststation`. Off limits: the armory and the Captain's quarters on `Firststation`; `classic-ministation` has neither.
+- **No lookup action** (Decision 5): the brief holds every room and door, and the "Now" part lists the alarms, dark rooms, lost doors and its own bolts. That is all there is to look up until it has more senses.
+- **It never claims what a door didn't do.** When a door refuses, its line is held back and it is asked again, twice at most, with the outcome in its log.
+- **Doors to outside** are named so, and it is told to open them only for engineers and heads.
+- Bolts already down aren't its own, so going offline doesn't lift them.
+- Alarms that hold at the start of a round are no news; they are in "Now".
+- The trial's 35 situations all pass (`results/2026-12-31-thinking-run7.md`), and a played-out conversation with the game's code and the real service opened, refused, warned, bolted and unbolted as it should.
 
 **Done when** worked example A plays out in design §11, and cutting a door's AI wire makes the AI say it can't work that door.
 

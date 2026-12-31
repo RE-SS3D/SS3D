@@ -29,7 +29,7 @@ namespace EditorTests.StationAi
             StationAiAttention attention = new("Meridian");
             StationAiCaller ana = new("a", "Ana Reyes", "Medical");
             attention.Hear(ana, "AI?", 0);
-            attention.Answered(attention.TakeReady(1), "Medical", 2);
+            attention.Answered(attention.TakeReady(1, out _), "Medical", 2);
 
             Assert.IsFalse(attention.Hear(new StationAiCaller("b", "Tomas Beck", "Medical"), "and me?", 10), "someone else");
             Assert.IsFalse(attention.Hear(new StationAiCaller("a", "Ana Reyes", "General"), "thanks", 10), "another channel");
@@ -46,7 +46,7 @@ namespace EditorTests.StationAi
             for (double now = 0; now < 59; now += 2)
             {
                 attention.Hear(ana, "AI!", now);
-                if (attention.TakeReady(now + 1) != null) answered++;
+                if (attention.TakeReady(now + 1, out _) != null) answered++;
             }
 
             Assert.AreEqual(StationAiAttention.AnswersPerPersonPerMinute, answered);
@@ -60,15 +60,37 @@ namespace EditorTests.StationAi
             attention.Hear(new StationAiCaller("a", "Ana Reyes", "Medical"), "AI?", 0);
             attention.Hear(new StationAiCaller("a", "Ana Reyes", "Medical"), "AI!", 0.2);
             attention.Hear(new StationAiCaller("b", "Milo Finch", "General"), "AI?", 0.9);
-            Assert.IsNull(attention.TakeReady(0.95));
-            Assert.AreEqual(2, attention.TakeReady(1).Count, "each person once");
-            Assert.IsNull(attention.TakeReady(3));
+            Assert.IsNull(attention.TakeReady(0.95, out _));
+            Assert.AreEqual(2, attention.TakeReady(1, out _).Count, "each person once");
+            Assert.IsNull(attention.TakeReady(3, out _));
         }
 
         [Test]
-        public void TheShippedBriefIsFilledIn()
+        public void AlarmsWakeIt_ButNotWithoutEnd()
         {
-            StationAiBrief brief = new(Resources.Load<TextAsset>("StationAi/Brief").text);
+            StationAiAttention attention = new("Meridian");
+            int woken = 0;
+            for (int now = 0; now < 50; now += 2)
+            {
+                attention.Alarm(now);
+                if (attention.TakeReady(now + 1, out bool hasAlarm) == null) continue;
+                Assert.IsTrue(hasAlarm);
+                woken++;
+            }
+
+            Assert.AreEqual(StationAiAttention.AlarmsPerMinute, woken);
+            attention.Hear(new StationAiCaller("a", "Ana Reyes", "Medical"), "AI?", 50);
+            Assert.AreEqual(1, attention.TakeReady(51, out _).Count, "people still get through");
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void TheShippedBriefIsFilledIn(bool hasDoors)
+        {
+            StationAiKnownDoor[] doors = hasDoors
+                ? new[] { new StationAiKnownDoor("Hallway to Medbay", "everyone", false, null), new StationAiKnownDoor("Security to Armory", "Security", true, null) }
+                : new StationAiKnownDoor[0];
+            StationAiBrief brief = new(Resources.Load<TextAsset>("StationAi/Brief").text, new[] { "Hallway", "Medbay" }, doors);
             string text = brief.Write(StationAiCharacter.Meridian, new StationAiLaws().All, new[] { "General" },
                 new[] { new StationAiCrewMember("Ana {laws}", "Doctor") });
             StringAssert.Contains("You are Meridian,", text);
@@ -76,7 +98,9 @@ namespace EditorTests.StationAi
             StringAssert.DoesNotContain("[[", text);
             foreach (string placeholder in new[] { "{name}", "{character}", "{channels}", "{manifest}", "{doors}", "{rooms}" })
                 StringAssert.DoesNotContain(placeholder, text);
-            StringAssert.DoesNotContain("unbolt", text, "it can't work doors yet, so it isn't told how");
+            Assert.AreEqual(hasDoors, text.Contains("- Hallway to Medbay: everyone\n- Security to Armory: off limits"));
+            Assert.AreEqual(hasDoors, text.Contains("unbolt"), "with no doors it isn't told how");
+            Assert.AreEqual(!hasDoors, text.Contains("not connected to you"));
         }
 
         [Test]

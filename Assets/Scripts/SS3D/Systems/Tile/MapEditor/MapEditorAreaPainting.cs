@@ -116,7 +116,7 @@ namespace SS3D.Systems.Tile.MapEditor
             }
             _commandService.Execute(new CreateRoomCommand(areas, room, stroke, wasAuthored), conn.ClientId);
             _inspectedRooms[conn] = room;
-            TargetAreaProperties(conn, room.Id.Value, Vector3.zero, room.DisplayName, room.ParentTag, room.AmbienceProfileId, room.LightProfileId, 0, room.NeedsNoPower);
+            TargetAreaProperties(conn, room.Id.Value, Vector3.zero, room.DisplayName, room.ParentTag, room.AmbienceProfileId, room.LightProfileId, 0, room.NeedsNoPower, room.AiAccess);
             TargetSyncUndoState(conn, _commandService.UndoDepth, _commandService.RedoDepth, true);
         }
 

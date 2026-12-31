@@ -13,15 +13,27 @@ namespace EditorTests.StationAi
         private ScriptedModel _model;
         private RecordedBody _body;
         private StationAiMind _mind;
+        private FakeDoor _storage;
+        private FakeDoor _armory;
+        private ScriptedSense _equipment;
 
         [SetUp]
         public void SetUp()
         {
             _model = new ScriptedModel();
             _body = new RecordedBody();
-            StationAiBrief brief = new("{name}\n{laws}\n{channels}\n{manifest}\n");
+            _storage = new FakeDoor();
+            _armory = new FakeDoor();
+            _equipment = new ScriptedSense();
+            StationAiDoors doors = new(new[]
+            {
+                new StationAiKnownDoor("Medbay to Storage", "Doctor", false, _storage),
+                new StationAiKnownDoor("Security to Armory", "Security", true, _armory),
+            });
+            StationAiBrief brief = new("{name}\n{laws}\n{channels}\n{doors}\n{manifest}\n", new[] { "Medbay", "Storage" }, doors.All);
             _mind = new StationAiMind(_model, _body, brief, new StationAiWords(new[] { "badword" }), StationAiPrices.Default,
-                StationAiCharacter.Meridian, new[] { "General", "Command", "Medical" }, "some-model", 0.5);
+                StationAiCharacter.Meridian, new[] { "General", "Command", "Medical" }, "some-model", 0.5,
+                new IStationSense[] { doors, _equipment }, doors);
         }
 
         [Test]
@@ -61,6 +73,99 @@ namespace EditorTests.StationAi
             StringAssert.DoesNotContain("secretlogin", _model.Last.Brief + _model.Last.Situation);
             StringAssert.Contains(StationAiText.Unnamed, _model.Last.Situation);
             Assert.IsFalse(_body.Records.Any(line => line.Contains("secretlogin")));
+        }
+
+        [Test]
+        public void ItOpensADoor_AndThenSaysSo()
+        {
+            Wake();
+            StringAssert.Contains("- Medbay to Storage: Doctor\n- Security to Armory: off limits", _model.Last.Brief);
+            StringAssert.Contains("Doors you have bolted: none.", _model.Last.Situation);
+            _model.Work("It is open.", ("medbay to storage", "Open"));
+            Assert.IsTrue(_storage.IsOpen);
+            Assert.AreEqual(1, _storage.Uses, "the door's own log has it");
+            Assert.AreEqual(new[] { ("Medical", "It is open.") }, _body.Said);
+            StringAssert.Contains("Equipment | You opened Medbay to Storage.", _mind.Log.Write());
+        }
+
+        [Test]
+        public void ADoorThatDidntWork_IsNeverClaimed_ItThinksAgain()
+        {
+            _storage.IsBolted = true;
+            Wake();
+            _model.Work("It is open.", ("Medbay to Storage", "open"));
+            Assert.AreEqual(0, _body.Said.Count);
+            Assert.AreEqual(2, _model.Requests.Count);
+            StringAssert.Contains("You could not open Medbay to Storage: it is bolted.", _model.Last.Situation);
+            StringAssert.Contains("Waiting for you: Ana Reyes on Medical.", _model.Last.Situation);
+            _model.Work("Unbolted, and open.", ("Medbay to Storage", "unbolt"), ("Medbay to Storage", "open"));
+            Assert.IsTrue(_storage.IsOpen);
+            Assert.AreEqual(new[] { ("Medical", "Unbolted, and open.") }, _body.Said);
+        }
+
+        [Test]
+        public void ItDoesntThinkAgainForEver()
+        {
+            Wake();
+            for (int i = 0; i <= StationAiMind.MaxSecondThoughts; i++) _model.Work("Done.", ("Security to Armory", "open"));
+            Assert.AreEqual(0, _model.Open);
+            Assert.AreEqual(0, _body.Said.Count);
+            Assert.IsFalse(_armory.IsOpen);
+        }
+
+        [Test]
+        public void AWireCutWhileItThought_CostsItTheDoor()
+        {
+            Wake();
+            _storage.IsLinked = false;
+            _model.Work("It is open.", ("Medbay to Storage", "open"));
+            Assert.IsFalse(_storage.IsOpen);
+            StringAssert.Contains("you have no control of it", _model.Last.Situation);
+        }
+
+        [Test]
+        public void AnAlarmWakesIt_AndItMayWarnUnasked()
+        {
+            _equipment.News.Enqueue(new StationAiReport("Alarms in Medbay have cleared.", false));
+            _mind.Tick(1);
+            _mind.Tick(3);
+            Assert.AreEqual(0, _model.Requests.Count, "good news waits");
+            _equipment.News.Enqueue(new StationAiReport("ALARM. Storage: low pressure.", true));
+            _mind.Tick(4);
+            _mind.Tick(5);
+            StringAssert.Contains("Nobody is waiting for you.", _model.Last.Situation);
+            StringAssert.Contains("Equipment | ALARM. Storage: low pressure.", _model.Last.Situation);
+            _model.Say(("General", "Storage is losing its air. Stay out."));
+            Assert.AreEqual(1, _body.Said.Count);
+        }
+
+        [Test]
+        public void ItsBoltsAreLifted_WhenItGoesForAReasonOutsideTheStory()
+        {
+            Wake();
+            _model.Work(null, ("Medbay to Storage", "bolt"));
+            Assert.IsTrue(_storage.IsBolted);
+            _armory.IsBolted = true;
+            _mind.Dispose();
+            Assert.IsFalse(_storage.IsBolted);
+            Assert.IsTrue(_armory.IsBolted, "someone else's bolts stay");
+        }
+
+        [Test]
+        public void ItsBoltsAreLifted_WhenTheServiceFails()
+        {
+            Wake();
+            _model.Work(null, ("Medbay to Storage", "bolt"));
+            for (int i = 0; i < StationAiMind.FailuresToGiveUp; i++)
+            {
+                _mind.Hear("Medical", "acc", "Ana Reyes", "AI?");
+                _mind.Tick(30 + (i * 20));
+                _model.Reply(StationAiReply.Fail("down"));
+            }
+
+            Assert.AreEqual(StationAiState.Unreachable, _mind.State);
+            Assert.IsFalse(_storage.IsBolted);
+            StringAssert.Contains("Your bolts were lifted: Medbay to Storage.", _mind.Log.Write());
         }
 
         [Test]

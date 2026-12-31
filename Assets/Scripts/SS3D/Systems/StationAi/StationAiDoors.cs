@@ -1,0 +1,172 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace SS3D.Systems.StationAi
+{
+    /// <summary>One door as the AI's line to it shows it. The game's is <see cref="StationAiAirlock"/>.</summary>
+    public interface IStationAiDoor
+    {
+        /// <summary>The AI control wire is whole. Without it the AI neither sees nor works the door.</summary>
+        bool IsLinked { get; }
+        bool HasPower { get; }
+        bool IsOpen { get; }
+        bool IsBolted { get; }
+        bool IsWelded { get; }
+        /// <summary>A firelock is down across it.</summary>
+        bool IsSealed { get; }
+        /// <summary>The bolts can still be worked from afar.</summary>
+        bool BoltsAnswer { get; }
+
+        void Open();
+        void Close();
+        void SetBolted(bool bolted);
+
+        /// <summary>Writes the AI into the door's own access log, like anyone who opens it.</summary>
+        void LogUse();
+    }
+
+    /// <summary>A door the AI knows of, under the name it has all round.</summary>
+    public sealed class StationAiKnownDoor
+    {
+        public StationAiKnownDoor(string name, string openedBy, bool isOffLimits, IStationAiDoor door)
+        {
+            Name = name;
+            OpenedBy = openedBy;
+            IsOffLimits = isOffLimits;
+            Door = door;
+        }
+
+        public string Name { get; }
+
+        /// <summary>"everyone", or the jobs whose card opens it.</summary>
+        public string OpenedBy { get; }
+
+        public bool IsOffLimits { get; }
+        public IStationAiDoor Door { get; }
+    }
+
+    /// <summary>The station's doors: the AI opens, closes, bolts and unbolts them, and hears when it loses one.</summary>
+    public sealed class StationAiDoors : IStationSense, IStationAction
+    {
+        private readonly IReadOnlyList<StationAiKnownDoor> _doors;
+        private readonly HashSet<StationAiKnownDoor> _bolted = new();
+        private readonly HashSet<StationAiKnownDoor> _lost = new();
+
+        public StationAiDoors(IReadOnlyList<StationAiKnownDoor> doors)
+        {
+            _doors = doors;
+        }
+
+        public IReadOnlyList<StationAiKnownDoor> All => _doors;
+
+        public IEnumerable<string> Standing
+        {
+            get
+            {
+                Forget();
+                yield return Listed("Doors you have bolted", _bolted.Where(door => door.Door.IsLinked)) ?? "Doors you have bolted: none.";
+                if (Listed("Doors you have no control of", _lost) is { } lost) yield return lost;
+            }
+        }
+
+        public IEnumerable<StationAiReport> Sense(double now)
+        {
+            Forget();
+            foreach (StationAiKnownDoor door in _doors)
+            {
+                if (door.IsOffLimits) continue;
+                if (!door.Door.IsLinked && _lost.Add(door))
+                    yield return new StationAiReport($"You no longer have control of {door.Name}. Its state is unknown.", false);
+                else if (door.Door.IsLinked && _lost.Remove(door))
+                    yield return new StationAiReport($"You have control of {door.Name} again.", false);
+            }
+        }
+
+        public StationAiDeed Do(string target, string deed)
+        {
+            StationAiKnownDoor known = Find(target);
+            if (known == null) return new StationAiDeed(false, $"Nothing happened: there is no door called {StationAiText.Quote(target, 80)}.");
+            string verb = deed?.Trim().ToLowerInvariant();
+            if (verb is not ("open" or "close" or "bolt" or "unbolt"))
+                return new StationAiDeed(false, $"Nothing happened to {known.Name}: you can open, close, bolt or unbolt a door.");
+
+            string problem = known.IsOffLimits ? "it is off limits to you"
+                : !known.Door.IsLinked ? "you have no control of it"
+                : !known.Door.HasPower ? "it has no power"
+                : verb switch
+                {
+                    "open" => Open(known.Door),
+                    "close" => Close(known.Door),
+                    "bolt" => Bolt(known),
+                    _ => Unbolt(known),
+                };
+            if (problem != null) return new StationAiDeed(false, $"You could not {verb} {known.Name}: {problem}.");
+            known.Door.LogUse();
+            string done = verb switch { "open" => "opened", "close" => "closed", "bolt" => "closed and bolted", _ => "unbolted" };
+            return new StationAiDeed(true, $"You {done} {known.Name}.");
+        }
+
+        public string LetGo()
+        {
+            Forget();
+            List<StationAiKnownDoor> lifted = _bolted.Where(door => door.Door.BoltsAnswer).ToList();
+            foreach (StationAiKnownDoor door in lifted) door.Door.SetBolted(false);
+            _bolted.Clear();
+            return lifted.Count == 0 ? null : Listed("Your bolts were lifted", lifted);
+        }
+
+        private static string Open(IStationAiDoor door)
+        {
+            if (door.IsOpen) return null;
+            if (door.IsBolted) return "it is bolted";
+            if (door.IsWelded) return "it is welded shut";
+            if (door.IsSealed) return "a firelock is down across it";
+            door.Open();
+            return door.IsOpen ? null : "it did not move";
+        }
+
+        private static string Close(IStationAiDoor door)
+        {
+            if (!door.IsOpen) return null;
+            if (door.IsBolted) return "it is bolted open";
+            door.Close();
+            return door.IsOpen ? "something is in the doorway; it will close when that moves" : null;
+        }
+
+        private string Bolt(StationAiKnownDoor known)
+        {
+            // Bolts that are down already, whoever dropped them, are not the AI's to lift later.
+            if (known.Door.IsBolted) return known.Door.IsOpen ? "it is bolted open" : null;
+            if (!known.Door.BoltsAnswer) return "its bolts do not answer";
+            if (Close(known.Door) is { } problem) return problem;
+            known.Door.SetBolted(true);
+            _bolted.Add(known);
+            return null;
+        }
+
+        private string Unbolt(StationAiKnownDoor known)
+        {
+            if (!known.Door.IsBolted) return null;
+            if (!known.Door.BoltsAnswer) return "its bolts do not answer";
+            known.Door.SetBolted(false);
+            _bolted.Remove(known);
+            return null;
+        }
+
+        /// <summary>Someone else raised bolts it had dropped.</summary>
+        private void Forget() => _bolted.RemoveWhere(door => !door.Door.IsBolted);
+
+        private StationAiKnownDoor Find(string name)
+        {
+            string wanted = StationAiText.OneLine(name, 200);
+            return _doors.FirstOrDefault(door => string.Equals(door.Name, wanted, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private static string Listed(string what, IEnumerable<StationAiKnownDoor> doors)
+        {
+            string names = string.Join("; ", doors.Select(door => door.Name));
+            return names.Length == 0 ? null : $"{what}: {names}.";
+        }
+    }
+}

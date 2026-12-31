@@ -1,7 +1,7 @@
 > Goal: A station AI that the crew talks to, relies on, argues with and can cut off
 > Status: planned
 > Depends on: —
-> Current focus: A1 talking — the owner's first round with it in the game
+> Current focus: A1 and A2 — the owner's first round with it in the game
 > Roadmap: The station AI — A voice that hears the radio, works the doors and answers to its laws
 > Pillars: 1, 2, 3 — [vision.md](../design/vision.md) §2
 
@@ -37,7 +37,7 @@ flowchart TD
 | Id | Name | Status | Rows | Links | Player view |
 |----|------|--------|------|-------|-------------|
 | A1 | **It talks**: done when a question on Medical gets an answer in character on Medical, and a lost connection is announced | partial — built and tried against the real service outside the game; left: a round in the game | — | [effort](../architecture/2026-12_station-ai.md) Phase 1; [station-ai](../architecture/systems/station-ai.md) | Say "AI" on the radio and it answers you |
-| A2 | **It works the doors**: done when it opens, bolts and refuses by its laws, and a cut AI wire takes a door from it | pending | — | [effort](../architecture/2026-12_station-ai.md) Phase 2; [ai-cyborgs](../design/ai-cyborgs.md) §3 | Ask it for a door, talk it into one, or cut it off from one; it warns you of danger |
+| A2 | **It works the doors**: done when it opens, bolts and refuses by its laws, and a cut AI wire takes a door from it | partial — built and tried against the real service outside the game; left: a round in the game | — | [effort](../architecture/2026-12_station-ai.md) Phase 2; [ai-cyborgs](../design/ai-cyborgs.md) §3 | Ask it for a door, talk it into one, or cut it off from one; it warns you of danger |
 | A3 | **Its core**: done when cutting its power silences it | pending | — | [effort](../architecture/2026-12_station-ai.md) Phase 3; [ai-cyborgs](../design/ai-cyborgs.md) §2, §5 | Find its room, talk to it there, protect it or pull its plug |
 | A4 | **Characters and the admin's window**: done when each round draws one of several characters, and an admin can see its reasons | pending | — | [effort](../architecture/2026-12_station-ai.md) Phase 4; [ai-cyborgs](../design/ai-cyborgs.md) §10 | A different AI from round to round |
 | A0 | **A round with the AI** | pending | — | depends A2, A3, A4 | Finish line: most players say it made the round better, and people still talk to it in the third |

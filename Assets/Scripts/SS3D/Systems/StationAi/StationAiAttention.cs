@@ -16,6 +16,8 @@ namespace SS3D.Systems.StationAi
         public const double GatherSeconds = 1;
         public const int AnswersPerPersonPerMinute = 6;
         public const int CallsPerMinute = 20;
+        /// <summary>Times a minute the station's alarms alone may wake it; the rest wait together.</summary>
+        public const int AlarmsPerMinute = 6;
 
         private const double Minute = 60;
 
@@ -24,7 +26,9 @@ namespace SS3D.Systems.StationAi
         private readonly Dictionary<string, Queue<double>> _wokenBy = new();
         private readonly Queue<double> _calls = new();
         private readonly List<StationAiCaller> _waiting = new();
+        private readonly Queue<double> _alarms = new();
         private double _since;
+        private bool _hasAlarm;
 
         public StationAiAttention(string name)
         {
@@ -46,18 +50,31 @@ namespace SS3D.Systems.StationAi
             bool waiting = _waiting.Exists(other => other.Account == caller.Account);
             if (!waiting && times.Count >= AnswersPerPersonPerMinute) return false;
             if (!waiting) times.Enqueue(now);
-            if (_waiting.Count == 0) _since = now;
+            if (_waiting.Count == 0 && !_hasAlarm) _since = now;
             if (!_waiting.Exists(other => other.Account == caller.Account && other.Channel == caller.Channel)) _waiting.Add(caller);
             return true;
         }
 
-        /// <summary>Everyone it should answer now, or null.</summary>
-        public List<StationAiCaller> TakeReady(double now)
+        /// <summary>The station's equipment reported a danger: it wakes though nobody spoke to it.</summary>
+        public void Alarm(double now)
         {
-            if (_waiting.Count == 0 || now - _since < GatherSeconds) return null;
+            if (_waiting.Count == 0 && !_hasAlarm) _since = now;
+            _hasAlarm = true;
+        }
+
+        /// <summary>Everyone it should answer now, or null. The list is empty when only an alarm woke it.</summary>
+        public List<StationAiCaller> TakeReady(double now, out bool hasAlarm)
+        {
+            hasAlarm = false;
+            if ((_waiting.Count == 0 && !_hasAlarm) || now - _since < GatherSeconds) return null;
+            Forget(_alarms, now);
+            if (_waiting.Count == 0 && _alarms.Count >= AlarmsPerMinute) return null;
             Forget(_calls, now);
             if (_calls.Count >= CallsPerMinute) return null;
             _calls.Enqueue(now);
+            hasAlarm = _hasAlarm;
+            if (_hasAlarm) _alarms.Enqueue(now);
+            _hasAlarm = false;
             List<StationAiCaller> ready = new(_waiting);
             _waiting.Clear();
             return ready;
@@ -70,8 +87,12 @@ namespace SS3D.Systems.StationAi
                 if (caller.Channel == channel) _conversations[(caller.Account, channel)] = now;
         }
 
-        /// <summary>Forgets who is waiting: it can't answer them.</summary>
-        public void Drop() => _waiting.Clear();
+        /// <summary>Forgets who and what is waiting: it can't answer.</summary>
+        public void Drop()
+        {
+            _waiting.Clear();
+            _hasAlarm = false;
+        }
 
         internal static void Forget(Queue<double> times, double now)
         {
