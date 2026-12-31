@@ -3,9 +3,10 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
 
-namespace SS3D.Systems.Inventory.Interactions
+namespace SS3D.Systems.Interactions
 {
     /// <summary>
     /// Client: says why the stack in hand doesn't join the one just clicked, when the click found nothing to do
