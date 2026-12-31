@@ -96,7 +96,7 @@ namespace SS3D.Systems.Inputs
             Plain("Hotkeys", hotkeys.ThrowMode, "Throw Mode");
             Plain("Hotkeys", _metabolism, "Metabolism", hint: "Pee or poop on what's under the cursor");
             Plain("Hotkeys", _fallDown, "Fall Down", hint: "Again to get up");
-            Plain("Hotkeys", _resist, "Resist", hint: "Struggle out of a hold or handcuffs");
+            Plain("Hotkeys", _resist, "Resist", hint: "Struggle out of a hold or handcuffs, roll out a fire, or get up from a seat");
             Plain("Hotkeys", _pourAmountUp, "Pour amount up", hint: "The vessel in your hand pours more");
             Plain("Hotkeys", _pourAmountDown, "Pour amount down", hint: "The vessel in your hand pours less");
 

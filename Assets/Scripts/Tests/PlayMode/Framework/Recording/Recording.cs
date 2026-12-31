@@ -62,7 +62,7 @@ namespace SS3D.Tests.Recording
         /// <summary>The angles a scenario is filmed from unless it names its own.</summary>
         protected virtual Shot[] Shots => new[] { Shot.Side, Shot.Front, Shot.GameView };
 
-        /// <summary>What the close angles stay on: the body, unless a scene names a still point for one that jumps or falls.</summary>
+        /// <summary>What the close angles stay on and the studio's light hangs over: the body, unless a scene names a still point for one that jumps, falls or is hidden.</summary>
         protected virtual Transform Subject => Body.transform;
 
         /// <summary>A light of the studio's own over the body. Off for a feature that is about light.</summary>

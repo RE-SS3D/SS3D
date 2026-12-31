@@ -109,6 +109,7 @@ the end the panel cuts off.
 
 ## Pitfalls
 
+- **Garbled lines read in full:** `TextGarbler` ran its generator on a signed state, which stays negative once it turns negative, and a negative roll kept every letter. Two muffled lines in five came through whole. The state is unsigned now (`LockerHideRulesTests`). Hit 2026-12-29.
 - **Critical characters talking:** validate `LocalSpeechEmitter.CanSpeak` inside both server handlers, not only in the compose UI. Critical can still have `IsConscious == true`, so speech must require Healthy state as well as consciousness and no cardiac arrest.
 
 - **Local speech on UiShell Overlay:** do not attach bubbles/compose to the hub UIDocument —
@@ -156,7 +157,7 @@ the end the panel cuts off.
 - **Objectives hold-to-show removed:** legacy `Other/Fade` (Tab) binding erased; uGUI panel stays
   hidden until the PDA objectives tab ships.
 - **UITK:** do not combine `border-radius` + `overflow: hidden` on the same element.
-- **Occlusion:** shared `SS3D.Utils.LineOfSight` — no private raycast in `LocalSpeechListener`. Only `SpeechBlockers` block (the `VisionOccluder` layer, plus colliders under a `DualGridWallConnector` or `DoorAdjacencyConnector`: windows and glass doors); furniture on the Default layer used to, and a plasma tank hid a room's speech while the typing dots, which follow sight, still showed (2026-12-21).
+- **Occlusion:** shared `SS3D.Utils.LineOfSight` — no private raycast in `LocalSpeechListener`. Only `SpeechBlockers` block (the `VisionOccluder` layer, plus colliders under a `DualGridWallConnector` or `DoorAdjacencyConnector`: windows and glass doors); furniture on the Default layer used to, and a plasma tank hid a room's speech while the typing dots, which follow sight, still showed (2026-12-21). The door of a [locker](furniture.md) someone is shut in doubles the distance `TryMeasure` gives (`StowRegistry.IsDoorBetween`), so speech and lines on screen follow it; `VisionSubSystem.IsShown` is false for a hidden body, which drops the dots.
 - **Ranges per mode:** `LocalSpeechConfig.Speak` / `Shout` / `Whisper` (`SpeechRange`: Clear, Reach, Grace); `LocalSpeechListener.Classify` is the pure rule, EditMode-tested in `LocalSpeechHearingTests`. The controller casts one ray per speaker (`TryMeasure` to `MaxReach`) and judges each line by its own mode. A whisper past its clear range shows only `LocalSpeechChipText.WhisperCue`. The server still sends every line, whispers included, to all of the speaker's observers; the range is applied on the client.
 - **Scroll zooms through UI panels:** zoom is the only action on the scroll wheel and fired under the console's scroll view. `CameraFollow.HandleZoom` returns while `InputInterface.IsPointerOverInterface()` is true (which also covers focused text fields).
 - **Follow the body in LateUpdate, after it is posed:** in Update `CameraFollow` read the previous frame's body position and the owner's body jittered on screen with uneven frame times (noticed while hosting). It runs in Unity's `LateUpdate` at order 50, after the procedural body and the layers over it (10 to 40): earlier, the hips are still in the Animator's pose, not the drawn one. Unity also stops it while it is disabled, which Coimbra's `LateUpdateEvent` does not (the map editor's orbit was overwritten every frame).

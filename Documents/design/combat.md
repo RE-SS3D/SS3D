@@ -71,6 +71,8 @@ It splits by weapon class, deliberately:
 
 **The flamethrower.** Holding the trigger sprays burning fuel a few metres, for about ten seconds from a full tank; refilling takes a few seconds. It denies ground more than it duels. The fuel sticks: a sprayed floor, wall or person keeps burning for several seconds, burning floor sets fire to whoever walks through it, and scorch marks stay behind. More fuel on someone already burning renews the fire instead of stacking it. Spraying a surface right in front of you splashes you too. An extinguisher puts the fire out, on the floor and on people. Armor absorbs its burn like any other weapon's (`armor.md` §1).
 
+**Stop, drop and roll** (/tg/ `stop_drop_roll.dm`). Someone on fire can put themselves out with the resist key (`main-hud.md` §7), or "Stop, drop and roll" on their own body's menu. They drop and roll from side to side, and the fire burns out two and a half times as fast: three rolls, about two and a half seconds, for fire that would last six. Everyone near sees it, and they get up by themselves afterwards. It costs them their feet in the middle of a fight, and rolling in a pool of burning fuel doesn't help: after five rolls they stop, so they can crawl out of it, and may ask again. It takes a floor and someone awake: nobody can roll while floating, in someone's hold, unconscious, in Critical, or shut inside something. Someone Downed still can.
+
 ## 4. Positioning and pacing — why free movement doesn't collapse into a twitch shooter
 
 Free continuous movement (confirmed, not tile-stepped) makes combat inherently more twitch-capable than SS13's grid-stepped fights. The levers that keep it from fully tipping that direction:

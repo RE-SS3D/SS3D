@@ -3,6 +3,8 @@ using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Furniture.LockerHiding;
 using UnityEngine;
 
 namespace SS3D.Systems.Furniture
@@ -29,6 +31,11 @@ namespace SS3D.Systems.Furniture
         public bool OpensDoor => !_locker.IsOpen.Value;
 
         public InteractionClip Clip => InteractionClip.LockerDoor;
+
+        /// <summary>The clip a body at <paramref name="body"/> plays: none in the locker, with no room to bend to its door.</summary>
+        public int ChooseClip(Vector3 body, float height) => LockerHideRules.IsInTile(_locker.transform.InverseTransformPoint(body))
+            ? InteractionAnimation.None
+            : InteractionAnimation.ChooseClip(Clip, height, !OpensDoor);
 
         public string GetName(InteractionEvent interactionEvent)
         {

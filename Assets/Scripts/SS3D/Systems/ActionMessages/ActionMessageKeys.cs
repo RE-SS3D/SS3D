@@ -180,6 +180,17 @@ namespace SS3D.Systems.ActionMessages
         public const string PosterNoRoom = "action.poster_no_room";
         public const string BatonStun = "action.baton_stun";
         public const string ThrownItemHit = "action.thrown_hit";
+        public const string FireRoll = "action.fire_roll";
+        public const string FireRolledOut = "action.fire_rolled_out";
+        public const string LockerPushedOpen = "action.locker_pushed_open";
+        public const string LockerPutStart = "action.locker_put_start";
+        public const string LockerPut = "action.locker_put";
+        public const string LockerShoved = "action.locker_shoved";
+        public const string LockerStuck = "action.locker_stuck";
+        public const string LockerCuffed = "action.locker_cuffed";
+        public const string LockerForcing = "action.locker_forcing";
+        public const string LockerShaking = "action.locker_shaking";
+        public const string LockerBrokenOut = "action.locker_broken_out";
         public const string BatonNoCell = "action.baton_no_cell";
         public const string BatonNoCharge = "action.baton_no_charge";
         public const string BatonCharging = "action.baton_charging";
@@ -474,6 +485,19 @@ namespace SS3D.Systems.ActionMessages
             { GrabLines.BrokeFree, "{0} breaks free of {1}'s grip!" },
             // A thrown item landing on someone (combat.md §3, /tg/ living_defense.dm hitby).
             { ThrownItemHit, "{0} is hit by the {2}!" },
+            // People in lockers (inventory-storage.md §8, /tg/ closets.dm).
+            { LockerPushedOpen, "{0} opens the {1} from inside." },
+            { LockerPutStart, "{0} starts putting {1} into the {2}!" },
+            { LockerPut, "{0} puts {1} into the {2}!" },
+            { LockerShoved, "{0} shoves {1} into the {2}!" },
+            { LockerStuck, "The door won't budge! Resist to force it." },
+            { LockerCuffed, "You can't open the door with your hands cuffed." },
+            { LockerForcing, "You lean on the {1}'s door and start forcing it open..." },
+            { LockerShaking, "The {0} begins to shake violently!" },
+            { LockerBrokenOut, "{0} breaks out of the {1}!" },
+            // Stop, drop and roll (combat.md §3, /tg/ stop_drop_roll.dm).
+            { FireRoll, "{0} rolls on the floor, trying to put themselves out!" },
+            { FireRolledOut, "{0} puts themselves out!" },
         };
 
         /// <summary>A creature petted (npcs.md §8, /tg/ <c>pet_bonus</c>): Ian by name, a corgi with "the".</summary>
@@ -504,6 +528,7 @@ namespace SS3D.Systems.ActionMessages
             key is PointAtPerson or Hug or PatHead or Shake or HelpedUp
                 or CuffInteraction.Trying or CuffInteraction.Done or UncuffInteraction.Trying or UncuffInteraction.Done
                 or GrabLines.Held or GrabLines.Tightening or GrabLines.Choked or GrabLines.Eased or GrabLines.Loosened
+                or LockerPutStart or LockerPut or LockerShoved
                 or GrabLines.Thrown or GrabLines.Crashed or GrabLines.Slammed;
 
         /// <summary>
@@ -512,6 +537,7 @@ namespace SS3D.Systems.ActionMessages
         /// </summary>
         public static bool IsHostile(string key) =>
             key is TakeBlind or TakeOpen or PutOn or BatonStun or ShockFelt or CrushFelt or CuffInteraction.Trying or CuffInteraction.Done
+                or LockerPutStart or LockerPut or LockerShoved
                 or GrabLines.Held or GrabLines.Tightening or GrabLines.Choked or GrabLines.Thrown or GrabLines.Crashed or GrabLines.Slammed;
 
         /// <summary>
