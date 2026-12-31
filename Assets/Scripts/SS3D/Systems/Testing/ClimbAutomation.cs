@@ -315,8 +315,12 @@ namespace SS3D.Systems.Testing
 
         private static void BeginClimb(HumanoidBodyStateMachine body, Climbable table)
         {
+#if UNITY_EDITOR
             string refusal = body.GetComponent<InteractionController>().RunInteractionForTesting(table.gameObject,
                 TableCell + (Vector3.up * TableTop), nameof(ClimbInteraction), IntentType.Help);
+#else
+            string refusal = "RunInteractionForTesting is editor-only";
+#endif
             Require(refusal == null, refusal);
         }
 
