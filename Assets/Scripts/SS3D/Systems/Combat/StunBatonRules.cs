@@ -42,6 +42,12 @@ namespace SS3D.Systems.Combat
         /// </summary>
         public const float ShockJitterSeconds = 8f;
 
+        /// <summary>
+        /// How long the stunned stutter, from the hit: as long as they shiver, so a few seconds past getting up. /tg/'s security
+        /// baton gives 16 s and its taser 10; cut short with the shiver.
+        /// </summary>
+        public const float ShockStutterSeconds = 8f;
+
         /// <summary>The cell holds enough for one more stun, float noise aside (a full standard cell holds exactly one).</summary>
         public static bool HasStunCharge(float storedKwh) => storedKwh + PowerCellItem.UseToleranceKwh >= HitCostKwh;
 
