@@ -7,7 +7,7 @@
 
 ## Overview
 
-A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-cyborgs.md), effort [station-ai](../2026-12_station-ai.md)). It hears the radio and announcements, answers on the radio, works the station's doors, hears its air, fire and power alarms, and sees through security cameras. It has no core or voice yet, and no map has cameras yet.
+A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-cyborgs.md), effort [station-ai](../2026-12_station-ai.md)). It hears the radio and announcements, answers on the radio, works the station's doors, hears its air, fire and power alarms, and sees through security cameras. It has no core or voice yet. It has never run in Unity: [what to check first](../2026-12_station-ai.md#handover-the-first-run-in-unity).
 
 **A turn, all on the server:**
 1. `CommsSubSystem.BroadcastCommsMessage` raises `CommsLineSent` for every radio line and announcement. `StationAiSubSystem` passes on General, Command and the departments' channels, and announcements. OOC, LOOC, dead chat, admin help, Syndicate and CentCom never reach it.

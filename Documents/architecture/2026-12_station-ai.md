@@ -173,7 +173,8 @@ The owner's intent (2026-12-31), missed when this plan was written: cameras are 
 - **Not seen:** animals, and anyone on a shuttle, since the survey reads only the station's rooms.
 - A lost camera is news in the log and wakes nothing. A power cut isn't told again for the camera, since the power alarm tells it.
 - The trial's 43 situations all pass (`results/2026-12-31-cameras-run8.md`), eight of them new.
-- **Left:** a run in Unity, and hanging the cameras. `Testing/station-ai/camera-spots.json` proposes 70 on `Firststation` and 7 on `classic-ministation`, none in maintenance, the Captain's quarters or the clown's and mime's rooms. Without cameras on the map, the AI is told it has none.
+- **On the maps** (owner approved, 2026-12-31): 70 on `Firststation`, 7 on `classic-ministation`. They cover at least 88% of the floor of each room that has one. Maintenance, the custodial closet, the supermatter chamber, the Captain's quarters and the clown's and mime's rooms have none.
+- **Left:** a run in Unity (Handover, below). Without cameras on a map, the AI is told it has none.
 
 **Done when** "AI, open this door" opens the right one of several in a big room, and the same request after the camera is cut makes the AI ask which door.
 
@@ -193,6 +194,34 @@ From here a map without a core has no AI. Until then the AI has no body and can'
 - Four or five characters as assets, one drawn each round.
 - An admin window with its laws, its recent decisions and why, mute and off.
 - Three public playtests. The owner's bar: most players say it improved the round, and people still talk to it in the third.
+
+## Handover: the first run in Unity
+
+Phases 1, 2 and 2b were written in a session without Unity (2026-12-31). What was checked there: every assembly compiles outside the Editor, 71 AI tests pass outside Unity, the trial passes, and the game's own mind was played against DeepSeek with stand-in doors and cameras. **No Unity test, prefab import or round has run.**
+
+1. **Open the project and let it import.** The camera's model, prefab, tile, examine text and registrations (`Items`, `MapEditorCatalog`, `DefaultPrefabObjects`) were written by hand. See what Unity rewrites, and commit it if it is right. If the prefab is broken, `SecurityCameraSetup.Run()` rebuilds it; that recipe has never run either, and a rebuild must keep the prefab's GUID, which the maps use.
+2. **EditMode, all of it.** Most likely to complain: `SecurityCameraPrefabTests`, `WallMountColliderTests`, `StationUpdateBudgetTests`, the tests of generated lists, and the StationAi and PresentedIdentity tests.
+3. **PlayMode:** `StationAiDoorScenarios`, `StationAiCameraScenarios`, then `FirststationScenarios` and `ShippedMapPatrolScenarios`, since both maps changed.
+4. **Look at the cameras** on both maps: high on the wall, facing the room, with a light that goes out when the wire is cut. A tall machine in front of one doesn't block it for the AI, which counts only walls and doors.
+5. **A real round.** Put `key=…` in `Config/station-ai.txt` on the server, turn on Server Settings → Station AI in the lobby, then start a round. The key is the owner's to fill in; never commit or print it.
+
+**What to try in the round,** reading `Logs/StationAi.txt` beside it:
+
+| Do | Expect |
+|---|---|
+| "AI, open this door" by a door your job opens, on camera | It opens that door |
+| The same with that camera's wire cut, at a door not named before | It asks which door |
+| Wear someone else's ID, then add a gas mask | Examine and the AI both say "Milo Finch (as Ana Reyes)", then only the ID's name |
+| Ask who is in a room, then with its cameras cut | Names, then that it can't see |
+| Cut a door's AI wire and ask for that door | It says it can't work it |
+| Start a fire | It warns on the radio unasked |
+| Take the server offline | It announces it is offline, and comes back |
+
+**Watch for:**
+- **Silence after a look.** Looking means a second or third request; in the trial a few such answers took 10 to 15 s in total. Each request has its own 10 s limit in Decision 14.
+- **A door opened from memory.** Asked for "this door *again*" with the camera cut, it opened the last one instead of asking.
+- **The name over a speaker's head goes by voice,** not by face or ID, as in /tg/.
+- `Tools/ci` growth check: `process-scoped` rises from 45 to 46, which a pull request needs the maintainers to approve.
 
 ## Roadmap
 
