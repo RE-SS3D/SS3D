@@ -16,7 +16,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 |---|---|---|---|
 | action-messages | [action-messages](../design/action-messages.md) | [examine-and-action-feedback](2026-11_examine-and-action-feedback.md) — in-progress | [action-messages](systems/action-messages.md) — partial |
 | admin-tools | [admin-tools](../design/admin-tools.md) | [admin-inspector](2026-12_admin-inspector.md) — in-progress | [admin-inspector](systems/admin-inspector.md) — partial, [ingame-console](systems/ingame-console.md) — partial |
-| ai-cyborgs | [ai-cyborgs](../design/ai-cyborgs.md) | [station-ai](2026-12_station-ai.md) — planned | none yet |
+| ai-cyborgs | [ai-cyborgs](../design/ai-cyborgs.md) | [station-ai](2026-12_station-ai.md) — in-progress | [station-ai](systems/station-ai.md) — partial |
 | antagonist-content | [antagonist-content](../design/antagonist-content.md) | [round-end-loop](../archive/architecture/2026-11_round-end-loop.md) — shipped | [gamemodes-roles-traits](systems/gamemodes-roles-traits.md) — partial |
 | area | [area](../design/area.md) | [area-foundation](../archive/architecture/2026-07_area-foundation.md) — shipped | [area](systems/area.md) — partial |
 | armor | [armor](../design/armor.md) | [combat plan](../plans/combat_implementation_plan.md) Phase 5 — in-progress; [EVA gear plan](../archive/plans/eva-gear.plan.md) — shipped; [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (zero-g movement, §8 deviation) — shipped | [combat](systems/combat.md) — partial; [entities](systems/entities.md) (zero-g movement) — partial |
@@ -68,7 +68,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | surgery | [surgery](../design/surgery.md) — draft | none yet | none yet |
 | virology | [virology](../design/virology.md) | [health plan](../plans/health_implementation_plan.md) Phase 9 — pending (live scan built early) | [machine-interface](systems/machine-interface.md) (health scanner only) |
 
-Every design doc is `Status: active` unless its own header says otherwise. Deferred (the design stands, no slice needs it whole yet): ai-cyborgs, cryogenics, pda, player-accounts, virology. Surgery is a draft. The 2026-10 design review is recorded in [REVIEW_2026-10](../design/REVIEW_2026-10.md).
+Every design doc is `Status: active` unless its own header says otherwise. Deferred (the design stands, no slice needs it whole yet): cryogenics, pda, player-accounts, virology. Surgery is a draft. The 2026-10 design review is recorded in [REVIEW_2026-10](../design/REVIEW_2026-10.md).
 
 ## System maps
 
@@ -123,6 +123,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [map-editor-systems-views](systems/map-editor-systems-views.md) | shipped | Map Editor Atmos, Power and Patrol views: network colours, tracing, problem markers shared with Map Check, admin pause and step, Room air |
 | [map-editor-substances](systems/map-editor-substances.md) | partial | Map Editor Substances tab: balls of liquid and clouds of gas that float until the round runs, saved with the map |
 | [networking-session](systems/networking-session.md) | partial | Session FSM, protocol gate, headless server, Windows/Linux client stable-release updaters; [Multiplayer testing](systems/networking-session-testing.md) |
+| [station-ai](systems/station-ai.md) | partial | The station AI played by a language model: hears and answers the radio, spending cap, key file, lobby notice, trial |
 | [npcs](systems/npcs.md) | partial | Server-run creatures (space carp, Ian and the corgi): brain with hostile and pet temperaments, tile-grid A* navigation, flying and walking mover, walker footprints, petting, bad-air damage, creature health, bite, fleeing and healing, breaking through doors and windows, a player in one (`CreatureBody`), gib and dust (`CreatureGibbing`), the engineering borg, `spawnnpc`, map markers |
 | [paper](systems/paper.md) | partial | Two-sided writable paper on a networked canvas (edits, not pixels), handwriting by role, pens with Palette05 ink, page window; server rate and size limits, client draw budget |
 | [permissions](systems/permissions.md) | partial | Admin permission checks |
@@ -182,7 +183,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-12_matter-model](2026-12_matter-model.md) | in-progress |
 | [2026-12_map-lifecycle](2026-12_map-lifecycle.md) | in-progress |
 | [2026-12_pda-and-apps](2026-12_pda-and-apps.md) | in-progress |
-| [2026-12_station-ai](2026-12_station-ai.md) | planned |
+| [2026-12_station-ai](2026-12_station-ai.md) | in-progress |
 | [2026-11_project-infrastructure](2026-11_project-infrastructure.md) | shipped (reference) |
 | [2026-11_autonomous-dev-loop](2026-11_autonomous-dev-loop.md) | in-progress |
 | [2026-11_independent-review](2026-11_independent-review.md) | in-progress |

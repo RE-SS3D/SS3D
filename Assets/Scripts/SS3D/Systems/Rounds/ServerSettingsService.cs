@@ -50,6 +50,7 @@ namespace SS3D.Systems.Rounds
         private readonly SyncVar<string> _serverBuild = new("");
         private readonly SyncVar<long> _serverStartedUnix = new();
         private readonly SyncVar<bool> _antagonistOptInDefault = new();
+        private readonly SyncVar<string> _chatService = new("");
         private readonly SyncVar<int> _publicPlayerCap = new(ServerSettings.Default.PlayerCap);
         private readonly SyncVar<int> _publicMinimumConnected = new(ServerSettings.Default.MinimumConnected);
 
@@ -80,6 +81,8 @@ namespace SS3D.Systems.Rounds
         public string ServerBuild => _serverBuild.Value;
         /// <summary>Public: whether an antagonist category a character never set counts as opted in (<see cref="ServerSettings.AntagonistOptInDefault"/>).</summary>
         public bool AntagonistOptInDefault => _antagonistOptInDefault.Value;
+        /// <summary>Public: the outside service that radio chat goes to on this server, or empty. The lobby tells players before they join.</summary>
+        public string ChatService => _chatService.Value;
         public DateTimeOffset ServerStarted => DateTimeOffset.FromUnixTimeSeconds(_serverStartedUnix.Value);
 
         public ServerSettings AdminSettings { get; private set; } = ServerSettings.Default;
@@ -127,6 +130,10 @@ namespace SS3D.Systems.Rounds
             _settings.ServerName = ServerInfoText.SanitizeName(saved?.serverName);
             _settings.Motd = ServerInfoText.SanitizeMotd(saved?.motd);
             _settings.OocMuted = saved != null && saved.oocMuted;
+            _settings = _settings.WithStationAiOf(new ServerSettings
+            {
+                StationAi = saved != null && saved.stationAi, StationAiModel = saved?.stationAiModel, StationAiCapCents = saved?.stationAiCapCents ?? 0,
+            });
             if (ScriptableSettings.GetOrFind<NetworkSettings>().NetworkType == NetworkType.DedicatedServer)
                 _settings = ServerSettings.ForDedicatedServer(_settings);
             if (SandboxProfile.RequestedOnCommandLine)
@@ -190,6 +197,13 @@ namespace SS3D.Systems.Rounds
             if (notice == _statusNotice) return;
             _statusNotice = notice;
             _pushPending = true;
+        }
+
+        /// <summary>Server: names the outside service that radio chat goes to; empty for none.</summary>
+        public void ServerSetChatService(string service)
+        {
+            if (this.RefuseOnClient() || _chatService.Value == service) return;
+            _chatService.Value = service;
         }
 
         /// <summary>Server: sends pending changes, and a changed saved-map list, to every admin.</summary>
@@ -275,6 +289,20 @@ namespace SS3D.Systems.Rounds
                 SendServerSettings(sender, value.OocMuted ? "OOC is muted." : "OOC is on.");
                 return;
             }
+            if (field is ServerSetting.StationAi or ServerSetting.StationAiModel or ServerSetting.StationAiCapCents)
+            {
+                // A server rule as well; only the edited field is taken from the form.
+                ServerSettings edited = _settings;
+                if (field == ServerSetting.StationAi) edited.StationAi = value.StationAi;
+                else if (field == ServerSetting.StationAiModel) edited.StationAiModel = value.StationAiModel;
+                else edited.StationAiCapCents = value.StationAiCapCents;
+                _settings = _settings.WithStationAiOf(edited);
+                _pushPending = true;
+                WriteServerInfo();
+                SendServerSettings(sender, field != ServerSetting.StationAi ? "Station AI settings saved."
+                    : value.StationAi ? "The station AI is on from the next round." : "The station AI is off.");
+                return;
+            }
             // Merge only the edited field with current authoritative data, never an old UI snapshot.
             ServerSettings updated = _settings;
             switch (field)
@@ -331,7 +359,11 @@ namespace SS3D.Systems.Rounds
         private void WriteServerInfo()
         {
             bool saved = LocalStorage.SaveObject(PersistencePaths.ServerInfo,
-                new SavedServerInfo { serverName = _settings.ServerName, motd = _settings.Motd, oocMuted = _settings.OocMuted },
+                new SavedServerInfo
+                {
+                    serverName = _settings.ServerName, motd = _settings.Motd, oocMuted = _settings.OocMuted,
+                    stationAi = _settings.StationAi, stationAiModel = _settings.StationAiModel, stationAiCapCents = _settings.StationAiCapCents,
+                },
                 overwrite: true);
             if (!saved) Debug.LogWarning("[Rounds] Could not save server info; the change applies to this session only.");
         }

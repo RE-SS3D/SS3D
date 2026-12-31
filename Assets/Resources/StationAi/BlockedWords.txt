@@ -1,0 +1,21 @@
+# Words the station AI never says, whatever it is talked into: slurs only. One a line, whole words, singular.
+# Plurals, accents and digits for letters are caught as well. A server owner adds their own in
+# Config/station-ai-blocked-words.txt.
+beaner
+chink
+coon
+dyke
+fag
+faggot
+gook
+kike
+nigga
+nigger
+paki
+raghead
+retard
+shemale
+spic
+towelhead
+tranny
+wetback

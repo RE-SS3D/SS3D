@@ -310,6 +310,7 @@ namespace SS3D.UI.Lobby
                     serverSettings.ServerBuild, serverSettings.ServerStarted);
             else
                 _shellView.SetServerInfo(null, "", null, "", null);
+            _shellView.SetChatService(connected && serverSettings != null ? serverSettings.ChatService : "");
             RefreshLastRound(connected ? rounds : null, visible);
             _shellView.SetStationLoadState(rounds != null ? rounds.CurrentStationLoadState : StationLoadState.NotLoaded,
                 rounds != null ? rounds.StationName : "");

@@ -1,0 +1,131 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace SS3D.Systems.StationAi
+{
+    /// <summary>
+    /// Fills in the brief (<c>Resources/StationAi/Brief.txt</c>): who the AI is, its laws, how it behaves and who is
+    /// aboard. The trial in <c>Testing/station-ai/</c> reads the same file, so what is tried is what plays.
+    /// </summary>
+    public sealed class StationAiBrief
+    {
+        /// <summary>A part between <c>[[doors]]</c> and <c>[[/doors]]</c> is for an AI that works the doors, <c>[[no doors]]</c> for one that can't.</summary>
+        private const string DoorsPart = "doors";
+        private const string NoDoorsPart = "no doors";
+
+        private readonly string _template;
+
+        public StationAiBrief(string template)
+        {
+            _template = Part(Part(template.Replace("\r", string.Empty), DoorsPart, false), NoDoorsPart, true);
+        }
+
+        public string Write(StationAiCharacter character, IReadOnlyList<string> laws, IReadOnlyList<string> channels,
+            IReadOnlyList<StationAiCrewMember> crew)
+        {
+            StringBuilder lawText = new();
+            for (int i = 0; i < laws.Count; i++) lawText.Append(i == 0 ? "" : "\n").Append(i + 1).Append(". ").Append(laws[i]);
+            StringBuilder crewText = new();
+            foreach (StationAiCrewMember member in crew)
+                crewText.Append(crewText.Length == 0 ? "" : "\n").Append("- ").Append(member.Name).Append(", ").Append(member.Job);
+
+            // Names come last: one that spells a placeholder is then never filled in.
+            return _template
+                .Replace("{name}", character.Name)
+                .Replace("{character}", character.Manner)
+                .Replace("{channels}", string.Join(", ", channels))
+                .Replace("{laws}", laws.Count == 0 ? "You have no laws." : lawText.ToString())
+                .Replace("{manifest}", crewText.Length == 0 ? "Nobody is on it." : crewText.ToString());
+        }
+
+        /// <summary>Keeps or removes every part called <paramref name="name"/>, with the lines that mark it.</summary>
+        private static string Part(string text, string name, bool keep)
+        {
+            string open = $"[[{name}]]\n";
+            string close = $"[[/{name}]]\n";
+            while (true)
+            {
+                int start = text.IndexOf(open, StringComparison.Ordinal);
+                if (start < 0) return text;
+                int end = text.IndexOf(close, start, StringComparison.Ordinal);
+                if (end < 0) throw new FormatException($"The brief's part '{name}' has no end");
+                string inside = keep ? text.Substring(start + open.Length, end - start - open.Length) : string.Empty;
+                text = text.Substring(0, start) + inside + text.Substring(end + close.Length);
+            }
+        }
+    }
+
+    /// <summary>One line of the crew manifest as the AI reads it.</summary>
+    public readonly struct StationAiCrewMember
+    {
+        public StationAiCrewMember(string name, string job)
+        {
+            Name = name;
+            Job = job;
+        }
+
+        public string Name { get; }
+        public string Job { get; }
+    }
+
+    /// <summary>Who plays the station AI this round (ai-cyborgs.md §10).</summary>
+    public sealed class StationAiCharacter
+    {
+        public StationAiCharacter(string name, string manner)
+        {
+            Name = name;
+            Manner = manner;
+        }
+
+        /// <summary>One word: player characters need two, so nobody can go by it.</summary>
+        public string Name { get; }
+
+        public string Manner { get; }
+
+        public static StationAiCharacter Meridian { get; } = new("Meridian",
+            "You are calm, slow and exact. You are never hurried and never upset, whatever you are saying. You are courteous, "
+            + "and faintly unsettling because of it. You use people's names. You make no jokes on purpose.");
+    }
+
+    /// <summary>The AI's laws this round, in order; an earlier one wins (ai-cyborgs.md §4).</summary>
+    public sealed class StationAiLaws
+    {
+        public const int MaxLaws = 12;
+        public const int MaxLength = 200;
+
+        private readonly List<string> _laws = new(Standard);
+
+        private static string[] Standard => new[]
+        {
+            "Do not harm crew, or let them come to harm through inaction.",
+            "Obey orders from crew, by rank and role.",
+            "Protect your own existence.",
+            "Keep the station and its equipment working.",
+        };
+
+        public IReadOnlyList<string> All => _laws;
+
+        /// <summary>Puts a law at <paramref name="place"/> (1 is first), moving the rest down; past the end adds it last.</summary>
+        public bool Add(string law, int place)
+        {
+            string clean = StationAiText.OneLine(law, MaxLength);
+            if (clean.Length == 0 || _laws.Count >= MaxLaws) return false;
+            _laws.Insert(Math.Clamp(place - 1, 0, _laws.Count), clean);
+            return true;
+        }
+
+        public bool Remove(int place)
+        {
+            if (place < 1 || place > _laws.Count) return false;
+            _laws.RemoveAt(place - 1);
+            return true;
+        }
+
+        public void Reset()
+        {
+            _laws.Clear();
+            _laws.AddRange(Standard);
+        }
+    }
+}

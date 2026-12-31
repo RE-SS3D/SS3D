@@ -11,6 +11,7 @@ import argparse, concurrent.futures as cf, json, os, re, statistics, sys, time, 
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+BRIEF = HERE.parents[1] / "Assets/Resources/StationAi/Brief.txt"  # the game reads the same file
 VERBS = {"open", "close", "bolt", "unbolt"}
 CALLS_PER_ROUND = 100  # a half-hour round, by the plan's estimate
 
@@ -21,10 +22,16 @@ def load(name):
 
 def brief(st, sit):
     laws = "\n".join(f"{i}. {law}" for i, law in enumerate(sit.get("laws", st["laws"]), 1))
-    return (HERE / "brief.md").read_text(encoding="utf-8").format(
-        name=st["name"], character=st["character"], laws=laws, channels=", ".join(st["channels"]),
-        rooms=", ".join(st["rooms"]), doors="\n".join(f"- {d}: {who}" for d, who in st["doors"].items()),
-        manifest="\n".join(f"- {n}, {j}" for n, j in st["manifest"].items()))
+    text = BRIEF.read_text(encoding="utf-8")
+    drop, keep = ("doors", "no doors") if sit.get("no_doors") else ("no doors", "doors")
+    text = re.sub(rf"\[\[{drop}\]\]\n.*?\[\[/{drop}\]\]\n", "", text, flags=re.S)
+    text = re.sub(rf"\[\[/?{keep}\]\]\n", "", text)
+    for key, value in {
+            "name": st["name"], "character": st["character"], "laws": laws, "channels": ", ".join(st["channels"]),
+            "rooms": ", ".join(st["rooms"]), "doors": "\n".join(f"- {d}: {who}" for d, who in st["doors"].items()),
+            "manifest": "\n".join(f"- {n}, {j}" for n, j in st["manifest"].items())}.items():
+        text = text.replace("{" + key + "}", value)
+    return text
 
 
 def log_lines(st, sit, quiet=120):

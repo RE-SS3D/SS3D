@@ -82,6 +82,7 @@ namespace SS3D.UI.Lobby
         private VisualElement _roundNote;
         private Label _roundNoteText;
         private Label _mapLoad;
+        private Label _chatService;
         private Label _characterName;
         private VisualElement _highSwatch;
         private Label _highPrefix;
@@ -339,6 +340,7 @@ namespace SS3D.UI.Lobby
             _roundNote = _root.Q("lobby-round-note");
             _roundNoteText = _root.Q<Label>("lobby-round-note-text");
             _mapLoad = _root.Q<Label>("lobby-map-load-status");
+            _chatService = _root.Q<Label>("lobby-chat-service");
 
             _stage = _root.Q("lobby-character-stage");
             _stagePlate = _root.Q("lobby-stage-plate");
@@ -697,6 +699,20 @@ namespace SS3D.UI.Lobby
             _serverName.text = (string.IsNullOrEmpty(name) ? "Connecting…" : name).ToUpperInvariant();
             // Layout B's header keeps players and the round; map and mode live in Server Info's table.
             _serverInfo?.SetServer(motd, mode, build, started);
+        }
+
+        /// <summary>
+        /// Tells players, before they join, that a language model plays the station AI and where their radio chat goes.
+        /// Empty when none does.
+        /// </summary>
+        public void SetChatService(string service)
+        {
+            if (_root == null) return;
+            bool isUsed = !string.IsNullOrEmpty(service);
+            _chatService.style.display = isUsed ? DisplayStyle.Flex : DisplayStyle.None;
+            if (isUsed)
+                _chatService.text = "A language model plays the station AI. Say “AI” on the radio to talk to it. "
+                    + $"Radio chat and character names are sent to {service}.";
         }
 
         public void SetRoundId(int roundId) => _serverInfo?.SetRound(roundId);

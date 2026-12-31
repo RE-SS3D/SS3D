@@ -161,6 +161,18 @@ namespace SS3D.UI.Lobby
             oocMuted.RegisterValueChangedCallback(e => { _settings.OocMuted = e.newValue; Save(ServerSetting.OocMuted); });
             _form.Add(oocMuted);
 
+            _form.Add(LobbyUi.SectionHead("Station AI", "speakerphone", "lobby-admin__section-head"));
+            Toggle stationAi = Rule("Let a language model play the station AI", "server-station-ai",
+                "From the next round. Needs a key file on the server. Radio chat goes to the service, and the lobby tells players so.");
+            stationAi.RegisterValueChangedCallback(e => { _settings.StationAi = e.newValue; Save(ServerSetting.StationAi); });
+            _form.Add(stationAi);
+            AddServerText("Model", "server-station-ai-model", ServerSetting.StationAiModel, ServerSettings.MaxStationAiModelLength, false,
+                value => _settings.StationAiModel = value);
+            VisualElement stationAiNumbers = LobbyUi.Box("lobby-admin__numbers");
+            AddNumber(stationAiNumbers, "Spending Cap (US cents a round)", "server-station-ai-cap", ServerSetting.StationAiCapCents,
+                v => _settings.StationAiCapCents = v);
+            _form.Add(stationAiNumbers);
+
             Label status = LobbyUi.Text("", "lobby-admin__status");
             status.name = "server-settings-status";
             _form.Add(status);
@@ -265,7 +277,12 @@ namespace SS3D.UI.Lobby
         }
 
         private static string TextValue(ServerSettings settings, ServerSetting field) =>
-            field == ServerSetting.ServerName ? settings.ServerName : settings.Motd;
+            field switch
+            {
+                ServerSetting.ServerName => settings.ServerName,
+                ServerSetting.StationAiModel => settings.StationAiModel,
+                _ => settings.Motd,
+            };
 
         /// <summary>
         /// Keeps a committed name or MOTD over the periodic admin snapshot until the server echoes it, so a reply that
@@ -276,8 +293,12 @@ namespace SS3D.UI.Lobby
             foreach (ServerSetting field in _pendingServerText.Keys.ToArray())
             {
                 (string value, float expires) = _pendingServerText[field];
-                string sanitized = field == ServerSetting.ServerName
-                    ? ServerInfoText.SanitizeName(value) : ServerInfoText.SanitizeMotd(value);
+                string sanitized = field switch
+                {
+                    ServerSetting.ServerName => ServerInfoText.SanitizeName(value),
+                    ServerSetting.StationAiModel => new ServerSettings().WithStationAiOf(new ServerSettings { StationAiModel = value }).StationAiModel,
+                    _ => ServerInfoText.SanitizeMotd(value),
+                };
                 if (TextValue(_settings, field) == sanitized || Time.unscaledTime > expires)
                 {
                     _pendingServerText.Remove(field);
@@ -285,6 +306,7 @@ namespace SS3D.UI.Lobby
                 }
 
                 if (field == ServerSetting.ServerName) _settings.ServerName = value;
+                else if (field == ServerSetting.StationAiModel) _settings.StationAiModel = value;
                 else _settings.Motd = value;
             }
         }
@@ -389,7 +411,12 @@ namespace SS3D.UI.Lobby
             Toggle oocMuted = _form.Q<Toggle>("server-ooc-muted");
             oocMuted.SetValueWithoutNotify(_settings.OocMuted);
             oocMuted.SetEnabled(_hasSettings);
-            foreach ((string name, string value) in new (string, string)[] { ("server-name", _settings.ServerName), ("server-motd", _settings.Motd) })
+            Toggle stationAi = _form.Q<Toggle>("server-station-ai");
+            stationAi.SetValueWithoutNotify(_settings.StationAi);
+            stationAi.SetEnabled(_hasSettings);
+            SetNumber("server-station-ai-cap", _settings.StationAiCapCents, _hasSettings);
+            foreach ((string name, string value) in new (string, string)[]
+                     { ("server-name", _settings.ServerName), ("server-motd", _settings.Motd), ("server-station-ai-model", _settings.StationAiModel) })
             {
                 TextField text = _form.Q<TextField>(name);
                 // Same rule as the number fields: never replace text the admin is editing.

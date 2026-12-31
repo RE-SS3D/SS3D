@@ -1,8 +1,8 @@
 > Implements: Documents/design/ai-cyborgs.md §2 (core), §3 (what it knows and controls), §4 (laws), §5 (first-pass counterplay), §9 (who plays the AI), §10 (character and voice)
 > Touches systems: chat-audio-screens, furniture, electricity, area, id-access, rounds-lobby, admin-inspector, core-subsystems
-> Status: planned
+> Status: in-progress
 
-**Progress:** Phase 0 passed; the owner chose DeepSeek Flash with thinking on (2026-12-31). Phase 1 is being built.
+**Progress:** Phase 0 passed; the owner chose DeepSeek Flash with thinking on (2026-12-31). Phase 1 is built: it compiles, its rules pass their tests, and the same code held a conversation with the real service outside the game. It hasn't run in the game yet.
 
 # Station AI (Dec 2026)
 
@@ -99,6 +99,7 @@ The owner settled 1–15 on 2026-12-31, except where a line says *proposed*.
 | Thinking on, run 1 | 29 | 1.6 s | 3.5 s | $0.04 |
 | Thinking on, run 2 | 25 | 1.5 s | 3.6 s | $0.05 |
 | Thinking on, run 3, brief fixed | 30 | 1.5 s | 3.6 s | $0.05 |
+| Thinking on, run 4, brief split into parts with and without doors | 29 | 1.5 s | 3.2 s | $0.05 |
 | Thinking on, log five times longer, 2 tries each | 27 | 1.7 s | 3.4 s | $0.09 |
 | Thinking off, two runs | 27, 24 | 1.0 s, 0.9 s | 1.3 s | $0.02–0.03 |
 
@@ -121,6 +122,14 @@ Costs are at DeepSeek's peak prices. Between the runs the brief gained two sente
 - Key file, server settings, and the notice to players in the lobby before they join the round.
 - The decision log: each call's input, answer, refusals, time and cost, in `Logs/`.
 - An admin console command to mute it, switch it off and read or change its laws.
+
+**As built (2026-12-31)**
+- The brief is `Assets/Resources/StationAi/Brief.txt`, and the trial reads the same file. Parts about doors are left out until Phase 2, and the AI is told what isn't connected to it.
+- The lookup action (Decision 5) waits for Phase 2: there is nothing to look up yet. So do `IStationSense` and `IStationAction`.
+- Decision 17 needs no code while cast names are one word: character names need two.
+- The AI joins only when a round starts, so nobody in a running round is surprised by it.
+- Two gaps showed only in conversation, both fixed: it claimed to have no report of fire although no alarm reaches it, and it denied having been away after an outage.
+- Admins can't yet see its decisions in the game; they are in `Logs/StationAi.txt` until Phase 4's window.
 
 **Done when** a player asks a question on Medical, gets an answer in character on Medical, and pulling the network makes the AI announce that it is going offline.
 
@@ -152,7 +161,7 @@ From here a map without a core has no AI. Until then the AI has no body and can'
 
 ## Roadmap
 
-If Phase 0 passes, the AI becomes a milestone of its own beside the current ones, and doesn't displace hidden antagonists. The gate and its slices are written then. Until that day the design stays `deferred`.
+The trial passed, so the AI has [a gate of its own](../milestones/station-ai.md) beside the current ones. It doesn't displace hidden antagonists.
 
 ## Open for the owner
 
@@ -163,7 +172,7 @@ The *proposed* lines above stand unless changed. The two worth a look:
 
 ## Risks
 
-- **Reply time is unmeasured.** Phase 0 measures it.
+- **Replies slow down when the service is busy.** Typical ones take 1.5 s; one or two in a hundred come near the 10-second limit.
 - **Players will try to talk it out of its rules.** Decision 12 bounds the damage to opening a door it could open anyway.
 - **It repeats something it shouldn't.** It can only leak what it was given, so hidden things are left out of the brief instead of being marked secret.
 - **Chat goes to an outside service.** DeepSeek stores data in China. The lobby notice names the service, and a server owner can point it elsewhere.

@@ -99,6 +99,7 @@ the end the panel cuts off.
 - A player setting that hides your own typing dots from the others (/tg/ has one, on by default): make `TypingReporter` report none.
 - Admin help past the first pass (admin-tools.md §3): ticket claiming, kept threads, an Admin help channel for admins in the Chat tab. Ban moderation; persistent history.
 - PDA log / history ([comms.md](../../design/comms.md) §9).
+- Hearing what is said on the server: listen for `CommsLineSent` (every radio line and announcement, with the sender's ckey; not OOC or local speech), as the [station AI](station-ai.md) does.
 - A station device speaking on a department radio channel: server `CommsSubSystem.SendDeviceRadio(channelId, sender, text)` (the cargo console announces pending orders on `Supply`, [cargo](cargo.md)). Only headsets carrying that channel, and ghosts, hear it.
 - A new headset: give the item the trait its channel names (`CommsChannel.RequiredTraitInHeadset`); several traits carry several channels, and General brings announcements too. `HeadsetChannelDataTests` pins the shipped set. Its model is a left and right mesh ([inventory](inventory.md), Starter clothing).
 - Announcing from a communications console: check the console's access, then `BroadcastCommsMessage` as `AnnounceCommand.ServerHandle` does; don't loosen `/announce`.

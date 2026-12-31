@@ -7,6 +7,7 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
 using SS3D.Permissions;
+using SS3D.Systems.Comms.Events;
 using SS3D.Systems.Entities;
 using System;
 using System.Collections.Generic;
@@ -402,6 +403,7 @@ namespace SS3D.Systems.Comms
             }
 
             _serverLog.Append(message, senderCkey);
+            new CommsLineSent(message, senderCkey).Invoke(this);
 
             TryGetChannel(message.ChannelId, out CommsChannel channel);
             HashSet<NetworkConnection> audience = CommsAudience.Of(channel);

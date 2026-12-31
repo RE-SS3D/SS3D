@@ -23,6 +23,8 @@ Builds/Game/*
 
 # Live permissions: seeded from Config/permissions.default.txt on first run, then rewritten by the game
 /[Bb]uilds/Game/Config/permissions.txt
+# The station AI's key (StationAiConfig)
+/[Bb]uilds/Game/Config/station-ai.txt
 # Mono crash dumps written by the editor
 mono_crash.*
 

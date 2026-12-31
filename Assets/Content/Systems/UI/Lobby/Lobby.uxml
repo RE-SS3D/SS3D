@@ -31,6 +31,7 @@
                     <ui:Label name="lobby-round-note-text" class="lobby__note-text" />
                 </ui:VisualElement>
                 <ui:Label name="lobby-map-load-status" class="lobby__map-load" />
+                <ui:Label name="lobby-chat-service" class="lobby__note-text lobby__chat-service" />
             </ui:VisualElement>
 
             <ui:VisualElement class="lobby__section lobby__entry">

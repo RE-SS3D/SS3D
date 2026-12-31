@@ -1,6 +1,6 @@
 # AI & Cyborgs — design document
 
-> Status: deferred
+> Status: active
 
 The station AI is played by a language model (owner, 2026-12-30). It hears the crew's radio, talks back in a slow, calm, unsettling voice, works the station's doors, and is bound by laws. The crew can argue with it, fool it, cut it off from a door or take away its power. This doc also holds the cyborg job, which comes later and which §6 and §7 describe.
 

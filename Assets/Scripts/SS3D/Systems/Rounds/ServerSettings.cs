@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 namespace SS3D.Systems.Rounds
 {
@@ -60,9 +61,23 @@ namespace SS3D.Systems.Rounds
         /// and admin chat are unaffected. Saved with the server info, so it outlasts a restart.
         /// </summary>
         public bool OocMuted;
+        /// <summary>
+        /// A language model plays the station AI, from the next round on (station-ai effort). Off by default: it costs
+        /// money and sends radio chat to an outside service, which the lobby then tells players. The key for the service
+        /// is a file on the server and never part of these settings.
+        /// </summary>
+        public bool StationAi;
+        /// <summary>The model to ask for, by the service's name for it.</summary>
+        public string StationAiModel;
+        /// <summary>What the model may cost in one round, in US cents; past it the AI goes offline until the next round.</summary>
+        public int StationAiCapCents;
 
         public const int DefaultCountdownSeconds = 120;
         public const int DefaultAutoEvacuationPercent = 20;
+        public const string DefaultStationAiModel = "deepseek-flash";
+        public const int DefaultStationAiCapCents = 50;
+        public const int MaxStationAiCapCents = 10000;
+        public const int MaxStationAiModelLength = 100;
 
         public static ServerSettings Default => new()
         {
@@ -70,6 +85,7 @@ namespace SS3D.Systems.Rounds
             CountdownSeconds = DefaultCountdownSeconds, MinimumOperatives = 1, AutoEvacuationPercent = DefaultAutoEvacuationPercent,
             ServerName = ServerInfoText.DefaultName, Motd = ServerInfoText.DefaultMotd,
             RespawnCooldownSeconds = 30, MapPersistence = true, MinimumReadyForNukeOps = NukeOpsProfile.MinimumReadyPlayers,
+            StationAiModel = DefaultStationAiModel, StationAiCapCents = DefaultStationAiCapCents,
         };
 
         /// <summary>A dedicated server runs rounds on its own (round-end.md §6, Q16); a listen host starts them by hand.</summary>
@@ -103,6 +119,19 @@ namespace SS3D.Systems.Rounds
             result.MinimumReadyForNukeOps = current.MinimumReadyForNukeOps;
             result.AntagonistOptInDefault = current.AntagonistOptInDefault;
             result.OocMuted = current.OocMuted;
+            return result.WithStationAiOf(current);
+        }
+
+        /// <summary>These settings with the station AI's of <paramref name="other"/>, cleaned up: an unusable value becomes the default.</summary>
+        public ServerSettings WithStationAiOf(ServerSettings other)
+        {
+            ServerSettings result = this;
+            string model = other.StationAiModel?.Trim();
+            result.StationAi = other.StationAi;
+            result.StationAiModel = string.IsNullOrEmpty(model) || model.Length > MaxStationAiModelLength || model.Any(char.IsControl)
+                ? DefaultStationAiModel : model;
+            result.StationAiCapCents = other.StationAiCapCents <= 0
+                ? DefaultStationAiCapCents : Math.Min(other.StationAiCapCents, MaxStationAiCapCents);
             return result;
         }
     }
@@ -110,7 +139,7 @@ namespace SS3D.Systems.Rounds
     /// <summary><see cref="Unplayable"/>: the map loaded but fails the round-start check (creative-mode §8).</summary>
     public enum StationLoadState { NotLoaded, Loading, Initializing, Ready, Failed, Unplayable }
 
-    public enum ServerSetting { Map, Mode, PlayerCap, RoundLengthMinutes, AllowLateJoin, ServerName, Motd, MinimumConnected, AutoStart, MinimumOperatives, CountdownSeconds, OocMuted, AutoEvacuationPercent }
+    public enum ServerSetting { Map, Mode, PlayerCap, RoundLengthMinutes, AllowLateJoin, ServerName, Motd, MinimumConnected, AutoStart, MinimumOperatives, CountdownSeconds, OocMuted, AutoEvacuationPercent, StationAi, StationAiModel, StationAiCapCents }
 
     /// <summary>
     /// <see cref="EditMapAnyway"/> starts a round on a map that failed the round-start check, so it can be fixed in the

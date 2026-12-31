@@ -538,6 +538,12 @@
     text-overflow: ellipsis;
 }
 
+.lobby .lobby__chat-service {
+    display: none;
+    margin-top: 10px;
+    white-space: normal;
+}
+
 .lobby .lobby__map-load--loading {
     padding: 5px 8px 5px 6px;
     border-left-width: 2px;

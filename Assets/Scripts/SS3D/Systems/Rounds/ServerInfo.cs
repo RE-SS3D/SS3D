@@ -11,6 +11,10 @@ namespace SS3D.Systems.Rounds
         public string motd;
         /// <summary>Global OOC muted (<see cref="ServerSettings.OocMuted"/>); off in older files.</summary>
         public bool oocMuted;
+        /// <summary><see cref="ServerSettings.StationAi"/> and its model and cap; off, empty and 0 in older files.</summary>
+        public bool stationAi;
+        public string stationAiModel;
+        public int stationAiCapCents;
     }
 
     /// <summary>Pure validation for server name / MOTD text (EditMode-tested).</summary>

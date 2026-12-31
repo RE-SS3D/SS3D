@@ -1,0 +1,239 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Coimbra.Services.Events;
+using FishNet;
+using SS3D.Attributes;
+using SS3D.Core;
+using SS3D.Core.Behaviours;
+using SS3D.Data;
+using SS3D.Logging;
+using SS3D.Systems.Comms;
+using SS3D.Systems.Comms.Events;
+using SS3D.Systems.PlayerControl;
+using SS3D.Systems.Roles;
+using SS3D.Systems.Rounds;
+using SS3D.Systems.Rounds.Events;
+using UnityEngine;
+
+namespace SS3D.Systems.StationAi
+{
+    /// <summary>
+    /// Server: puts a language model in the station AI's place for a round (ai-cyborgs.md, station-ai effort). Hands the
+    /// <see cref="StationAiMind"/> what the radio carries and says what it decides. Plain and process-wide
+    /// (SystemsBootstrap); nothing in another folder but the console refers to it.
+    /// </summary>
+    [ProcessScoped("runs the server's station AI; its mind lives one round")]
+    public sealed class StationAiSubSystem : SubSystem, IStationAiBody
+    {
+        /// <summary>
+        /// The channels it hears and speaks on. Never Syndicate or CentCom (it doesn't know they exist), and never OOC,
+        /// LOOC, dead chat or admin help: players' own talk isn't sent to an outside service.
+        /// </summary>
+        private static readonly string[] ChannelIds = { "Public", "Command", "Security", "Medical", "Engineering", "Science", "Supply", "Service" };
+
+        private const string BriefResource = "StationAi/Brief";
+        private const string WordsResource = "StationAi/BlockedWords";
+
+        private readonly Dictionary<string, string> _channelNames = new();
+        private readonly List<StationAiCrewMember> _crew = new();
+        private StationAiConfig _config;
+        private StationAiRecord _record;
+        private RoundState _round;
+        private double _roundStarted;
+        private string _reported;
+        private bool _isSpeaking;
+
+        /// <summary>This round's AI; null when there is none.</summary>
+        public StationAiMind Mind { get; private set; }
+
+        public IReadOnlyList<StationAiCrewMember> Crew
+        {
+            get
+            {
+                _crew.Clear();
+                if (!SubSystems.TryGet(out RoleSubSystem roles)) return _crew;
+                HashSet<string> accounts = SubSystems.TryGet(out PlayerSubSystem players)
+                    ? new HashSet<string>(players.OnlinePlayers.Select(player => player.Ckey), StringComparer.OrdinalIgnoreCase)
+                    : new HashSet<string>();
+                foreach (CrewManifestEntry entry in roles.Manifest)
+                {
+                    string account = accounts.Contains(entry.Name) ? entry.Name : null;
+                    _crew.Add(new StationAiCrewMember(StationAiText.PublicName(entry.Name, account), entry.Job));
+                }
+
+                return _crew;
+            }
+        }
+
+        protected override void OnStart()
+        {
+            base.OnStart();
+            AddHandle(RoundStateUpdated.AddListener(HandleRoundStateUpdated));
+            AddHandle(CommsLineSent.AddListener(HandleCommsLineSent));
+        }
+
+        protected override void OnDestroyed()
+        {
+            EndMind();
+            base.OnDestroyed();
+        }
+
+        private void Update()
+        {
+            if (!InstanceFinder.IsServerStarted || !SubSystems.TryGet(out ServerSettingsService service))
+            {
+                EndMind();
+                _config = null;
+                _round = RoundState.Stopped;
+                return;
+            }
+
+            _config ??= StationAiConfig.Load();
+            ServerSettings settings = service.Current;
+            // The lobby tells players where their radio chat goes before they join, so a round that began without an AI
+            // stays without one: those already in it were never told.
+            service.ServerSetChatService(settings.StationAi && _config.IsUsable ? _config.Service : string.Empty);
+            if (!settings.StationAi)
+            {
+                _reported = null;
+                EndMind();
+                return;
+            }
+
+            ReportProblem();
+            if (Mind == null) return;
+            Mind.ModelName = settings.StationAiModel;
+            Mind.Cap = settings.StationAiCapCents / 100d;
+            Mind.Tick(Time.unscaledTimeAsDouble - _roundStarted);
+        }
+
+        /// <summary>Server: takes the AI out of this round, or returns null when it did; else why it couldn't.</summary>
+        public string ServerSwitchOff()
+        {
+            if (Mind == null) return "there is no AI in this round";
+            _record.Write("switched off by an admin");
+            EndMind();
+            return null;
+        }
+
+        /// <summary>A sentence for the console: the AI's state, or why there is none.</summary>
+        public string Describe()
+        {
+            if (Mind != null) return Mind.Describe();
+            if (!SubSystems.TryGet(out ServerSettingsService service) || !service.Current.StationAi)
+                return "There is no AI: it is off in the server settings.";
+            if (_config is { IsUsable: false }) return $"There is no AI: {_config.Problem}.";
+            return "There is no AI in this round. It joins when the next round starts.";
+        }
+
+        void IStationAiBody.Say(string channel, string text)
+        {
+            if (!SubSystems.TryGet(out CommsSubSystem comms)) return;
+            string id = _channelNames.FirstOrDefault(pair => pair.Value == channel).Key;
+            if (id != null) Speak(() => comms.SendDeviceRadio(id, Mind.Character.Name, text));
+        }
+
+        void IStationAiBody.Announce(string text)
+        {
+            if (SubSystems.TryGet(out CommsSubSystem comms)) Speak(() => comms.SendAnnouncement(text));
+        }
+
+        void IStationAiBody.Record(string line) => _record.Write(line);
+
+        /// <summary>Its own words come back through <see cref="HandleCommsLineSent"/>; it has them in its log already.</summary>
+        private void Speak(Action send)
+        {
+            _isSpeaking = true;
+            try
+            {
+                send();
+            }
+            finally
+            {
+                _isSpeaking = false;
+            }
+        }
+
+        private void HandleRoundStateUpdated(ref EventContext context, in RoundStateUpdated e)
+        {
+            if (!InstanceFinder.IsServerStarted) return;
+            RoundState before = _round;
+            _round = e.RoundState;
+            if (_round == RoundState.Stopped)
+            {
+                EndMind();
+                // The key file may have changed while the server ran.
+                _config = StationAiConfig.Load();
+            }
+            else if (_round == RoundState.Ongoing && before != RoundState.Ongoing)
+            {
+                StartMind();
+            }
+        }
+
+        private void HandleCommsLineSent(ref EventContext context, in CommsLineSent e)
+        {
+            if (Mind == null || _isSpeaking) return;
+            CommsMessage message = e.Message;
+            if (message.Kind == CommsChannelKind.Announcement)
+                Mind.HearAnnouncement(message.Text);
+            else if (message.Kind == CommsChannelKind.Radio && _channelNames.TryGetValue(message.ChannelId, out string channel))
+                Mind.Hear(channel, e.SenderCkey, message.Sender, message.Text);
+        }
+
+        private void StartMind()
+        {
+            EndMind();
+            _config ??= StationAiConfig.Load();
+            if (!_config.IsUsable || !SubSystems.TryGet(out ServerSettingsService service) || !service.Current.StationAi
+                || !SubSystems.TryGet(out CommsSubSystem comms)) return;
+
+            _channelNames.Clear();
+            foreach (string id in ChannelIds)
+                if (comms.TryGetChannel(id, out CommsChannel channel)) _channelNames[id] = channel.ResolveRadioHeader();
+
+            ServerSettings settings = service.Current;
+            StationAiBrief brief = new(Resources.Load<TextAsset>(BriefResource).text);
+            _record = new StationAiRecord(SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.RoundId : 0);
+            _roundStarted = Time.unscaledTimeAsDouble;
+            Mind = new StationAiMind(new ChatApiModel(_config), this, brief, new StationAiWords(BlockedWords()), _config.Prices,
+                StationAiCharacter.Meridian, _channelNames.Values.ToArray(), settings.StationAiModel, settings.StationAiCapCents / 100d);
+            _record.Write($"{Mind.Character.Name} joins, on {settings.StationAiModel} at {_config.Service}");
+            Log.Information(this, "Station AI {name} joins the round on {model} at {service}", Logs.ServerOnly,
+                Mind.Character.Name, settings.StationAiModel, _config.Service);
+        }
+
+        private void EndMind()
+        {
+            if (Mind == null) return;
+            _record.Write("leaves. " + Mind.Describe());
+            Mind.Dispose();
+            Mind = null;
+        }
+
+        private IEnumerable<string> BlockedWords()
+        {
+            List<string> lines = new(Resources.Load<TextAsset>(WordsResource).text.Split('\n'));
+            string own = Paths.GetPath(GamePaths.Config, true) + "/" + StationAiWords.FileName;
+            try
+            {
+                if (File.Exists(own)) lines.AddRange(File.ReadAllLines(own));
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                Log.Warning(this, "Can't read {file}: {error}", Logs.ServerOnly, StationAiWords.FileName, exception.Message);
+            }
+
+            return lines;
+        }
+
+        private void ReportProblem()
+        {
+            if (_config.Problem == _reported) return;
+            _reported = _config.Problem;
+            if (_reported != null) Log.Warning(this, "The station AI is on but can't run: {problem}", Logs.ServerOnly, _reported);
+        }
+    }
+}
