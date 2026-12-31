@@ -91,7 +91,7 @@ namespace SS3D.Systems.Inventory.Containers
 
                 HumanHealthController health = GetComponentInParent<HumanHealthController>();
                 Ragdoll ragdoll = GetComponentInParent<Ragdoll>();
-                if (ragdoll != null && StowRegistry.IsUnderCover(ragdoll.gameObject))
+                if (ragdoll != null && (StowRegistry.IsUnderCover(ragdoll.gameObject) || ClimbRegistry.IsRecovering(ragdoll.gameObject)))
                 {
                     return false;
                 }
@@ -389,8 +389,7 @@ namespace SS3D.Systems.Inventory.Containers
 
             Transform body = HandsController != null ? HandsController.transform : transform.root;
             Vector3 feet = body.position;
-            Vector3 aimed = DropRules.Target(feet, aim, body.forward);
-            Vector3 target = DropRules.OnSurface(feet, aimed, body);
+            Vector3 target = DropRules.Landing(feet, aim, body, out Vector3 aimed);
             DumpHeldItem();
             if (!item.TryGetComponent(out Rigidbody physical) || physical.isKinematic || !physical.useGravity)
             {

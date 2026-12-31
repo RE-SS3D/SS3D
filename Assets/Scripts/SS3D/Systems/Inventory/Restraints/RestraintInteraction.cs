@@ -17,7 +17,7 @@ namespace SS3D.Systems.Inventory.Restraints
 
         private string _line;
         private BodyRestraint _other;
-        private Vector3 _otherStart;
+        private GroundedPoint _otherStart;
 
         protected RestraintInteraction(float seconds)
         {
@@ -34,7 +34,7 @@ namespace SS3D.Systems.Inventory.Restraints
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
             _other = Body(interactionEvent) is { } body && !IsOwn(interactionEvent, body) ? body : null;
-            _otherStart = _other != null ? _other.transform.position : Vector3.zero;
+            _otherStart = PlaceOf(_other);
             return base.Start(interactionEvent, reference);
         }
 
@@ -72,12 +72,14 @@ namespace SS3D.Systems.Inventory.Restraints
 
             if (_other.IsOffItsFeet)
             {
-                _otherStart = _other.transform.position;
+                _otherStart = PlaceOf(_other);
                 return false;
             }
 
-            return !InteractionExtensions.CharacterMoveCheck(_otherStart, _other.transform.position);
+            return !InteractionExtensions.CharacterMoveCheck(_otherStart.World, _other.transform.position);
         }
+
+        private static GroundedPoint PlaceOf(BodyRestraint body) => body != null ? new GroundedPoint(body.gameObject, body.transform.position) : default;
 
         protected static BodyRestraint Body(InteractionEvent interactionEvent) =>
             interactionEvent.Target is Component target && target != null && target.TryGetComponent(out BodyRestraint body) ? body : null;

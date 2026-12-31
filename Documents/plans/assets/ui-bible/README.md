@@ -62,7 +62,7 @@ A drawing's bar picks the view (**new**, **old**, **side by side**, **overlay**,
 
 ## Conventions
 
-- **Sizes** are UI Toolkit reference px. Menus are drawn at 1200 × 675 and the port scales the root to the screen (`UiReferenceScale`, 1.6× at 1080p). In-round UI is one USS px per screen px, so its drawings are crops of a 1920 × 1080 frame: **fit** shows the whole drawing in the window, **1:1** shows it at game size. The map editor's panel is one px per screen px too (`HudOverlayPanelSettings`, constant physical size at 96 dpi), so it is drawn as a whole 1920 × 1080 screen.
+- **Sizes** are UI Toolkit reference px. Menus are drawn at 1200 × 675 and the port scales the root to the screen (`UiReferenceScale`, 1.6× at 1080p). In-round UI is one USS px per screen px, so its drawings are crops of a 1920 × 1080 frame: **fit** shows the whole drawing in the window, **1:1** shows it at game size. The map editor's panel is one px per screen px too (`HudOverlayPanelSettings`, constant pixel size), so it is drawn as a whole 1920 × 1080 screen.
 - **Class names** reuse the shipped USS where one exists.
 - **References** are pinned at their own scale (`CMP` in `bible.js`), never fitted, so a size difference shows. In **side by side** and **overlay**, drag the reference to nudge it; **low res** blurs the drawing to the screenshot's softness.
 - **States** use the real rules: each `:hover`, `:active` and `:focus` rule gets a twin (`.is-hover`, `.is-pressed`, `.is-focus`).

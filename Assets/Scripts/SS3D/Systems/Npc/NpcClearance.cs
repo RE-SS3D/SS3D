@@ -20,7 +20,8 @@ namespace SS3D.Systems.Npc
 
         /// <param name="maxTrim">The most the nose and tail may move the body now; in a corridor it can't fit both.</param>
         /// <param name="isSealed">Whether a glass pane stands between two tiles that share a side; null: there are none.</param>
-        /// <param name="from">Where its middle was before this move: the side of a pane it stays on.</param>
+        /// <param name="from">Where its middle was before this move: the side of a pane it stays on, and the one tile that
+        /// never throws it out. Leave it out only when the body hasn't moved.</param>
         public static Vector3 Keep(Vector3 position, Vector3 forward, float radius, float maxTrim, Func<Vector2Int, bool> isOpen,
             Func<Vector2Int, Vector2Int, bool> isSealed = null, Vector3? from = null)
         {
@@ -29,14 +30,14 @@ namespace SS3D.Systems.Npc
             position += PushOffPanes(start, position, radius, isSealed);
             Vector3 nose = position + (forward * NoseAhead);
             Vector3 tail = position - (forward * TailBehind);
-            Vector3 trim = PushOut(position, nose, NoseRadius, isOpen) + PushOut(position, tail, TailRadius, isOpen)
+            Vector3 trim = PushOut(start, nose, NoseRadius, isOpen) + PushOut(start, tail, TailRadius, isOpen)
                 + PushOffPanes(position, nose, NoseRadius, isSealed) + PushOffPanes(position, tail, TailRadius, isSealed);
             position += Vector3.ClampMagnitude(trim, maxTrim);
 
             // The middle last, so no trim carries it into a wall; twice, for the corner between two.
             for (int i = 0; i < 2; i++)
             {
-                position += PushOut(position, position, radius, isOpen);
+                position += PushOut(start, position, radius, isOpen);
                 position += PushOffPanes(start, position, radius, isSealed);
             }
 
@@ -113,7 +114,10 @@ namespace SS3D.Systems.Npc
             along += dAlong * scale;
         }
 
-        /// <summary>How far to move a circle so it clears every solid tile it overlaps.</summary>
+        /// <summary>
+        /// How far to move a circle so it clears every solid tile it overlaps, but for the one <paramref name="middle"/>, the
+        /// body's middle before the move, is in.
+        /// </summary>
         private static Vector3 PushOut(Vector3 middle, Vector3 at, float radius, Func<Vector2Int, bool> isOpen)
         {
             Vector2Int home = new(Mathf.RoundToInt(middle.x), Mathf.RoundToInt(middle.z));
@@ -124,7 +128,8 @@ namespace SS3D.Systems.Npc
             {
                 for (int z = minZ; z <= maxZ; z++)
                 {
-                    // The tile its middle is in never throws it out: a door may have shut on it.
+                    // The tile its middle was in never throws it out: a door may have shut on it. Not the tile it is in
+                    // now: a step longer than its radius ends inside a wall, which must still throw it out.
                     if ((x == home.x && z == home.y) || isOpen(new Vector2Int(x, z)))
                     {
                         continue;

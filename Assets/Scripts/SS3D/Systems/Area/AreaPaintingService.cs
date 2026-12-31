@@ -111,13 +111,14 @@ namespace SS3D.Systems.Area
             foreach (Vector2Int tile in tiles)
             {
                 TileCoord coord = new(_map.MapId, tile);
-                if (!AreaBoundaryEvaluator.IsWalkable(_query, coord)) continue;
+                // Erasing needs no floor: a room whose floor was deleted first could otherwise never be erased.
+                if (target != AreaId.None && !AreaBoundaryEvaluator.IsWalkable(_query, coord)) continue;
                 _map.TryGetAreaId(coord, out ushort old);
                 if (old == target) continue;
                 before[tile] = old;
                 after[tile] = target;
             }
-            if (after.Count == 0) { error = "No room tiles changed. Paint floor or door tiles."; return false; }
+            if (after.Count == 0) { error = target == AreaId.None ? "There is no room to erase there." : "No room tiles changed. Paint floor or door tiles."; return false; }
             // Reject only conflicts this stroke creates or grows. A room that already shares APCs
             // (an APC placed into it later) must not lock every other stroke on the map.
             Dictionary<ushort, int> apcsBefore = CountApcsPerRoom(null);

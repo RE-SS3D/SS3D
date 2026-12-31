@@ -24,7 +24,7 @@ namespace SS3D.Systems.Chemistry
 
         private InteractionNarration? _line;
         private Transform _otherBody;
-        private Vector3 _otherBodyStart;
+        private GroundedPoint _otherBodyStart;
 
         public SwallowPillInteraction(float delaySeconds)
         {
@@ -76,7 +76,7 @@ namespace SS3D.Systems.Chemistry
                 && TryGetPill(interactionEvent, out Pill pill))
             {
                 _otherBody = component.transform;
-                _otherBodyStart = _otherBody.position;
+                _otherBodyStart = new GroundedPoint(_otherBody.gameObject, _otherBody.position);
                 _line = Line(interactionEvent, PillLines.Trying, TargetOnly, InteractionNarration.TargetOf(interactionEvent), pill);
             }
 
@@ -134,7 +134,7 @@ namespace SS3D.Systems.Chemistry
         }
 
         private bool OtherBodyMoved() =>
-            HasStarted && _otherBody != null && !InteractionExtensions.CharacterMoveCheck(_otherBodyStart, _otherBody.position);
+            HasStarted && _otherBody != null && !InteractionExtensions.CharacterMoveCheck(_otherBodyStart.World, _otherBody.position);
 
         private static InteractionNarration Line(InteractionEvent interactionEvent, string key, byte level, NetworkObject about, Pill pill) =>
             new(key, level, InteractionNarration.ActorOf(interactionEvent), about, pill.Dose.NetworkObject, float.NaN);

@@ -1,11 +1,14 @@
 using System.Collections;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Tile;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -100,6 +103,38 @@ namespace SS3D.Tests
                     $"the body put {height} m off the deck is back on the floor", 2f);
                 yield return Hold(0.5f);
                 Assert.AreEqual(deck.y, Body.transform.position.y, 0.3f, "It stays on the floor");
+            }
+        }
+
+        // Guards: what drops as the round reset takes the floors away warns nobody, and a real fall warns again after (StationBoundsRescue.LogRescue, StationUnload) · Not cheaper because: needs a loaded station cleared over frames
+        [UnityTest]
+        public IEnumerator RescueWhileTheStationUnloads_IsNoWarning()
+        {
+            ChangesRoom = true;
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            int warnings = 0;
+            void Count(string message, string stackTrace, LogType type)
+            {
+                if (type == LogType.Warning && RescueWarning.IsMatch(message))
+                    warnings++;
+            }
+
+            UnityEngine.Application.logMessageReceived += Count;
+            try
+            {
+                IEnumerator unload = StationUnload.Run(tiles, CancellationToken.None, objectsPerFrame: 16).ToCoroutine();
+                Assert.IsTrue(tiles.IsUnloading, "The clear goes on over the next frames");
+                StationBoundsRescue.LogRescue(tiles, Vector3.down, Vector3.zero, Vector3.zero);
+                yield return unload;
+                Assert.AreEqual(0, warnings, "Nothing warns while the station is taken away");
+
+                Assert.IsFalse(tiles.IsUnloading);
+                StationBoundsRescue.LogRescue(tiles, Vector3.down, Vector3.zero, Vector3.zero);
+                Assert.AreEqual(1, warnings, "A fall at any other time does");
+            }
+            finally
+            {
+                UnityEngine.Application.logMessageReceived -= Count;
             }
         }
 

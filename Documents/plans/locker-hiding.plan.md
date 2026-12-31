@@ -29,7 +29,7 @@ todos:
 
 > Status: in-progress. Left: the check with a second client.
 
-Design: [inventory-storage.md](../design/inventory-storage.md) §8 "People in lockers"; catalog row U45. Closest relative: riding the pipes, [disposal.md](../design/disposal.md) §8. Code maps: [furniture](../architecture/systems/furniture.md), [disposal](../architecture/systems/disposal.md), [dragging](../architecture/systems/dragging.md).
+Design: [inventory-storage.md](../design/inventory-storage.md) §8 "People in lockers"; catalog row U47. Closest relative: riding the pipes, [disposal.md](../design/disposal.md) §8. Code maps: [furniture](../architecture/systems/furniture.md), [disposal](../architecture/systems/disposal.md), [dragging](../architecture/systems/dragging.md).
 
 /tg/ source, at `550b7163c8`: `code/game/objects/structures/crates_lockers/closets.dm` (`take_contents`, `mouse_drop_receive`, `locker_living`, `relaymove`, `container_resist_act`, `can_open`), `code/modules/mob/living/living.dm` `execute_resist`, `code/modules/recycling/sortingmachinery.dm` (wrapped closets).
 

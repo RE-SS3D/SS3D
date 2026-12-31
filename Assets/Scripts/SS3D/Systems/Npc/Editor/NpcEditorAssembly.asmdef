@@ -10,8 +10,7 @@
         "GUID:6e00473804df0f0468c07310fbce5737",
         "GUID:0f067f83ff4f9534dbcfbb008079314a",
         "GUID:1476e4af5b8d89d4c9963efe314428b9",
-        "Unity.Localization",
-        "Unity.Localization.Editor"
+        "SS3D.Localization"
     ],
     "includePlatforms": [
         "Editor"

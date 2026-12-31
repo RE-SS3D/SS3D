@@ -1,5 +1,4 @@
-﻿using UnityEngine;
-using UnityEngine.Localization;
+using UnityEngine;
 
 namespace SS3D.Systems.Examine
 {
@@ -8,9 +7,9 @@ namespace SS3D.Systems.Examine
     {
         public ExamineType Type = ExamineType.SIMPLE_TEXT;
 
-        public LocalizedString Name;
+        public string NameKey;
 
-        public LocalizedString Description;
+        public string DescriptionKey;
 
         /// <summary>
         /// Display size for the detailed image view of <see cref="ExamineType.SIMPLE_IMAGE"/> types.

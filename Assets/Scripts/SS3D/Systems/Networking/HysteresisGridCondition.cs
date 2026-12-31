@@ -13,7 +13,7 @@ namespace SS3D.Systems.Networking
     /// strip of tile objects ahead and despawned one behind, and walking back over the edge did it again: on Firststation
     /// a median of 930 objects each way per crossing, whose allocations set off the GC pauses playtesters felt as
     /// 300–1000 ms hitches. The Boot scene's <c>GridCondition.asset</c>, which tile, door and machine prefabs reference,
-    /// uses this class. What is built on a moving grid comes and goes with the whole grid instead (<see cref="NearGrids"/>).
+    /// uses this class. A client without a body (<see cref="IObserverPaced"/>) sees none of it. What is built on a moving grid comes and goes with the whole grid instead (<see cref="NearGrids"/>).
     /// </summary>
     public sealed class HysteresisGridCondition : GridCondition
     {
@@ -45,8 +45,13 @@ namespace SS3D.Systems.Networking
                     TileObserverConstants.GetHashGridCell(NetworkObject.transform.position),
                     currentlyAdded);
 
-            if (observed == currentlyAdded || (viewer == null && !body.TryGetComponent(out viewer)))
+            if (observed == currentlyAdded)
                 return observed;
+
+            // In the lobby the first object is the player's own Player, at the world's origin. That is no body to look out from:
+            // whoever joined got the ~8,000 objects around the origin in one frame, a freeze of seconds.
+            if (viewer == null && !body.TryGetComponent(out viewer))
+                return false;
 
             // A change waits its turn (ObserverPacer): one newly in reach is in its queue, or is asked about again after it.
             return observed

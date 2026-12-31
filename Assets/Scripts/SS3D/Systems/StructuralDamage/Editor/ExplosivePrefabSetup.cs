@@ -6,11 +6,9 @@ using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Items;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
-using UnityEditor.Localization;
 using UnityEngine;
-using UnityEngine.Localization;
-using UnityEngine.Localization.Tables;
 using DB = UnityEditor.AssetDatabase;
+using SS3D.Localization;
 
 namespace SS3D.Systems.StructuralDamage.Editor
 {
@@ -180,8 +178,6 @@ namespace SS3D.Systems.StructuralDamage.Editor
         }
         private static void WireExamine(GameObject root, string name, ExplosiveKind kind)
         {
-            StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection("Examine");
-            StringTable table = (StringTable)collection.GetTable(new LocaleIdentifier("en"));
             string key = "items.weapons." + name.ToLowerInvariant();
             string title = kind == ExplosiveKind.Minibomb ? "Syndicate minibomb" : name;
             string description = kind switch
@@ -190,11 +186,10 @@ namespace SS3D.Systems.StructuralDamage.Editor
                 ExplosiveKind.Minibomb => "A compact syndicate grenade. Arm it in hand or use Throw minibomb to pull the pin and throw. Its five-second fuse ends in a small explosion. An armed minibomb cannot be defused.",
                 _ => "A timed demolition charge. Place it and arm from the interaction menu, or use it on a wall or door to attach and arm. Its red display counts down fifteen seconds; an audible countdown runs throughout and speeds up at the end. Wirecutters take three seconds to defuse it; stay in reach.",
             };
-            table.AddEntry(key + ".name", title);
-            table.AddEntry(key + ".desc", description);
-            EditorUtility.SetDirty(table); EditorUtility.SetDirty(table.SharedData);
+            FluentSource.UpsertEnglish(key + ".name", title);
+            FluentSource.UpsertEnglish(key + ".desc", description);
             ExamineData data = Ensure<ExamineData>("Assets/Content/Data/Examine/String/Items/Weapons/" + name + ".asset");
-            data.Name = new LocalizedString("Examine", key + ".name"); data.Description = new LocalizedString("Examine", key + ".desc"); EditorUtility.SetDirty(data);
+            data.NameKey = key + ".name"; data.DescriptionKey = key + ".desc"; EditorUtility.SetDirty(data);
             SerializedObject so = new(root.GetComponent<SimpleExaminable>()); so.FindProperty("key").objectReferenceValue = data; so.ApplyModifiedPropertiesWithoutUndo();
         }
     }

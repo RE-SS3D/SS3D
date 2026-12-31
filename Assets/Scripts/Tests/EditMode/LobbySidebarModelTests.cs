@@ -72,6 +72,18 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Held_BeforeAnyCountdownWasSeen_ShowsNoTimer()
+        {
+            LobbySessionInfo info = PreRound();
+            info.AutoStartHeld = true;
+            LobbyRoundStatus round = LobbySidebarModel.Round(info, 0);
+            Assert.AreEqual("", round.Timer);
+            Assert.AreEqual("Waiting for an admin", round.Caption);
+            Assert.AreEqual("Countdown held by an admin", round.Note);
+            Assert.IsTrue(round.Held);
+        }
+
+        [Test]
         public void ManualStart_SaysAnAdminStartsIt()
         {
             LobbySessionInfo info = PreRound();

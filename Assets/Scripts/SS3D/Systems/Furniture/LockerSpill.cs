@@ -64,12 +64,28 @@ namespace SS3D.Systems.Furniture
             _draggable = GetComponent<Draggable>();
             _contents = GetComponentInChildren<LockerContents>(true);
             _container = _contents != null ? _contents.GetComponent<AttachedContainer>() : null;
+            if (_draggable != null)
+            {
+                _draggable.ServerMoved += Wake;
+            }
         }
 
+        private void OnDestroy()
+        {
+            if (_draggable != null)
+            {
+                _draggable.ServerMoved -= Wake;
+            }
+        }
+
+        private void Wake() => enabled = true;
+
+        /// <summary>Server: only while it is dragged or something falls out of it. In between it is off.</summary>
         private void FixedUpdate()
         {
             if (!_locker.IsServerInitialized || _draggable == null || _container == null)
             {
+                enabled = false;
                 return;
             }
 
@@ -81,6 +97,7 @@ namespace SS3D.Systems.Furniture
             if (!_draggable.Dragged || !_locker.IsOpen.Value || step.sqrMagnitude > LongestStep * LongestStep)
             {
                 _travelled = 0f;
+                enabled = _draggable.Dragged || _falling.Count > 0;
                 return;
             }
 

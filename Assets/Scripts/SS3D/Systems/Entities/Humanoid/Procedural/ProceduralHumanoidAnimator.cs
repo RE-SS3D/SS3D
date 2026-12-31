@@ -53,6 +53,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private readonly BlowLayers _blows = new();
         private readonly FloorLayer _floor = new();
         private readonly SeatLayer _seat = new();
+        private readonly ClimbLayer _climb = new();
         private readonly FloatPose _float = new();
         /// <summary>The body floated last frame: landing plants the feet afresh on the deck.</summary>
         private bool _floatedLastFrame;
@@ -180,8 +181,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // A body just knocked down is not on the floor path yet: holding its standing pose would yank its ragdoll upright.
             && _frame.State.Presentation == ProceduralPresentation.Standing
             && string.IsNullOrEmpty(_previewPose)
-            // Easing into or out of a seat or a float changes every frame.
-            && !_seat.Moving && !_float.Moving;
+            // Easing into or out of a seat or a float, a climb and a drop change every frame.
+            && !_seat.Moving && !_float.Moving && !_climb.Active;
 
         /// <summary>
         /// Takes these tunables (a body built at runtime shares the game's, so edits show on every body). Call before the body
@@ -245,12 +246,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _frame.Motion.Carry(shift);
             _frame.Gait?.Carry(shift);
             _frame.Bones.Carry(shift);
-            _pelvis.Carry(shift.Degrees);
+            _pelvis.Carry(shift);
             _torso.Carry(shift);
             _aim.Carry(shift);
             _actions.Carry(shift);
             _floor.Carry(shift);
             _seat.Carry(shift);
+            _climb.Carry(shift);
             _turnLean.Carry(shift);
         }
 
@@ -282,6 +284,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 _float.Forget();
                 _blows.Forget();
+                _climb.Forget();
                 _frame.Bones.Record(Rig);
                 OnPosed?.Invoke();
                 return;
@@ -488,6 +491,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         private void UpdateState(float dt)
         {
+            if (_climb.TakesDrop(_frame, dt, out GridShift drop)) Carry(drop);
             TrackRoot(dt);
             LeaveSeatOnFloor();
             if (_floor.Update(_frame, dt))
@@ -621,20 +625,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _blows.ThrowBack(_frame);
             _seat.HoldHandles(_frame);
             // Seated, a hit tips the body after the seat has eased it (owner, 2026-12-15: a hit sitter showed nothing).
-            if (!seated)
-            {
-                _reactions.Apply(_frame);
-            }
+            if (!seated) _reactions.Apply(_frame);
 
             _floor.Apply(_frame, dt);
             _seat.Carry(_frame, dt);
-            if (seated)
-            {
-                _reactions.Apply(_frame);
-            }
+            _climb.Apply(_frame, dt);
+            if (seated) _reactions.Apply(_frame);
 
             _reactions.Touch.Apply(_frame, _actions.Ownership);
-            _turnLean.Apply(_frame, _floor.Timeline.Phase == ProceduralFloorPhase.None && !_seat.Active, dt);
+            _turnLean.Apply(_frame, _floor.Timeline.Phase == ProceduralFloorPhase.None && !_seat.Active && !_climb.Climbs, dt);
         }
 
         private void TrackRoot(float dt)

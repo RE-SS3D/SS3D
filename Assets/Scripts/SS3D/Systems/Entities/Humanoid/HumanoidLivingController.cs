@@ -73,7 +73,7 @@ namespace SS3D.Systems.Entities.Humanoid
         public bool JetpackThrusts => _evaGear != null && _evaGear.JetpackOn;
 
         /// <summary>World speed scale from deep liquid the body wades through: the server's liquid there, a client's as drawn.</summary>
-        public float WadeSpeedFactor => Liquids.FloorLiquidWading.SpeedFactor(transform.position, IsServerInitialized);
+        public float WadeSpeedFactor => ClimbRules.IsOffFloor(transform.position.y) ? 1f : Liquids.FloorLiquidWading.SpeedFactor(transform.position, IsServerInitialized);
 
         /// <summary>
         /// What the movement step carries from tick to tick (<see cref="BodyMoveStep"/>), the coast while floating included.

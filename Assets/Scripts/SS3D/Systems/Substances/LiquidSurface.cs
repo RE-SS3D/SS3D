@@ -1,3 +1,4 @@
+using SS3D.Core.Behaviours;
 using UnityEngine;
 
 namespace SS3D.Systems.Substances
@@ -84,7 +85,11 @@ namespace SS3D.Systems.Substances
         private Renderer Shown => _body != null ? _body : _surface;
 
         // Hidden until it knows what it holds: an item's icon is a photo of a fresh copy, and shows it empty.
-        private void Awake() => Shown.gameObject.SetActive(false);
+        private void Awake()
+        {
+            Shown.gameObject.SetActive(false);
+            DedicatedServer.TurnOff(this);
+        }
 
         private void OnEnable()
         {

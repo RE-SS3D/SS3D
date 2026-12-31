@@ -11,21 +11,20 @@ namespace SS3D.Systems.Furniture
     /// <summary>
     /// Server: where a body a remote client runs is heading, for <see cref="AirLockOpener"/>'s proximity check. The
     /// server's copy of that body trails the client by the one-way delay and the inputs it holds but hasn't stepped, and the
-    /// open state takes another one-way trip back, so a door that opens when the server's copy reaches it is still shut on
-    /// the client: the client bumps the leaves while the server's copy walks through, and the next correction snaps it
-    /// across. The door is tested from the body plus this lead as well, so it opens about as early as the client needs it.
-    /// The lead lies along the server's own step velocity, like <see cref="ReachLead"/> (whose inputs it reads), so a body
-    /// standing still or creeping gets none, and the client can't claim one without moving that fast on the server.
+    /// open state takes another one-way trip back, so a door that opens when the server's copy reaches it opens late on the
+    /// client's screen. The door is tested from the body plus this lead as well, so the client sees it start to open where a
+    /// host would. It doesn't lead the leaves' slide: a client waits at them as a host does, and <see cref="DoorwayHold"/>
+    /// keeps the server's copy waiting with it, so there is no snap. The lead lies along the server's own step velocity, like
+    /// <see cref="ReachLead"/> (whose inputs it reads), so a body standing still or creeping gets none, and the client can't
+    /// claim one without moving that fast on the server.
     /// </summary>
     public static class AirlockApproachLead
     {
         /// <summary>
-        /// The most the proximity point is moved forward (metres): what a body running at 4 m/s needs at about a 150 ms round
-        /// trip. mppm:airlock-approach measured it there: capped at 2 m the client still waited 0.42 s at sliding leaves and
-        /// was snapped 53 cm; at 3.5 m the leaves were clear when it arrived. A longer round trip still bumps a little; the cap
-        /// keeps a door from opening for someone running past it a room away.
+        /// The most the proximity point is moved forward (metres): a body running at 4 m/s on about a 400 ms round trip. A
+        /// slower connection sees its doors open a little late; the cap keeps one from opening for someone running past it.
         /// </summary>
-        public const float MaxMetres = 3.5f;
+        public const float MaxMetres = 2f;
 
         /// <summary>Below this step speed (m/s) there is no lead: half a walk, so a shuffle or a push changes nothing.</summary>
         public const float MinSpeed = 0.75f;
@@ -37,14 +36,6 @@ namespace SS3D.Systems.Furniture
         /// </summary>
         public const float LeavesClearSeconds = 0.65f;
 
-        /// <summary>
-        /// The leaves' slide is led by nothing up to the first of these round trips and in full from the second (seconds). On
-        /// a good connection the client waits at sliding leaves as a host does, and the server's copy waits with it; led in
-        /// full there, the door opened 3 m ahead of a runner at 9 ms (v0.24 playtest, the owner, 2026-12-10).
-        /// </summary>
-        public const float SlideFromRoundTripSeconds = 0.05f;
-        public const float SlideFullRoundTripSeconds = 0.15f;
-
         /// <summary>The most round trip counted (seconds): a stalled or spiking peer can't stretch the lead further.</summary>
         public const float MaxRoundTripSeconds = 0.5f;
 
@@ -53,7 +44,7 @@ namespace SS3D.Systems.Furniture
 
         /// <summary>
         /// The lead on the floor: from the drawn root to the stepped one, then the step velocity over the inputs the server
-        /// holds, the round trip and, on a slow connection, the leaves' slide. Zero below <see cref="MinSpeed"/>. Pure, so EditMode tests it
+        /// holds and the round trip. Zero below <see cref="MinSpeed"/>. Pure, so EditMode tests it
         /// (<c>AirlockApproachLeadTests</c>).
         /// </summary>
         public static Vector3 Lead(Vector3 drawn, Vector3 stepped, Vector3 stepVelocity, long queuedTicks, float tickDelta, float roundTripSeconds)
@@ -66,8 +57,7 @@ namespace SS3D.Systems.Furniture
             Vector3 velocity = new(stepVelocity.x, 0f, stepVelocity.z);
 
             float seconds = (Math.Clamp(queuedTicks, 0L, ReachLead.MaxQueuedTicks) * tickDelta)
-                + Mathf.Clamp(roundTripSeconds, 0f, MaxRoundTripSeconds)
-                + SlideSeconds(roundTripSeconds);
+                + Mathf.Clamp(roundTripSeconds, 0f, MaxRoundTripSeconds);
             Vector3 lead = stepped - drawn + (velocity * seconds);
             lead.y = 0f;
             return Vector3.ClampMagnitude(lead, MaxMetres);
@@ -75,10 +65,6 @@ namespace SS3D.Systems.Furniture
 
         private static bool IsMoving(Vector3 stepVelocity) =>
             (stepVelocity.x * stepVelocity.x) + (stepVelocity.z * stepVelocity.z) >= MinSpeed * MinSpeed;
-
-        /// <summary>How much of the leaves' slide a round trip this long leads by (seconds).</summary>
-        public static float SlideSeconds(float roundTripSeconds) =>
-            LeavesClearSeconds * Mathf.InverseLerp(SlideFromRoundTripSeconds, SlideFullRoundTripSeconds, roundTripSeconds);
 
         /// <summary>
         /// The lead for <paramref name="body"/> now. Zero off the server, for a body no client owns, for the host's own

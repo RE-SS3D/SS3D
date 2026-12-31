@@ -12,11 +12,9 @@ using SS3D.Systems.Tile.Connections;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.Animations;
-using UnityEditor.Localization;
 using UnityEngine;
-using UnityEngine.Localization;
-using UnityEngine.Localization.Tables;
 using DB = UnityEditor.AssetDatabase;
+using SS3D.Localization;
 
 namespace SS3D.Systems.StructuralDamage.Editor
 {
@@ -326,24 +324,14 @@ namespace SS3D.Systems.StructuralDamage.Editor
 
         internal static ExamineData WireExamine(string assetName, string key, string title, string description)
         {
-            StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection("Examine");
-            StringTable table = (StringTable)collection.GetTable(new LocaleIdentifier("en"));
-            foreach ((string entryKey, string text) in new (string, string)[] { (key + ".name", title), (key + ".desc", description) })
-            {
-                if (table.GetEntry(entryKey) is { } entry)
-                    entry.Value = text;
-                else
-                    table.AddEntry(entryKey, text);
-            }
-
-            EditorUtility.SetDirty(table);
-            EditorUtility.SetDirty(table.SharedData);
+            FluentSource.UpsertEnglish(key + ".name", title);
+            FluentSource.UpsertEnglish(key + ".desc", description);
 
             ExamineData data = EnsureAsset<ExamineData>(ExamineFolder + assetName + ".asset");
             EditorUtility.CopySerialized(DB.LoadAssetAtPath<ExamineData>(ExamineFolder + "WallMounts/FireAlarm.asset"), data);
             data.name = assetName.Substring(assetName.IndexOf('/') + 1);
-            data.Name = new LocalizedString("Examine", key + ".name");
-            data.Description = new LocalizedString("Examine", key + ".desc");
+            data.NameKey = key + ".name";
+            data.DescriptionKey = key + ".desc";
             EditorUtility.SetDirty(data);
             return data;
         }

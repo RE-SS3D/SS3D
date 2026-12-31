@@ -114,7 +114,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 
 | | Part | What it means for a player | |
 |---|---|---|---|
-| 🟡 | **Moving** | Walk, run, crawl, sit, and push off and drift in zero-g | ✅✅✅✅🟡 |
+| 🟡 | **Moving** | Walk, run, crawl, sit, climb onto tables, and push off and drift in zero-g | ✅✅✅✅🟡🟡 |
 | ✅ | **Hands and storage** | Pick up, use, throw, wear and stow things in bags, lockers and crates | ✅✅✅✅✅✅✅✅ |
 | 🟡 | **Dragging and shoving** | Pull bodies, crates and furniture, and shove people into walls (breaking free is by walking off) | ✅✅✅✅✅🟡🟡🟡 |
 | 🟡 | **Fighting** | Shoot, swing and stun, with armor and limbs that matter (no spare magazines yet) | ✅✅✅🟡🟡🟡⬜⬜⬜⬜⬜ |
@@ -134,6 +134,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Moving | Lie down or rest by choice |
 | 🟡 | Moving | Buckle to a chair or bed |
 | ✅ | Moving | Move in zero-g: push off structures, drift, throw to propel |
+| 🟡 | Moving | Climb onto a table or crate, walk along it, step off |
 | ✅ | Hands and storage | Pick up, drop, swap hands, use in hand |
 | ✅ | Hands and storage | Use a held item on a target |
 | ✅ | Hands and storage | Throw an item |

@@ -9,11 +9,9 @@ using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
-using UnityEditor.Localization;
 using UnityEngine;
-using UnityEngine.Localization;
-using UnityEngine.Localization.Tables;
 using DB = UnityEditor.AssetDatabase;
+using SS3D.Localization;
 
 namespace SS3D.Systems.Inventory.Containers.Editor
 {
@@ -264,16 +262,11 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         /// <summary>English examine name/description under <paramref name="key"/>, wired to the root's examinable.</summary>
         public static void WireExamine(GameObject root, string key, string dataPath, string title, string description)
         {
-            StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection("Examine");
-            if (collection == null || collection.GetTable(new LocaleIdentifier("en")) is not StringTable table)
-                throw new InvalidOperationException("Missing Examine English table");
-            table.AddEntry(key + ".name", title);
-            table.AddEntry(key + ".desc", description);
-            EditorUtility.SetDirty(table);
-            EditorUtility.SetDirty(table.SharedData);
+            FluentSource.UpsertEnglish(key + ".name", title);
+            FluentSource.UpsertEnglish(key + ".desc", description);
             ExamineData data = EnsureAsset<ExamineData>(dataPath);
-            data.Name = new LocalizedString("Examine", key + ".name");
-            data.Description = new LocalizedString("Examine", key + ".desc");
+            data.NameKey = key + ".name";
+            data.DescriptionKey = key + ".desc";
             EditorUtility.SetDirty(data);
             if (!root.TryGetComponent(out SimpleExaminable examinable)) examinable = root.AddComponent<SimpleExaminable>();
             SerializedObject examine = new(examinable);

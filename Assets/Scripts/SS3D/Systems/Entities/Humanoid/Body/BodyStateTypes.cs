@@ -140,6 +140,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             CanUseHands = true,
             CanInteract = true,
             CanBeInterrupted = true,
+            CanClimb = true,
         };
 
         public static BodyCapabilities None() => default;

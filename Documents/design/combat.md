@@ -41,9 +41,11 @@ It splits by weapon class, deliberately:
 
 **Hitscan vs. projectile.** Small arms are hitscan — instant resolution within the accuracy cone, simple to reason about. Actual travel time is reserved for slower or thrown things (thrown weapons, heavy ordnance) where the travel time is part of the read.
 
-**Thrown items hurt a little.** An ordinary item that hits someone in flight does a small amount of blunt brute damage to the zone it strikes, more the heavier it is (owner, 2026-12-23). It's a nuisance and a distraction, not a way to win a fight: a thrown toolbox is felt, a thrown pen is not. As in /tg/station, the item itself decides what it does, so one made to be thrown can do more, and a grenade still does its own thing. Armor counts as for any other hit (`armor.md` §2).
+**Thrown items hurt a little.** An ordinary item that hits someone in flight does a small amount of blunt brute damage to the zone it strikes, more the heavier it is (owner, 2026-12-23). It's a nuisance and a distraction, not a way to win a fight: a thrown toolbox is felt, a thrown pen is not. As in /tg/station, the item itself decides what it does, so one made to be thrown can do more, and a grenade still does its own thing. Armor counts as for any other hit (`armor.md` §2). For now the hit is only felt, not hurt (owner, 2026-12-29): the person flinches and gives way a little, away from the throw and more the heavier the item, their view kicks, those near read "X is hit by the wrench!", and the item drops at their feet. It never knocks anyone down or stops what they are doing. Glass breaks on them.
 
 **Cover and line-of-sight.** A wall blocks a shot exactly the way it blocks speech in `comms.md` §3: what you can't see, you can't hit, and what blocks your voice blocks your bullet.
+
+**Standing on a table wins no wall.** From up there a shot or a throw goes over nothing it wouldn't from the floor: a shot starts no higher than a standing eye on the floor, a throw leaves no higher than an overhand one off the floor, and a wall or window in the way stops a shot at someone on a table, though their head is above it. SS13 has no height, so this is a 3D rule: the station is one deck, and two metres of wall must stop the same things for everyone.
 
 **Damage.** Same as melee — weapon defines damage type and amount, applied to the resolved zone as per-limb brute or burn.
 
@@ -78,6 +80,7 @@ Free continuous movement (confirmed, not tile-stepped) makes combat inherently m
 - **Windup/recovery on melee, reload/cooldown on ranged** — both already covered above, both physical rather than hidden.
 - **Lethality tuned for a handful of solid hits, not a DPS race.** If fights resolve quickly on real hits, positioning and decision-making matter more than sustained aim.
 - **The shove does real tactical work here, not just flavor.** Against a ranged threat, shoving them into a wall and then knocking the gun out of their hand while they're down is enormously valuable precisely because ranged accuracy is otherwise fairly forgiving up close. It is spec'd as its own key in harm in the main HUD doc (§7) — this is just where it starts paying for itself.
+- **Height is no way out.** A body can stand on a table (`main-hud.md` §7), and step from there only onto something as low: nobody steps up onto anything higher than 0.9 m, so tables are never stairs to a disposal bin, a locker or the top of a wall.
 - **Stamina/exertion** governs sprinting, swinging, and sustained fire, and bridges into real oxy debt when pushed past empty — see `stamina.md`.
 
 ## 5. Stagger and knockdown
@@ -92,6 +95,10 @@ Hits interrupt, not just subtract. Three levels:
 Knockdown is always legible: the victim sees themselves fall and sees when they can stand, and everyone around sees a body on the floor. A knockdown on a Downed body, or on one still falling to the floor, keeps it there for the knockdown's time, and then it lies Downed again. Going down from injury is a different, longer state, not a knockdown: **Downed**, conscious and on the floor for as long as the shock lasts, and then **Critical** (`health.md` §4). This is how gunfights end. Half a rifle magazine puts an unarmored body down well before it bleeds out.
 
 **Thrown and slammed people** (owner, 2026-12-29; `main-hud.md` §7). Both need a hold or a choke, and harm. Someone thrown flies about three metres, a metre more out of a choke, and is knocked down for 2 seconds; if they hit another person, both go down, and a wall stops them with a few points of brute. Someone slammed on a table is knocked down for 3 seconds, loses a good part of their stamina and takes 10 brute to the chest, or 30 to the head out of a choke (the click is on the table, so no zone is aimed at; the head is /tg/'s default). The numbers are /tg/'s `tablepush` and `tablelimbsmash`. A glass table breaks under them. Otherwise they lie on it and get up standing on top. A machine on the table is in the way. In help neither happens.
+
+**Shoved off a climb.** A shove on someone halfway up a table (`main-hud.md` §7) always knocks them down for 2 seconds, whatever is behind them. On /tg/ any click on the table does it, for 4 seconds (`climbable.dm` `attack_hand`); here it is the shove's key and its usual length. Once they are up, a shove is an ordinary one.
+
+**A glass table breaks under whoever stands on it**, climbed up or walked over from the next table, as on /tg/ (`tables_racks.dm` `table_shatter`). They fall through it, knocked down for 5 seconds with a few points of brute in cuts to the legs. A corpse left on it breaks it too; a weightless body doesn't.
 
 **Falling on purpose.** A key (K) lets your own body drop, and it lies limp until you press it again (owner, 2026-12-23): to play dead, duck out of sight or just fall over. It works only while you stand on a floor, keeps you down at least a second, and getting up takes as long as after any knockdown, so it is no dodge. A stun or a wound while you lie there counts as usual: hurt badly enough to be Downed, you can crawl at once.
 

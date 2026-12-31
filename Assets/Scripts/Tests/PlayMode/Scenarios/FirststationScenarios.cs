@@ -17,7 +17,7 @@ namespace SS3D.Tests
     /// </summary>
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Environment)]
-    public class FirststationScenarios : ScenarioFixture
+    public partial class FirststationScenarios : ScenarioFixture
     {
         protected override string StationFixture => "Builds/Game/Data/StationTemplates/Firststation.json";
 

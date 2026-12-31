@@ -116,6 +116,15 @@ A plain click never starts a drag, on a body, furniture or an item; only Ctrl + 
 
 /tg/ only shoves mobs: an object is pushed there by walking into it. Shoving items and furniture is the owner's addition, so one key means "push that" whatever it is. A staggered target dropping its gun to a shove, as in /tg/, is not in this pass.
 
+**Climbing furniture is in the right-click menu** (owner, 2026-12-29). **Climb onto**, on a table next to you, puts you on top of it, as dragging yourself onto one does on /tg/ (`code/datums/elements/climbable.dm`). It has no key and never answers a plain click, so nobody ends up on a table by accident.
+
+- **It takes 2 seconds, and 2 more to get your balance** on top, when you can't walk or use your hands. Both are /tg/'s. Everyone nearby sees you do it and reads a line. Walking off, getting hurt, being knocked down or letting go of what you hold stops it.
+- **One person at a time climbs a table.** The next can start once the first has their balance, so a crowd goes up one by one or by the next table. /tg/ lets several climb at once.
+- **You have to be on your feet,** not floating, and neither dragging, dragged nor carrying a machine. Full hands don't matter. In handcuffs it takes twice as long.
+- **Up there you move as on the floor:** walk, run, fight, cross to the next table, and step off any edge unhurt. A machine on the table leaves no room to climb it; loose items do. A glass pane along an edge is in the way: you climb by a side that is open.
+- **A shove halfway up always floors you** (`combat.md` §5). A glass table breaks under you.
+- **Tables only so far:** steel, wood, poker and glass. Never gas canisters, though /tg/ allows them (owner, 2026-12-29).
+
 **A grab is a drag that tightens; handcuffs are what lasts** (owner, 2026-12-29; it replaces "no grab verb"). As on /tg/station, where the pull is the grab's first stage (`grabbedby`, `grippedby`), Ctrl + click on the person you already drag takes a firmer grip. This doc used to leave the grab out because SS13 stacks hidden states on one input. In 3D no stage is hidden: each is its own pose of both bodies, and everyone near reads a line when it changes.
 
 | Stage | How you get there | What it does | How they get out |
