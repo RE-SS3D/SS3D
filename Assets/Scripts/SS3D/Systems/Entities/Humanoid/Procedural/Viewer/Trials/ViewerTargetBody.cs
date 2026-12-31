@@ -52,10 +52,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             GameObject holder = new("Target person");
             holder.transform.SetParent(parent, false);
             Dictionary<Transform, Transform> copies = new();
-            Transform root = CopyTransforms(source.transform, holder.transform, copies);
+            Transform root = ViewerVisualCopy.Make(source.transform, holder.transform, copies, forPosing: true);
             root.localPosition = Vector3.zero;
             root.localRotation = Quaternion.identity;
-            CopyRenderers(source.transform, copies);
             Rest(source.transform, prefab.transform, copies);
             ProceduralHumanoidAnimator body = root.gameObject.AddComponent<ProceduralHumanoidAnimator>();
             if (body.Rig == null)
@@ -191,67 +190,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Transform a = ViewerScene.FindDeep(_body.Rig.Root, upper);
             Transform b = ViewerScene.FindDeep(_body.Rig.Root, lower);
             return a != null && b != null ? Vector3.Lerp(a.position, b.position, 0.5f) : _body.Rig.Hips.position;
-        }
-
-        private static Transform CopyTransforms(Transform source, Transform parent, Dictionary<Transform, Transform> copies)
-        {
-            GameObject copy = new(source.name);
-            copy.SetActive(source.gameObject.activeSelf);
-            Transform copyTransform = copy.transform;
-            copyTransform.SetParent(parent, false);
-            copyTransform.SetLocalPositionAndRotation(source.localPosition, source.localRotation);
-            copyTransform.localScale = source.localScale;
-            copies[source] = copyTransform;
-            for (int i = 0; i < source.childCount; i++)
-            {
-                CopyTransforms(source.GetChild(i), copyTransform, copies);
-            }
-
-            return copyTransform;
-        }
-
-        /// <summary>The skinned and plain meshes, each on its copied transform, the skins bound to the copied bones.</summary>
-        private static void CopyRenderers(Transform source, Dictionary<Transform, Transform> copies)
-        {
-            foreach (SkinnedMeshRenderer skin in source.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                if (!skin.enabled || !copies.TryGetValue(skin.transform, out Transform at))
-                {
-                    continue;
-                }
-
-                SkinnedMeshRenderer copy = at.gameObject.AddComponent<SkinnedMeshRenderer>();
-                copy.sharedMesh = skin.sharedMesh;
-                copy.sharedMaterials = skin.sharedMaterials;
-                Transform[] bones = skin.bones;
-                Transform[] mapped = new Transform[bones.Length];
-                for (int b = 0; b < bones.Length; b++)
-                {
-                    mapped[b] = bones[b] != null && copies.TryGetValue(bones[b], out Transform bone) ? bone : null;
-                }
-
-                copy.bones = mapped;
-                copy.rootBone = skin.rootBone != null && copies.TryGetValue(skin.rootBone, out Transform rootBone) ? rootBone : null;
-                copy.localBounds = skin.localBounds;
-                copy.updateWhenOffscreen = true;
-                int shapes = skin.sharedMesh != null ? skin.sharedMesh.blendShapeCount : 0;
-                for (int s = 0; s < shapes; s++)
-                {
-                    copy.SetBlendShapeWeight(s, skin.GetBlendShapeWeight(s));
-                }
-            }
-
-            foreach (MeshRenderer renderer in source.GetComponentsInChildren<MeshRenderer>(true))
-            {
-                if (!renderer.enabled || !renderer.TryGetComponent(out MeshFilter filter) || !copies.TryGetValue(renderer.transform, out Transform at))
-                {
-                    continue;
-                }
-
-                at.gameObject.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
-                MeshRenderer copy = at.gameObject.AddComponent<MeshRenderer>();
-                copy.sharedMaterials = renderer.sharedMaterials;
-            }
         }
     }
 }

@@ -46,7 +46,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private Seat _selected;
         private Transform _copy;
         private int _bone;
-        private readonly ViewerDragStep<ViewerSeatSnapshot> _drag;
 
         // The Roll preview: the loop, the flop on top, and where the body stood when it started.
         private readonly ViewerSeatRoll _roll = new();
@@ -60,7 +59,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             : base(bench)
         {
             _scrub = ViewerScrubEdit.Steps(_history.Hold, _history.Release);
-            _drag = new ViewerDragStep<ViewerSeatSnapshot>(_history, Capture);
+            DragStep = new ViewerDragStep<ViewerSeatSnapshot>(_history, Capture);
             Drafts = new ViewerSeatDrafts(() => Settings != null ? Settings.SeatPoses : null, SeatsUsing, Say);
         }
 
@@ -105,6 +104,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         /// <summary>The seat poses' own undo steps.</summary>
         internal ViewerUndo<ViewerSeatSnapshot> History => _history;
+
+        /// <summary>A handle's drag, one undo step.</summary>
+        internal ViewerDragStep<ViewerSeatSnapshot> DragStep { get; }
 
         /// <summary>Turning a bone of an arm or a leg turns the other side's the same way, mirrored across the body.</summary>
         internal bool Mirror { get; set; }
@@ -207,7 +209,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal override void StopEdits()
         {
             _gizmo.Cancel();
-            _drag.End();
+            DragStep.End();
         }
 
         internal override IViewerModePanel CreatePanel(ViewerWidgets ui) => new ViewerSeatPanel(this, ui);
@@ -608,7 +610,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             ViewerGizmo.Pointer pointer = ViewerTools.ReadPointer();
             if (pointer.Down && !_gizmo.Dragging)
             {
-                _drag.Press();
+                DragStep.Press();
             }
 
             if (_gizmo.Tick(camera, _frame, pointer, out Vector3 move, out Quaternion turn))
@@ -616,7 +618,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 Drag(bone, move, turn);
             }
 
-            _drag.Track(_gizmo.Dragging);
+            DragStep.Track(_gizmo.Dragging);
 
             if (pointer.Down && !pointer.Blocked && !_gizmo.Dragging && _gizmo.Hover < 0)
             {

@@ -170,69 +170,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
+        /// <summary>A copy of what <paramref name="source"/> looks like, its switched-off parts there and switched off.</summary>
         internal static Transform CopyVisual(Transform source, Transform parent)
         {
             Dictionary<Transform, Transform> copies = new();
-            Transform copy = CopyTree(source, parent, copies);
-            foreach (SkinnedMeshRenderer skinned in source.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            Transform copy = ViewerVisualCopy.Make(source, parent, copies, forPosing: false);
+            foreach (KeyValuePair<Transform, Transform> pair in copies)
             {
-                CopySkinned(skinned, copies);
+                if (pair.Value.TryGetComponent(out Renderer shown))
+                {
+                    shown.enabled = pair.Key.GetComponent<Renderer>().enabled;
+                }
             }
 
             return copy;
-        }
-
-        /// <summary>A skinned part (an arm lying about): the same mesh on the copies of its bones. A bone outside what was copied is left out.</summary>
-        private static void CopySkinned(SkinnedMeshRenderer source, Dictionary<Transform, Transform> copies)
-        {
-            Transform[] bones = source.bones;
-            for (int i = 0; i < bones.Length; i++)
-            {
-                bones[i] = CopyOf(bones[i], copies);
-            }
-
-            SkinnedMeshRenderer copy = copies[source.transform].gameObject.AddComponent<SkinnedMeshRenderer>();
-            copy.sharedMesh = source.sharedMesh;
-            copy.sharedMaterials = source.sharedMaterials;
-            copy.bones = bones;
-            copy.rootBone = CopyOf(source.rootBone, copies);
-            copy.localBounds = source.localBounds;
-            copy.updateWhenOffscreen = source.updateWhenOffscreen;
-            copy.enabled = source.enabled;
-            for (int i = 0; source.sharedMesh != null && i < source.sharedMesh.blendShapeCount; i++)
-            {
-                copy.SetBlendShapeWeight(i, source.GetBlendShapeWeight(i));
-            }
-        }
-
-        private static Transform CopyOf(Transform source, Dictionary<Transform, Transform> copies) =>
-            source != null && copies.TryGetValue(source, out Transform copy) ? copy : null;
-
-        private static Transform CopyTree(Transform source, Transform parent, Dictionary<Transform, Transform> copies)
-        {
-            GameObject copy = new(source.name);
-            copy.SetActive(source.gameObject.activeSelf);
-            Transform copyTransform = copy.transform;
-            copies[source] = copyTransform;
-            copyTransform.SetParent(parent, false);
-            copyTransform.localPosition = source.localPosition;
-            copyTransform.localRotation = source.localRotation;
-            copyTransform.localScale = source.localScale;
-
-            if (source.TryGetComponent(out MeshFilter filter) && source.TryGetComponent(out MeshRenderer renderer))
-            {
-                copy.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
-                MeshRenderer copyRenderer = copy.AddComponent<MeshRenderer>();
-                copyRenderer.sharedMaterials = renderer.sharedMaterials;
-                copyRenderer.enabled = renderer.enabled;
-            }
-
-            for (int i = 0; i < source.childCount; i++)
-            {
-                CopyTree(source.GetChild(i), copyTransform, copies);
-            }
-
-            return copyTransform;
         }
 
         private static string PathFrom(Transform root, Transform target)
