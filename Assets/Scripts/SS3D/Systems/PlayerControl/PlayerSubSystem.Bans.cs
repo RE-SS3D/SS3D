@@ -21,7 +21,7 @@ namespace SS3D.Systems.PlayerControl
         /// <summary>Server: the bans in force, read when the server starts. Null on a client.</summary>
         public BanList Bans { get; private set; }
 
-        /// <summary>Server: each connected player's name and address, for <see cref="BanRules.AddressToKeep"/>.</summary>
+        /// <summary>Server: each connected player's name and address, for <see cref="BanList.AddressFor"/>.</summary>
         public IEnumerable<KeyValuePair<string, string>> ConnectedAddresses() => this.RefuseOnClient()
             ? Enumerable.Empty<KeyValuePair<string, string>>()
             : OnlinePlayers.Where(player => player.Owner.IsActive)

@@ -16,6 +16,7 @@ namespace SS3D.Tests.EditMode
         [TestCase("___", "...", false)]
         [TestCase("", "", false)]
         [TestCase(null, "  ", false)]
+        [TestCase("Ann", "Ann\u3164", true)]
         public void SameName_IgnoresCaseAndSymbols(string a, string b, bool same) => Assert.AreEqual(same, BanRules.SameName(a, b));
 
         [TestCase("192.0.2.7", "192.0.2.7")]
@@ -112,7 +113,13 @@ namespace SS3D.Tests.EditMode
         [TestCase("", true)]
         [TestCase(" ", true)]
         [TestCase(" \t\u200B ", true)]
+        [TestCase("\u3164", true)]
+        [TestCase("\u115F \uFFA0\u2800", true)]
+        [TestCase("\U000E0041", true)]
         [TestCase("Bob", false)]
+        [TestCase("Bob\u3164", false)]
+        [TestCase("\U0001F600", false)]
+        [TestCase("\uD55C", false)]
         [TestCase("_", false)]
         [TestCase("\u00C9", false)]
         public void IsBlank_IsANameWithNothingToSee(string ckey, bool blank) => Assert.AreEqual(blank, BanRules.IsBlank(ckey));

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -221,6 +222,21 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual("192.0.2.99", again.LastAddress("Bob"), "a newer one wins");
             _now += 600;
             Assert.IsNull(Load().LastAddress("Bob"), "and it goes with the ban");
+        }
+
+        [Test]
+        public void OfTwoNamesAlike_ABanKeepsTheAddressOfTheOneItNames()
+        {
+            BanList bans = Load();
+            bans.Remember("bob_", "192.0.2.8");
+            bans.Remember("Bob", Address);
+            Dictionary<string, string> here = new() { ["bob_"] = "192.0.2.8", ["Bob"] = Address };
+            Assert.AreEqual("192.0.2.8", bans.AddressFor("bob_", here), "Bob came last, and it is not Bob who is banned");
+            Assert.AreEqual(Address, bans.AddressFor("Bob", here));
+            here["bob_"] = "192.168.1.4";
+            Assert.IsNull(bans.AddressFor("bob_", here), "nothing of their own to keep, and still not Bob's");
+            here.Clear();
+            Assert.AreEqual(Address, bans.AddressFor("Bob", here), "someone who has left keeps the last one known");
         }
 
         [Test]

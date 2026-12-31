@@ -75,9 +75,9 @@ project runs everywhere else — this doc doesn't duplicate storage persistence-
 
 ## 5. Ban evasion — honest about the actual fix
 
-**Verified accounts raise the bar; they don't eliminate evasion.** `admin-tools.md` §7 already
-flagged this precisely: "a ban is only as good as the connection claiming that identity... real
-authentication is the actual fix." This doc is that fix, and it's a real one — a ban now keys to a
+**Verified accounts raise the bar; they don't eliminate evasion.** `admin-tools.md` §7
+says what a ban misses while a name is only a claim: someone back under a new name from a new
+address. This doc is the fix for that, and it's a real one — a ban now keys to a
 verified external account instead of an unverified claim. What it doesn't do is stop someone willing
 to create a new verified account from evading anyway; that costs them something real (whatever the
 platform identity itself costs to obtain), which is genuine friction, not a closed door. Stating this

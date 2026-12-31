@@ -74,7 +74,7 @@ namespace SS3D.Systems.Admin
                 return false;
             }
 
-            string address = BanRules.AddressToKeep(who, players.Bans.LastAddress(who), players.ConnectedAddresses());
+            string address = players.Bans.AddressFor(who, players.ConnectedAddresses().ToArray());
             int round = SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.RoundId : 0;
             Ban ban = players.Bans.Add(who, address, reason, admin, seconds, round, out string saveError);
             string refusal = BanRules.RefusalText(ban, ban.bannedAt);

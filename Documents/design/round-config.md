@@ -78,7 +78,7 @@ A server with no admin on still needs a way out of a dead round, and players lik
 
 - **Who** — any connected player starts one, except the Restricted role (`admin-tools.md` §2), and everyone connected votes: ghosts and the lobby included. Ten minutes pass from one start to the next; an administrator needn't wait. Only the votes of players still connected at the end count.
 - **Restart the round** — only while a round runs. More than half of everyone connected must say yes, so not voting counts as no. **While an administrator is online a passed vote restarts nothing**: everyone is told it is up to them. Otherwise the round ends as any other does (`round-end.md` §2).
-- **The next map** — among the official stations, once a round. Most votes wins; a tie keeps the current map if it is among the tied, else it is chance; with no votes nothing changes. Until there are pools (§7) the winner simply becomes the next round's map, and an admin can still change it. If it can't start a round, the server goes back to the map before it. In the last round before the server restarts there is no map vote: the new server starts on its own map.
+- **The next map** — among the official stations, once a round. Most votes wins; a tie keeps the current map if it is among the tied, else it is chance; with no votes nothing changes. Until there are pools (§7) the winner simply becomes the next round's map, and an admin can still change it. If it can't start a round, the server goes back to the map before it. In the last round before the server restarts there is no map vote: the new server starts on its own map. A lobby whose countdown was cancelled may still vote, as another round follows.
 - **Admins** can cancel a running vote and turn votes off. They are on by default (/tg/ leaves both off until the server's config asks for them). The sandbox server has none (`sandbox-server.md` §6).
 
 A vote to remove a player isn't one of them (`admin-tools.md` §11).
@@ -149,7 +149,7 @@ An event that has hit its cap, or needs more crew than are on, sits out the draw
 
 ## 11. Out of scope for this pass
 
-- Weighted pools, preconditions and the map poll (§7)
+- Weighted pools and preconditions, and the map vote (§7a) feeding their weights (§7)
 - Dynamic/threat-budget-style meta-gamemodes
 - Random events beyond the first three (§8), and events that bring in creatures, antagonists or new hazards
 - The default event gap, weights, caps and crew minimums (a balancing decision)

@@ -22,9 +22,12 @@ namespace SS3D.Permissions
         private const long Week = 7 * Day;
         private const long LongestLength = 3650 * Day;
 
+        /// <summary>Letters and one symbol that are drawn as nothing at all: the Hangul fillers and the empty Braille cell.</summary>
+        private const string Unseen = "\u115F\u1160\u3164\uFFA0\u2800";
+
         /// <summary>
         /// What two names must share to be the same person's: letters and digits in lower case, as BYOND's <c>ckey()</c> does,
-        /// so "Ann_" is "ann". A name of symbols only is compared as it is. Empty matches nobody.
+        /// so "Ann_" is "ann". Letters nobody can see don't count either. A name of symbols only is compared as it is. Empty matches nobody.
         /// </summary>
         public static string NameKey(string ckey)
         {
@@ -36,7 +39,7 @@ namespace SS3D.Permissions
             StringBuilder key = new(ckey.Length);
             foreach (char c in ckey)
             {
-                if (char.IsLetterOrDigit(c))
+                if (char.IsLetterOrDigit(c) && Unseen.IndexOf(c) < 0)
                 {
                     key.Append(char.ToLowerInvariant(c));
                 }
@@ -48,8 +51,21 @@ namespace SS3D.Permissions
         public static bool SameName(string a, string b) => NameKey(a).Length > 0 && NameKey(a) == NameKey(b);
 
         /// <summary>A name with nothing in it to see: nobody could be told who that is, or type it to kick them.</summary>
-        public static bool IsBlank(string ckey) =>
-            ckey == null || !ckey.Any(c => char.IsLetterOrDigit(c) || char.IsPunctuation(c) || char.IsSymbol(c) || char.IsSurrogate(c));
+        public static bool IsBlank(string ckey)
+        {
+            for (int i = 0; ckey != null && i < ckey.Length; i += char.IsSurrogatePair(ckey, i) ? 2 : 1)
+            {
+                UnicodeCategory kind = CharUnicodeInfo.GetUnicodeCategory(ckey, i);
+                bool isMark = char.IsLetterOrDigit(ckey, i) || char.IsPunctuation(ckey, i) || char.IsSymbol(ckey, i)
+                    || kind is UnicodeCategory.LetterNumber or UnicodeCategory.OtherNumber;
+                if (isMark && Unseen.IndexOf(ckey[i]) < 0)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
 
         /// <summary>
         /// Whether <paramref name="name"/> is who a kick or ban of <paramref name="who"/> means. For someone who is connected

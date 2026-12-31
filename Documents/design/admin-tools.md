@@ -105,11 +105,11 @@ None of these invent new round or objective logic — they're the identical stat
 - **Ban** — kicks and blocks reconnection, for a time or for good. A reason and a length are required: the player reads both when they are turned away, with the ban's number and never the admin's name. It works on someone who has already left.
 - **Notes** — a plain, timestamped remark attached to a player's record, visible to Administrators, never player-facing.
 
-**Names at the door.** A login with no name to read is refused, since nobody could be told who that is. So is one whose name is an admin's but for capitals and symbols, unless it comes with that admin's token (§2).
+**Names at the door.** A login with no name to read is refused, since nobody could be told who that is; letters that show nothing count as none. So is one whose name is an admin's but for capitals and symbols, unless it comes with that admin's token (§2).
 
 **What a ban matches.** The name, ignoring capitals and symbols as BYOND's keys do, or the internet address it last came from. Where names aren't verified (`player-accounts.md` §3), that stops the same person coming back under the same name, or under a new name from the same connection. It does not stop a new name from a new address, and it can catch someone innocent: a sibling on the same connection, or a stranger who uses the same name.
 
-**The address is personal data.** It is kept only with a ban and only while the ban lasts, never shown to anyone, admins included, and not kept at all when another connected player shares it or when it says nothing about who it is (a home network, a server behind a proxy). A new ban on the same name takes over the address of the one it replaces, unless a newer one is known.
+**The address is personal data.** It is kept only with a ban and only while the ban lasts, never shown to anyone, admins included, and not kept at all when another connected player shares it or when it says nothing about who it is (a home network, a server behind a proxy). A new ban on the same name takes over the address of the one it replaces, unless a newer one is known. Of two connected players whose names are alike, it keeps the address of the one it names.
 
 **Who may act on whom.** An administrator kicks and bans anyone of a lower role: never an equal or a higher one, never themself, never the host. Someone who is connected is judged by their exact name, so a name that only looks like an admin's protects nobody. An administrator who has shown their token (§2) gets past a ban, so a mistake can't lock out the people who would lift it.
 
