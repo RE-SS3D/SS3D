@@ -101,6 +101,15 @@ namespace SS3D.Systems.Entities.Humanoid
         public static uint Stamp(uint motionTick, uint serverTick) =>
             serverTick > MaxLagTicks ? System.Math.Max(motionTick, serverTick - MaxLagTicks) : motionTick;
 
+        /// <summary>
+        /// The tick the server sends a sample of <paramref name="tick"/> on: never before <paramref name="last"/>, its sample
+        /// before that. A quicker packet shrinks the owner's offset (<see cref="OwnerTickOffset"/>), which puts the next steps
+        /// back before ones already sent: every peer, the server too, would go on drawing the body where the older step left it
+        /// until the ticks caught up. Held on the last tick instead, each replaces the one there
+        /// (<see cref="BodyMotionBuffer.Add"/>) and shows at once.
+        /// </summary>
+        public static uint NotBefore(uint tick, uint last) => System.Math.Max(tick, last);
+
         public bool TryCapture(Component body, BodyMotionBuffer ownerMotion, HumanoidBodyStateMachine state, GridRider rider, uint serverTick,
             out BodyMotionSample sample)
         {

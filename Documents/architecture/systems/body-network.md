@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Entities/Humanoid/ (Body*, Ragdoll*, HumanoidLivingController.Prediction.cs, ReachLead.cs)
 > Entry points: BodyTimeline, HumanoidLivingController (prediction), BodyMover, Ragdoll.IsRagdollPhysicsAuthority, BodyNetworkCounters
 > Status: shipped
-> Verified: 7dda711ee — 2026-12-05
+> Verified: 2d62835e1 — 2026-12-31
 
 # Body network
 
@@ -136,7 +136,11 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   `RestoreMove` (`BodyStepDeterminismTests` fails without one).
 - **The host draws remote bodies behind their step:** server code reading `transform.position` in `Update` sees the drawn root. Use `HumanoidLivingController.ServerRoot` for the stepped one. The ragdoll drag's `FixedUpdate` pull is the exception: it reads the dragger's drawn root, to match the drawn hand it holds by (`BodyDraggable.Tether`).
 - **FishNet 4 reconciles after `OnPreTick`, before `OnTick`:** without `BodyRootSmoother.Restart` on a new `BodyMoveReconcile.Teleports` count, the owner eases a tick across a teleport.
-- **Don't stamp the server's step from the replicate's tick via the packet offset:** the owner's `Tick` and `LocalTick` offsets drift 7–8 ticks apart and the root goes off its aim. The step keeps `MotionTick`, held to at most 30 ticks behind (`ServerStepMotion.MaxLagTicks`). Don't reject stamps that go back: they drop real samples after a gap.
+- **Don't stamp the server's step from the replicate's tick via the packet offset:** the owner's `Tick` and `LocalTick` offsets drift 7–8 ticks apart and the root goes off its aim. The step keeps `MotionTick`, held to at most 30 ticks behind (`ServerStepMotion.MaxLagTicks`).
+- **The step's stamp must never go back:** a quicker packet shrinks the owner's offset, by 18 ticks on a client that had just joined.
+  Steps stamped before one already sent lose to it in every buffer, so the server and the watchers drew a body put into a locker where
+  it had stood for up to a second, and the locker's door, which goes by the drawn body, missed it. `ServerStepMotion.NotBefore` holds
+  such a stamp at the last one, where the newer sample replaces the older. Don't reject those steps instead: that drops real samples after a gap.
 - **The server's input queue for a client body only shrinks by dropping:** FishNet's server never steps two of an owner's inputs in one tick (`DropExcessiveReplicates`, which stops a client from speeding by sending more), and its default cap is 15. Any burst (a client hitch, a load) left the queue near 15, so that body ran ~0.4 s behind its owner for the rest of the session and reach checks refused the owner's clicks (1–3 m eye gaps on refusals in the 2026-12-06 playtest; `mppm:client-stall` measured 11–15 queued at rest). `NetworkSessionSubSystem.ServerInputQueueCap` (5) caps it: a burst costs the inputs past it, which the reconcile corrects. Don't turn on FishNet's client tick dropping against this: while a client freezes the server stands in with its last input, so a client that skips those ticks lands behind the server's copy and is snapped forward after every hitch (`mppm:server-walking` honest saw 66 cm, 2026-12-08). Sending the missed inputs and letting the cap drop the extras keeps the two together. `BodyInput` lines and the refusal line's `inputs queued` show the queue in playtest logs.
 - **A death destroys the living controller without `OnStopNetwork`:** its tick handlers stay on the `TimeManager`, throw, and stall every later handler. FishNet still calls `OnOwnershipClient`/`OnStopNetwork` on the destroyed component, which must check `this == null`.
 - **FishNet 4 drops RPCs sent from `OnSpawnServer`** (they arrive before the spawn): the timeline's spawn state goes in `WritePayload`/`ReadPayload` (`BodySpawnCopy`).

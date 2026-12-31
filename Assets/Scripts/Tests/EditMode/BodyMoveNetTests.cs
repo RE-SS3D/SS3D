@@ -87,6 +87,48 @@ namespace SS3D.Tests.EditMode
             }
         }
 
+        /// <summary>
+        /// A client that just joined, as measured: its first packets put its ticks 14 behind the server's, then quicker ones 4
+        /// ahead, while the server still steps the inputs that came late. The server puts it into a locker right after.
+        /// </summary>
+        [TestCase(BodyRenderClock.ServerDelayTicks, TestName = "ABodyMovedAsTheOwnersOffsetDrops_IsDrawnThere_OnTheServer")]
+        [TestCase(BodyRenderClock.DelayTicks, TestName = "ABodyMovedAsTheOwnersOffsetDrops_IsDrawnThere_OnAWatcher")]
+        public void ABodyMovedAsTheOwnersOffsetDrops_IsDrawnThere(float delayTicks)
+        {
+            const uint first = 1000;
+            const uint quick = first + 40;
+            const uint moved = quick + 2;
+            const uint queue = 3;
+            Vector3 before = new(-1f, 0f, 0f);
+            Vector3 locker = new(2f, 0f, -1.9f);
+            OwnerTickOffset offset = new();
+            BodyMotionBuffer buffer = new();
+            BodyRenderClock clock = new() { Delay = delayTicks };
+            clock.Add(buffer);
+            uint last = 0;
+            uint drawnThere = 0;
+            for (uint server = first; server < moved + 30; server++)
+            {
+                offset.ToServerTick(server < quick ? server - 14 : server + 4, server);
+                offset.TryMap(server - 14 - queue, server, out uint motionTick);
+                last = ServerStepMotion.NotBefore(ServerStepMotion.Stamp(motionTick, server), last);
+                buffer.Add(new BodyMotionSample
+                {
+                    Tick = last, RootPosition = server < moved ? before : locker, RootRotation = Quaternion.identity,
+                });
+
+                clock.Advance(Tick, 1f / Tick);
+                buffer.Sample(clock.RenderTick, out BodyMotionSample shown);
+                bool there = (shown.RootPosition - locker).sqrMagnitude < 1e-6f;
+                Assert.IsFalse(there && server < moved, "not before it is moved");
+                Assert.IsTrue(there || drawnThere == 0, $"drawn back where it was, {server - moved} ticks after the move");
+                drawnThere = there && drawnThere == 0 ? server : drawnThere;
+            }
+
+            Assert.That(drawnThere, Is.Not.Zero, "never drawn in the locker");
+            Assert.That(drawnThere - moved, Is.LessThanOrEqualTo(3u), "ticks from the move until it is drawn there");
+        }
+
         [Test]
         public void SoftContact_PushesApart_ByTheOverlap()
         {

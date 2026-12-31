@@ -58,6 +58,8 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
+            // Kept across a change of owner: watchers keep the samples they hold.
+            if (IsServerInitialized) _motionCapture.Tick = ServerStepMotion.NotBefore(_motionCapture.Tick, _motionPrevious.Tick);
             bool keyframe = !_hasMotionSent || _motionCapture.Tick - _motionSent.Tick >= KeyframeTicks;
             bool changed = !_hasMotionSent || _motionCapture.Differs(_motionSent);
             if (keyframe || changed)
