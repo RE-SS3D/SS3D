@@ -274,16 +274,17 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>
-        /// Server: the jolt on a body that has one. It drops where it stands, locks up and spasms under yellow arcs, then
-        /// shivers on after it gets up (<see cref="Ragdoll.ServerShock"/>, the cable shock's reaction, with the baton's
-        /// shorter times). The hit's own knockdown, which follows, only keeps it down as long.
+        /// Server: the body drops where it stands, locks up and spasms under yellow arcs, then shivers on after it gets up, and
+        /// stutters all the while (<see cref="Ragdoll.ServerShock"/>, a cable shock's reaction with shorter times). The hit's own
+        /// knockdown, which follows, only keeps it down as long.
         /// </summary>
         private static void ShockBody(GameObject target, float knockdownSeconds)
         {
             Ragdoll ragdoll = target != null ? target.GetComponentInParent<Ragdoll>() : null;
             if (ragdoll != null && ragdoll.IsServerInitialized)
             {
-                ragdoll.ServerShock(knockdownSeconds, StunBatonRules.ShockStiffSeconds, StunBatonRules.ShockJitterSeconds);
+                ragdoll.ServerShock(knockdownSeconds, StunBatonRules.ShockStiffSeconds, StunBatonRules.ShockJitterSeconds,
+                    StunBatonRules.ShockStutterSeconds);
             }
         }
 
