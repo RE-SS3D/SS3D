@@ -73,18 +73,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return count;
         }
 
-        /// <summary>Every pose id with unsaved edits; false when one could not be saved.</summary>
-        public bool SaveAll()
+        /// <summary>Every pose id with unsaved edits.</summary>
+        public void SaveAll(List<string> failed)
         {
             foreach (string poseId in new List<string>(_drafts.Keys))
             {
-                if (IsDirty(poseId) && !Save(poseId))
+                if (IsDirty(poseId) && !TrySave(poseId, out string error))
                 {
-                    return false;
+                    failed.Add($"the {poseId} seat pose: {error}");
                 }
             }
-
-            return true;
         }
 
         public void Close()
@@ -93,10 +91,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         internal bool Save(string poseId)
         {
+            if (!TrySave(poseId, out string error))
+            {
+                _say($"Not saved: {error}", ViewerStatusKind.Error);
+                return false;
+            }
+
+            _say($"Saved the {poseId} seat pose ({_seatsUsing(poseId)} seat(s) sit in it).", ViewerStatusKind.Ok);
+            return true;
+        }
+
+        private bool TrySave(string poseId, out string error)
+        {
             SeatPoseLibrary library = _library();
             if (library == null)
             {
-                _say("Not saved: ProceduralAnimationSettings has no Seat Poses library.", ViewerStatusKind.Error);
+                error = "ProceduralAnimationSettings has no Seat Poses library.";
                 return false;
             }
 
@@ -104,7 +114,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             library.SetPose(draft.ToKeyPose(poseId));
             ViewerAssets.Save(library);
             _saved[poseId] = draft.Clone();
-            _say($"Saved the {poseId} seat pose ({_seatsUsing(poseId)} seat(s) sit in it).", ViewerStatusKind.Ok);
+            error = null;
             return true;
         }
     }

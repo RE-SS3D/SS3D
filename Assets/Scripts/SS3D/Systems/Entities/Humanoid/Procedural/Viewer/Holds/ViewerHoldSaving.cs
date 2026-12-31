@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SS3D.Systems.Entities.Humanoid.Body;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
@@ -65,16 +66,30 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal bool Save(ViewerHoldEdit edit)
         {
             bool prefab = edit.PrefabDirty;
-            bool library = edit.OwnGripsDirty || edit.CombatDirty || edit.HandPosesDirty || edit.DualDirty || edit.PastedAll;
+            bool library = LibraryDirty(edit);
             if (!prefab && !library)
             {
                 _setup.Say($"{edit.Name} has nothing unsaved.", ViewerStatusKind.Info);
                 return true;
             }
 
-            if (library && !SaveLibrary(edit, out string libraryError))
+            if (!TrySave(edit, prefab, library, out string error))
             {
-                _setup.Say($"Not saved: {libraryError}", ViewerStatusKind.Error);
+                _setup.Say($"Not saved: {error}", ViewerStatusKind.Error);
+                return false;
+            }
+
+            _setup.Say(prefab
+                ? $"Saved {edit.Name}. FishNet may also have rewritten its PrefabId: commit that too."
+                : $"Saved {edit.Name}'s grips into the held item poses asset.", ViewerStatusKind.Ok);
+            return true;
+        }
+
+        private bool TrySave(ViewerHoldEdit edit, bool prefab, bool library, out string error)
+        {
+            error = null;
+            if (library && !SaveLibrary(edit, out error))
+            {
                 return false;
             }
 
@@ -82,9 +97,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 ViewerItemCatalog.Entry entry = _setup.Bench.Catalog.Find(edit.Prefab);
                 string path = entry != null ? entry.Path : UnityEditor.AssetDatabase.GetAssetPath(edit.Prefab);
-                if (!ViewerHoldPrefabs.Save(path, edit, out string error))
+                if (!ViewerHoldPrefabs.Save(path, edit, out error))
                 {
-                    _setup.Say($"Not saved: {error}", ViewerStatusKind.Error);
                     return false;
                 }
             }
@@ -96,9 +110,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 _setup.RefreshStyle();
             }
 
-            _setup.Say(prefab
-                ? $"Saved {edit.Name}. FishNet may also have rewritten its PrefabId: commit that too."
-                : $"Saved {edit.Name}'s grips into the held item poses asset.", ViewerStatusKind.Ok);
             return true;
         }
 
@@ -215,18 +226,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>Saves every item with unsaved edits, and the hand poses when they have some.</summary>
-        public bool SaveAll()
+        public void SaveAll(List<string> failed)
         {
             foreach (ViewerHoldEdit edit in _setup.Edits)
             {
-                if (edit.Dirty && !Save(edit))
+                if (edit.Dirty && !TrySave(edit, edit.PrefabDirty, LibraryDirty(edit), out string error))
                 {
-                    return false;
+                    failed.Add($"{edit.Name}: {error}");
                 }
             }
 
-            return !_setup.Bench.HandPoses.AnyDirty || SavePose();
+            if (_setup.Bench.HandPoses.AnyDirty && !_setup.Bench.HandPoses.Save(out string poseError))
+            {
+                failed.Add($"the hold guide: {poseError}");
+            }
         }
+
+        /// <summary>The item has edits that go into the held item poses asset, not into its prefab.</summary>
+        private static bool LibraryDirty(ViewerHoldEdit edit) =>
+            edit.OwnGripsDirty || edit.CombatDirty || edit.HandPosesDirty || edit.DualDirty || edit.PastedAll;
 
         /// <summary>The edits are the viewer's own copies: nothing the game reads has them until they are saved.</summary>
         public void Close()

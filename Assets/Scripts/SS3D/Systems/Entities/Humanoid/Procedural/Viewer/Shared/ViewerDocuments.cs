@@ -44,16 +44,26 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return unsaved.Count > 0 ? string.Join(", ", unsaved) : null;
         }
 
-        /// <summary>Saves every unsaved edit; stops at the first that cannot be saved, whose reason the status keeps.</summary>
-        internal bool SaveAll()
+        /// <summary>Saves every unsaved edit that can be saved; false, with the reasons in the status, when some could not be.</summary>
+        internal bool SaveAll() => SaveAll(out _);
+
+        /// <summary>As <see cref="SaveAll()"/>; <paramref name="failed"/> is each edit that could not be saved, and why.</summary>
+        internal bool SaveAll(out List<string> failed)
         {
+            failed = new List<string>();
             int count = DirtyCount();
             foreach (IViewerDocument document in _all)
             {
-                if (document.DirtyCount() > 0 && !document.SaveAll())
+                if (document.DirtyCount() > 0)
                 {
-                    return false;
+                    document.SaveAll(failed);
                 }
+            }
+
+            if (failed.Count > 0)
+            {
+                _say($"Not saved: {string.Join("; ", failed)}", ViewerStatusKind.Error);
+                return false;
             }
 
             _say(count == 0 ? "Nothing to save." : $"Saved {count} {(count == 1 ? "change" : "changes")}.", count == 0 ? ViewerStatusKind.Info : ViewerStatusKind.Ok);

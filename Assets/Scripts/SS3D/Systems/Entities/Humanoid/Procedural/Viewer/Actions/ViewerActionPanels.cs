@@ -545,7 +545,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }, "ih-btn--wide", "ih-hue-revert");
             Label save = Btn(row, "SAVE SETTINGS", () =>
             {
-                settings.SaveAll();
+                settings.Save();
                 bench.Say("Saved the body settings.", ViewerStatusKind.Ok);
             }, "ih-btn--wide", "ih-btn--primary");
             _refreshers.Add(() =>

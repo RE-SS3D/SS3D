@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Systems.Entities.Humanoid.Procedural.Viewer;
+using SS3D.Systems.Inventory.Containers.Editor;
 using SS3D.Systems.Inventory.Items;
 using UnityEditor;
 using UnityEngine;
@@ -81,6 +83,59 @@ namespace EditorTests
 
             _floor.Undo();
             AssertRotation(Quaternion.AngleAxis(45f, Vector3.right) * Quaternion.Euler(Rest));
+        }
+
+        [Test]
+        public void AnotherItemPickedMidDrag_TheTurnIsAStepOfTheFirst()
+        {
+            Quaternion turn = Quaternion.AngleAxis(30f, Vector3.up);
+            _floor.Drag.Press();
+            _floor.Drag.Track(true);
+            _floor.DragTo(turn);
+
+            _floor.Select(_second);
+            _floor.Drag.Track(false);
+            _floor.Undo();
+            Assert.AreSame(_first, _floor.PickedItem);
+            AssertRotation(Quaternion.Euler(Rest));
+
+            _floor.Redo();
+            Assert.AreSame(_first, _floor.PickedItem);
+            AssertRotation(turn * Quaternion.Euler(Rest));
+        }
+
+        [Test]
+        public void GizmosHiddenMidDrag_TheTurnCanBeUndoneAtOnce()
+        {
+            _floor.Drag.Press();
+            _floor.Drag.Track(true);
+            _floor.DragTo(Quaternion.AngleAxis(30f, Vector3.up));
+
+            _floor.Bench.Tools.Shown = false;
+
+            Assert.IsTrue(_floor.CanUndo);
+        }
+
+        /// <summary>The Floor mode's warning and the audit measure the same thing, so the copy must be the shape the audit sees: skinned parts, folded garments and all.</summary>
+        [Test]
+        public void EveryItem_LiesInTheViewer_AsTheRestPoseAuditMeasuresIt()
+        {
+            List<string> wrong = new();
+            foreach (string path in ItemRestPoseRecipe.FindItemPrefabPathsBaseFirst())
+            {
+                Item prefab = AssetDatabase.LoadAssetAtPath<Item>(path);
+                bool audited = ItemRestPoseAudit.TryRestSize(prefab, out Vector3 expected);
+                Transform copy = ViewerHeldItem.CopyLying(prefab.gameObject, _host.transform);
+                copy.SetPositionAndRotation(Vector3.zero, prefab.WorldRestRotation);
+                bool shown = ItemRestPoseAudit.TryBounds(copy, out Bounds bounds);
+                Object.DestroyImmediate(copy.gameObject);
+                if (shown != audited || (shown && Vector3.Distance(expected, bounds.size) > 0.001f))
+                {
+                    wrong.Add($"{path}: {(shown ? bounds.size.ToString("F3") : "nothing")}, audited {(audited ? expected.ToString("F3") : "nothing")}");
+                }
+            }
+
+            Assert.IsEmpty(wrong, string.Join("\n", wrong));
         }
 
         private static GameObject NewItem(string name)

@@ -39,8 +39,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private Transform _primaryHand;
         private bool _primaryHandLeft;
         private float _holdStartTime;
-        /// <summary>Items whose grip was captured again and is not saved.</summary>
-        private readonly HashSet<GameObject> _captured = new();
         private readonly Quaternion[][] _mirroredFingerSources = new Quaternion[2][];
         private readonly Quaternion[][] _mirroredFingers = new Quaternion[2][];
 
@@ -206,36 +204,28 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (_viewer.PoseStore != null && !_viewer.PoseStore.SaveAll(out string error))
             {
                 UnityEngine.Debug.LogWarning($"[ViewerHeldPlacement] Not saved: {error}.");
-                return;
             }
-
-            _captured.Clear();
         }
 
         public string Title => "captured grips";
 
         /// <summary>How many items' grips were captured again and are not saved.</summary>
-        public int DirtyCount() => _captured.Count;
+        public int DirtyCount() => _viewer.PoseStore != null ? _viewer.PoseStore.CapturedCount : 0;
 
         /// <summary>Writes the captured items' grips from the viewer's working copy into the asset; other items' edits stay unsaved.</summary>
-        public bool SaveAll()
+        public void SaveAll(List<string> failed)
         {
-            foreach (GameObject item in new List<GameObject>(_captured))
+            foreach (GameObject item in _viewer.PoseStore.Captured())
             {
                 if (!_viewer.PoseStore.SaveItem(item, out string error))
                 {
-                    _viewer.Workbench.Say($"Not saved: {error}.", ViewerStatusKind.Error);
-                    return false;
+                    failed.Add($"{item.name}'s captured grip: {error}");
                 }
-
-                _captured.Remove(item);
             }
-
-            return true;
         }
 
         /// <summary>The captures are in the viewer's working copy: nothing the game reads has them until they are saved.</summary>
-        public void Close() => _captured.Clear();
+        public void Close() => _viewer.PoseStore?.ForgetCaptures();
 
         private Quaternion[] ReadFingers(bool left)
         {
@@ -470,13 +460,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             GUI.enabled = !_primaryHandLeft && !_oneHanded;
             if (GUILayout.Button("Capture its grip from the twin again") && CaptureFromTwin())
             {
-                _captured.Add(_heldPrefab);
+                _viewer.PoseStore?.MarkCaptured(_heldPrefab);
             }
 
-            GUI.enabled = _captured.Count > 0;
-            if (GUILayout.Button(_captured.Count > 0 ? $"Save the captured grips ({_captured.Count})" : "Save the captured grips"))
+            int captured = DirtyCount();
+            GUI.enabled = captured > 0;
+            if (GUILayout.Button(captured > 0 ? $"Save the captured grips ({captured})" : "Save the captured grips"))
             {
-                SaveAll();
+                List<string> failed = new();
+                SaveAll(failed);
+                if (failed.Count > 0)
+                {
+                    _viewer.Workbench.Say($"Not saved: {string.Join("; ", failed)}", ViewerStatusKind.Error);
+                }
             }
 
             GUI.enabled = true;

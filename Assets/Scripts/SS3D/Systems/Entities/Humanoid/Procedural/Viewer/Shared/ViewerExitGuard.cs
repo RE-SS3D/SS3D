@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -85,10 +86,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             if (Asks(out string unsaved) && EditorUtility.DisplayDialog(DialogTitle, $"Not saved: {unsaved}.", "Save", "Discard"))
             {
-                _documents.SaveAll();
+                SaveWhatCanBe();
             }
 
             _answeredFrame = Time.frameCount;
+        }
+
+        /// <summary>Saves before an exit that cannot be called off: what could not be saved is lost with the panel, so the console says why.</summary>
+        internal void SaveWhatCanBe()
+        {
+            _documents.SaveAll(out List<string> failed);
+            foreach (string reason in failed)
+            {
+                UnityEngine.Debug.LogError($"[ProceduralAnimationViewer] Not saved: {reason}");
+            }
         }
 
         private bool Asks(out string unsaved)

@@ -1,7 +1,9 @@
+using System.Collections.Generic;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using UnityEditor;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
@@ -149,11 +151,69 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return itemRoot.Find(PathFrom(prefab.transform, source));
         }
 
+        /// <summary>
+        /// The copy of an item as it lies about: shown as the game shows one (<see cref="ItemPlacementApplier.ShowCopy"/>: a garment
+        /// folded, every part drawn), so it is the shape the check that items lie flat measures. That is done on the prefab's loaded
+        /// contents, where no component of the item wakes up.
+        /// </summary>
+        internal static Transform CopyLying(GameObject prefab, Transform parent)
+        {
+            GameObject contents = PrefabUtility.LoadPrefabContents(AssetDatabase.GetAssetPath(prefab));
+            try
+            {
+                ItemPlacementApplier.ShowCopy(contents.GetComponent<Item>());
+                return CopyVisual(contents.transform, parent);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(contents);
+            }
+        }
+
         internal static Transform CopyVisual(Transform source, Transform parent)
+        {
+            Dictionary<Transform, Transform> copies = new();
+            Transform copy = CopyTree(source, parent, copies);
+            foreach (SkinnedMeshRenderer skinned in source.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                CopySkinned(skinned, copies);
+            }
+
+            return copy;
+        }
+
+        /// <summary>A skinned part (an arm lying about): the same mesh on the copies of its bones. A bone outside what was copied is left out.</summary>
+        private static void CopySkinned(SkinnedMeshRenderer source, Dictionary<Transform, Transform> copies)
+        {
+            Transform[] bones = source.bones;
+            for (int i = 0; i < bones.Length; i++)
+            {
+                bones[i] = CopyOf(bones[i], copies);
+            }
+
+            SkinnedMeshRenderer copy = copies[source.transform].gameObject.AddComponent<SkinnedMeshRenderer>();
+            copy.sharedMesh = source.sharedMesh;
+            copy.sharedMaterials = source.sharedMaterials;
+            copy.bones = bones;
+            copy.rootBone = CopyOf(source.rootBone, copies);
+            copy.localBounds = source.localBounds;
+            copy.updateWhenOffscreen = source.updateWhenOffscreen;
+            copy.enabled = source.enabled;
+            for (int i = 0; source.sharedMesh != null && i < source.sharedMesh.blendShapeCount; i++)
+            {
+                copy.SetBlendShapeWeight(i, source.GetBlendShapeWeight(i));
+            }
+        }
+
+        private static Transform CopyOf(Transform source, Dictionary<Transform, Transform> copies) =>
+            source != null && copies.TryGetValue(source, out Transform copy) ? copy : null;
+
+        private static Transform CopyTree(Transform source, Transform parent, Dictionary<Transform, Transform> copies)
         {
             GameObject copy = new(source.name);
             copy.SetActive(source.gameObject.activeSelf);
             Transform copyTransform = copy.transform;
+            copies[source] = copyTransform;
             copyTransform.SetParent(parent, false);
             copyTransform.localPosition = source.localPosition;
             copyTransform.localRotation = source.localRotation;
@@ -169,7 +229,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             for (int i = 0; i < source.childCount; i++)
             {
-                CopyVisual(source.GetChild(i), copyTransform);
+                CopyTree(source.GetChild(i), copyTransform, copies);
             }
 
             return copyTransform;

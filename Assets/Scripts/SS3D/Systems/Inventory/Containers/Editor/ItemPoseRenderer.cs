@@ -28,11 +28,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         public static readonly Vector3 FloorView = new Vector3(-0.45f, -0.6f, -0.65f).normalized;
 
         /// <summary>
-        /// Level view from the side. Judge "lies flat" from here: upright and flat look alike from the diagonal view.
-        /// </summary>
-        public static readonly Vector3 FloorSideView = new Vector3(-0.5f, 0f, -1f).normalized;
-
-        /// <summary>
         /// Edge of the unrendered cube framed around the hand, so the hand and forearm show. The generator frames the
         /// cube's corners, so the view spans about 1.7 times this.
         /// </summary>

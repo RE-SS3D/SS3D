@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -13,6 +14,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// </summary>
     public sealed class ViewerPoseStore
     {
+        private readonly HashSet<GameObject> _captured = new();
+
         public ViewerPoseStore(HeldItemPoseLibrary asset)
         {
             Asset = asset;
@@ -33,6 +36,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The copy the viewer's bodies read and its modes edit, or null when the viewer has no asset.</summary>
         public HeldItemPoseLibrary Working { get; }
 
+        /// <summary>How many items' grips were captured again and are not in the asset yet.</summary>
+        internal int CapturedCount => _captured.Count;
+
+        /// <summary>The items whose grips were captured again and are not in the asset yet.</summary>
+        internal List<GameObject> Captured() => new(_captured);
+
+        /// <summary>The working copy has a new capture of the item's grip: unsaved until the item is written, whoever writes it.</summary>
+        internal void MarkCaptured(GameObject item) => _captured.Add(item);
+
+        /// <summary>The captures are not to be saved any more (the viewer is going).</summary>
+        internal void ForgetCaptures() => _captured.Clear();
+
         /// <summary>Writes everything the working copy has for one item into the asset (every hold and hand pose of it), and saves the asset.</summary>
         public bool SaveItem(GameObject item, out string error)
         {
@@ -49,6 +64,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             CopyItem(Working, Asset, item);
             Write();
+            _captured.Remove(item);
             return true;
         }
 
@@ -86,6 +102,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Asset.hideFlags = flags;
             Asset.name = name;
             Write();
+            _captured.Clear();
             return true;
         }
 

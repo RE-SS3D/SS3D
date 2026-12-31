@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
@@ -27,11 +28,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         public int DirtyCount() => Dirty ? 1 : 0;
 
-        public bool SaveAll()
+        public void SaveAll(List<string> failed) => Save();
+
+        internal void Save()
         {
             ViewerAssets.Save(_settings);
             Remember();
-            return true;
         }
 
         public void Close() => Revert();

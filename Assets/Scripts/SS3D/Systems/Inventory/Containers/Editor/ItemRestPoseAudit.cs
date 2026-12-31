@@ -69,7 +69,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             bounds = default;
             foreach (Renderer renderer in item.GetComponentsInChildren<Renderer>())
             {
-                if (renderer is ParticleSystemRenderer || !renderer.enabled)
+                // A mesh renderer with no mesh (some organs' roots) draws nothing, but still has an empty box at its origin.
+                if (renderer is ParticleSystemRenderer || !renderer.enabled
+                    || (renderer is MeshRenderer && !(renderer.TryGetComponent(out MeshFilter filter) && filter.sharedMesh != null)))
                 {
                     continue;
                 }

@@ -46,8 +46,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private Seat _selected;
         private Transform _copy;
         private int _bone;
-        private ViewerSeatSnapshot _dragBefore;
-        private bool _dragOpen;
+        private readonly ViewerDragStep<ViewerSeatSnapshot> _drag;
 
         // The Roll preview: the loop, the flop on top, and where the body stood when it started.
         private readonly ViewerSeatRoll _roll = new();
@@ -61,6 +60,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             : base(bench)
         {
             _scrub = ViewerScrubEdit.Steps(_history.Hold, _history.Release);
+            _drag = new ViewerDragStep<ViewerSeatSnapshot>(_history, Capture);
             Drafts = new ViewerSeatDrafts(() => Settings != null ? Settings.SeatPoses : null, SeatsUsing, Say);
         }
 
@@ -185,18 +185,30 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             SetRolling(false);
             _shown = false;
-            _gizmo.Cancel();
-            _dragOpen = false;
+            StopEdits();
             DisposeCopy();
         }
 
-        public void Undo() => Bench.Step(_history, Restore, true);
+        public void Undo()
+        {
+            StopEdits();
+            Bench.Step(_history, Restore, true);
+        }
 
-        public void Redo() => Bench.Step(_history, Restore, false);
+        public void Redo()
+        {
+            StopEdits();
+            Bench.Step(_history, Restore, false);
+        }
 
         internal override void HandleKeys(Keyboard keyboard) => ViewerSharedKeys.Edit(keyboard, Bench, this, () => SaveCurrent());
 
-        internal override void StopEdits() => _gizmo.Cancel();
+        /// <summary>Lets go of a handle held: how far it moved the pose is a step of its own.</summary>
+        internal override void StopEdits()
+        {
+            _gizmo.Cancel();
+            _drag.End();
+        }
 
         internal override IViewerModePanel CreatePanel(ViewerWidgets ui) => new ViewerSeatPanel(this, ui);
 
@@ -212,6 +224,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal void Select(Seat seat)
         {
             SetRolling(false);
+            StopEdits();
             _selected = seat;
             DisposeCopy();
             if (seat == null || !_shown)
@@ -229,8 +242,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         internal void SelectBone(int bone)
         {
+            StopEdits();
             _bone = Mathf.Clamp(bone, 0, Bones.Length - 1);
-            _gizmo.Cancel();
         }
 
         private void Scan()
@@ -588,14 +601,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Camera camera = Viewer.View != null ? Viewer.View.Camera : null;
             if (camera == null || !Bench.Tools.Shown || !TryBuildFrame(out Transform bone))
             {
-                _gizmo.Cancel();
+                StopEdits();
                 return;
             }
 
             ViewerGizmo.Pointer pointer = ViewerTools.ReadPointer();
             if (pointer.Down && !_gizmo.Dragging)
             {
-                _dragBefore = Capture();
+                _drag.Press();
             }
 
             if (_gizmo.Tick(camera, _frame, pointer, out Vector3 move, out Quaternion turn))
@@ -603,18 +616,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 Drag(bone, move, turn);
             }
 
-            if (_gizmo.Dragging)
-            {
-                _dragOpen = true;
-            }
-            else if (_dragOpen)
-            {
-                _dragOpen = false;
-                if (_dragBefore != null)
-                {
-                    _history.Push("drag", _dragBefore, Capture(), Time.unscaledTime, false);
-                }
-            }
+            _drag.Track(_gizmo.Dragging);
 
             if (pointer.Down && !pointer.Blocked && !_gizmo.Dragging && _gizmo.Hover < 0)
             {

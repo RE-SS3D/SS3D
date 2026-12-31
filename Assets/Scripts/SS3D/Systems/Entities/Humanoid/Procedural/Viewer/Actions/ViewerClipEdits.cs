@@ -229,14 +229,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             // An edit still open (a drag held) is not a clip to save yet.
-            if (!Open && SaveAll())
+            if (!Open)
             {
+                SaveClips();
                 _editor.Bench.Say($"Saved {string.Join(", ", unsaved)}.", ViewerStatusKind.Ok);
             }
         }
 
+        public void SaveAll(List<string> failed) => SaveClips();
+
         /// <summary>Writes every action's changed clip into the action library and saves it; an edit still open is finished first.</summary>
-        public bool SaveAll()
+        private void SaveClips()
         {
             while (Open)
             {
@@ -252,7 +255,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             _editor.Bench.Viewer.ClipCapture.SaveActionLibrary();
-            return true;
         }
 
         /// <summary>The selected action's clip back as last saved: one undo step.</summary>

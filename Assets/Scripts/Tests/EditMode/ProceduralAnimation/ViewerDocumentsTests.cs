@@ -3,11 +3,13 @@ using NUnit.Framework;
 using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Entities.Humanoid.Procedural.Viewer;
 using UnityEditor;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace EditorTests
 {
     /// <summary>
-    /// What the viewer edits and saves (<see cref="IViewerDocument"/>): SAVE ALL covers every kind and stops at one that cannot be
+    /// What the viewer edits and saves (<see cref="IViewerDocument"/>): SAVE ALL covers every kind, whether or not another can be
     /// saved, and the body's settings, edited in place, go back to what is saved when they are reverted or the viewer closes.
     /// </summary>
     public class ViewerDocumentsTests
@@ -37,7 +39,7 @@ namespace EditorTests
         }
 
         [Test]
-        public void SaveAll_StopsAtADocumentThatCannotBeSaved_AndLeavesItsReason()
+        public void SaveAll_GoesOnPastADocumentThatCannotBeSaved_AndSaysWhy()
         {
             FakeDocument stuck = new("stuck", 1) { CanSave = false };
             FakeDocument after = new("after", 1);
@@ -45,8 +47,22 @@ namespace EditorTests
 
             Assert.IsFalse(documents.SaveAll());
 
-            Assert.AreEqual(0, after.Saves);
-            Assert.IsEmpty(_said);
+            Assert.AreEqual(1, after.Saves);
+            Assert.AreEqual("stuck: 1", documents.Unsaved());
+            CollectionAssert.AreEqual(new[] { "Not saved: stuck is stuck" }, _said);
+        }
+
+        [Test]
+        public void AnExitThatCannotBeCalledOff_SavesTheRest_AndTheConsoleSaysWhatWasLost()
+        {
+            FakeDocument stuck = new("stuck", 1) { CanSave = false };
+            FakeDocument after = new("after", 1);
+            using ViewerExitGuard guard = new(new ViewerDocuments((text, _) => _said.Add(text), stuck, after));
+
+            LogAssert.Expect(LogType.Error, "[ProceduralAnimationViewer] Not saved: stuck is stuck");
+            guard.SaveWhatCanBe();
+
+            Assert.AreEqual(1, after.Saves);
         }
 
         [Test]
@@ -118,11 +134,17 @@ namespace EditorTests
 
             public int DirtyCount() => _dirty;
 
-            public bool SaveAll()
+            public void SaveAll(List<string> failed)
             {
                 Saves++;
-                _dirty = CanSave ? 0 : _dirty;
-                return CanSave;
+                if (CanSave)
+                {
+                    _dirty = 0;
+                }
+                else
+                {
+                    failed.Add($"{Title} is stuck");
+                }
             }
 
             public void Close() => Closes++;

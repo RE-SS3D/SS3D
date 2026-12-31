@@ -26,19 +26,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private readonly ViewerGizmo _gizmo = new();
         private readonly ViewerGizmo.Frame _frame = new() { Tool = ViewerGizmo.Tool.Rotate };
         private readonly ViewerScrubEdit _scrub;
+        private readonly ViewerDragStep<ViewerFloorSnapshot> _drag;
 
         private ViewerFloorPanel _panel;
         private GameObject _picked;
         private Transform _copy;
         private Bounds _bounds;
         private bool _hasBounds;
-        private ViewerFloorSnapshot _dragBefore;
-        private bool _dragOpen;
 
         internal ViewerFloorEdit(ViewerWorkbench bench)
             : base(bench)
         {
-            bench.Tools.DragDropped += _gizmo.Cancel;
+            _drag = new ViewerDragStep<ViewerFloorSnapshot>(_history, Capture);
+            bench.Tools.DragDropped += StopEdits;
             _scrub = ViewerScrubEdit.Steps(_history.Hold, _history.Release);
         }
 
@@ -66,6 +66,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The pose shown: the item's draft, or what its prefab has.</summary>
         internal ViewerFloorPose Current => PoseOf(_picked);
 
+        /// <summary>The ring drag under way, as an undo step.</summary>
+        internal ViewerDragStep<ViewerFloorSnapshot> Drag => _drag;
+
         internal bool CurrentDirty => IsDirty(_picked);
 
         /// <summary>Why the pose shown would fail the check that items lie flat, or null when it passes.</summary>
@@ -83,7 +86,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            _gizmo.Cancel();
+            StopEdits();
             _picked = prefab;
             Bench.Catalog.LastPicked = prefab;
             if (Active)
@@ -113,9 +116,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Say($"Reverted {_picked.name}'s floor pose to what is saved.", ViewerStatusKind.Info);
         }
 
-        public void Undo() => Bench.Step(_history, Restore, true);
+        public void Undo()
+        {
+            StopEdits();
+            Bench.Step(_history, Restore, true);
+        }
 
-        public void Redo() => Bench.Step(_history, Restore, false);
+        public void Redo()
+        {
+            StopEdits();
+            Bench.Step(_history, Restore, false);
+        }
 
         // Saving --------------------------------------------------------------------------------------------------------------
 
@@ -132,20 +143,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            Save(_picked);
+            if (!TrySave(_picked, out string error))
+            {
+                Say($"Not saved: {error}", ViewerStatusKind.Error);
+                return;
+            }
+
+            Say($"Saved {_picked.name}'s floor pose. Items already placed in saved maps keep the rotation they were saved with.", ViewerStatusKind.Ok);
         }
 
-        public bool SaveAll()
+        public void SaveAll(List<string> failed)
         {
             foreach (GameObject prefab in new List<GameObject>(_drafts.Keys))
             {
-                if (IsDirty(prefab) && !Save(prefab))
+                if (IsDirty(prefab) && !TrySave(prefab, out string error))
                 {
-                    return false;
+                    failed.Add($"{prefab.name}'s floor pose: {error}");
                 }
             }
-
-            return true;
         }
 
         public int DirtyCount()
@@ -164,17 +179,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
         }
 
-        private bool Save(GameObject prefab)
+        private bool TrySave(GameObject prefab, out string error)
         {
-            ViewerFloorPose draft = _drafts[prefab];
-            if (!ItemPoseEdit.EditPrefab(AssetDatabase.GetAssetPath(prefab), draft.WriteTo, out string error))
+            if (!ItemPoseEdit.EditPrefab(AssetDatabase.GetAssetPath(prefab), _drafts[prefab].WriteTo, out error))
             {
-                Say($"Not saved: {error}", ViewerStatusKind.Error);
                 return false;
             }
 
             _drafts.Remove(prefab);
-            Say($"Saved {prefab.name}'s floor pose. Items already placed in saved maps keep the rotation they were saved with.", ViewerStatusKind.Ok);
             return true;
         }
 
@@ -194,10 +206,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             DisposeCopy();
         }
 
+        /// <summary>Lets go of a ring held: how far it turned the item is a step of its own.</summary>
         internal override void StopEdits()
         {
             _gizmo.Cancel();
-            _dragOpen = false;
+            _drag.End();
         }
 
         internal override void Tick()
@@ -251,7 +264,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             DisposeCopy();
             GameObject holder = new("On the floor: " + _picked.name);
             holder.transform.SetParent(Viewer.transform, false);
-            _copy = ViewerHeldItem.CopyVisual(_picked.transform, holder.transform);
+            _copy = ViewerHeldItem.CopyLying(_picked, holder.transform);
             Place();
         }
 
@@ -298,7 +311,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Camera camera = Viewer.View.Camera;
             if (camera == null || !Bench.Tools.Shown)
             {
-                _gizmo.Cancel();
+                StopEdits();
                 return;
             }
 
@@ -306,25 +319,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             ViewerGizmo.Pointer pointer = ViewerTools.ReadPointer();
             if (pointer.Down && !_gizmo.Dragging)
             {
-                _dragBefore = Capture();
+                _drag.Press();
             }
 
             if (_gizmo.Tick(camera, _frame, pointer, out Vector3 _, out Quaternion turn))
             {
-                ViewerFloorPose pose = Current;
-                _drafts[_picked] = pose.WithRotation((turn * pose.Rotation).normalized);
+                DragTo(turn);
                 Place();
             }
 
-            if (_gizmo.Dragging)
-            {
-                _dragOpen = true;
-            }
-            else if (_dragOpen)
-            {
-                _dragOpen = false;
-                _history.Push("drag", _dragBefore, Capture(), Time.unscaledTime, false);
-            }
+            _drag.Track(_gizmo.Dragging);
+        }
+
+        /// <summary>A ring's turn since the last frame: straight into the draft, one step when the drag ends.</summary>
+        internal void DragTo(Quaternion turn)
+        {
+            ViewerFloorPose pose = Current;
+            _drafts[_picked] = pose.WithRotation((turn * pose.Rotation).normalized);
         }
 
         /// <summary>The rings, on the middle of the item. They hold still through a drag: the middle rises and falls as the item turns.</summary>
