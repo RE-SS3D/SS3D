@@ -131,6 +131,15 @@ namespace SS3D.Systems.Furniture
             }
         }
 
+        /// <summary>Keeps a door that is to shut where it is for <paramref name="seconds"/> more: someone is still on their way in.</summary>
+        public void WaitToShut(float seconds)
+        {
+            if (!_open)
+            {
+                _holdFor = seconds;
+            }
+        }
+
         /// <summary>What lies inside is there: the door swings.</summary>
         public void LetGo() => _holdFor = 0f;
 

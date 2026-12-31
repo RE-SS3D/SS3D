@@ -36,8 +36,8 @@ namespace SS3D.Systems.Interactions
         private int ChooseInteractionClip(IInteraction interaction, InteractionEvent interactionEvent, out Vector3 targetPoint)
         {
             targetPoint = InteractionFacing.TargetPoint(interaction, interactionEvent);
-            bool closesLocker = interaction is LockerDoorInteraction locker && !locker.OpensDoor;
-            return InteractionAnimation.ChooseClip(interaction.Clip, targetPoint.y - transform.position.y, closesLocker);
+            float height = targetPoint.y - transform.position.y;
+            return interaction is LockerDoorInteraction door ? door.ChooseClip(transform.position, height) : InteractionAnimation.ChooseClip(interaction.Clip, height);
         }
 
         /// <summary>

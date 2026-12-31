@@ -35,6 +35,12 @@ namespace SS3D.Systems.Audio
         /// <summary>Air thin enough to count as space, for the space bed.</summary>
         private const float SpaceBedAir = 0.05f;
 
+        /// <summary>What the shut door of a locker lets through to whoever is in it, as a share of the air's own.</summary>
+        private const float ThroughDoor = 0.5f;
+
+        /// <summary>That door dulls the world this fast, a share a second.</summary>
+        private const float DoorFollowPerSecond = 4f;
+
         private readonly AmbienceScheduler _scheduler = new(new System.Random());
         private readonly ListenerAirTracker _air = new();
         private readonly AudioSource[] _windSources = new AudioSource[AudioAirState.WindLayerCount];
@@ -54,6 +60,7 @@ namespace SS3D.Systems.Audio
         private bool _nearStation = true;
         private float _occasionalVolume;
         private float _nextPollTime;
+        private float _door = 1f;
 
         /// <summary>Wind where the listener stands, in m/s, from this client's own atlas.</summary>
         public float ListenerWindSpeed => _air.WindSpeed;
@@ -108,6 +115,7 @@ namespace SS3D.Systems.Audio
             _nearStation = true;
             _occasionalVolume = 0f;
             _air.Reset();
+            _door = 1f;
             AudioSourceOcclusion.ListenerAir = _air.Air;
 
             SilenceSource(_activeSource);
@@ -189,7 +197,8 @@ namespace SS3D.Systems.Audio
                 DriveBreathing();
             }
 
-            AudioSourceOcclusion.ListenerAir = _air.Air;
+            _door = Mathf.MoveTowards(_door, StowRegistry.IsBehindDoor(_listenerTarget) ? ThroughDoor : 1f, DoorFollowPerSecond * Time.deltaTime);
+            AudioSourceOcclusion.ListenerAir = Around;
 
             DriveCrossfade();
             DriveAirBed();
@@ -256,11 +265,17 @@ namespace SS3D.Systems.Audio
             _inactiveSource = outgoing;
         }
 
+        /// <summary>
+        /// How well sound carries to the player: the air where they stand, and the door of a locker they are shut in. Their own
+        /// breathing goes by the air alone.
+        /// </summary>
+        private float Around => _air.Air * _door;
+
         private void DriveCrossfade()
         {
             float step = CrossfadeVolumePerSecond * Time.deltaTime;
             bool bedRunning = _currentProfile != null && (_equipmentPowered || !_currentProfile.PowerGated);
-            float activeTarget = bedRunning ? _currentProfile.BedVolume * _air.Air : 0f;
+            float activeTarget = bedRunning ? _currentProfile.BedVolume * Around : 0f;
 
             _activeSource.volume = Mathf.MoveTowards(_activeSource.volume, activeTarget, step);
             _inactiveSource.volume = Mathf.MoveTowards(_inactiveSource.volume, 0f, step);
@@ -275,7 +290,7 @@ namespace SS3D.Systems.Audio
         private void DriveAirBed()
         {
             AmbienceProfileCatalog catalog = AmbienceProfileCatalog.Instance;
-            float target = _listenerTarget != null ? catalog.AirBedVolume * _air.Air : 0f;
+            float target = _listenerTarget != null ? catalog.AirBedVolume * Around : 0f;
             _airSource.volume = Mathf.MoveTowards(_airSource.volume, target, CrossfadeVolumePerSecond * Time.deltaTime);
             SyncLoop(_airSource, catalog.AirBed);
         }
@@ -287,7 +302,7 @@ namespace SS3D.Systems.Audio
             int layers = Mathf.Min(_windSources.Length, catalog.WindLayers.Length);
             for (int i = 0; i < layers; i++)
             {
-                _windSources[i].volume = AudioAirState.WindGain(i, _air.WindSpeed) * catalog.WindVolume * _air.Air;
+                _windSources[i].volume = AudioAirState.WindGain(i, _air.WindSpeed) * catalog.WindVolume * Around;
                 SyncLoop(_windSources[i], catalog.WindLayers[i]);
             }
         }
@@ -350,7 +365,7 @@ namespace SS3D.Systems.Audio
         /// <summary>One clock across rooms, so a walk through short rooms can't keep putting a sound off.</summary>
         private void DriveOccasionalSounds()
         {
-            _occasionalSource.volume = _occasionalVolume * _air.Air;
+            _occasionalSource.volume = _occasionalVolume * Around;
 
             if (_currentProfile == null || _occasionalSource.isPlaying
                 || !_scheduler.TryPick(Time.time, _currentProfile.Occasional.Length, out int index))
@@ -361,7 +376,7 @@ namespace SS3D.Systems.Audio
             AudioClip clip = _currentProfile.Occasional[index];
             _occasionalSource.clip = clip;
             _occasionalVolume = _currentProfile.OccasionalVolume;
-            _occasionalSource.volume = _occasionalVolume * _air.Air;
+            _occasionalSource.volume = _occasionalVolume * Around;
             _occasionalSource.Play();
             _scheduler.ScheduleAfter(Time.time + clip.length);
         }

@@ -122,6 +122,13 @@ namespace EditorTests
         }
 
         [Test]
+        public void TheResistKeyWorksAtALockerDoorOnceTheHandsAreFree()
+        {
+            Assert.AreEqual(ResistWay.ShutIn, ResistInput.WayOut(cuffed: false, held: false, shutIn: true));
+            Assert.AreEqual(ResistWay.Cuffs, ResistInput.WayOut(cuffed: true, held: false, shutIn: true));
+        }
+
+        [Test]
         public void TheVerbsTakeNoFreeHand_AndAreNeverAPlainClick()
         {
             foreach (System.Type verb in new[] { typeof(TightenGrabInteraction), typeof(ResistGrabInteraction) })

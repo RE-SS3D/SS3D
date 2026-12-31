@@ -110,11 +110,11 @@ A plain click never starts a drag, on a body, furniture or an item; only Ctrl + 
 
 **Shove is F, in help or harm** (owner request 2026-12-12). /tg/station folded its disarm intent into the shove, a right click in combat mode; here F always shoves, so a shove never waits on the toggle (owner, 2026-12-12). The hand pushes open, not as a fist. F shoves whatever is under the cursor within arm's reach, and costs the same short recovery as a swing (`combat.md` §2), which keeps it from being spammed. The toggle moved from F to 2 to make room, and holding the shove on a key rather than a chorded click keeps the mouse free for aiming. What a shove does follows /tg/'s `disarm`:
 
-- **A person** is pushed about a tile away. Pushed into a wall, a closed door, a locker or another person within that tile, they fall instead, for about two seconds (`combat.md` §5). Someone already on the floor is pushed along and drops what is in their active hand. You can't shove from the floor, someone seated, or someone being dragged.
+- **A person** is pushed about a tile away. Pushed into a wall, a closed door, a locker or another person within that tile, they fall instead, for about two seconds (`combat.md` §5). Pushed into an open locker, they go in it and the door shuts (`inventory-storage.md` §8). Someone already on the floor is pushed along and drops what is in their active hand. You can't shove from the floor, someone seated, or someone being dragged.
 - **A loose item** is knocked away, lighter ones further. None is exempt: one too heavy just barely moves (owner, 2026-12-25). Only one fixed in place, such as an armed charge on a wall, stays put.
 - **Unbolted furniture** (a locker, a crate) slides about a tile and stops at a wall. Bolted furniture doesn't move.
 
-/tg/ only shoves mobs: an object is pushed there by walking into it. Shoving items and furniture is the owner's addition, so one key means "push that" whatever it is. Shoving someone into an open locker, and a staggered target dropping its gun to a shove (both in /tg/), are not in this pass.
+/tg/ only shoves mobs: an object is pushed there by walking into it. Shoving items and furniture is the owner's addition, so one key means "push that" whatever it is. A staggered target dropping its gun to a shove, as in /tg/, is not in this pass.
 
 **Climbing furniture is in the right-click menu** (owner, 2026-12-29). **Climb onto**, on a table next to you, puts you on top of it, as dragging yourself onto one does on /tg/ (`code/datums/elements/climbable.dm`). It has no key and never answers a plain click, so nobody ends up on a table by accident.
 
@@ -143,7 +143,7 @@ A plain click never starts a drag, on a body, furniture or an item; only Ctrl + 
 - **Slamming them on a table.** With a hold or a choke, in harm and with the active hand empty, a click on a table next to you puts them on it hard (`combat.md` §5).
 - The held player sees a **Held** or **Choked** alert (§9) that names the resist key.
 
-**One resist key** (C; /tg/'s B opens the build menu here). It does whichever of these is most urgent: rolls out a fire you are burning with (`combat.md` §3), works at your cuffs, gets you out of a hold, or gets you up from a seat, which holding run does too. Like the run key it leaves you on a vehicle until that has stopped (`cleaning.md` §4a).
+**One resist key** (C; /tg/'s B opens the build menu here). It does whichever of these is most urgent: rolls out a fire you are burning with (`combat.md` §3), works at your cuffs, gets you out of a hold, opens or forces the door of a locker you are shut in (`inventory-storage.md` §8), or gets you up from a seat, which holding run does too. Like the run key it leaves you on a vehicle until that has stopped (`cleaning.md` §4a).
 
 The other two ways to move and stop someone are unchanged:
 

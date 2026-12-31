@@ -1,5 +1,6 @@
 using SS3D.Core;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Systems.Vision;
 using System.Collections.Generic;
@@ -24,8 +25,10 @@ namespace SS3D.Systems.Npc
         public static bool IsValidTarget(HealthState state, bool conscious) =>
             conscious && (state == HealthState.Healthy || state == HealthState.Downed);
 
+        /// <summary>Nor does anyone hidden in a locker or a disposal unit, even one it was after.</summary>
         public static bool IsValidTarget(HumanHealthController health) =>
-            health != null && health.IsSpawned && IsValidTarget(health.Snapshot.State, health.Snapshot.IsConscious);
+            health != null && health.IsSpawned && !StowRegistry.IsHidden(health.gameObject)
+            && IsValidTarget(health.Snapshot.State, health.Snapshot.IsConscious);
 
         /// <summary>Fills <paramref name="seen"/> with every valid person within <paramref name="range"/> metres in sight of <paramref name="eye"/>.</summary>
         public static void GatherSeen(Vector3 eye, float range, List<NpcSeenTarget> seen)

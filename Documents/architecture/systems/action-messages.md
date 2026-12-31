@@ -13,6 +13,8 @@ Short narrated lines for what an animation alone doesn't explain ([action-messag
 - **Close** — filtered on the server to `CloseRange` (2.5 m).
 - **TargetOnly** — the target's owner only. The actor never gets their own line, so a line for the one who did it goes out with no actor (`TellActor`, Extension points).
 
+A line whose actor is behind a locker's door or in a disposal pipe (`StowRegistry`, [disposal](disposal.md)) goes out as TargetOnly whatever its level (`ActionMessageRecipients.LevelFor`): a client could not drop it by sight, since the locker itself is in view.
+
 `CommsFeedController` binds both client events, `ClientLineReceived` (an `ActionLine`) and `ClientWarningReceived`, and does two things with each line ([chat-audio-screens](chat-audio-screens.md)):
 
 - **The action feed**, top centre of `UiLayer.Hud`: `ActionFeedModel` (pure; five lines, 5 s and a 0.4 s fade, a repeat counted, the oldest of the lowest `ActionFeedKind` dropped when full) drawn by `ActionFeedView` inside `CommsFeedView`. While the announcement banner is up, `CommsFeedView.Tick` moves the stack down by the banner's height (`MoveDown`, eased by the USS transition).

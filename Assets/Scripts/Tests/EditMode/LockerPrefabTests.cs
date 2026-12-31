@@ -40,6 +40,7 @@ namespace EditorTests
             using SerializedObject serialized = new(door);
             Assert.AreSame(prefab.transform.Find("Door"), serialized.FindProperty("_leaf").objectReferenceValue, "It swings the door leaf");
             Assert.IsTrue(prefab.TryGetComponent(out LockerSpill _), "The root has LockerSpill");
+            Assert.AreEqual(1, prefab.GetComponents<BoxCollider>().Length, "One solid box, which LockerWalls opens at the front");
             AttachedContainer storage = prefab.GetComponentInChildren<AttachedContainer>(true);
             Assert.IsTrue(storage.TryGetComponent(out LockerContents _), "The storage shows its contents");
             Assert.IsTrue(storage.HideItems, "and hides them behind the shut door");

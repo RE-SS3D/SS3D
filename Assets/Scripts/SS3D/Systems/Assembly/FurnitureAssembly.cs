@@ -78,6 +78,12 @@ namespace SS3D.Systems.Assembly
         {
             get
             {
+                // Someone shut in it would be left standing in its place.
+                if (_locker != null && _locker.People != null && !_locker.People.IsEmpty)
+                {
+                    return false;
+                }
+
                 EnsureContainers();
                 for (int i = 0; i < _containers.Length; i++)
                 {

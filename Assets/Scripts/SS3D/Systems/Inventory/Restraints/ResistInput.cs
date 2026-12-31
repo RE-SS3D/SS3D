@@ -21,12 +21,15 @@ namespace SS3D.Systems.Inventory.Restraints
         Hold,
         Fire,
         Seat,
+
+        /// <summary>Shut in a locker (<see cref="IResistStow"/>).</summary>
+        ShutIn,
     }
 
     /// <summary>
-    /// The resist key (<see cref="InputSubSystem.Resist"/>) of the player's own body: it rolls out a fire, works at the cuffs or
-    /// gets out of someone's hold, by the request the menu's own verb sends, so the Cancel key and the server's checks treat
-    /// both alike; and it gets up from a seat. <see cref="BodyRestraint"/> has one while a player owns the body.
+    /// The resist key (<see cref="InputSubSystem.Resist"/>) of the player's own body: it rolls out a fire, works at the cuffs, gets
+    /// out of someone's hold or breaks out of a locker, by the request the menu's own verb sends, so the Cancel key and the
+    /// server's checks treat both alike; and it gets up from a seat. <see cref="BodyRestraint"/> has one while a player owns the body.
     /// </summary>
     internal sealed class ResistInput
     {
@@ -44,10 +47,12 @@ namespace SS3D.Systems.Inventory.Restraints
 
         /// <summary>
         /// A fire comes first, which <paramref name="canRoll"/> says can be rolled out now: cuffs wait, it doesn't (/tg/
-        /// <c>execute_resist</c>). Then cuffs, as nobody cuffed can get out of a hold. A seat is last: the run key leaves it too.
+        /// <c>execute_resist</c>). Then cuffs, as nobody cuffed can get out of a hold, or open the locker they are shut in. A seat is
+        /// last: the run key leaves it too.
         /// </summary>
-        public static ResistWay WayOut(bool cuffed, bool held, bool canRoll = false, bool seated = false) =>
-            canRoll ? ResistWay.Fire : cuffed ? ResistWay.Cuffs : held ? ResistWay.Hold : seated ? ResistWay.Seat : ResistWay.Nothing;
+        public static ResistWay WayOut(bool cuffed, bool held, bool canRoll = false, bool seated = false, bool shutIn = false) =>
+            canRoll ? ResistWay.Fire : cuffed ? ResistWay.Cuffs : held ? ResistWay.Hold : shutIn ? ResistWay.ShutIn
+            : seated ? ResistWay.Seat : ResistWay.Nothing;
 
         public void Listen()
         {
@@ -82,14 +87,18 @@ namespace SS3D.Systems.Inventory.Restraints
         /// <summary>The server answered: from here the struggle itself refuses a second go.</summary>
         public void Answered() => _requestedUntil = 0f;
 
-        public bool Request() => WayOut(_body.IsCuffed, BodyGrab.IsHeld(_body), FireRoll.MayRoll(_body.GetComponent<HumanHealthController>()), BodySeating.MayGetUp(_body)) switch
+        public bool Request() => WayOut(_body.IsCuffed, BodyGrab.IsHeld(_body), FireRoll.MayRoll(_body.GetComponent<HumanHealthController>()), BodySeating.MayGetUp(_body), ShutIn != null) switch
         {
             ResistWay.Fire => Request<FireRollInteraction>(isStruggle: false),
             ResistWay.Cuffs => Request<StruggleInteraction>(),
             ResistWay.Hold => Request<ResistGrabInteraction>(),
             ResistWay.Seat => GetUp(),
+            ResistWay.ShutIn => GetOut(ShutIn),
             _ => false,
         };
+
+        /// <summary>What the body is shut in, or null.</summary>
+        private IResistStow ShutIn => StowRegistry.TryGet(_body.gameObject, out IBodyStow stow) ? stow as IResistStow : null;
 
         /// <summary>
         /// Starts the <typeparamref name="T"/> the body offers itself. False when there is none, or while the last request is
@@ -127,6 +136,18 @@ namespace SS3D.Systems.Inventory.Restraints
             }
 
             return false;
+        }
+
+        /// <summary>A door nothing bars opens at a push; a barred one takes forcing.</summary>
+        private bool GetOut(IResistStow shutIn)
+        {
+            if (shutIn.IsBarred)
+            {
+                return Request<IBreakOutInteraction>();
+            }
+
+            shutIn.AskOut();
+            return true;
         }
 
         private bool GetUp()
