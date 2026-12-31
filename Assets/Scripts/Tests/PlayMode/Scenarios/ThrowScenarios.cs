@@ -4,6 +4,7 @@ using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
+using SS3D.Systems.Botany;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
@@ -14,13 +15,14 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.StructuralDamage;
+using SS3D.Systems.Substances;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: throw mode's server path (humanoid animation pass Phase 3): the item stays in hand until the clip's release frame, lands where it was aimed or at its weight's range, arms a minibomb at release, stays in hand when a knockdown interrupts the wind-up, and jolts whoever it hits without hurting them, stopping what they do or flying on past them · Not cheaper because: the launch runs through the live hand container, rigidbody flight against the room's colliders, the networked trigger and the ragdoll together
+    // Guards: throw mode's server path (humanoid animation pass Phase 3): the item stays in hand until the clip's release frame, lands where it was aimed or at its weight's range, arms a minibomb at release, stays in hand when a knockdown interrupts the wind-up, and jolts whoever it hits without hurting them, stopping what they do or flying on past them, while glass breaks and bred produce pricks or bursts on them · Not cheaper because: the launch runs through the live hand container, rigidbody flight against the room's colliders, the networked trigger and the ragdoll together
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Combat)]
     public class ThrowScenarios : ScenarioFixture
@@ -267,6 +269,42 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator PricklyProduce_InjectsThePersonItHits()
+        {
+            Entity person = Bystander();
+            IInjectable blood = person.GetComponent<IInjectable>();
+            yield return Hold(0.5f);
+            Produce fruit = ThrowProduce(person, PlantTrait.HypodermicPrickles);
+            float held = fruit.Contents.CurrentVolumeMl;
+            float room = blood.BloodRoomMl;
+            Assert.Greater(held, 10f, "It holds more than one prick");
+            yield return WaitFor(() => fruit.Contents.CurrentVolumeMl < held - 1f, "it pricks them", 1f);
+
+            Assert.AreEqual(10f, held - fruit.Contents.CurrentVolumeMl, 0.1f, "one prick's worth leaves it");
+            Assert.AreEqual(10f, room - blood.BloodRoomMl, 1f, "and is in their blood");
+            yield return Hold(1f);
+            Assert.AreEqual(10f, held - fruit.Contents.CurrentVolumeMl, 0.1f, "The floor is no second hit");
+            fruit.GetComponent<Item>().Delete();
+        }
+
+        [UnityTest]
+        public IEnumerator LiquidProduce_BurstsOnThePersonItHits()
+        {
+            Entity person = Bystander();
+            yield return Hold(0.5f);
+            Produce fruit = ThrowProduce(person, PlantTrait.LiquidContents);
+            float height = 0f;
+            for (float waited = 0f; waited < 2f && fruit != null; waited += Time.deltaTime)
+            {
+                height = fruit.transform.position.y - person.transform.position.y;
+                yield return null;
+            }
+
+            Assert.IsTrue(fruit == null, "It bursts");
+            Assert.Greater(height, 0.7f, "on them, not on the floor at their feet");
+        }
+
+        [UnityTest]
         public IEnumerator ThrowMode_ReadiesTheThrow_UntilAThrow()
         {
             Item wrench = GiveActiveHand(Wrench, out _);
@@ -304,6 +342,17 @@ namespace SS3D.Tests
             Assert.IsTrue(item.ServerLaunch(ThrowRules.LaunchVelocity(from, chest, Physics.gravity, 0.35f), Vector3.zero, continuous: true));
             ThrownItem.ServerBegin(item, null, null);
             return item;
+        }
+
+        /// <summary>A banana full of its reagents, with <paramref name="gene"/>, flying at a person.</summary>
+        private static Produce ThrowProduce(Component person, PlantTrait gene)
+        {
+            Produce fruit = ThrowAt(person, Items.Banana, Vector3.right).GetComponent<Produce>();
+            SeedGenome genome = fruit.Genome;
+            genome.Potency = 100;
+            genome.Traits |= gene;
+            fruit.ServerSet(genome);
+            return fruit;
         }
 
         /// <summary>A heavy tank hits <paramref name="person"/>, and its push runs out.</summary>

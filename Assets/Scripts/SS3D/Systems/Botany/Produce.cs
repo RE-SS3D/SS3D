@@ -16,7 +16,7 @@ namespace SS3D.Systems.Botany
     /// trait genes that show in produce act here: it glows, slips, bursts or pricks.
     /// </summary>
     [RequireComponent(typeof(Item), typeof(SubstanceContainer))]
-    public sealed class Produce : NetworkActor, IGenomeCarrier, IBiteListener, IThrowReleaseHandler
+    public sealed class Produce : NetworkActor, IGenomeCarrier, IBiteListener, IThrowReleaseHandler, IThrownHitHandler
     {
         /// <summary>mL a prick injects, at most.</summary>
         private const float PrickMl = 10f;
@@ -90,22 +90,36 @@ namespace SS3D.Systems.Botany
             StartCoroutine(Fly());
         }
 
+        void IThrownHitHandler.ServerOnHitBody(GameObject body, float speed)
+        {
+            if (this.RefuseOnClient()) return;
+            if (_thrown && _genome.Value.Has(PlantTrait.HypodermicPrickles) && body.TryGetComponent(out IInjectable blood))
+            {
+                blood.ServerInjectFrom(Contents, PrickMl);
+            }
+
+            Land();
+        }
+
+        // Never a person: loose items and bodies don't collide, so that is ServerOnHitBody's.
         private void OnCollisionEnter(Collision collision)
         {
-            if (!_thrown || !IsServerInitialized || Item.Container != null)
+            if (IsServerInitialized)
+            {
+                Land();
+            }
+        }
+
+        // The throw is over, on someone or on the floor or a wall.
+        private void Land()
+        {
+            if (!_thrown || Item.Container != null)
             {
                 return;
             }
 
             _thrown = false;
-            SeedGenome genome = _genome.Value;
-            if (genome.Has(PlantTrait.HypodermicPrickles))
-            {
-                IInjectable body = collision.collider.GetComponentInParent<IInjectable>();
-                body?.ServerInjectFrom(Contents, PrickMl);
-            }
-
-            if (genome.Has(PlantTrait.LiquidContents))
+            if (_genome.Value.Has(PlantTrait.LiquidContents))
             {
                 Burst();
             }

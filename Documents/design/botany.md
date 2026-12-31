@@ -142,7 +142,7 @@ A trait gene does one thing and is inherited by every seed. Those marked † can
 | Slippery skin | Produce on the floor slips whoever steps on it |
 | Bioluminescence | Plant and produce give off light, farther with potency; yellow, green and shadow versions |
 | Densified chemicals | Produce holds twice as much; yield can't pass 5 |
-| Liquid contents | Produce bursts where it lands when thrown, spilling what it holds |
+| Liquid contents | Thrown, produce bursts on whoever or whatever it hits, spilling what it holds |
 | Hypodermic prickles | Thrown at someone, produce injects them |
 | Prosophobic inclination † | Never turns into a mutation |
 | Symbiotic resilience † | Its numbers never drift |
