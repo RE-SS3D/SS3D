@@ -229,14 +229,14 @@ namespace SS3D.Systems.Furniture.LockerHiding
                 {
                     if (stands.sqrMagnitude < LoggedMetres * LoggedMetres)
                     {
-                        LogShut("passed over", body, stands, drawn);
+                        LogShut("passed over", bodies[i], stands, drawn);
                     }
 
                     continue;
                 }
 
                 bool taken = ServerTryTake(body.gameObject);
-                LogShut(taken ? "taken in" : "put out, no room", body, stands, drawn);
+                LogShut(taken ? "taken in" : "put out, no room", bodies[i], stands, drawn);
                 if (!taken)
                 {
                     BodyExit.Put(body.gameObject, transform, Before);
@@ -244,10 +244,13 @@ namespace SS3D.Systems.Furniture.LockerHiding
             }
         }
 
-        /// <summary>Who a shutting door took in or passed over, and why: both positions are in the locker's space, its tile half a metre each way.</summary>
-        private void LogShut(string outcome, BodyDraggable body, Vector3 stands, Vector3 drawn) =>
-            Log.Information(this, "{locker} shut: {body} {outcome}, standing at {stands}, drawn at {drawn}", Logs.Generic,
-                name, body.name, outcome, stands, drawn);
+        /// <summary>
+        /// Who a shutting door took in or passed over, and why: both positions are in the locker's space, its tile half a metre each
+        /// way. A player goes by their ckey, as every human body has the same name.
+        /// </summary>
+        private void LogShut(string outcome, Entity body, Vector3 stands, Vector3 drawn) =>
+            Log.Information(this, "{locker} shut: {body} {outcome}, standing at {stands}, drawn at {drawn}", Logs.ServerOnly,
+                name, body.Ckey ?? body.name, outcome, stands, drawn);
 
         /// <summary>Every peer: whoever stands in the locker keeps their arms within it.</summary>
         private void DrawInArms()
