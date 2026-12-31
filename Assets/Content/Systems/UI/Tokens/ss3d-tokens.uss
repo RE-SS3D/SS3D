@@ -71,4 +71,16 @@
     --ss3d-duration-fast: 80ms;
     --ss3d-duration-medium: 160ms;
     --ss3d-duration-slow: 400ms;
+
+    /* What a flashbang lays over the whole screen, and what it does with Dark flashes on */
+    --ss3d-flash: rgb(240, 242, 247);
+    --ss3d-flash-dark: rgb(2, 2, 3);
+}
+
+.screen-flash {
+    background-color: var(--ss3d-flash);
+}
+
+.screen-flash.screen-flash--dark {
+    background-color: var(--ss3d-flash-dark);
 }

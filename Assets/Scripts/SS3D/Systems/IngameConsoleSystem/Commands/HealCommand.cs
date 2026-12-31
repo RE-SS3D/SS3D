@@ -60,6 +60,11 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
                     reagents.ServerClear();
                 }
 
+                if (health.TryGetComponent(out SensesModifier senses))
+                {
+                    senses.ServerClear();
+                }
+
                 if (health.TryGetComponent(out HungerController hunger))
                 {
                     hunger.ServerSet(HungerState.Neutral);

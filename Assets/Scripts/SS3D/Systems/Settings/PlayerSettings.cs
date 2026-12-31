@@ -182,6 +182,11 @@ namespace SS3D.Systems.Settings
         /// </summary>
         public bool ShowHoverHints;
         /// <summary>
+        /// A flash darkens the view instead of whiting it out (/tg/ <c>darkened_flash</c>), for players whom sudden light
+        /// harms or bothers; off by default. It costs them as much sight.
+        /// </summary>
+        public bool DarkFlashes;
+        /// <summary>
         /// Alternative camera controls: 1 and 3 snap the camera, a middle-mouse hold is a pure smooth rotate, and zooming in
         /// looks a little past the head. On by default (owner's call 2026-12-05).
         /// </summary>

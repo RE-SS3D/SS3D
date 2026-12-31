@@ -80,11 +80,18 @@ namespace SS3D.Systems.Health
             effects.SetEffect(ScreenEffectType.ShockBuildUp, intensities.ShockBuildUp);
             effects.SetEffect(ScreenEffectType.Drunk, intensities.Drunk);
             effects.SetEffect(ScreenEffectType.Trip, intensities.Trip);
+            SensesView.Follow(effects, snapshot, intensities.Concussion);
         }
 
         public static void Clear(ScreenEffectsSubSystem effects)
         {
-            if (effects == null || effects.IsDebugOverrideActive)
+            if (effects == null)
+            {
+                return;
+            }
+
+            SensesView.Stop(effects);
+            if (effects.IsDebugOverrideActive)
             {
                 return;
             }

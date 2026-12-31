@@ -153,6 +153,27 @@ Wound severity is a function of accumulated brute/burn on a given zone, rendered
 
 Bleeding rate scales with wound severity and stacks across multiple wounds. This is the acute, actionable version of the systemic story — see §7 for how it surfaces separately from the passive systemic bars.
 
+## 5a. Senses
+
+A body can lose its sight or its hearing for a while without being hurt. Both come back by themselves, and what stops them is worn before they happen, as in /tg/ (`code/modules/mob/living/carbon/carbon_defense.dm`, `flash_act` and `soundbang_act`).
+
+- **Flashed.** The whole screen goes white, the HUD and every open panel with it, as in Counter-Strike (owner, 2026-12-30), and holds. In the last two seconds the white thins to a blur and the blur clears. Only the Escape menu shows over it, so there is always a way to the settings and out. While most of the sight is gone the body walks unsteadily, which is what everyone else can see of it. It is one slow fade, never a flicker. A setting, **Dark flashes**, sends the view dark instead of white, as /tg/'s `darkened_flash` preference does.
+- **Deafened.** The world goes quiet and the ears ring (`audio.md` §4). Someone deafened makes out no speech and no radio (`comms.md` §3, §6). Their hearing returns over the last four seconds, words halfway through.
+
+A second flash or bang never adds up with the first: the longer and the stronger of the two counts. Neither is damage, so there is nothing to treat, no alert and no scanner line, and shaking someone doesn't help. Dying ends both, and so does an admin's full heal.
+
+**Protection is worn, not carried,** and only the best piece counts:
+
+| Worn | Eyes | Ears |
+|---|---|---|
+| Sunglasses, the security HUD | 1 | |
+| A welding mask, any hardsuit's helmet | 2 | |
+| A headset of Security, the Head of Security, the Captain, CentCom or the Syndicate | | 1 |
+
+Any eye protection stops a flash outright; how much of a bang ear protection takes depends on how loud it is (`combat.md` §5). These are /tg/'s values. Its bowman headsets are the ones that guard the ears, and SS3D's security headsets stand in for them.
+
+What flashes and deafens so far is the flashbang (`combat.md` §5). Later: the handheld flash, welding without a mask, earmuffs, and lasting damage to eyes and ears, which /tg/ keeps in the organs.
+
 ## 6. Treatment
 
 Organized by tier, and by how immediate the fix is — field treatment anyone can do, surgical treatment that needs medbay-grade tools.
@@ -257,6 +278,7 @@ A gunfight, where shock does the work:
 - A per-limb and organ readout on self-examine (§7: sentences only)
 - Genetic/DNA damage and radiation mutations
 - Nutrition and hunger — `hunger.md`
+- Lasting damage to eyes and ears, and treating it (§5a: a flash and a bang wear off)
 - Drug interactions beyond the painkiller, epinephrine, sedation and stimulant in §6
 - Medical machines that heal a patient over time, starting with the **cryo pod**: a chilled tank that heals whoever lies in it. A later medical machine, and not `cryogenics.md`'s cryostorage, which only pauses a character leaving the round
 

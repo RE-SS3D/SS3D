@@ -9,6 +9,7 @@ using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Systems.Audio;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Health;
@@ -129,6 +130,37 @@ namespace SS3D.Tests
             }
 
             Assert.That(rod.ArcsCaught, Is.GreaterThan(0));
+        }
+
+        // Guards: the deafened hear the crystal's own sources as dully as everything else · Not cheaper because: the sources and their volumes are the prefab's, set each frame by its live view
+        [UnityTest]
+        public IEnumerator Crystal_IsQuietToTheDeaf()
+        {
+            ChangesRoom = true;
+            Assert.IsTrue(TryFindRun(1, MinRunDistance, out Vector3 at, out _, out Direction facing), "the room has a free floor tile");
+            SupermatterCrystal crystal = Place(CrystalAsset, at, facing).GetComponent<SupermatterCrystal>();
+            yield return Hold(0.3f);
+            AudioSource[] sources = crystal.GetComponentsInChildren<AudioSource>();
+            float[] volumes = sources.Select(source => source.volume).ToArray();
+            Assert.That(volumes, Is.Not.Empty.And.All.GreaterThan(0f), "it hums");
+            try
+            {
+                LocalHearing.Follow(1f, 1f);
+                yield return null;
+                yield return null;
+                for (int i = 0; i < sources.Length; i++)
+                {
+                    Assert.AreEqual(volumes[i] * LocalHearing.LeftWhenDeaf, sources[i].volume, 0.03f, sources[i].name);
+                }
+            }
+            finally
+            {
+                LocalHearing.Clear();
+            }
+
+            yield return null;
+            yield return null;
+            Assert.AreEqual(volumes[0], sources[0].volume, 0.03f, "and as loud as before to good ears");
         }
 
         // Guards: past the explosion point the crystal sounds its alarm, counts down, raises Delaminated, blasts and is gone (SupermatterWarnings, SupermatterCountdown, SupermatterDelamination, StructuralDamageSubSystem.ResolveBlast) · Not cheaper because: the countdown runs on the live atmos clock and the blast goes through the deferred demolition of a real map

@@ -1680,6 +1680,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 949dc15165f24ed2a2df2dee62ab01a0
+    m_Address: Flashbang
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a3e70f6deab017944afb719cb2ca71c3
     m_Address: CigarButt
     m_ReadOnly: 0
