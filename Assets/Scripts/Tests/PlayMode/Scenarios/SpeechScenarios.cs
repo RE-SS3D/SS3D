@@ -307,6 +307,7 @@ namespace SS3D.Tests
             Mouse added = Mouse.current == null ? InputSystem.AddDevice<Mouse>() : null;
             HumanoidBodyStateMachine stance = Body.GetComponent<HumanoidBodyStateMachine>();
             Item gun = null;
+            HandsPushed pushed = null;
             try
             {
                 EmptyHands(Body);
@@ -335,6 +336,11 @@ namespace SS3D.Tests
 
                 Assert.That(parted, Is.LessThan(0.01f), "and the other hand stays where it held the gun");
 
+                pushed = Body.gameObject.AddComponent<HandsPushed>();
+                pushed.Watch(left, right);
+                yield return ShrugThenTurnTo(HumanoidCombatMode.Peaceful, "lowered");
+                yield return ShrugThenTurnTo(HumanoidCombatMode.Ranged, "raised");
+
                 combat.SetThrowMode(true);
                 Assert.IsTrue(combat.ThrowModeActive, "a throw is readied");
                 bubbles.ComposeWith("*help", true);
@@ -349,6 +355,11 @@ namespace SS3D.Tests
                 combat.SetThrowMode(false);
                 wheel.Close();
                 stance.CmdSetCombatMode(HumanoidCombatMode.Peaceful);
+                if (pushed != null)
+                {
+                    pushed.Remove();
+                }
+
                 if (gun != null)
                 {
                     gun.Delete();
@@ -357,6 +368,94 @@ namespace SS3D.Tests
                 if (added != null)
                 {
                     InputSystem.RemoveDevice(added);
+                }
+            }
+
+            IEnumerator ShrugThenTurnTo(HumanoidCombatMode mode, string how)
+            {
+                HumanoidEmoteGesture gesture = Body.GetComponent<HumanoidEmoteGesture>();
+                yield return Hold(1f);
+                pushed.Forget();
+                bubbles.ComposeWith("*shrug", true);
+                yield return WaitFor(() => gesture.Playing == EmoteGesture.Shrug && gesture.Weight > 0.5f, "a shrug starts");
+                stance.CmdSetCombatMode(mode);
+                yield return WaitFor(() => gesture.Playing == EmoteGesture.None, "and ends");
+                Assert.That(pushed.Furthest, Is.GreaterThan(0.03f), $"the shoulders lift the hands of a gun being {how}");
+                Assert.That(pushed.Jump(EmoteCrossOverSeconds), Is.LessThan(0.01f), $"and no hand jumps as it is {how}");
+            }
+        }
+
+        /// <summary>As <c>HumanoidEmoteGesture.LetGoSeconds</c>.</summary>
+        private const float EmoteCrossOverSeconds = 0.2f;
+
+        /// <summary>How far an emote moves the hands from where the rest of the body's pose has them, frame by frame.</summary>
+        [DefaultExecutionOrder(29)]
+        private sealed class HandsPushed : MonoBehaviour
+        {
+            private readonly List<(float Seconds, float Moved)> _frames = new();
+            private readonly Vector3[] _pushed = new Vector3[2];
+            private HandsUnpushed _before;
+            private Transform[] _hands;
+            private bool _hasLast;
+
+            /// <summary>The furthest it moved one, metres.</summary>
+            public float Furthest { get; private set; }
+
+            public void Watch(Transform left, Transform right)
+            {
+                _hands = new[] { left, right };
+                _before = gameObject.AddComponent<HandsUnpushed>();
+                _before.Hands = _hands;
+            }
+
+            public void Forget()
+            {
+                _frames.Clear();
+                Furthest = 0f;
+                _hasLast = false;
+            }
+
+            /// <summary>The most a hand moved in one frame beyond what easing over <paramref name="seconds"/> explains, metres.</summary>
+            public float Jump(float seconds) => _frames.Max(frame => frame.Moved - (3f * Furthest * frame.Seconds / seconds));
+
+            public void Remove()
+            {
+                Destroy(_before);
+                Destroy(this);
+            }
+
+            private void LateUpdate()
+            {
+                float moved = 0f;
+                for (int i = 0; i < _hands.Length; i++)
+                {
+                    Vector3 now = _hands[i].position - _before.At[i];
+                    moved = Mathf.Max(moved, Vector3.Distance(now, _pushed[i]));
+                    Furthest = Mathf.Max(Furthest, now.magnitude);
+                    _pushed[i] = now;
+                }
+
+                if (_hasLast)
+                {
+                    _frames.Add((Time.deltaTime, moved));
+                }
+
+                _hasLast = true;
+            }
+        }
+
+        /// <summary>Where the hands are before an emote poses them.</summary>
+        [DefaultExecutionOrder(27)]
+        private sealed class HandsUnpushed : MonoBehaviour
+        {
+            public readonly Vector3[] At = new Vector3[2];
+            public Transform[] Hands;
+
+            private void LateUpdate()
+            {
+                for (int i = 0; i < At.Length; i++)
+                {
+                    At[i] = Hands[i].position;
                 }
             }
         }

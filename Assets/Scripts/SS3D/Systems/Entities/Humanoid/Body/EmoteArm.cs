@@ -39,6 +39,18 @@ namespace SS3D.Systems.Entities.Humanoid
         public float PalmLength => Vector3.Distance(_chain.End.position, _middleKnuckle.position);
         public bool IsBound => _chain != null;
 
+        /// <summary>How the shoulder, elbow and wrist are turned now, to <see cref="Ease"/> from.</summary>
+        public (Quaternion Upper, Quaternion Lower, Quaternion Hand) Joints =>
+            (_chain.Upper.localRotation, _chain.Lower.localRotation, _chain.End.localRotation);
+
+        /// <summary>Keeps <paramref name="share"/> (0 to 1) of what the joints turned since <paramref name="from"/>.</summary>
+        public void Ease((Quaternion Upper, Quaternion Lower, Quaternion Hand) from, float share)
+        {
+            _chain.Upper.localRotation = Quaternion.Slerp(from.Upper, _chain.Upper.localRotation, share);
+            _chain.Lower.localRotation = Quaternion.Slerp(from.Lower, _chain.Lower.localRotation, share);
+            _chain.End.localRotation = Quaternion.Slerp(from.Hand, _chain.End.localRotation, share);
+        }
+
         /// <summary>Moves the hand to where it was, from the pose the arm is in.</summary>
         public void PutBack(Vector3 wrist, Quaternion hand)
         {

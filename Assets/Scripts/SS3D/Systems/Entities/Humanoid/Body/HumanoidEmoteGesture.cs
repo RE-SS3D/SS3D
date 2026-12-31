@@ -21,7 +21,7 @@ namespace SS3D.Systems.Entities.Humanoid
     [DefaultExecutionOrder(28)]
     public sealed class HumanoidEmoteGesture : MonoBehaviour
     {
-        /// <summary>How fast a gesture that is cut short lets go, and how fast arms wanted elsewhere give way, seconds.</summary>
+        /// <summary>How fast a gesture that is cut short lets go, arms wanted elsewhere give way, and hands go to a gun or off it, seconds.</summary>
         private const float LetGoSeconds = 0.2f;
 
         /// <summary>The spine takes this share of a bow, the chest the rest.</summary>
@@ -59,8 +59,17 @@ namespace SS3D.Systems.Entities.Humanoid
         private bool _nextRaisesArms;
         private float _hold;
         private float _armsFree;
+        /// <summary>How far both hands are kept on their gun, 0 to 1. Raised or lowered it is held from one frame to the next, so this eases.</summary>
+        private float _gunKept;
+        /// <summary>How both hands held the gun last, and the arm it is in: they are eased off it from there.</summary>
+        private SupportGrip _grip;
+        private EmoteArm _holding;
 
-        public HumanoidEmoteGesture() => _arms = new[] { _left, _right };
+        public HumanoidEmoteGesture()
+        {
+            _arms = new[] { _left, _right };
+            _holding = _right;
+        }
 
         /// <summary>The emote being done, or <see cref="EmoteGesture.None"/>.</summary>
         public EmoteGesture Playing => _gesture;
@@ -98,6 +107,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _elapsed = 0f;
             _hold = 1f;
             _armsFree = IsArmWanted ? 0f : 1f;
+            _gunKept = HoldsWithBoth() ? 1f : 0f;
         }
 
         /// <summary>A reach, a swing, a throw, a drop's aim, a drag or a point has the arms.</summary>
@@ -179,7 +189,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            Pose(pose);
+            Pose(pose, step);
         }
 
         private void Stop()
@@ -211,12 +221,12 @@ namespace SS3D.Systems.Entities.Humanoid
             _torso.Release();
         }
 
-        private void Pose(EmotePose pose)
+        private void Pose(EmotePose pose, float step)
         {
             _torso.Begin();
             _left.Bones.Begin();
             _right.Bones.Begin();
-            bool holdsWithBoth = TryHoldWithBoth(out SupportGrip grip);
+            _gunKept = Mathf.MoveTowards(_gunKept, HoldsWithBoth() && !UsesArms(pose) ? 1f : 0f, step);
 
             Vector3 right = transform.right;
             Turn(_spine, right, pose.Bow * SpineShare * Weight);
@@ -224,8 +234,7 @@ namespace SS3D.Systems.Entities.Humanoid
             // The arms hang from a bent back rather than stick out behind it, and one that points stays on its mark.
             Turn(_left.Upper, right, -pose.Bow * Weight);
             Turn(_right.Upper, right, -pose.Bow * Weight);
-            EmoteArm holding = holdsWithBoth && _body.GunHold.WeaponInLeftHand ? _left : _right;
-            (Vector3 wrist, Quaternion hand) = (holding.Hand.position, holding.Hand.rotation);
+            (Vector3 wrist, Quaternion hand) = (_holding.Hand.position, _holding.Hand.rotation);
             Turn(_left.Shoulder, transform.forward, -pose.ShoulderLift * Weight);
             Turn(_right.Shoulder, transform.forward, pose.ShoulderLift * Weight);
             Quaternion head = _head.rotation * _bodyFromHead;
@@ -236,9 +245,10 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 PoseArms(pose);
             }
-            else if (holdsWithBoth)
+
+            if (_gunKept > 0f)
             {
-                KeepGun(grip, holding, wrist, hand);
+                KeepGun(wrist, hand);
             }
 
             _torso.End();
@@ -246,25 +256,38 @@ namespace SS3D.Systems.Entities.Humanoid
             _right.Bones.End();
         }
 
-        /// <summary>The other hand is on the held item. With a gun lowered it hangs free, and swings with its own shoulder.</summary>
-        private bool TryHoldWithBoth(out SupportGrip grip)
+        /// <summary>
+        /// The other hand is on the held item: notes how (<see cref="_grip"/>). With a gun lowered it hangs free, and swings with its
+        /// own shoulder.
+        /// </summary>
+        private bool HoldsWithBoth()
         {
-            grip = default;
-            return (_body != null || TryGetComponent(out _body)) && _body.isActiveAndEnabled && _body.Rig != null
-                && _body.GunHold.Mode.IsCombat() && _body.TryHoldWithBoth(out grip);
+            if ((_body == null && !TryGetComponent(out _body)) || !_body.isActiveAndEnabled || _body.Rig == null
+                || !_body.GunHold.Mode.IsCombat() || !_body.TryHoldWithBoth(out SupportGrip grip))
+            {
+                return false;
+            }
+
+            _grip = grip;
+            _holding = _body.GunHold.WeaponInLeftHand ? _left : _right;
+            return true;
         }
 
         /// <summary>
         /// The gun goes with the hand that holds it, and the shoulders lift away from each other. So that hand goes back where it was,
         /// which keeps the gun's aim, and then the other one onto the gun. An arm that was straight can't follow its shoulder up: the
-        /// gun gives way by what it falls short.
+        /// gun gives way by what it falls short. Raised or lowered in the middle of it, the arms cross over (<see cref="_gunKept"/>).
         /// </summary>
-        private static void KeepGun(SupportGrip grip, EmoteArm holding, Vector3 wrist, Quaternion hand)
+        private void KeepGun(Vector3 wrist, Quaternion hand)
         {
-            holding.PutBack(wrist, hand);
-            grip.Restore();
-            holding.PutBack(wrist - grip.Shortfall, hand);
-            grip.Restore();
+            (Quaternion, Quaternion, Quaternion) left = _left.Joints;
+            (Quaternion, Quaternion, Quaternion) right = _right.Joints;
+            _holding.PutBack(wrist, hand);
+            _grip.Restore();
+            _holding.PutBack(wrist - _grip.Shortfall, hand);
+            _grip.Restore();
+            _left.Ease(left, _gunKept);
+            _right.Ease(right, _gunKept);
         }
 
         private bool UsesArms(EmotePose pose) => pose.Arms != EmoteArmUse.None && ArmWeight > 0f;
