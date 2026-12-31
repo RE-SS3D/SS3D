@@ -91,6 +91,12 @@ If the repository itself moves, as it did in 2026 ([merge effort](../archive/arc
 3. Cut one patch release from the old repository with the switched slug, so installed updaters follow the move,
    and push its tag to the new repository too. The new repository's releases then continue from that number.
 
+Renaming the organization or the repository needs steps 2 and 3 as well, with the release cut **before** the rename.
+GitHub redirects the old name, but release download URLs carry the new one, so installed updaters refuse them. The
+rename from `RE-SS3D` to `SpaceStation3D` on 2026-12-31 skipped this: installs up to v0.28.1 need one manual download.
+Afterwards, keep the old organization name registered, without a repository of the same name in it. Whoever holds that
+repository name takes over the redirect and what old installs download.
+
 ## After the 2026 move
 
 Steps left open when the merge effort was archived (2026-11-16):
