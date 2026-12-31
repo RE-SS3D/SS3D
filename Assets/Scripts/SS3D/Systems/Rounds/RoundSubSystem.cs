@@ -290,11 +290,9 @@ namespace SS3D.Systems.Rounds
         protected override async UniTask StopRound(CancellationToken cancellationToken)
         {
             if (this.RefuseOnClient()) return;
-            if (RoundState == RoundState.Stopped)
-            {
-                return;
-            }
+            if (RoundState == RoundState.Stopped) return;
 
+            _finishedRound = _roundId.Value;
             RoundState = RoundState.Stopped;
             RoundSeconds = 0;
             await UnloadStation(cancellationToken);

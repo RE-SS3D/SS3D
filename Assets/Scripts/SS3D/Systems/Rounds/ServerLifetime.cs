@@ -15,6 +15,8 @@ namespace SS3D.Systems.Rounds
         private ServerLifetimeOptions _lifetime;
         private CancellationTokenSource _heartbeatCts;
         private ServerPerf _serverPerf;
+        /// <summary>The last round that ran to its end, by number; a countdown that was cancelled isn't one.</summary>
+        private int _finishedRound;
 
         private void StartServerLifetime()
         {
@@ -62,8 +64,8 @@ namespace SS3D.Systems.Rounds
             }
         }
 
-        /// <summary>Server: a round is on, and it is the last before <see cref="ExitIfRoundLimitReached"/> quits.</summary>
-        public bool RestartsAfterThisRound => _lifetime.IsLastRound(_roundId.Value, RoundState);
+        /// <summary>Server: a round is on, or just ended, and it is the last before <see cref="ExitIfRoundLimitReached"/> quits.</summary>
+        public bool RestartsAfterThisRound => _lifetime.IsLastRound(_roundId.Value, RoundState, _finishedRound == _roundId.Value);
 
         /// <summary>Warns OOC chat that this round is the last before the restart; no-op on other rounds.</summary>
         private void AnnounceRestartIfLastRound()

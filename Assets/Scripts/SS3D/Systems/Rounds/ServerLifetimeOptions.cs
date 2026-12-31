@@ -50,9 +50,11 @@ namespace SS3D.Systems.Rounds
         public bool ShouldExit(int roundsReset) => ExitAfterRounds > 0 && roundsReset >= ExitAfterRounds;
 
         /// <summary>
-        /// A round is on, from its countdown to its end, and the server exits after it. With none on it never is, even once the limit
-        /// is reached: a countdown that was cancelled and a start that failed have used up a number, and another round follows.
+        /// The server exits after <paramref name="round"/>, which is on, from its countdown to its end, or <paramref name="hasFinished"/>:
+        /// its station is still being cleared away before the server goes. A countdown that was cancelled and a start that failed used up
+        /// a number too, but they aren't the last even once the limit is reached: another round follows.
         /// </summary>
-        public bool IsLastRound(int round, RoundState state) => state != RoundState.Stopped && ShouldExit(round);
+        public bool IsLastRound(int round, RoundState state, bool hasFinished) =>
+            (state != RoundState.Stopped || hasFinished) && ShouldExit(round);
     }
 }

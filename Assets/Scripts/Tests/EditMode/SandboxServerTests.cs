@@ -318,13 +318,15 @@ namespace SS3D.Tests.EditMode
             Assert.IsFalse(none.ShouldExit(1000), "No limit: never exits on its own");
         }
 
-        [TestCase(11, RoundState.Ongoing, false)]
-        [TestCase(12, RoundState.Preparing, true)]
-        [TestCase(12, RoundState.Ongoing, true)]
-        [TestCase(12, RoundState.Ended, true)]
-        [TestCase(12, RoundState.Stopped, false)]
-        [TestCase(13, RoundState.WarmingUp, true)]
-        public void TheLastRound_IsOneThatIsOn(int round, RoundState state, bool last) =>
-            Assert.AreEqual(last, new ServerLifetimeOptions(null, 12).IsLastRound(round, state));
+        [TestCase(11, RoundState.Ongoing, false, false)]
+        [TestCase(11, RoundState.Stopped, true, false)]
+        [TestCase(12, RoundState.Preparing, false, true)]
+        [TestCase(12, RoundState.Ongoing, false, true)]
+        [TestCase(12, RoundState.Ended, false, true)]
+        [TestCase(12, RoundState.Stopped, true, true, Description = "over, and the server is about to go")]
+        [TestCase(12, RoundState.Stopped, false, false, Description = "its countdown was cancelled")]
+        [TestCase(13, RoundState.WarmingUp, false, true)]
+        public void TheLastRound_IsOneThatIsOn_OrJustEnded(int round, RoundState state, bool hasFinished, bool last) =>
+            Assert.AreEqual(last, new ServerLifetimeOptions(null, 12).IsLastRound(round, state, hasFinished));
     }
 }
