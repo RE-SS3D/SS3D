@@ -1,12 +1,12 @@
 > Parent map: [area.md](area.md)
 > Status: partial
-> Verified: 5fac0a4e — 2026-11-11
+> Verified: 5bd647ee7 — 2026-12-30
 
 # Area authoring
 
 ## Overview
 
-**Scripts → Rooms** uses the existing editor toolbar: Construct paints the room selected in the palette; the New room palette entry (large + indicator) creates and paints a room as one undo step; generated names use the first unused Room 1 / Room 2 / … label. Select opens properties, Dropper picks a room and returns to Construct, and Delete erases membership. Rooms need no APC. Drag paints a line; Shift-drag fills a rectangle; Escape or switching tools cancels. A colored preview precedes the server edit. Walls/space are skipped; floor and door tiles accept membership. Properties also use the shared history. Deleting/replacing a room’s last floor/door tile retires its metadata and residual wall-origin IDs; undo restores the whole room. Partial erasure keeps the room. Palette selection centers the orbital camera on the room, preserving angle and zoom.
+**Scripts → Rooms** uses the existing editor toolbar: Construct paints the room selected in the palette; the New room palette entry (large + indicator) creates and paints a room as one undo step; generated names use the first unused Room 1 / Room 2 / … label. Select opens properties, Dropper picks a room and returns to Construct, and Delete erases membership. Rooms need no APC. Drag paints a line; Shift-drag fills a rectangle; Escape or switching tools cancels. A colored preview precedes the server edit. Painting skips walls and space; floor and door tiles accept membership. Delete works on any tile, so a room whose floor was deleted first can still be erased: one tile of a room with no floor left takes all of it. Properties also use the shared history. Deleting/replacing a room’s last floor/door tile retires its metadata and residual wall-origin IDs; undo restores the whole room. Partial erasure keeps the room. Palette selection centers the orbital camera on the room, preserving angle and zoom.
 
 The first room creation/paint freezes the existing APC-generated partition as authored data. Authored maps never geometrically reflood on wall damage, APC placement/removal or template restore. Wall-mounted APCs link through the same front-facing tile rule as lights (even without a wall present); their physical origin remains the wiring/save identity. Non-mounted APCs use their walkable origin or facing tile, with at most one per room. Removing an APC leaves the room and its metadata intact; its local power becomes unavailable. A paint stroke that would add an APC to a room that already has one is rejected atomically. A room that already shares APCs (an APC placed into it after painting) does not block other strokes, and Map Check flags it as "N APCs in <room>" with the extra APC's position.
 
@@ -36,6 +36,7 @@ Room controls and Layer View Mode both use `MapEditorView.SwitchRow` via `AddSwi
 
 - **Saved painted IDs disappear on load:** chunks already store membership, but deferred APC flood used to overwrite it. Authored records must suppress all geometric rebuild entry points, including deferred restore and APC removal.
 - **One shared room locked every stroke:** `TryPaint` used to count every APC on the map, so placing a second APC into an authored room (placement is unchecked) made every stroke anywhere fail with "A room can have only one APC". The check now compares per-room APC counts before and after the stroke and rejects only a room whose count grows past one. Hit 2026-11-11 (bug report 6, [#255](https://github.com/henkhooft/SS3D/issues/255)).
+- **Membership outlives the floor:** deleting a tile's plenum keeps its room id, so rebuilding brings the room back. Code that edits membership can't assume a floor: `TryPaint` skipped tiles without one for erasing too, and such a room couldn't be deleted (playtest, 2026-12-30).
 - **Room drafts reset on a toast:** `RefreshPopover` recreates controls; keep the room popover mounted during unrelated chrome refreshes.
 - **Blank text / white controls in builds:** runtime panels do not inherit the Editor theme. Room styles explicitly provide font, text colors, field geometry and pill appearance.
 

@@ -93,6 +93,11 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalClimbStart = "action.disposal_climb_start";
         public const string DisposalClimbed = "action.disposal_climbed";
         public const string DisposalClimbedOut = "action.disposal_climbed_out";
+        public const string ClimbStart = "action.climb_start";
+        public const string Climbed = "action.climbed";
+        public const string ClimbKnockedOff = "action.climb_knocked_off";
+        public const string ClimbNoRoom = "action.climb_no_room";
+        public const string ShattersUnder = "action.shatters_under";
         public const string DisposalStopped = "action.disposal_stopped";
         public const string DisposalStruggle = "action.disposal_struggle";
         public const string DisposalSlid = "action.disposal_slid";
@@ -174,6 +179,7 @@ namespace SS3D.Systems.ActionMessages
         public const string PosterNotAWall = "action.poster_not_a_wall";
         public const string PosterNoRoom = "action.poster_no_room";
         public const string BatonStun = "action.baton_stun";
+        public const string ThrownItemHit = "action.thrown_hit";
         public const string BatonNoCell = "action.baton_no_cell";
         public const string BatonNoCharge = "action.baton_no_charge";
         public const string BatonCharging = "action.baton_charging";
@@ -358,6 +364,11 @@ namespace SS3D.Systems.ActionMessages
             { DisposalClimbStart, "{0} starts climbing into the {1}." },
             { DisposalClimbed, "{0} climbs into the {1}." },
             { DisposalClimbedOut, "{0} climbs out of the {1}." },
+            { ClimbStart, "{0} starts climbing onto the {1}." },
+            { Climbed, "{0} climbs onto the {1}." },
+            { ClimbKnockedOff, "{0} knocks {1} off the {2}!" },
+            { ClimbNoRoom, "There's no room to stand up there." },
+            { ShattersUnder, "The {1} shatters under {0}!" },
             { DisposalStopped, "Your movement has slowed to a stop. If you tried, you could probably struggle free." },
             { DisposalStruggle, "You push against the thin pipe walls..." },
             { DisposalSlid, "You slide past and are unable to keep your grip!" },
@@ -461,6 +472,8 @@ namespace SS3D.Systems.ActionMessages
             { GrabLines.Loosened, "{0} loses their hold on {1}!" },
             { GrabLines.Struggling, "{0} struggles against {1}'s grip!" },
             { GrabLines.BrokeFree, "{0} breaks free of {1}'s grip!" },
+            // A thrown item landing on someone (combat.md §3, /tg/ living_defense.dm hitby).
+            { ThrownItemHit, "{0} is hit by the {2}!" },
         };
 
         /// <summary>A creature petted (npcs.md §8, /tg/ <c>pet_bonus</c>): Ian by name, a corgi with "the".</summary>

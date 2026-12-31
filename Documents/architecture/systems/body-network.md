@@ -67,7 +67,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 20. **The owner predicts only its own body.** FishNet state forwarding is off.
 21. **Bodies don't block each other in the step.** Soft contact (`BodySoftContact`) separates overlapping bodies, and pushes them harder off living creatures ([npcs](npcs.md)).
 24. **Reach leads a moving client** (`ReachLead`, `IInteractionReachLead`), capped at 0.5 m.
-   Airlocks lead it the same way, further (`AirlockApproachLead` in [furniture](furniture.md)), capped at 3.5 m.
+   Airlocks lead it the same way, further (`AirlockApproachLead` in [furniture](furniture.md)), capped at 2 m.
 25. **A body whose input stops comes to rest after 0.25 s** (`ServerMoveInputs.RepeatSeconds`).
 27. **The owner holds its own presentation event to its render tick.** 28: the get-up's drift comes with the reconcile.
 29. **Nothing overtakes a held event on the owner.** Its other events apply on arrival unless one is held; then they wait behind it.
@@ -102,7 +102,9 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   server-written and read only through rules that re-check the hands ([combat](combat.md)), so a stale flag holds nothing.
 - **A new `BodyFacing`:** add its case to `BodyMoveStep.Turn` and raise the bound in `BodyMoveReplicate.Sanitize`, or the server drops it
   to `Keep`. A turn rate it carries is reset by the step, not by the owner (see the pitfall below).
-- **Moving a standing body from server code:** `BodyMover.ServerTeleport`, or a push into the step (`HumanoidLivingController.ServerShove`, `ServerAddCoastImpulse`). Never write the root.
+- **Moving a standing body from server code:** `BodyMover.ServerTeleport`, or a push into the step (`HumanoidLivingController.ServerShove`, `ServerAddCoastImpulse`). Never write the root. `ServerTeleport`'s `hold` keeps the body standing there that many seconds whatever its owner presses (`BodyMoveState.Hold`, reconciled): a climb uses it, as keys pressed before the teleport are still on their way.
+- **How far up a body steps** depends on how high it stands (`ClimbStep.LimitStepUp`, `ClimbRules.StepOffset`): 0.3 m from the floor, and off it never past 0.9 m, or a table would be a staircase to the wall tops. Every code path that moves a `CharacterController` over ground must call it first; `BodyGround.Step` and `BodyMover.Slide` do. It reads only the root's height, so the owner and the server agree.
+- **A standing body that doesn't walk** (stuck after a climb, stunned) gets gravity from `ClimbStep.Fall`, and only off the floor: before it, a body hung in the air where its table had been. One that nobody owns has its own (`UnownedStep.Fall`).
 - **Holding a body inside something:** implement `IBodyStow` and register it with `StowRegistry`; its `Position` is where the step puts the body. Never write a stowed body's root or walking controller from outside the step.
 - **Something new that holds a body's bones still or takes its colliders off:** a new reason in `BodyPhysics`. Never write either component, or remember a value to put back. The Animator likewise: a new `Suppression` or `FullBody` reason in `BodyAnimator`.
 - **Wire changes** need `Protocol-Bump: yes` ([game versioning](../2026-10_game-versioning.md)).

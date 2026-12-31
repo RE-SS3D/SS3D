@@ -13,24 +13,8 @@ MonoBehaviour:
   m_Name: Cryotube
   m_EditorClassIdentifier: 
   Type: 0
-  Name:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: furniture.machines.medical.cryotube.name
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
-  Description:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: furniture.machines.medical.cryotube.desc
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
+  NameKey: furniture.machines.medical.cryotube.name
+  DescriptionKey: furniture.machines.medical.cryotube.desc
   DetailedImageSize: {x: 260, y: 175}
   DetailedImageRange:
     Horizontal: 1.5

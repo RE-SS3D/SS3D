@@ -13,24 +13,8 @@ MonoBehaviour:
   m_Name: CircuitBoardSodaDispenser
   m_EditorClassIdentifier: 
   Type: 0
-  Name:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: items.parts.circuit_boards.soda_dispenser.name
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
-  Description:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: items.parts.circuit_boards.soda_dispenser.desc
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
+  NameKey: items.parts.circuit_boards.soda_dispenser.name
+  DescriptionKey: items.parts.circuit_boards.soda_dispenser.desc
   DetailedImageSize: {x: 260, y: 175}
   references:
     version: 2

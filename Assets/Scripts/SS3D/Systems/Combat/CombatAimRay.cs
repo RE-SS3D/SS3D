@@ -10,7 +10,10 @@ namespace SS3D.Systems.Combat
     /// </summary>
     public static class CombatAimRay
     {
-        /// <summary>Eye height used when a body has no <c>ViewPoint</c>; matches the old fallback.</summary>
+        /// <summary>
+        /// A standing body's eye above its feet: its <c>ViewPoint</c>'s height, used when it has none, and the most a shot starts
+        /// above the deck (<c>ClimbRules.ShotOrigin</c>).
+        /// </summary>
         public const float FallbackEyeHeight = 1.5f;
 
         /// <summary>

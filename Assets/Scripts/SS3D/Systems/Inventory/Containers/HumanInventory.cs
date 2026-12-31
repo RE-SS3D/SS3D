@@ -437,7 +437,7 @@ namespace SS3D.Systems.Inventory.Containers
 
             // Allow slightly steeper floors than DropInteraction's 10° — tile meshes are rarely flat.
             const float maxSurfaceAngle = 35f;
-            if (!anySurface && Vector3.Angle(surfaceNormal, Vector3.up) > maxSurfaceAngle)
+            if (!anySurface && (Vector3.Angle(surfaceNormal, Vector3.up) > maxSurfaceAngle || DropRules.IsOnWall(point, transform.position.y)))
             {
                 return false;
             }

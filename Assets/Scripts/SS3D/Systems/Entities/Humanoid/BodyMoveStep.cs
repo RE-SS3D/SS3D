@@ -88,6 +88,12 @@ namespace SS3D.Systems.Entities.Humanoid
         public DriveState Drive;
 
         /// <summary>
+        /// Just put on or beside furniture it climbs, how long it still stands where it was put, seconds (<see cref="ClimbStep"/>):
+        /// the owner sends keys until it has heard of the climb, and they would walk it straight off again.
+        /// </summary>
+        public float Hold;
+
+        /// <summary>
         /// The walk this tick's input asks for, m/s (<see cref="BodyMoveStep.BraceFor"/>). Walking into the wind braces the
         /// body: the wind can't push it back past a share of this (<see cref="AtmosWind.BracedPush"/>). Set from the tick's own
         /// input before the push, on the server and in every replay alike, so a reconcile needn't carry it.
@@ -120,13 +126,18 @@ namespace SS3D.Systems.Entities.Humanoid
             state.ThrowTurnRate = 0f;
             state.LookTurnRate = 0f;
             state.Drive = default;
+            state.Hold = 0f;
         }
 
-        /// <summary>The server placed the body (<see cref="BodyMover"/>, P4.6): it stands there at rest, with no coast or shove.</summary>
-        public static void Teleport(ref BodyMoveState state, Vector3 position, Quaternion rotation)
+        /// <summary>
+        /// The server placed the body (<see cref="BodyMover"/>, P4.6): it stands there at rest, with no coast or shove, and
+        /// doesn't walk for <paramref name="hold"/> seconds.
+        /// </summary>
+        public static void Teleport(ref BodyMoveState state, Vector3 position, Quaternion rotation, float hold = 0f)
         {
             Stop(ref state);
             (state.Position, state.Rotation, state.CoastVelocity, state.Shove) = (position, rotation, Vector3.zero, Vector3.zero);
+            state.Hold = hold;
         }
 
         /// <summary>

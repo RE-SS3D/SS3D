@@ -13,7 +13,8 @@ namespace SS3D.Systems.Networking
     {
         /// <summary>
         /// A client gets a grid's parts when its hull is this near (metres). It sees 48 m of station, and a grid coming on at
-        /// 10 m/s covers 20 m in the 2 s that its parts may take (<see cref="ObserverPacer.MostTicks"/>).
+        /// 10 m/s covers 20 m in the 2 s that its parts may take (<see cref="ObserverPacer.MostTicks"/>). A body that just appeared waits
+        /// longer for the station, but not for these: they go first (<see cref="ObserverPacer.HullSqrDistance"/>).
         /// </summary>
         public const float ShowMetres = 72f;
 

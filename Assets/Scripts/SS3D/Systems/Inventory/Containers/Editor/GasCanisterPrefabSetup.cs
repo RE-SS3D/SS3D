@@ -12,11 +12,9 @@ using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using SS3D.UI.MachineInterface;
 using UnityEditor;
-using UnityEditor.Localization;
 using UnityEngine;
-using UnityEngine.Localization;
-using UnityEngine.Localization.Tables;
 using DB = UnityEditor.AssetDatabase;
+using SS3D.Localization;
 
 namespace SS3D.Systems.Atmospherics.Editor
 {
@@ -158,8 +156,8 @@ namespace SS3D.Systems.Atmospherics.Editor
 
             // The copy still names the injector: point it at this variant's own text (WriteExamineStrings).
             var examine = DB.LoadAssetAtPath<ExamineData>(examinePath);
-            examine.Name.SetReference(ExamineCanonicalKeyGenerator.ExamineTableName, ExamineCanonicalKeyGenerator.GetNameKey(examinePath, null));
-            examine.Description.SetReference(ExamineCanonicalKeyGenerator.ExamineTableName, ExamineCanonicalKeyGenerator.GetDescriptionKey(examinePath));
+            examine.NameKey = ExamineCanonicalKeyGenerator.GetNameKey(examinePath, null);
+            examine.DescriptionKey = ExamineCanonicalKeyGenerator.GetDescriptionKey(examinePath);
             EditorUtility.SetDirty(examine);
 
             GameObject root = PrefabUtility.LoadPrefabContents(BasePrefab);
@@ -337,24 +335,10 @@ namespace SS3D.Systems.Atmospherics.Editor
 
         private static void WriteExamineStrings(List<(string Key, string Value)> names)
         {
-            StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection(ExamineCanonicalKeyGenerator.ExamineTableName);
-            if (collection == null || collection.GetTable(new LocaleIdentifier("en")) is not StringTable english)
-            {
-                Debug.LogError("[GasCanisterPrefabSetup] No English Examine table.");
-                return;
-            }
-
             foreach ((string key, string value) in names)
             {
-                StringTableEntry entry = english.GetEntry(key);
-                if (entry == null)
-                    english.AddEntry(key, value);
-                else
-                    entry.Value = value;
+                FluentSource.UpsertEnglish(key, value);
             }
-
-            EditorUtility.SetDirty(english);
-            EditorUtility.SetDirty(english.SharedData);
         }
 
         private static Mesh LoadMesh(string model, string name)

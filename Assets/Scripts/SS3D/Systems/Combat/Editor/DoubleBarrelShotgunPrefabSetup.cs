@@ -11,10 +11,9 @@ using SS3D.Systems.Inventory.Containers.Editor;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile.MapEditor;
 using UnityEditor;
-using UnityEditor.Localization;
 using UnityEngine;
-using UnityEngine.Localization.Tables;
 using DB = UnityEditor.AssetDatabase;
+using SS3D.Localization;
 
 namespace SS3D.Systems.Combat.Editor
 {
@@ -363,17 +362,8 @@ namespace SS3D.Systems.Combat.Editor
         /// <summary>The examine lines' English text (<see cref="ExamineWeaponKeys"/>); the code's fallbacks say the same.</summary>
         private static void UpsertExamineKeys()
         {
-            StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection("Examine");
-            if (collection == null || collection.GetTable(new UnityEngine.Localization.LocaleIdentifier("en")) is not StringTable table)
-            {
-                Debug.LogWarning("[DoubleBarrelShotgunPrefabSetup] No English Examine table: the shell lines use their fallbacks");
-                return;
-            }
-
-            table.AddEntry(ExamineWeaponKeys.Shells, ExamineWeaponKeys.ShellsFallback);
-            table.AddEntry(ExamineWeaponKeys.BrokenOpen, ExamineWeaponKeys.BrokenOpenFallback);
-            EditorUtility.SetDirty(table);
-            EditorUtility.SetDirty(table.SharedData);
+            FluentSource.UpsertEnglish(ExamineWeaponKeys.Shells, ExamineWeaponKeys.ShellsFallback);
+            FluentSource.UpsertEnglish(ExamineWeaponKeys.BrokenOpen, ExamineWeaponKeys.BrokenOpenFallback);
         }
 
         private static MeshFilter Filter(GameObject model, string name) =>

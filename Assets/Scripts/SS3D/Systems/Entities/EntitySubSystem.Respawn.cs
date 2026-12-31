@@ -23,11 +23,7 @@ namespace SS3D.Systems.Entities
     {
         private readonly RespawnCooldown _respawnCooldown = new();
 
-        /// <summary>
-        /// Bodies players left behind, dead or for another body. They aren't in <see cref="_spawnedPlayers"/> any more, so
-        /// round end despawns them from here, or every death would leak a body into the next round.
-        /// </summary>
-        private readonly List<Entity> _emptiedBodies = new();
+        private readonly EmptyBodies _emptiedBodies = new();
         private readonly Dictionary<string, Entity> _previousCorpseByPlayer = new(StringComparer.Ordinal);
 
         /// <summary>Client: fired when the server tells the local player when they may respawn (seconds from now).</summary>
@@ -152,18 +148,10 @@ namespace SS3D.Systems.Entities
         public Entity SpawnBodyForTesting(Player player, Mind mind) => this.RefuseOnClient() ? null : SpawnPlayer(player, mind);
 #endif
 
-        /// <summary>Server, round end: despawns every body a player left that is still in the world.</summary>
+        /// <summary>Server, round end: despawns every body with nobody in it that is still in the world.</summary>
         private void DespawnCorpses()
         {
-            foreach (Entity corpse in _emptiedBodies)
-            {
-                if (corpse == null || !corpse.IsSpawned)
-                    continue;
-
-                DespawnBody(corpse);
-            }
-
-            _emptiedBodies.Clear();
+            _emptiedBodies.DespawnAll(DespawnBody);
             _previousCorpseByPlayer.Clear();
         }
 

@@ -20,6 +20,9 @@ namespace SS3D.Systems.Tile
         /// </summary>
         public static event Action<Bounds> TileObjectRemoved;
 
+        /// <summary>Server: the station is being cleared at a round reset (<see cref="StationUnload"/>), its floors before its loose items.</summary>
+        public bool IsUnloading { get; internal set; }
+
         /// <summary>
         /// As the whole current station starts to clear (a map load or a round reset): areas reset, and every machine
         /// takes away the marks the last station kept (<see cref="Rounds.RoundMarks"/>), so a map loaded mid-round
