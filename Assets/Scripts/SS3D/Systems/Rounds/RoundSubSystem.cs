@@ -79,7 +79,7 @@ namespace SS3D.Systems.Rounds
 
             // A stop cancelled after its unload skipped the round reset (E-8). Only with no station up, whatever the load state says
             // (picking another map clears that): the load below despawns it, and a reset now would wipe its objects' live registrations.
-            if (!SubSystems.TryGet(out Tile.TileSubSystem old) || old.CurrentMap == null || old.CurrentMap.ChunkCount == 0) SessionScope.EndRound();
+            if (!SubSystems.TryGet(out Tile.TileSubSystem old) || !old.HasStation) SessionScope.EndRound();
             RoundState = RoundState.Preparing;
             RoundSeconds = 0;
             BeginRoundId();
