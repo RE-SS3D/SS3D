@@ -32,6 +32,23 @@ namespace SS3D.Tests.EditMode
             StringAssert.Contains("hostingUser", reason);
         }
 
+        // "own_er" would read as the owner, and no kick or ban could tell them apart.
+        [TestCase("own_er", null, false)]
+        [TestCase("OWNER", "wrong", false)]
+        [TestCase("own_er", "other", false)]
+        [TestCase("own_er", "s3cret", true)]
+        [TestCase("owner", "s3cret", true)]
+        [TestCase("owner", null, false)]
+        [TestCase("bo_b", null, true)]
+        [TestCase("anyone", null, true)]
+        public void ANameLikeAnAdmins_NeedsThatAdminsToken(string ckey, string token, bool admitted)
+        {
+            Dictionary<string, ServerRoleTypes> roles = new() { ["owner"] = ServerRoleTypes.ServerOwner, ["mod"] = ServerRoleTypes.Administrator, ["Bob"] = ServerRoleTypes.User };
+            Assert.AreEqual(admitted, AdminTokens.IsAdmitted(roles, ckey, token, true, Tokens, out string reason));
+            Assert.AreEqual(admitted, reason == null);
+            Assert.IsTrue(AdminTokens.IsAdmitted(roles, ckey, token, false, Tokens, out _), "a LAN host with no tokens file asks nobody");
+        }
+
         [Test]
         public void NotEnforced_KeepsLanBehaviour()
         {

@@ -78,7 +78,9 @@ namespace SS3D.Systems.Admin
             int round = SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.RoundId : 0;
             Ban ban = players.Bans.Add(who, address, reason, admin, seconds, round, out string saveError);
             string refusal = BanRules.RefusalText(ban, ban.bannedAt);
-            foreach (Player player in players.OnlinePlayers.Where(player => BanRules.SameName(player.Ckey, who)).ToArray())
+            // Whoever else the name stops goes too, but not someone this admin couldn't ban: an Ann, when it was "ann_".
+            foreach (Player player in players.OnlinePlayers.Where(player => BanRules.SameName(player.Ckey, who)
+                && MayActOn(players, admin, player.Ckey, out _)).ToArray())
             {
                 ConnectionNotices.Disconnect(player.Owner, DisconnectCode.Banned, refusal);
             }
@@ -153,8 +155,10 @@ namespace SS3D.Systems.Admin
         {
             PermissionSubSystem permissions = SubSystems.Get<PermissionSubSystem>();
             permissions.TryGetUserRole(admin, out ServerRoleTypes role);
-            bool isHost = players.OnlinePlayers.Any(player => player.Owner.IsHost && BanRules.SameName(player.Ckey, who));
-            return BanRules.MayActOn(role, BanRules.RoleOf(who, permissions.ExportUserPermissions()), BanRules.SameName(admin, who), isHost, out refusal);
+            bool isHere = players.OnlinePlayers.Any(player => player.Ckey == who);
+            bool isHost = players.OnlinePlayers.Any(player => player.Owner.IsHost && BanRules.IsMeant(player.Ckey, who, isHere));
+            return BanRules.MayActOn(role, BanRules.RoleOf(who, permissions.ExportUserPermissions(), isHere), BanRules.IsMeant(admin, who, isHere),
+                isHost, out refusal);
         }
 
         /// <summary>Only admins are told, as on /tg/.</summary>

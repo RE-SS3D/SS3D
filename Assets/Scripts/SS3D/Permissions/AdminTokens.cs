@@ -2,6 +2,7 @@ using SS3D.Data;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace SS3D.Permissions
 {
@@ -25,18 +26,35 @@ namespace SS3D.Permissions
         public static bool AreEnforced(bool isDedicatedServer) => isDedicatedServer || File.Exists(FilePath);
 
         /// <summary>
-        /// Whether a remote login may use <paramref name="ckey"/>, which holds <paramref name="role"/>.
+        /// Whether a remote login may use <paramref name="ckey"/>, given everyone's <paramref name="roles"/>. A name that is an
+        /// admin's but for symbols and capitals (<see cref="BanRules.SameName"/>) needs that admin's token too: chat would read
+        /// it as theirs, and no kick or ban could tell the two apart.
         /// </summary>
-        public static bool IsAdmitted(ServerRoleTypes role, string ckey, string presentedToken, bool isDedicatedServer,
-            out string reason)
+        public static bool IsAdmitted(IEnumerable<KeyValuePair<string, ServerRoleTypes>> roles, string ckey, string presentedToken,
+            bool isDedicatedServer, out string reason)
         {
             bool fileExists = File.Exists(FilePath);
-            IReadOnlyDictionary<string, string> tokens = fileExists
-                ? Parse(File.ReadAllLines(FilePath))
-                : new Dictionary<string, string>();
-            return IsAdmitted(role, ckey, presentedToken, isDedicatedServer || fileExists, tokens, out reason);
+            return IsAdmitted(roles, ckey, presentedToken, isDedicatedServer || fileExists,
+                fileExists ? Parse(File.ReadAllLines(FilePath)) : new Dictionary<string, string>(), out reason);
         }
 
+        public static bool IsAdmitted(IEnumerable<KeyValuePair<string, ServerRoleTypes>> roles, string ckey, string presentedToken,
+            bool enforce, IReadOnlyDictionary<string, string> tokens, out string reason)
+        {
+            reason = null;
+            string[] admins = roles.Where(role => role.Value >= ServerRoleTypes.Administrator && BanRules.SameName(role.Key, ckey))
+                .Select(role => role.Key).ToArray();
+            if (admins.Contains(ckey))
+                return IsAdmitted(ServerRoleTypes.Administrator, ckey, presentedToken, enforce, tokens, out reason);
+
+            if (admins.Length == 0 || admins.Any(admin => IsAdmitted(ServerRoleTypes.Administrator, admin, presentedToken, enforce, tokens, out _)))
+                return true;
+
+            reason = $"'{ckey}' is too like the admin name '{admins[0]}', and came without its -token";
+            return false;
+        }
+
+        /// <summary>Whether a remote login may use exactly <paramref name="ckey"/>, which holds <paramref name="role"/>.</summary>
         public static bool IsAdmitted(ServerRoleTypes role, string ckey, string presentedToken, bool enforce,
             IReadOnlyDictionary<string, string> tokens, out string reason)
         {

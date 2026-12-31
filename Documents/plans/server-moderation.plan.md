@@ -124,7 +124,7 @@ Design docs: admin-tools §2, §7, §9D, §10 (as built, and what a ban can't st
 
 ## Implementation notes
 
-- **Not checked yet:** a real second client being kicked, banned and refused at login (`remote-check`), and a voted map that fails to load (`DropVotedMap` has no test).
+- **Not checked yet:** a real second client being kicked, banned and refused at login (`remote-check`).
 - `/vote` in the say box works in every channel: the server runs it before it looks at the channel or the OOC mute.
 - The map vote's line lists every station by name, and a chat line holds 256 characters: past about seven stations it is cut short, while `/vote` alone still answers in full.
 - `bans.broken-<time>.jsonl` keeps its addresses until someone deletes it.

@@ -143,6 +143,7 @@ namespace SS3D.Systems.Votes
                 IsRoundOngoing = rounds.CurrentRoundState == RoundState.Ongoing,
                 Maps = stations.Count,
                 IsMapDecided = _mapDecidedIn == rounds.RoundId,
+                IsLastRound = rounds.RestartsAfterThisRound,
             });
             if (refusal != null)
             {
@@ -175,6 +176,14 @@ namespace SS3D.Systems.Votes
             {
                 _ballot = null;
                 Tell("The vote to restart was dropped: the round is over.");
+                return;
+            }
+
+            // Started before the last round began, it would end in it.
+            if (_ballot.Kind == VoteKind.Map && rounds.RestartsAfterThisRound)
+            {
+                _ballot = null;
+                Tell("The map vote was dropped: the server restarts after this round.");
                 return;
             }
 

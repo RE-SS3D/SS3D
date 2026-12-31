@@ -188,13 +188,39 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void ACrashMidWrite_LeavesTheOldList()
+        public void ASaveThatFailsMidWay_LeavesTheOldList()
         {
-            Add(Load(), "Bob");
-            File.WriteAllText(_path + ".tmp", "# half a f");
             BanList bans = Load();
-            Assert.IsNull(bans.Problem);
-            Assert.IsNotNull(bans.FindFor("Bob", null));
+            Add(bans, "Bob");
+            Directory.CreateDirectory(_path + ".tmp"); // The new list is written beside the old one, and here it can't be.
+            bans.Add("Cid", null, "spamming", "Ann", 0, 0, out string error);
+            Assert.IsNotNull(error);
+            BanList again = Load();
+            Assert.IsNull(again.Problem, "the file was never touched");
+            Assert.AreEqual("Bob", again.InForce().Single().ckey);
+        }
+
+        [Test]
+        public void ABackupThatCantBeWritten_DoesntMakeTheBanUnsaved()
+        {
+            Directory.CreateDirectory(_path + ".bak");
+            Load().Add("Bob", null, "spamming", "Ann", 0, 0, out string error);
+            Assert.IsNull(error);
+            Assert.IsNotNull(Load().FindFor("Bob", null));
+        }
+
+        [Test]
+        public void BanningAgainAfterARestart_KeepsTheAddress()
+        {
+            Add(Load(), "Bob", Address, 600);
+            BanList again = Load();
+            Assert.AreEqual(Address, again.LastAddress("bob_"));
+            again.Remember("Bob", "192.168.1.4");
+            Assert.AreEqual(Address, again.LastAddress("Bob"), "a home network's says nothing about them");
+            again.Remember("Bob", "192.0.2.99");
+            Assert.AreEqual("192.0.2.99", again.LastAddress("Bob"), "a newer one wins");
+            _now += 600;
+            Assert.IsNull(Load().LastAddress("Bob"), "and it goes with the ban");
         }
 
         [Test]

@@ -63,7 +63,7 @@ namespace SS3D.Systems.Rounds
         }
 
         /// <summary>Server: the current round is the last before <see cref="ExitIfRoundLimitReached"/> quits.</summary>
-        private bool RestartsAfterThisRound => _lifetime.ShouldExit(_roundId.Value);
+        public bool RestartsAfterThisRound => _lifetime.ShouldExit(_roundId.Value);
 
         /// <summary>Warns OOC chat that this round is the last before the restart; no-op on other rounds.</summary>
         private void AnnounceRestartIfLastRound()

@@ -46,7 +46,17 @@ namespace SS3D.Permissions
         /// <summary>Remembers where a name last logged in from.</summary>
         public void Remember(string ckey, string address) => _lastAddress[BanRules.NameKey(ckey)] = address;
 
-        public string LastAddress(string ckey) => _lastAddress.TryGetValue(BanRules.NameKey(ckey), out string address) ? address : null;
+        /// <summary>
+        /// Where a name last logged in from, or null. When that is unknown, as after a restart, or says nothing about who it is, it is
+        /// what the ban the name has keeps: a new ban takes that one's place, and mustn't stop them less.
+        /// </summary>
+        public string LastAddress(string ckey)
+        {
+            DropEnded();
+            Ban ban = _bans.FirstOrDefault(old => old.HasAddress && BanRules.SameName(old.ckey, ckey));
+            return _lastAddress.TryGetValue(BanRules.NameKey(ckey), out string address) && (ban == null || BanRules.AddressKey(address) != null)
+                ? address : ban?.address;
+        }
 
         /// <summary>Bans a name, and the address if there is one, in place of any ban the name had.</summary>
         /// <param name="address">From <see cref="BanRules.AddressToKeep"/>.</param>

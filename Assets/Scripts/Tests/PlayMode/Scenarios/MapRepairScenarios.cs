@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using FishNet;
@@ -36,11 +37,7 @@ namespace SS3D.Tests
         public IEnumerator MapWithoutSpawns_RefusesAStart_ThenEditMapAnywayStartsItAsExtended()
         {
             ChangesRoom = true;
-            PersistenceEnvelope envelope = JsonUtility.FromJson<PersistenceEnvelope>(File.ReadAllText(Path.GetFullPath(RoomFixturePath)));
-            PersistenceChunk spawns = envelope.chunks.Single(chunk => chunk.contributorId == "spawn-points");
-            spawns.payloadJson = "{\"records\":[]}";
-            File.WriteAllText(NoSpawnsFile(), JsonUtility.ToJson(envelope));
-
+            WriteNoSpawnsStation();
             yield return ServerHelpers.StopRound();
             RoundSubSystem rounds = SubSystems.Get<RoundSubSystem>();
             ServerSettingsService service = SubSystems.Get<ServerSettingsService>();
@@ -70,6 +67,39 @@ namespace SS3D.Tests
             Assert.IsTrue(tiles.QueryService.TryGetOccupancy(tiles.QueryService.WorldToTile(body.transform.position, tiles.CurrentMap.MapId),
                 out TileOccupancy under) && under.HasPlenum && !under.HasWall && !under.IsDoor,
                 $"With no spawn markers the body starts on walkable deck, not at {body.transform.position}");
+        }
+
+        // Guards: a voted map that can't start gives way to the one before it, and the start after that doesn't run the round reset under the station still standing, which would drop its objects' registrations · Not cheaper because: it is the real start sequence that loads, refuses and loads again
+        [UnityTest]
+        public IEnumerator VotedMapWithoutSpawns_GivesWayToTheOneBefore_AndTheNextStartResetsNothingUnderIt()
+        {
+            ChangesRoom = true;
+            WriteNoSpawnsStation();
+            yield return ServerHelpers.StopRound();
+            RoundSubSystem rounds = SubSystems.Get<RoundSubSystem>();
+            ServerSettingsService service = SubSystems.Get<ServerSettingsService>();
+            string before = service.Current.Map;
+            Assert.IsTrue(service.ServerSetVotedMap(NoSpawnsStation), "The players pick the station without spawns");
+            ServerHelpers.SetPlayerReadiness(ServerHelpers.LocalCkey, true);
+            ServerHelpers.ChangeRoundState(true);
+            yield return WaitFor(() => service.Current.Map == before, "it can't start, and the map before it is back", 30f);
+            Assert.AreEqual(RoundState.Stopped, rounds.CurrentRoundState);
+            Assert.Greater(SubSystems.Get<TileSubSystem>().CurrentMap.ChunkCount, 0, "Its station is still up");
+
+            IReadOnlyList<ResetCount> lastReset = SessionScope.LastRoundReset;
+            ServerHelpers.ChangeRoundState(true);
+            yield return ServerHelpers.WaitForRoundState(RoundState.WarmingUp, 60f);
+            string dropped = string.Join(", ", SessionScope.LastRoundReset.Where(reset => reset.Count > 0).Select(reset => $"{reset.Name} {reset.Count}"));
+            Assert.AreSame(lastReset, SessionScope.LastRoundReset, $"The next start resets nothing while that station stands: {dropped}");
+            Assert.AreEqual(StationLoadState.Ready, rounds.CurrentStationLoadState);
+        }
+
+        private static void WriteNoSpawnsStation()
+        {
+            PersistenceEnvelope envelope = JsonUtility.FromJson<PersistenceEnvelope>(File.ReadAllText(Path.GetFullPath(RoomFixturePath)));
+            PersistenceChunk spawns = envelope.chunks.Single(chunk => chunk.contributorId == "spawn-points");
+            spawns.payloadJson = "{\"records\":[]}";
+            File.WriteAllText(NoSpawnsFile(), JsonUtility.ToJson(envelope));
         }
     }
 }

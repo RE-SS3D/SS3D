@@ -87,15 +87,31 @@ namespace SS3D.Permissions
                     File.Move(temporary, _path);
                 }
 
-                // After the swap, and of the new list: an ended ban's address must not live on in the backup.
-                File.Copy(_path, Backup, true);
                 error = null;
-                return true;
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
                 error = exception.GetType().Name;
                 return false;
+            }
+
+            RefreshBackup();
+            return true;
+        }
+
+        /// <summary>
+        /// After the swap, and of the new list: an ended ban's address must not live on in the backup. The bans are saved by now, so
+        /// a failure here is the log's business and not the admin's.
+        /// </summary>
+        private void RefreshBackup()
+        {
+            try
+            {
+                File.Copy(_path, Backup, true);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                Debug.LogWarning($"[Bans] The ban list is saved, but its backup isn't: {exception.GetType().Name}");
             }
         }
 

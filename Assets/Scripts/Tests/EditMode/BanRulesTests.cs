@@ -93,9 +93,29 @@ namespace SS3D.Tests.EditMode
         public void RoleOf_TakesTheHighestOfTheSameNames()
         {
             Dictionary<string, ServerRoleTypes> roles = new() { ["ann"] = ServerRoleTypes.User, ["Ann"] = ServerRoleTypes.ServerOwner };
-            Assert.AreEqual(ServerRoleTypes.ServerOwner, BanRules.RoleOf("A.N.N", roles), "banning 'A.N.N' would lock Ann out");
-            Assert.AreEqual(ServerRoleTypes.None, BanRules.RoleOf("Bob", roles));
+            Assert.AreEqual(ServerRoleTypes.ServerOwner, BanRules.RoleOf("A.N.N", roles, isHere: false), "banning 'A.N.N' would lock Ann out");
+            Assert.AreEqual(ServerRoleTypes.None, BanRules.RoleOf("Bob", roles, isHere: false));
         }
+
+        [Test]
+        public void SomeoneConnected_IsJudgedByTheirExactName()
+        {
+            Dictionary<string, ServerRoleTypes> roles = new() { ["Ann"] = ServerRoleTypes.ServerOwner };
+            ServerRoleTypes role = BanRules.RoleOf("ann_", roles, isHere: true);
+            Assert.AreEqual(ServerRoleTypes.None, role, "a name like the owner's isn't the owner");
+            Assert.IsTrue(BanRules.MayActOn(ServerRoleTypes.ServerOwner, role, BanRules.IsMeant("Ann", "ann_", true), false, out _), "and the owner may ban them");
+            Assert.AreEqual(ServerRoleTypes.ServerOwner, BanRules.RoleOf("Ann", roles, isHere: true));
+            Assert.IsTrue(BanRules.IsMeant("Ann", "Ann", true));
+        }
+
+        [TestCase(null, true)]
+        [TestCase("", true)]
+        [TestCase(" ", true)]
+        [TestCase(" \t\u200B ", true)]
+        [TestCase("Bob", false)]
+        [TestCase("_", false)]
+        [TestCase("\u00C9", false)]
+        public void IsBlank_IsANameWithNothingToSee(string ckey, bool blank) => Assert.AreEqual(blank, BanRules.IsBlank(ckey));
 
         [Test]
         public void RefusalText_SaysUntilWhenAndWhy()

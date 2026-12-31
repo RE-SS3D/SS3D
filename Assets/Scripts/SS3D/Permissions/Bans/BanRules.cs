@@ -47,6 +47,17 @@ namespace SS3D.Permissions
 
         public static bool SameName(string a, string b) => NameKey(a).Length > 0 && NameKey(a) == NameKey(b);
 
+        /// <summary>A name with nothing in it to see: nobody could be told who that is, or type it to kick them.</summary>
+        public static bool IsBlank(string ckey) =>
+            ckey == null || !ckey.Any(c => char.IsLetterOrDigit(c) || char.IsPunctuation(c) || char.IsSymbol(c) || char.IsSurrogate(c));
+
+        /// <summary>
+        /// Whether <paramref name="name"/> is who a kick or ban of <paramref name="who"/> means. For someone who is connected
+        /// (<paramref name="isHere"/>) that is their exact name: "ann_" is not Ann, whatever her role. For a name that isn't, it is
+        /// everyone the ban would stop.
+        /// </summary>
+        public static bool IsMeant(string name, string who, bool isHere) => isHere ? name == who : SameName(name, who);
+
         /// <summary>
         /// What a ban keeps of an internet address: IPv4 whole, IPv6 as its /64 (one home has a whole /64). Null for text that
         /// isn't an address, and for one that says nothing about who it is: this machine, a home network, a provider's shared range.
@@ -154,9 +165,9 @@ namespace SS3D.Permissions
             return refusal == null;
         }
 
-        /// <summary>The highest role among the names in <paramref name="roles"/> that are the same as <paramref name="ckey"/>.</summary>
-        public static ServerRoleTypes RoleOf(string ckey, IEnumerable<KeyValuePair<string, ServerRoleTypes>> roles) =>
-            roles.Where(role => SameName(role.Key, ckey)).Select(role => role.Value).DefaultIfEmpty(ServerRoleTypes.None).Max();
+        /// <summary>The highest role among the names in <paramref name="roles"/> that <paramref name="who"/> means (<see cref="IsMeant"/>).</summary>
+        public static ServerRoleTypes RoleOf(string who, IEnumerable<KeyValuePair<string, ServerRoleTypes>> roles, bool isHere) =>
+            roles.Where(role => IsMeant(role.Key, who, isHere)).Select(role => role.Value).DefaultIfEmpty(ServerRoleTypes.None).Max();
 
         /// <summary>An admin's reason on one line, short enough to read, without its last full stop.</summary>
         public static string CleanReason(string reason)

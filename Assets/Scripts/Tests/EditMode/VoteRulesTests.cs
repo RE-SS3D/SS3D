@@ -45,6 +45,17 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void TheLastRoundBeforeTheServerRestarts_HasNoNextMap()
+        {
+            VoteRequest last = Allowed(VoteKind.Map);
+            last.IsLastRound = true;
+            last.Role = ServerRoleTypes.ServerOwner;
+            StringAssert.Contains("restarts", VoteRules.Refusal(last));
+            last.Kind = VoteKind.Restart;
+            Assert.IsNull(VoteRules.Refusal(last));
+        }
+
+        [Test]
         public void RestartNeedsARound_MapNeedsAChoiceNotMadeYet()
         {
             VoteRequest lobby = Allowed(VoteKind.Restart);

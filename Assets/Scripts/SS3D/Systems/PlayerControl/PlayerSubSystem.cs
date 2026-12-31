@@ -242,6 +242,13 @@ namespace SS3D.Systems.PlayerControl
                 return;
             }
 
+            if (!conn.IsHost && BanRules.IsBlank(userAuthorizationMessage.Ckey))
+            {
+                Log.Warning(this, "Rejected login from client {clientId}: no name", Logs.Important, conn.ClientId);
+                ConnectionNotices.Disconnect(conn, DisconnectCode.Kicked, "choose a name first.");
+                return;
+            }
+
             if (SubSystems.TryGet(out SS3D.Systems.Rounds.ServerSettingsService settings)
                 && _onlinePlayers.Count >= settings.PlayerCap
                 && !_onlinePlayers.ContainsKey(userAuthorizationMessage.Ckey))
@@ -253,8 +260,8 @@ namespace SS3D.Systems.PlayerControl
 
             if (!conn.IsHost
                 && SubSystems.TryGet(out PermissionSubSystem permissions)
-                && permissions.TryGetUserRole(ckey, out ServerRoleTypes role)
-                && !AdminTokens.IsAdmitted(role, ckey, userAuthorizationMessage.Token, IsServerOnlyInitialized, out string reason))
+                && !AdminTokens.IsAdmitted(permissions.ExportUserPermissions(), ckey, userAuthorizationMessage.Token, IsServerOnlyInitialized,
+                    out string reason))
             {
                 Log.Warning(this, "Rejected login from client {clientId}: {reason}", Logs.Important, conn.ClientId, reason);
                 ConnectionNotices.Disconnect(conn, DisconnectCode.AdminToken);

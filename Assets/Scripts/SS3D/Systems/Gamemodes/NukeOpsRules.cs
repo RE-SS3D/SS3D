@@ -114,7 +114,7 @@ namespace SS3D.Systems.Gamemodes
         /// <summary>
         /// Gives a timer or admin end its Nuke Ops winner (§6 rows 3–4; Decision 8 resolves an admin end as a
         /// timeout), and an evacuation one by whether the disk came along. Gamemode conditions (detonation, squad out) already carry theirs and pass through, as
-        /// does any request in a round without a squad.
+        /// does any request in a round without a squad. A reason that came with the request stays: a vote says so itself.
         /// </summary>
         public static RoundEndRequest Resolve(RoundEndRequest request, NukeOpsSnapshot snapshot)
         {
@@ -130,9 +130,9 @@ namespace SS3D.Systems.Gamemodes
 
             bool held = DiskHeldByOperative(snapshot);
             bool admin = request.Trigger == RoundEndTrigger.Admin;
-            string reason = !held ? admin ? AdminDiskSafeReason : TimerDiskSafeReason
+            string reason = request.Reason ?? (!held ? admin ? AdminDiskSafeReason : TimerDiskSafeReason
                 : snapshot.DiskInDevice ? admin ? AdminDiskInDeviceReason : TimerDiskInDeviceReason
-                : admin ? AdminDiskHeldReason : TimerDiskHeldReason;
+                : admin ? AdminDiskHeldReason : TimerDiskHeldReason);
             return request.WonBy(held ? RoundWinner.OperativesMinor : RoundWinner.Crew, reason);
         }
 
