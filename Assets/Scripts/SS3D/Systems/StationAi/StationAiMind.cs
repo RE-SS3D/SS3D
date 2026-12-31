@@ -53,8 +53,8 @@ namespace SS3D.Systems.StationAi
         /// <summary>Characters past which the oldest half is dropped when no summary can be had.</summary>
         public const int DropAt = 48000;
         public const int MaxSummaryLength = 3000;
-        /// <summary>Doors one answer may work; a room's worth, not the station's.</summary>
-        public const int MaxDoors = 8;
+        /// <summary>Doors one answer may work; a room's worth (Firststation's Arrivals has nine), not the station's.</summary>
+        public const int MaxDoors = 12;
         /// <summary>
         /// Times it is asked again within one turn: after a door didn't do as it said, so that it never claims what didn't
         /// happen, and after it looked through the cameras.
@@ -261,13 +261,13 @@ namespace SS3D.Systems.StationAi
             double cost = Pay(call, reply);
             if (reply.Failed)
             {
-                Fail(reply.Error);
+                Fail(call, reply.Error);
                 return;
             }
 
             if (!StationAiAnswer.TryParse(reply.Text, out StationAiAnswer answer))
             {
-                Fail("the answer isn't the JSON object it was asked for: " + StationAiText.OneLine(reply.Text, 200));
+                Fail(call, "the answer isn't the JSON object it was asked for: " + StationAiText.OneLine(reply.Text, 200));
                 return;
             }
 
@@ -416,7 +416,7 @@ namespace SS3D.Systems.StationAi
                 Call late = _call;
                 _call = null;
                 Pay(late, StationAiReply.Fail("late"));
-                Fail("no answer in time");
+                Fail(late, "no answer in time");
             }
 
             if (_summary != null && _now - _summary.Asked >= RetrySeconds)
@@ -439,7 +439,7 @@ namespace SS3D.Systems.StationAi
             return cost;
         }
 
-        private void Fail(string error)
+        private void Fail(Call call, string error)
         {
             _failures++;
             _body.Record($"failed ({_failures} in a row): {error}");
@@ -449,7 +449,13 @@ namespace SS3D.Systems.StationAi
                 return;
             }
 
-            if (_failures < FailuresToGiveUp) return;
+            if (_failures < FailuresToGiveUp)
+            {
+                // Whoever asked can ask again; a danger can't, and the crew still has to hear of it.
+                if (call.HasAlarm) _attention.Alarm(_now);
+                return;
+            }
+
             State = StationAiState.Unreachable;
             _retryAt = _now + RetrySeconds;
             _attention.Drop();

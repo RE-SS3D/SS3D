@@ -184,6 +184,30 @@ namespace EditorTests.StationAi
         }
 
         [Test]
+        public void AWarningThatCameTooLate_IsAskedForAgain()
+        {
+            _equipment.News.Enqueue(new StationAiReport("ALARM. Medbay: fire alarm ringing.", true));
+            _mind.Tick(1);
+            _mind.Tick(2);
+            Assert.AreEqual(1, _model.Open);
+            _mind.Tick(2 + StationAiMind.AnswerSeconds);
+            _model.Say(("Medical", "Too late."));
+            Assert.IsEmpty(_body.Said);
+
+            _mind.Tick(4 + StationAiMind.AnswerSeconds);
+            Assert.AreEqual(2, _model.Requests.Count, "the crew still has to hear of the fire");
+            _model.Say(("Medical", "Fire in Medbay."));
+            Assert.AreEqual(("Medical", "Fire in Medbay."), _body.Said.Single());
+        }
+
+        [Test]
+        public void ItShutsEveryDoorOfTheLargestRoom_InOneAnswer()
+        {
+            // Firststation's Arrivals has nine.
+            Assert.GreaterOrEqual(StationAiMind.MaxDoors, 9);
+        }
+
+        [Test]
         public void ItsBoltsAreLifted_WhenItGoesForAReasonOutsideTheStory()
         {
             Wake();

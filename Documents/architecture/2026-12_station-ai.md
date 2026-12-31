@@ -2,7 +2,7 @@
 > Touches systems: chat-audio-screens, furniture, electricity, area, id-access, rounds-lobby, admin-inspector, core-subsystems
 > Status: in-progress
 
-**Progress:** Phase 0 passed; the owner chose DeepSeek Flash with thinking on (2026-12-31). Phase 1 is built: it compiles, its rules pass their tests, and the same code held a conversation with the real service outside the game. Phases 1 to 2b ran in Unity for the first time on 2026-12-31, against a stand-in service; a round with the real one is next (Handover, step 5).
+**Progress:** Phase 0 passed; the owner chose DeepSeek Flash with thinking on (2026-12-31). Phase 1 is built: it compiles, its rules pass their tests, and the same code held a conversation with the real service outside the game. Phases 1 to 2b ran in Unity for the first time on 2026-12-31, and the scripted scenes of Handover, step 5, were played against the real service; a round with people is next.
 
 # Station AI (Dec 2026)
 
@@ -77,7 +77,7 @@ The owner settled 1–15 on 2026-12-31, except where a line says *proposed*.
 ### Running it
 
 13. **Two places for settings.** The API key and the service's address are read from environment variables or a file beside the server, and are never logged or sent. The address stays with the key because whoever can change it can collect the key. On/off, the model's name and the spending cap per round are server settings. No key means no AI.
-14. **Failure:** no answer in 10 seconds drops the reply. Three failures in a row, and it announces that it is going offline and retries quietly every minute. Passing the spending cap takes it offline for the rest of the round. Cost is counted from the usage each reply reports. When a fault outside the fiction takes it offline, the server lifts the bolts it set; when its battery dies, they stay (*proposed*).
+14. **Failure:** no answer in 10 seconds drops the reply. If an alarm woke it, it is asked again. Three failures in a row, and it announces that it is going offline and retries quietly every minute. Passing the spending cap takes it offline for the rest of the round. Cost is counted from the usage each reply reports. When a fault outside the fiction takes it offline, the server lifts the bolts it set; when its battery dies, they stay (*proposed*).
 15. **The word check** is a new blocked-word list, run on the server before a line is sent. Nothing in the game has one: `CharacterNameRules` checks only a name's format. A server owner can add words. No second model reads each line.
 16. **Speech is outside this effort.** Another session builds it, and this plan assumes it exists. The AI hands over a line, its character, the battery level, whether it is urgent, and whether it goes to a channel or comes from the core. This goes as its own message beside the chat line, to the same listeners, so chat messages keep their shape and nobody can set off the AI's voice by borrowing its name. Without speech, the text works alone.
 17. **Player characters can't take a cast member's name** (*proposed*).
@@ -197,7 +197,7 @@ From here a map without a core has no AI. Until then the AI has no body and can'
 
 ## Handover: the first run in Unity
 
-Phases 1, 2 and 2b were written in a session without Unity. **First run in Unity: 2026-12-31.** Steps 1–4 are done; the round (step 5) is the owner's.
+Phases 1, 2 and 2b were written in a session without Unity. **First run in Unity: 2026-12-31.** All five steps are done, the round with one scripted player. A round with people is left.
 
 1. **Import:** everything written by hand resolved. The prefab now comes from `SecurityCameraSetup.Run()`, which was fixed on its first run and keeps the GUID.
 2. **EditMode** passes. Fixed: the camera no longer uses `Assembly` (a new folder cycle), and the fixture maps are stamped schema 11.
@@ -205,6 +205,7 @@ Phases 1, 2 and 2b were written in a session without Unity. **First run in Unity
 4. **Cameras on both maps:** all 77 have power, stand in a room and face into it; the light goes out with the wire cut. They hung above the wall tops, because the dual-grid walls are lower than the wall the model was made on; `ClassicWallHeight` brings them down now, as it does the lights. On Firststation 11 hang right above an air alarm and their foot touches it. Virology Passage's sees one tile ahead.
    The game's side was also played against a stand-in service on this computer: a radio line reached it, its answer was said and opened the door, and three failures took it offline. That found one fault, fixed: a key added in the lobby wasn't read until the next round.
 5. **A real round.** Put `key=…` in `Config/station-ai.txt` on the server, turn on Server Settings → Station AI in the lobby, then start a round. The key is the owner's to fill in; never commit or print it.
+   Every row of the table below was played and filmed on Firststation against DeepSeek Flash on 2026-12-31, by a scripted player, and gave what it should. A question about a door took 2 to 2.6 s, one that needed a look 3 to 6 s, and the nine scenes cost about a cent. It found one fault, fixed: a fire warning could be lost. 2 of 30 fire answers took over 10 s and were dropped, and 6 of 14 worked nine doors where eight were allowed, which held the warning back. Now an alarm that got no answer is asked again, and an answer may work 12 doors.
 
 **What to try in the round,** reading `Logs/StationAi.txt` beside it:
 
@@ -219,8 +220,8 @@ Phases 1, 2 and 2b were written in a session without Unity. **First run in Unity
 | Take the server offline | It announces it is offline, and comes back |
 
 **Watch for:**
-- **Silence after a look.** Looking means a second or third request; in the trial a few such answers took 10 to 15 s in total. Each request has its own 10 s limit in Decision 14.
-- **A door opened from memory.** Asked for "this door *again*" with the camera cut, it opened the last one instead of asking.
+- **Silence after a look.** Looking means a second or third request; in the trial a few such answers took 10 to 15 s in total; in the game, two took 3 to 6 s. Each request has its own 10 s limit in Decision 14.
+- **A door opened from memory.** Asked for "this door *again*" with the camera cut, it once opened the last one in the trial. On 2026-12-31 it asked which door, in the game and in 10 of 10 repeats.
 - **The name over a speaker's head goes by voice,** not by face or ID, as in /tg/.
 - `Tools/ci` growth check: `process-scoped` rises from 45 to 46, which a pull request needs the maintainers to approve.
 
