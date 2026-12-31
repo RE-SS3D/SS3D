@@ -112,6 +112,7 @@ namespace SS3D.Systems.Inputs
 
             Plain("Chat", _openLocalSpeechCompose, "Local Chat");
             Plain("Chat", _voiceType, "Voice Typing", hint: "Hold");
+            Plain("Chat", _emotes, "Emotes", hint: "Or type *wave in chat");
             Plain("Chat", _showOocChat, "Show OOC Chat", hint: "Hold");
             // The compose box reads Tab itself, while no other action is live: no context, so these rows reserve nothing.
             AddFixedRow(rows, "Chat", "Toggle IC Channels", "<Keyboard>/tab", 0, "Tab", "While chat is active");
