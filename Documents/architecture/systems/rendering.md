@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Rendering/, Assets/Content/Resources/Simple Toon/, Assets/Content/Resources/CORTAO/, Assets/Scripts/External/CORTAO/
 > Entry points: SelectionPickRendererFeature, AtmosRendererFeature, FlameRendererFeature, VisionRendererFeature, CortaoAmbientOcclusionFeature, StationShadingFeature
 > Status: partial
-> Verified: 10db04bb3 — 2026-12-23
+> Verified: 71bf5e3a1 — 2026-12-31
 
 # Rendering
 
@@ -68,6 +68,8 @@ Client FOV / fog of war (`VisionRendererFeature` and its mask and composite pass
 - World surface marks: stamp `DecalRenderingLayers.ReceiveWorldDecals` on receiver renderers; point floor `DecalProjector`s at `WorldFloorProjectorMask`. Custom opaque shaders must implement DepthNormals with `_WRITE_RENDERING_LAYERS` or Decal Layers will not exclude them, and must sample DBuffer (`ApplyDecalToBaseColor` / `_DBUFFER_MRT*`) or DBuffer projectors never tint albedo (worn jumpsuit / ST floors).
 
 ## Pitfalls
+
+- **An indicator looks flat or the whole room glows.** Keep the gameplay bloom threshold at 1 and tune `StationShading.EmissionBoost` in `SS3D_GameplayVolumeProfile.asset`. `StationEmission.hlsl` applies the boost to emission before adding reflected light. Pass only the emitting contribution to `Station_Emission`. The feature publishes the boost in `_SS3DStationFalloff.z` and zeros it for unlit previews and cameras without active bloom, including Low quality. The halo comes from URP bloom at half resolution with at most five levels.
 
 - **A texture of tiles is laid out on the `TileChart`, not the world.** A shader that indexes it by world position draws the station's tile on a [shuttle](shuttles.md). Go through `TileChart.hlsl`; a large surface is one quad per map.
 - **`UNITY_MATRIX_I_VP` already holds the render-target flip:** only the camera's own matrix needs clip Y flipped by hand. Flipping both mirrored every atmos ray across the screen's horizontal centre line, so gas showed as clouds in space and held upside-down silhouettes, while the debug views stayed correct because they use the camera matrix. `AtmosScatterPlacementTests` renders through the real feature. It needs a graphics device, so it skips in headless CI. Hit 2026-11-06.
