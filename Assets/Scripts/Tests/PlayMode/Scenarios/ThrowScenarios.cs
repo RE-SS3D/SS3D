@@ -1,9 +1,12 @@
 using System.Collections;
 using System.Linq;
+using FishNet.Object;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
@@ -308,6 +311,50 @@ namespace SS3D.Tests
             Assert.AreSame(glass, hand.ItemInHand, "It stays in the hand, whole");
             Assert.AreEqual(oneShots, state.OneShotsApplied, "and jolts nobody");
             glass.Delete();
+        }
+
+        [UnityTest]
+        public IEnumerator ACaughtStack_JoinsTheOneInTheOtherHand_AndTheLineNamesThat()
+        {
+            EmptyHands(Body);
+            Teleport(Body, new Vector3(Stand.x, Body.transform.position.y, Stand.z));
+            Body.transform.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
+            Hands hands = Body.GetComponent<Hands>();
+            Hand other = hands.PlayerHands.First(hand => hand != hands.SelectedHand);
+            Item held = SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Items.SteelSheet, other.Container);
+            held.SetStackCount(5);
+            Combat.SetThrowMode(true);
+            yield return Hold(0.5f);
+
+            NetworkObject named = null;
+            int lines = 0;
+            void Heard(InteractionNarration narration)
+            {
+                if (narration.Key == ActionMessageKeys.CaughtItem)
+                {
+                    (named, lines) = (narration.Item, lines + 1);
+                }
+            }
+
+            InteractionNarration.ServerNarrated += Heard;
+            try
+            {
+                Item thrown = ThrowAt(Body, Items.SteelSheet, Vector3.left);
+                thrown.SetStackCount(3);
+                yield return WaitFor(() => lines > 0, "the sheets are caught", 1f);
+                yield return Hold(0.3f);
+            }
+            finally
+            {
+                InteractionNarration.ServerNarrated -= Heard;
+            }
+
+            Assert.AreEqual(8, held.StackCount, "they join the stack in the other hand");
+            Assert.IsTrue(hands.SelectedHand.IsEmpty(), "and fill no second one");
+            Assert.AreEqual(1, lines);
+            Assert.AreSame(held.NetworkObject, named, "what is said to be caught is still there to be named");
+            Assert.IsFalse(Combat.ThrowModeActive, "Catching ends throw mode");
+            held.Delete();
         }
 
         [UnityTest]

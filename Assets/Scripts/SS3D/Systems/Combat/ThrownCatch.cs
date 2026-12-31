@@ -1,4 +1,3 @@
-using FishNet.Object;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Entities.Dragging;
@@ -37,13 +36,13 @@ namespace SS3D.Systems.Combat
                 return false;
             }
 
-            NetworkObject caught = item.NetworkObject;
-            if (!hand.ServerCatch(item))
+            Item caught = hand.ServerCatch(item);
+            if (caught == null)
             {
                 return false;
             }
 
-            InteractionNarration.Raise(new InteractionNarration(ActionMessageKeys.CaughtItem, (byte)ActionVisibility.Public, person.NetworkObject, null, caught));
+            InteractionNarration.Raise(new InteractionNarration(ActionMessageKeys.CaughtItem, (byte)ActionVisibility.Public, person.NetworkObject, null, caught.NetworkObject));
             return true;
         }
 

@@ -13,21 +13,26 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>The arm is out to the item this soon, seconds: it is already there.</summary>
         private const float CatchSeconds = 0.1f;
 
-        /// <summary>Server: <paramref name="item"/> goes into this hand from where it flies. False when the hand won't take it.</summary>
-        internal bool ServerCatch(Item item)
+        /// <summary>
+        /// Server: <paramref name="item"/> goes into this hand from where it flies. What they hold of it now: the item, or the stack in
+        /// the other hand that it joined; null when the hand won't take it.
+        /// </summary>
+        internal Item ServerCatch(Item item)
         {
-            if (this.RefuseOnClient()) return false;
+            if (this.RefuseOnClient()) return null;
             Vector3 at = item.transform.position;
             NetworkObject thing = item.NetworkObject;
+            Hand gathering = HandsController != null ? HandsController.GatheringHand(item) : null;
+            Item stack = gathering != null ? gathering.ItemInHand : null;
             Pickup(item);
-            // A stack may have joined the one in the other hand instead, and is gone.
-            if (ItemInHand != item && thing != null && thing.IsSpawned)
+            // A stack that joined the one in the other hand is gone.
+            Item caught = ItemInHand == item ? item : thing == null || !thing.IsSpawned ? stack : null;
+            if (caught != null)
             {
-                return false;
+                RpcShowCatch(at);
             }
 
-            RpcShowCatch(at);
-            return true;
+            return caught;
         }
 
         [ObserversRpc(RunLocally = true)]
