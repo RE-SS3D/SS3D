@@ -34,9 +34,17 @@ namespace SS3D.Systems.Entities.Humanoid
         public BoneSet Bones { get; private set; }
         public Transform Shoulder { get; private set; }
         public Transform Upper => _chain.Upper;
+        public Transform Hand => _chain.End;
         public float Length => _chain.Length;
         public float PalmLength => Vector3.Distance(_chain.End.position, _middleKnuckle.position);
         public bool IsBound => _chain != null;
+
+        /// <summary>Moves the hand to where it was, from the pose the arm is in.</summary>
+        public void PutBack(Vector3 wrist, Quaternion hand)
+        {
+            _chain.Shift(wrist);
+            _chain.End.rotation = hand;
+        }
 
         /// <summary>Finds the arm's bones and how its elbow bends, from the avatar's rest pose and not from whatever the body does now.</summary>
         public void Bind(Animator animator, Transform body, Dictionary<string, Quaternion> rest)

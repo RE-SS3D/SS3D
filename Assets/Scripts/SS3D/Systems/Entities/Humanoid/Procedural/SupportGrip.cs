@@ -41,6 +41,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return supporting;
         }
 
+        /// <summary>From where the support hand is to its place on the item: after <see cref="Restore"/>, what the arm was too short for.</summary>
+        public Vector3 Shortfall => _holding.End.position + (_holding.End.rotation * _offset) - _support.End.position;
+
         /// <summary>
         /// Puts the support hand back where it held the item, on the holding hand as it is now. The arm moves from the pose it
         /// is in (<see cref="TwoBoneChain.Shift"/>), so a kick or a hit that barely moves the item barely moves the arm.

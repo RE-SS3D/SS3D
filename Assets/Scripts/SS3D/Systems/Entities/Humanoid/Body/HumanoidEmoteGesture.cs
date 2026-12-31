@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
@@ -46,6 +47,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private Ragdoll _ragdoll;
         private HumanoidPointGesture _point;
         private Hands _hands;
+        private ProceduralHumanoidAnimator _body;
         private bool _bound;
 
         private EmoteGesture _gesture;
@@ -214,6 +216,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _torso.Begin();
             _left.Bones.Begin();
             _right.Bones.Begin();
+            bool holdsWithBoth = TryHoldWithBoth(out SupportGrip grip);
 
             Vector3 right = transform.right;
             Turn(_spine, right, pose.Bow * SpineShare * Weight);
@@ -221,26 +224,53 @@ namespace SS3D.Systems.Entities.Humanoid
             // The arms hang from a bent back rather than stick out behind it, and one that points stays on its mark.
             Turn(_left.Upper, right, -pose.Bow * Weight);
             Turn(_right.Upper, right, -pose.Bow * Weight);
+            EmoteArm holding = holdsWithBoth && _body.GunHold.WeaponInLeftHand ? _left : _right;
+            (Vector3 wrist, Quaternion hand) = (holding.Hand.position, holding.Hand.rotation);
             Turn(_left.Shoulder, transform.forward, -pose.ShoulderLift * Weight);
             Turn(_right.Shoulder, transform.forward, pose.ShoulderLift * Weight);
             Quaternion head = _head.rotation * _bodyFromHead;
             Turn(_head, head * Vector3.right, pose.HeadPitch * Weight);
             Turn(_head, head * Vector3.up, pose.HeadYaw * Weight);
             Turn(_head, head * Vector3.forward, -pose.HeadRoll * Weight);
-            PoseArms(pose);
+            if (UsesArms(pose))
+            {
+                PoseArms(pose);
+            }
+            else if (holdsWithBoth)
+            {
+                KeepGun(grip, holding, wrist, hand);
+            }
 
             _torso.End();
             _left.Bones.End();
             _right.Bones.End();
         }
 
+        /// <summary>The other hand is on the held item. With a gun lowered it hangs free, and swings with its own shoulder.</summary>
+        private bool TryHoldWithBoth(out SupportGrip grip)
+        {
+            grip = default;
+            return (_body != null || TryGetComponent(out _body)) && _body.isActiveAndEnabled && _body.Rig != null
+                && _body.GunHold.Mode.IsCombat() && _body.TryHoldWithBoth(out grip);
+        }
+
+        /// <summary>
+        /// The gun goes with the hand that holds it, and the shoulders lift away from each other. So that hand goes back where it was,
+        /// which keeps the gun's aim, and then the other one onto the gun. An arm that was straight can't follow its shoulder up: the
+        /// gun gives way by what it falls short.
+        /// </summary>
+        private static void KeepGun(SupportGrip grip, EmoteArm holding, Vector3 wrist, Quaternion hand)
+        {
+            holding.PutBack(wrist, hand);
+            grip.Restore();
+            holding.PutBack(wrist - grip.Shortfall, hand);
+            grip.Restore();
+        }
+
+        private bool UsesArms(EmotePose pose) => pose.Arms != EmoteArmUse.None && ArmWeight > 0f;
+
         private void PoseArms(EmotePose pose)
         {
-            if (pose.Arms == EmoteArmUse.None || ArmWeight <= 0f)
-            {
-                return;
-            }
-
             // The way the chest faces, level: the arms go with a body turned to its cursor, not with its lean.
             Vector3 facing = _chest.rotation * _bodyFromChest * Vector3.forward;
             facing.y = 0f;

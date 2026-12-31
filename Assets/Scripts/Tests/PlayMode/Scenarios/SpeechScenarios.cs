@@ -10,6 +10,7 @@ using SS3D.Systems.Comms;
 using SS3D.Systems.Comms.Emotes;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -304,31 +305,59 @@ namespace SS3D.Tests
             Hands hands = Body.GetComponent<Hands>();
             // The wheel opens at the cursor, and a batch run may have no mouse.
             Mouse added = Mouse.current == null ? InputSystem.AddDevice<Mouse>() : null;
-            EmptyHands(Body);
-            Item gun = SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Items.M4, hands.SelectedHand.Container);
-            yield return Hold(0.3f);
-            hands.CmdSetTwoHandGrip(true);
-            yield return WaitFor(() => TwoHandedWeaponRules.TryGetGrippedItem(hands, out _, out _), "both hands are on the gun");
-            bubbles.ComposeWith("*shrug", true);
-            yield return WaitFor(() => Body.TryGetComponent(out HumanoidEmoteGesture shrug) && shrug.Weight > 0.9f, "the shoulders lift");
-            HumanoidEmoteGesture gesture = Body.GetComponent<HumanoidEmoteGesture>();
-            Assert.AreEqual(EmoteGesture.Shrug, gesture.Playing);
-            Assert.AreEqual(0f, gesture.ArmWeight, "and the hands stay on the gun");
-            yield return WaitFor(() => gesture.Playing == EmoteGesture.None, "the shrug is over");
-
-            combat.SetThrowMode(true);
-            Assert.IsTrue(combat.ThrowModeActive, "a throw is readied");
-            bubbles.ComposeWith("*help", true);
-            yield return Hold(0.2f);
-            Assert.IsFalse(wheel.IsOpen, "the click is the throw's");
-            combat.SetThrowMode(false);
-            bubbles.ComposeWith("*help", true);
-            yield return WaitFor(() => wheel.IsOpen, "without it the wheel opens");
-            wheel.Close();
-            gun.Delete();
-            if (added != null)
+            HumanoidBodyStateMachine stance = Body.GetComponent<HumanoidBodyStateMachine>();
+            Item gun = null;
+            try
             {
-                InputSystem.RemoveDevice(added);
+                EmptyHands(Body);
+                gun = SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Items.M4, hands.SelectedHand.Container);
+                yield return Hold(0.3f);
+                hands.CmdSetTwoHandGrip(true);
+                yield return WaitFor(() => TwoHandedWeaponRules.TryGetGrippedItem(hands, out _, out _), "both hands are on the gun");
+                // Lowered, the gun is in the one hand and the other hangs free.
+                stance.CmdSetCombatMode(HumanoidCombatMode.Ranged);
+                yield return Hold(2f);
+                Animator body = Body.GetComponent<Animator>();
+                Transform left = body.GetBoneTransform(HumanBodyBones.LeftHand);
+                Transform right = body.GetBoneTransform(HumanBodyBones.RightHand);
+                Vector3 grip = right.InverseTransformPoint(left.position);
+                bubbles.ComposeWith("*shrug", true);
+                yield return WaitFor(() => Body.TryGetComponent(out HumanoidEmoteGesture shrug) && shrug.Weight > 0.9f, "the shoulders lift");
+                HumanoidEmoteGesture gesture = Body.GetComponent<HumanoidEmoteGesture>();
+                Assert.AreEqual(EmoteGesture.Shrug, gesture.Playing);
+                Assert.AreEqual(0f, gesture.ArmWeight, "the arms stay out of it");
+                float parted = 0f;
+                while (gesture.Playing != EmoteGesture.None)
+                {
+                    parted = Mathf.Max(parted, Vector3.Distance(right.TransformPoint(grip), left.position));
+                    yield return null;
+                }
+
+                Assert.That(parted, Is.LessThan(0.01f), "and the other hand stays where it held the gun");
+
+                combat.SetThrowMode(true);
+                Assert.IsTrue(combat.ThrowModeActive, "a throw is readied");
+                bubbles.ComposeWith("*help", true);
+                yield return Hold(0.2f);
+                Assert.IsFalse(wheel.IsOpen, "the click is the throw's");
+                combat.SetThrowMode(false);
+                bubbles.ComposeWith("*help", true);
+                yield return WaitFor(() => wheel.IsOpen, "without it the wheel opens");
+            }
+            finally
+            {
+                combat.SetThrowMode(false);
+                wheel.Close();
+                stance.CmdSetCombatMode(HumanoidCombatMode.Peaceful);
+                if (gun != null)
+                {
+                    gun.Delete();
+                }
+
+                if (added != null)
+                {
+                    InputSystem.RemoveDevice(added);
+                }
             }
         }
 

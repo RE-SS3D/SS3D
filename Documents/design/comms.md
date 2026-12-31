@@ -90,9 +90,9 @@ An emote is something a character does to be noticed: a wave, a nod, a cough. It
 **What stops one:**
 
 - **Unconscious, in cardiac arrest or dead:** none. **In critical:** only a gasp. /tg/ lets the unconscious gasp too; here the body does that by itself.
-- **Hands cuffed, or held by someone:** nothing done with the hands. Things in the hands stop nothing: the arm waves with what it holds, though a clap then stays a line.
+- **Hands cuffed, or held by someone:** nothing done with the hands. Things in the hands stop nothing: the arm waves with what it holds, though a clap then stays a line. With both hands on one gun, the hand that only steadies it waves.
 - **Choked:** a voice makes no sound, and only those who see it read the line.
-- **On the floor, or an arm too hurt to rise:** the line goes out and the body stays as it is, as with pointing. A shrug is then only the shoulders, as it is while an arm is taken: aiming, dragging, or both hands on one gun.
+- **On the floor, or an arm too hurt to rise:** the line goes out and the body stays as it is, as with pointing. A shrug is then only the shoulders, as it is while an arm is taken: aiming, dragging, or both hands on one gun, which then stay on it.
 - **Too soon:** 0.8 s between any two, 2 s between two that are heard, 5 s before the same heard one again and 10 s before another scream. These are /tg/'s. The player is told.
 
 A robot has no hands and no human voice: it can't wave, and its cough is only a line.
