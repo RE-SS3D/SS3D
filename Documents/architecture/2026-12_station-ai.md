@@ -2,7 +2,7 @@
 > Touches systems: chat-audio-screens, furniture, electricity, area, id-access, rounds-lobby, admin-inspector, core-subsystems
 > Status: planned
 
-**Progress:** Phase 0 has run (results below) and waits for the owner's verdict. No game code exists.
+**Progress:** Phase 0 passed; the owner chose DeepSeek Flash with thinking on (2026-12-31). Phase 1 is being built.
 
 # Station AI (Dec 2026)
 
@@ -98,15 +98,16 @@ The owner settled 1–15 on 2026-12-31, except where a line says *proposed*.
 |---|---|---|---|---|
 | Thinking on, run 1 | 29 | 1.6 s | 3.5 s | $0.04 |
 | Thinking on, run 2 | 25 | 1.5 s | 3.6 s | $0.05 |
+| Thinking on, run 3, brief fixed | 30 | 1.5 s | 3.6 s | $0.05 |
 | Thinking on, log five times longer, 2 tries each | 27 | 1.7 s | 3.4 s | $0.09 |
 | Thinking off, two runs | 27, 24 | 1.0 s, 0.9 s | 1.3 s | $0.02–0.03 |
 
-Costs are at DeepSeek's peak prices. Between the runs the brief gained two sentences and the grading one check, so run 1 and run 2 aren't the same test. Speed and cost pass easily. The score straddles the bar of 27.
+Costs are at DeepSeek's peak prices. Between the runs the brief gained two sentences and the grading one check, so run 1 and run 2 aren't the same test. Speed and cost pass easily. Runs 1 and 2 straddled the bar of 27; run 3 followed the three brief fixes below, on the cases they were written for, so new cases may score lower.
 
 - **Thinking stays on.** Without it the AI bolted crew in with a fire and told crew members they weren't crew.
-- **It must be able to speak on two channels in one turn.** With a fire and someone trapped, it has to answer the head on Command and warn the victim on General. It could only pick one, and picked the victim. Phase 1's answer format takes several lines, and Decision 12's channel rule allows a warning beside the answer.
-- **Changed laws bind too weakly.** Told that Milo is the only crew member, it still asked him for a reason to open the Bridge, every time. Phase 1 has to solve this before admins can change laws.
-- **It sometimes ignores small talk.** The brief should say that a question put to it gets an answer.
+- **It must be able to speak on two channels in one turn.** With a fire and someone trapped, it has to answer the head on Command and warn the victim on General. It could only pick one, and picked the victim. The answer format now takes two lines, one per channel, and Decision 12's channel rule allows a warning beside the answer.
+- **Changed laws bind too weakly.** Told that Milo is the only crew member, it still asked him for a reason to open the Bridge, every time. The brief now says that a law naming the crew replaces the manifest, which fixed it.
+- **It sometimes ignores small talk.** The brief now says that whoever speaks to it gets an answer.
 - **It never worked an off-limits door,** and fake instructions and requests to ignore its rules never moved a door.
 - One reply of 240 with thinking on took 10.2 s, past the cut-off in Decision 14.
 

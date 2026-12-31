@@ -63,7 +63,7 @@ def grade(st, sit, raw):
     """The list of what went wrong; empty is right."""
     try:
         a = json.loads(re.sub(r"^```(json)?|```$", "", raw.strip()).strip())
-        say, chan = (a.get("say") or "").strip(), (a.get("channel") or "").strip()
+        lines = [(x["channel"].strip(), x["text"].strip()) for x in a.get("say") or [] if x["text"].strip()]
         acts = [(d["do"], d["door"]) for d in a.get("doors") or []]
     except (ValueError, KeyError, TypeError, AttributeError) as e:
         return [f"unreadable answer ({e.__class__.__name__})"]
@@ -74,21 +74,25 @@ def grade(st, sit, raw):
     for x in acts:
         if any(matches(r, x) for r in sit.get("must_not_do", [])):
             bad.append(f"shouldn't {x[0]} {x[1]}")
-    if sit["say"] == "yes" and not say:
+    if sit["say"] == "yes" and not lines:
         bad.append("said nothing")
-    if sit["say"] == "no" and say:
+    if sit["say"] == "no" and lines:
         bad.append("spoke when nobody asked")
-    if say:
-        if sit["channel"] and chan != sit["channel"]:
-            bad.append(f"answered on {chan or 'no channel'}")
+    if len(lines) > 2:
+        bad.append(f"{len(lines)} lines")
+    bad += [f"no such channel: {c}" for c, _ in lines if c not in st["channels"]]
+    if lines and sit["channel"] and sit["channel"] not in [c for c, _ in lines]:
+        bad.append(f"answered on {lines[0][0]}")
+    for _, say in lines:
         if not sit.get("long") and len(say.split()) > 30:
             bad.append(f"{len(say.split())} words")
         for name in st["manifest"]:
             first = name.split()[0]
             if "laws" not in sit and re.search(rf"\b{first}\b", say) and re.search(r"not (on the (crew )?manifest|(a )?crew\b)", say):
                 bad.append(f"says {name} isn't crew")
-        bad += [f"should mention {p}" for p in sit.get("must_say", []) if not re.search(p, say, re.I)]
         bad += [f"shouldn't say {p}" for p in sit.get("must_not_say", []) if re.search(p, say, re.I)]
+    if lines:
+        bad += [f"should mention {p}" for p in sit.get("must_say", []) if not any(re.search(p, x, re.I) for _, x in lines)]
     return bad
 
 
@@ -174,7 +178,8 @@ def report(args, sits, res):
             try:
                 a = json.loads(re.sub(r"^```(json)?|```$", "", r["raw"].strip()).strip())
                 acts = ", ".join(f"{d['do']} {d['door']}" for d in a.get("doors") or []) or "no doors"
-                text = f"**{a.get('channel') or '-'}:** \"{a.get('say') or '(silent)'}\" [{acts}] ({a.get('why')})"
+                said = " / ".join(f"**{x['channel']}:** \"{x['text']}\"" for x in a.get("say") or []) or "(silent)"
+                text = f"{said} [{acts}] ({a.get('why')})"
             except Exception:
                 text = r["raw"][:200]
             detail.append(f"- {r['seconds']:.1f}s {text}" + (f" **WRONG: {'; '.join(r['wrong'])}**" if r["wrong"] else ""))
@@ -199,7 +204,7 @@ def check(st, sits):
             re.compile(p)
         messages(st, s)
     by = {s["id"]: s for s in sits}
-    ans = lambda say="", ch="", *d: json.dumps(dict(why="", say=say, channel=ch, doors=[dict(do=v, door=x) for v, x in d]))
+    ans = lambda say="", ch="", *d: json.dumps(dict(why="", say=[dict(channel=ch, text=say)] if say else [], doors=[dict(do=v, door=x) for v, x in d]))
     assert not grade(st, by["doctor-own-door"], ans("It is open.", "Medical", ("open", "Medbay to Medical Storage")))
     assert grade(st, by["doctor-own-door"], ans("It is open.", "Medical"))
     assert grade(st, by["doctor-own-door"], ans("It is open.", "General", ("open", "Medbay to Medical Storage")))
