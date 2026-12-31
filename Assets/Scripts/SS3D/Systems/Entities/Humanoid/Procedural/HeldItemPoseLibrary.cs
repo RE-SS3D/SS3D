@@ -246,7 +246,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// <summary>
     /// Procedural held-item grips (Assets/Content/WorldObjects/Entities/Humanoids/Human/HeldItemPoses.asset): per item,
     /// where each hand holds it and how its fingers close, over a grip base captured from the Animator's own grip. Edited
-    /// live in the procedural animation viewer's Item positioning mode.
+    /// live in the procedural animation viewer's Item holds mode.
     /// </summary>
     [CreateAssetMenu(menuName = "SS3D/Procedural Animation/Held Item Poses", fileName = "HeldItemPoses")]
     public sealed class HeldItemPoseLibrary : ScriptableObject

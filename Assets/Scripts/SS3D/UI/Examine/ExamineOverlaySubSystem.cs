@@ -66,6 +66,11 @@ namespace SS3D.UI.Examine
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (StandaloneSceneMarker.IsLoaded)
+            {
+                return;
+            }
+
             if (SubSystems.TryGet(out ExamineOverlaySubSystem _))
             {
                 return;

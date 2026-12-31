@@ -38,7 +38,7 @@ namespace SS3D.Systems.Combat
     public sealed partial class CombatInteractionNetwork
     {
         /// <summary>Extra facing hold after the release, so the follow-through does not swing away.</summary>
-        private const float FacingHoldAfterRelease = 0.15f;
+        internal const float FacingHoldAfterRelease = 0.15f;
         /// <summary>A cursor closer to the feet than this says nothing about the way, metres.</summary>
         private const float AimDeadZone = 0.35f;
         /// <summary>The aim's facing is asked for this long each frame of throw mode, seconds.</summary>

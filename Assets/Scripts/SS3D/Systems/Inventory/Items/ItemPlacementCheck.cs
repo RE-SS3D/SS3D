@@ -171,6 +171,11 @@ namespace SS3D.Systems.Inventory.Items
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Begin()
         {
+            if (StandaloneSceneMarker.IsLoaded)
+            {
+                return;
+            }
+
             var host = new GameObject(nameof(ItemPlacementCheck)) { hideFlags = HideFlags.HideInHierarchy };
             SessionScope.KeepAcrossScenes(host, typeof(ItemPlacementCheck));
             host.AddComponent<ItemPlacementCheck>();

@@ -143,7 +143,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             ImportedItemPrefab.Register(reference, BoxPath, name, MapFolder + "Functional/Storage");
         }
 
-        /// <summary>A rebuild keeps the rest and icon poses set in the Item Pose Editor.</summary>
+        /// <summary>A rebuild keeps the rest and icon poses set in the animation viewer.</summary>
         private static void SetItem(GameObject root, bool existed, ObjectAssetReference reference, string displayName,
             float weight, Transform grip, bool firstUpright)
         {

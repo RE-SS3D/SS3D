@@ -92,7 +92,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             HeldItemPose pose = Edit?.CombatPose;
-            ViewerItemPositioning positioning = _viewer.ItemPositioning;
+            ViewerHeldPlacement positioning = _viewer.HeldPlacement;
             if (pose == null || positioning.HeldItemRoot == null)
             {
                 return;
@@ -153,7 +153,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The middle of the item (where the gizmo turns it about) for the item at <paramref name="position"/> and <paramref name="rotation"/>.</summary>
         private static Vector3 MiddleOf(Transform item, Vector3 position, Quaternion rotation)
         {
-            return position + (rotation * (Quaternion.Inverse(item.rotation) * (ViewerItemPositioning.ItemCentre(item) - item.position)));
+            return position + (rotation * (Quaternion.Inverse(item.rotation) * (ViewerItemOutline.Centre(item) - item.position)));
         }
 
         /// <summary>
@@ -162,7 +162,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         private bool TryGetWeaponWorld(HeldItemPose pose, out Vector3 position, out Quaternion rotation)
         {
-            ViewerItemPositioning positioning = _viewer.ItemPositioning;
+            ViewerHeldPlacement positioning = _viewer.HeldPlacement;
             ProceduralRig rig = _viewer.ProceduralAnimator != null ? _viewer.ProceduralAnimator.Rig : null;
             Transform hand = positioning.PrimaryHand;
             position = Vector3.zero;
@@ -394,7 +394,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             HeldItemPose pose = Edit.CombatPose;
-            ViewerItemPositioning positioning = _viewer.ItemPositioning;
+            ViewerHeldPlacement positioning = _viewer.HeldPlacement;
             if (pose == null || positioning.HeldItemRoot == null)
             {
                 return false;
@@ -466,7 +466,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return true;
             }
 
-            ViewerItemPositioning positioning = _viewer.ItemPositioning;
+            ViewerHeldPlacement positioning = _viewer.HeldPlacement;
             if (target.CombatTarget == ViewerCombatTarget.Weapon)
             {
                 pivot = MiddleOf(positioning.HeldItemRoot, now, nowRotation);
@@ -502,7 +502,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             ViewerHoldTarget target = _setup.Target;
             HeldItemPose pose = Edit?.CombatPose;
-            ViewerItemPositioning positioning = _viewer.ItemPositioning;
+            ViewerHeldPlacement positioning = _viewer.HeldPlacement;
             if (pose == null || target.Context != ViewerHoldContext.Combat || pose.Anchor == anchor || positioning.HeldItemRoot == null)
             {
                 return;

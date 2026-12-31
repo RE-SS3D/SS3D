@@ -8,7 +8,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 {
     /// <summary>
     /// Poses a <c>Human.prefab</c> instance in its reference pose (the Animator's default state, idle at time 0) for
-    /// the item pose previews (<see cref="ItemPoseRenderer"/>, the contact sheet and the Item Pose Editor).
+    /// the item pose previews (<see cref="ItemPoseRenderer"/> and the contact sheet).
     /// Documents/architecture/systems/inventory.md.
     /// </summary>
     public static class HumanReferencePose

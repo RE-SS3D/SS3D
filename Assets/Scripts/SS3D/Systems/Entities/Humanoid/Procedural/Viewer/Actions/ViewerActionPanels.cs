@@ -71,18 +71,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             int scrolledTo = -1;
             _refreshers.Add(() =>
             {
-                if (version != Stage.ListVersion)
+                if (version != Stage.Actions.Version)
                 {
-                    version = Stage.ListVersion;
+                    version = Stage.Actions.Version;
                     scrolledTo = -1;
                     list.Clear();
                     rows.Clear();
-                    SetText(count, Stage.List.Count.ToString());
+                    SetText(count, Stage.Actions.All.Count.ToString());
                     string heading = null;
-                    for (int i = 0; i < Stage.List.Count; i++)
+                    for (int i = 0; i < Stage.Actions.All.Count; i++)
                     {
                         int index = i;
-                        ViewerBasicAction action = Stage.List[i];
+                        ViewerBasicAction action = Stage.Actions.All[i];
                         if (action.Group != heading)
                         {
                             heading = action.Group;
@@ -102,11 +102,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
                 for (int i = 0; i < rows.Count; i++)
                 {
-                    rows[i].EnableInClassList("is-selected", Stage.SelectedIndex == i);
+                    rows[i].EnableInClassList("is-selected", Stage.Actions.Index == i);
                 }
 
                 // A pick by the keys comes into view; a new row has no layout to scroll to until the frame after.
-                int picked = Stage.SelectedIndex;
+                int picked = Stage.Actions.Index;
                 if (picked != scrolledTo && picked >= 0 && picked < rows.Count && rows[picked].layout.height > 0f)
                 {
                     scrolledTo = picked;
@@ -533,6 +533,27 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Setting(section, "VARIETY", () => BodySettings.PunchVariety, value => BodySettings.PunchVariety = Mathf.Clamp01(value), "0.00");
             Setting(section, "MAX LEAN (DEG)", () => BodySettings.MaxPunchLean, value => BodySettings.MaxPunchLean = Mathf.Clamp(value, 0f, 120f), "0");
             Setting(section, "MAX CROUCH (M)", () => BodySettings.MaxPunchCrouch, value => BodySettings.MaxPunchCrouch = Mathf.Max(0f, value), "0.00");
+
+            // They are every body's settings, not this clip's: they have their own save.
+            ViewerWorkbench bench = Stage.Bench;
+            ViewerBodySettings settings = bench.Viewer.BodySettings;
+            VisualElement row = El(section, "ih-actions");
+            Label revert = Btn(row, "REVERT SETTINGS", () =>
+            {
+                settings.Revert();
+                bench.Say("Reverted the body settings to what is saved.", ViewerStatusKind.Info);
+            }, "ih-btn--wide", "ih-hue-revert");
+            Label save = Btn(row, "SAVE SETTINGS", () =>
+            {
+                settings.Save();
+                bench.Say("Saved the body settings.", ViewerStatusKind.Ok);
+            }, "ih-btn--wide", "ih-btn--primary");
+            _refreshers.Add(() =>
+            {
+                bool dirty = Stage.Selected.Kind == ViewerBasicActionKind.Punch && settings.Dirty;
+                revert.EnableInClassList("is-off", !dirty);
+                save.EnableInClassList("is-off", !dirty);
+            });
         }
 
         /// <summary>What the action is aimed at: how far in front, and which part of it.</summary>
@@ -571,8 +592,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _ui.Number(row, string.Empty, "ih-act-num", get, set, format, caption, edit);
         }
 
-        /// <summary>The settings asset's body tunables: the same instance the body reads, so a change shows at once.</summary>
-        private static ProceduralBodySettings BodySettings => Coimbra.ScriptableSettings.GetOrFind<ProceduralAnimationSettings>().Body;
+        /// <summary>The settings asset's body tunables: the instance the bodies read, so a change shows at once.</summary>
+        private ProceduralBodySettings BodySettings => Stage.Bench.Viewer.BodySettings.Body;
 
         // The timeline -----------------------------------------------------------------------------------------------------
 

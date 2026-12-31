@@ -5,7 +5,7 @@ using static SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerWidgets;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
-    /// <summary>The pieces of the panel that the Item holds and Objects modes both have: the bar's tools, and revert, save and the status.</summary>
+    /// <summary>The pieces of the panel that the Item holds, Objects and Floor modes all have: the bar's tools, and revert, save and the status.</summary>
     internal static class ViewerPanelParts
     {
         /// <summary>MOVE and TURN, the axes, the camera's focus, GIZMOS, UNDO and REDO; the tool is locked while <paramref name="turnsOnly"/>.</summary>
@@ -43,7 +43,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         /// <summary>
         /// REVERT and SAVE for <paramref name="what"/> is open (ITEM, POSE, SEAT), lit while <paramref name="dirty"/>; SAVE ALL, which
-        /// counts every hold and seat; and what the last save said.
+        /// counts everything the viewer edits; and what the last save said.
         /// </summary>
         internal static void Saving(VisualElement plate, ViewerWidgets ui, ViewerWorkbench bench, Func<string> what, Func<bool> dirty, Action revertOpen, Action saveOpen)
         {

@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using JetBrains.Annotations;
+using SS3D.Systems.Entities.Humanoid.Procedural.Viewer;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEditor.Toolbars;
@@ -65,7 +66,13 @@ namespace SS3D.Editor
         {
             if (IsRunning)
             {
-                EditorApplication.isPlaying = false;
+                // Unsaved edits: the button can be called off, which Unity's own stop button cannot.
+                ProceduralAnimationViewer running = Object.FindAnyObjectByType<ProceduralAnimationViewer>();
+                if (running == null || running.ConfirmStop())
+                {
+                    EditorApplication.isPlaying = false;
+                }
+
                 return;
             }
 

@@ -44,6 +44,11 @@ namespace SS3D.UI.Shell
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (StandaloneSceneMarker.IsLoaded)
+            {
+                return;
+            }
+
             if (SubSystems.TryGet(out UiShellSubSystem _))
             {
                 return;

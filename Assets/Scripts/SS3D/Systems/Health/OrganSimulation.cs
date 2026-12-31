@@ -267,7 +267,8 @@ namespace SS3D.Systems.Health
             });
         }
 
-        private static float LimbMovementFactor(ZoneDamageState zone)
+        /// <summary>How much of the body's speed a leg as hurt as <paramref name="zone"/> leaves.</summary>
+        public static float LimbMovementFactor(ZoneDamageState zone)
         {
             if (zone.IsSevered || zone.IsDisabled)
             {

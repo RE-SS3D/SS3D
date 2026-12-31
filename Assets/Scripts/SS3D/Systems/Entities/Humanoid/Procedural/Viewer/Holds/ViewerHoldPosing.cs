@@ -349,10 +349,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void SyncTwinGun()
         {
             ProceduralRig rig = _viewer.ProceduralAnimator != null ? _viewer.ProceduralAnimator.Rig : null;
-            HeldItemPose held = _viewer.ItemPositioning.HeldPose;
+            HeldItemPose held = _viewer.HeldPlacement.HeldPose;
             ViewerHoldTarget target = _setup.Target;
             bool dual = target.DualWield && rig != null && held != null;
-            _viewer.ItemPositioning.HangFromHand = dual;
+            _viewer.HeldPlacement.HangFromHand = dual;
             if (!dual)
             {
                 DisposeTwinGun();
@@ -405,7 +405,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         internal void DisposeTwinGun()
         {
-            _viewer.ItemPositioning.HangFromHand = false;
+            _viewer.HeldPlacement.HangFromHand = false;
             if (_twinPivot != null)
             {
                 _twinPivot.Dispose(true);

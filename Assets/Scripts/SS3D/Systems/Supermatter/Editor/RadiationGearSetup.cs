@@ -152,7 +152,7 @@ namespace SS3D.Systems.Supermatter.Editor
             }
             else
             {
-                // A rebuild keeps the poses set in the Item Pose Editor.
+                // A rebuild keeps the poses set in the animation viewer.
                 SerializedObject saved = new(item);
                 Vector3 savedRest = saved.FindProperty("_restRotation").vector3Value;
                 bool upright = saved.FindProperty("_restsUpright").boolValue;
