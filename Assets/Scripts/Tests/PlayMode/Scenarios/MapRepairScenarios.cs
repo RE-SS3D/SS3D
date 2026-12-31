@@ -94,6 +94,56 @@ namespace SS3D.Tests
             Assert.AreEqual(StationLoadState.Ready, rounds.CurrentStationLoadState);
         }
 
+        // Guards: a map voted for while another one is loading survives that one's failure, and is an ordinary choice once a round has started on it · Not cheaper because: the start sequence has to tell the settings which map failed and which one started
+        [UnityTest]
+        public IEnumerator MapVotedForWhileAnotherLoads_KeepsItsTry_AndIsForgottenOnceARoundStartsOnIt()
+        {
+            ChangesRoom = true;
+            WriteNoSpawnsStation();
+            yield return ServerHelpers.StopRound();
+            RoundSubSystem rounds = SubSystems.Get<RoundSubSystem>();
+            ServerSettingsService service = SubSystems.Get<ServerSettingsService>();
+            ServerSettings settings = service.Current;
+            string voted = settings.Map;
+            settings.Map = NoSpawnsStation;
+            service.ApplyServerSettingsForTesting(settings);
+            ServerHelpers.SetPlayerReadiness(ServerHelpers.LocalCkey, true);
+            ServerHelpers.ChangeRoundState(true);
+            yield return WaitFor(() => rounds.CurrentStationLoadState == StationLoadState.Loading, "the admin's map is loading");
+            Assert.IsTrue(service.ServerSetVotedMap(voted), "The vote closes meanwhile");
+            yield return ServerHelpers.WaitForRoundState(RoundState.Stopped, 30f);
+            Assert.AreEqual(voted, service.Current.Map, "The voted map wasn't the one that failed");
+            Assert.AreEqual(StationLoadState.Unplayable, rounds.CurrentStationLoadState);
+
+            ServerHelpers.ChangeRoundState(true);
+            yield return ServerHelpers.WaitForRoundState(RoundState.WarmingUp, 60f);
+            Assert.AreEqual(voted, rounds.StationName);
+            Assert.IsFalse(service.DropVotedMap(voted), "It has had its try: if it failed now, the server would wait for an admin");
+            Assert.AreEqual(voted, service.Current.Map);
+        }
+
+        // Guards: once an admin saves settings, the voted map is their choice and its failure doesn't undo it · Not cheaper because: it is the real save, from an admin's client, and the real start that fails
+        [UnityTest]
+        public IEnumerator VotedMapAnAdminSaved_StaysWhenItCannotStart()
+        {
+            ChangesRoom = true;
+            WriteNoSpawnsStation();
+            yield return ServerHelpers.StopRound();
+            RoundSubSystem rounds = SubSystems.Get<RoundSubSystem>();
+            ServerSettingsService service = SubSystems.Get<ServerSettingsService>();
+            Assert.IsTrue(service.ServerSetVotedMap(NoSpawnsStation), "The players pick the station without spawns");
+            ServerSettings saved = service.Current;
+            saved.RoundLengthMinutes++;
+            service.CmdSaveServerSettings(saved);
+            yield return WaitFor(() => service.Current.RoundLengthMinutes == saved.RoundLengthMinutes, "the admin's settings are saved");
+            ServerHelpers.SetPlayerReadiness(ServerHelpers.LocalCkey, true);
+            ServerHelpers.ChangeRoundState(true);
+            yield return WaitFor(() => rounds.CurrentStationLoadState == StationLoadState.Loading, "it is loading");
+            yield return ServerHelpers.WaitForRoundState(RoundState.Stopped, 30f);
+            Assert.AreEqual(NoSpawnsStation, service.Current.Map, "The admin chose it, so it is theirs to change");
+            Assert.AreEqual(StationLoadState.Unplayable, rounds.CurrentStationLoadState);
+        }
+
         private static void WriteNoSpawnsStation()
         {
             PersistenceEnvelope envelope = JsonUtility.FromJson<PersistenceEnvelope>(File.ReadAllText(Path.GetFullPath(RoomFixturePath)));

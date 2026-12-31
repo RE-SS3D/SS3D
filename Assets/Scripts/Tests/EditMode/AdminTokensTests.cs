@@ -49,6 +49,14 @@ namespace SS3D.Tests.EditMode
             Assert.IsTrue(AdminTokens.IsAdmitted(roles, ckey, token, false, Tokens, out _), "a LAN host with no tokens file asks nobody");
         }
 
+        [TestCase("\u0930\u093E\u092E_", false)]
+        [TestCase("\u0930\u094B\u092E", true)]
+        public void ANameWithOtherVowelSigns_IsNotTheAdmins(string ckey, bool admitted)
+        {
+            Dictionary<string, ServerRoleTypes> roles = new() { ["\u0930\u093E\u092E"] = ServerRoleTypes.Administrator };
+            Assert.AreEqual(admitted, AdminTokens.IsAdmitted(roles, ckey, null, true, Tokens, out _));
+        }
+
         [Test]
         public void NotEnforced_KeepsLanBehaviour()
         {

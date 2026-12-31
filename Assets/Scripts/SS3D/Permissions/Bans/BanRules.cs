@@ -22,12 +22,10 @@ namespace SS3D.Permissions
         private const long Week = 7 * Day;
         private const long LongestLength = 3650 * Day;
 
-        /// <summary>Letters and one symbol that are drawn as nothing at all: the Hangul fillers and the empty Braille cell.</summary>
-        private const string Unseen = "\u115F\u1160\u3164\uFFA0\u2800";
-
         /// <summary>
         /// What two names must share to be the same person's: letters and digits in lower case, as BYOND's <c>ckey()</c> does,
-        /// so "Ann_" is "ann". Letters nobody can see don't count either. A name of symbols only is compared as it is. Empty matches nobody.
+        /// so "Ann_" is "ann". The marks on a letter count: in many scripts they are its vowel. What nobody can see doesn't. A name of
+        /// symbols only is compared as it is. Empty matches nobody.
         /// </summary>
         public static string NameKey(string ckey)
         {
@@ -37,28 +35,43 @@ namespace SS3D.Permissions
             }
 
             StringBuilder key = new(ckey.Length);
-            foreach (char c in ckey)
+            for (int i = 0; i < ckey.Length; i += WidthAt(ckey, i))
             {
-                if (char.IsLetterOrDigit(c) && Unseen.IndexOf(c) < 0)
+                if ((char.IsLetterOrDigit(ckey, i) || IsCombiningMark(ckey, i)) && !IsUnseen(ckey, i))
                 {
-                    key.Append(char.ToLowerInvariant(c));
+                    key.Append(ckey, i, WidthAt(ckey, i));
                 }
             }
 
-            return key.Length > 0 ? key.ToString() : ckey.Trim().ToLowerInvariant();
+            // One letter can be typed as one character or as a plain letter and its mark: both look the same, so they are.
+            return key.Length > 0 ? key.ToString().ToLowerInvariant().Normalize(NormalizationForm.FormC) : ckey.Trim().ToLowerInvariant();
         }
+
+        /// <summary>How many chars the character at <paramref name="i"/> takes: most scripts one, the newer ones two.</summary>
+        private static int WidthAt(string text, int i) => char.IsSurrogatePair(text, i) ? 2 : 1;
+
+        private static bool IsCombiningMark(string text, int i) => CharUnicodeInfo.GetUnicodeCategory(text, i)
+            is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark;
+
+        /// <summary>
+        /// A letter, mark or symbol that is drawn as nothing at all: the Hangul fillers, the empty Braille cell, two Khmer vowels, the
+        /// grapheme joiner and the variation selectors.
+        /// </summary>
+        private static bool IsUnseen(string text, int i) => (char.IsSurrogatePair(text, i) ? char.ConvertToUtf32(text, i) : text[i])
+            is 0x115F or 0x1160 or 0x3164 or 0xFFA0 or 0x2800 or 0x17B4 or 0x17B5 or 0x034F
+            or (>= 0x180B and <= 0x180F) or (>= 0xFE00 and <= 0xFE0F) or (>= 0xE0100 and <= 0xE01EF);
 
         public static bool SameName(string a, string b) => NameKey(a).Length > 0 && NameKey(a) == NameKey(b);
 
         /// <summary>A name with nothing in it to see: nobody could be told who that is, or type it to kick them.</summary>
         public static bool IsBlank(string ckey)
         {
-            for (int i = 0; ckey != null && i < ckey.Length; i += char.IsSurrogatePair(ckey, i) ? 2 : 1)
+            for (int i = 0; ckey != null && i < ckey.Length; i += WidthAt(ckey, i))
             {
                 UnicodeCategory kind = CharUnicodeInfo.GetUnicodeCategory(ckey, i);
                 bool isMark = char.IsLetterOrDigit(ckey, i) || char.IsPunctuation(ckey, i) || char.IsSymbol(ckey, i)
                     || kind is UnicodeCategory.LetterNumber or UnicodeCategory.OtherNumber;
-                if (isMark && Unseen.IndexOf(ckey[i]) < 0)
+                if (isMark && !IsUnseen(ckey, i))
                 {
                     return false;
                 }

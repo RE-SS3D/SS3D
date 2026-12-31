@@ -311,6 +311,7 @@ namespace SS3D.Systems.Rounds
             // Name/MOTD have their own path and the server rules have no form fields;
             // a whole-form save must not roll them back.
             _settings = settings.WithRulesOf(_settings);
+            _voted.Forget();
             PublishPublicSettings();
             _pushPending = true;
             ServerChanged?.Invoke(previous, _settings);
@@ -390,6 +391,7 @@ namespace SS3D.Systems.Rounds
         {
             if (this.RefuseOnClient()) return;
             _settings = settings;
+            _voted.Forget();
             PublishPublicSettings();
             ApplyServerRules();
             _pushPending = true;

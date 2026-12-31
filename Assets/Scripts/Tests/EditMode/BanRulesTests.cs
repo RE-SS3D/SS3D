@@ -19,6 +19,20 @@ namespace SS3D.Tests.EditMode
         [TestCase("Ann", "Ann\u3164", true)]
         public void SameName_IgnoresCaseAndSymbols(string a, string b, bool same) => Assert.AreEqual(same, BanRules.SameName(a, b));
 
+        // Hindi and Thai write vowels as marks on a letter; Gothic is outside the basic range, two chars to a letter.
+        [TestCase("\u0930\u093E\u092E", "\u0930\u094B\u092E", false)]
+        [TestCase("\u0930\u093E\u092E", "_\u0930\u093E\u092E!", true)]
+        [TestCase("\u0E01\u0E34\u0E19", "\u0E01\u0E31\u0E19", false)]
+        [TestCase("\U00010330\U00010331", "\U00010330\U00010332", false)]
+        [TestCase("\U00010330\U00010331", "\U00010330_\U00010331", true)]
+        [TestCase("Ann\U00010330", "Ann", false)]
+        [TestCase("Ren\u00E9", "Rene", false)]
+        [TestCase("Ren\u00E9", "RENE\u0301", true)]
+        [TestCase("Ann", "Ann\uFE0F", true)]
+        [TestCase("Ann", "A\u034Fnn\U000E0100", true)]
+        [TestCase("Ann", "Ann\uD800", true)]
+        public void SameName_ReadsEveryScript_ButNothingUnseen(string a, string b, bool same) => Assert.AreEqual(same, BanRules.SameName(a, b));
+
         [TestCase("192.0.2.7", "192.0.2.7")]
         [TestCase("::ffff:192.0.2.7", "192.0.2.7")]
         [TestCase("2001:db8:1:2:3:4:5:6", "2001:db8:1:2::/64")]

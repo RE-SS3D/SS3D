@@ -126,6 +126,7 @@ namespace SS3D.Systems.Rounds
                 await PrepareRound(cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
                 _stationLoadState.Value = StationLoadState.Ready;
+                SettingsService.RoundStartedOn(settings.Map);
             }
             catch (OperationCanceledException)
             {
@@ -147,18 +148,16 @@ namespace SS3D.Systems.Rounds
             Log.Warning(this, "Round start aborted: {reason}", Logs.ServerOnly, message);
             SettingsService.SetStatusNotice(message);
             _stationLoadState.Value = state;
-            // Retrying the same broken map every countdown would only spam the log. A voted one gives way to the map before it.
-            SetAutoStartHeld(!SettingsService.DropVotedMap(), "the station failed to load");
+            // Retrying the same broken map every countdown would only spam the log. A voted one gives way to the map before it, and
+            // one voted for while this map was loading still gets its try.
+            SetAutoStartHeld(!SettingsService.DropVotedMap(_stationName.Value), "the station failed to load");
             RoundState = RoundState.Stopped;
             RoundSeconds = 0;
         }
 
         private async UniTask StopRoundSequence(CancellationToken cancellationToken)
         {
-            if (RoundState == RoundState.Stopped)
-            {
-                return;
-            }
+            if (RoundState == RoundState.Stopped) return;
 
             if (RoundState != RoundState.Ending)
             {

@@ -44,7 +44,7 @@ Builds kick and ban from [admin-tools.md](../design/admin-tools.md) §7, and add
 ## Kick and ban
 
 - `kick <name> [reason]`; `ban <name> <length|perm> <reason>`; `unban <name|#id>`; `banlist`. Lengths are `30m`, `12h`, `7d`, `2w`, `perm`. A bare number or a typo is refused, never guessed. `ban` also works on someone who has left.
-- **What a ban matches**: the name, compared the way BYOND's `ckey()` does (lowercase letters and digits only, so "Ann_" is "ann"), or the internet address.
+- **What a ban matches**: the name, compared the way BYOND's `ckey()` does (lowercase letters and digits only, so "Ann_" is "ann"; also the marks on a letter, which are its vowel in many scripts), or the internet address.
 - **What it stops**: the same person coming back under the same name, or under another name from the same connection. **What it can't stop**: a new name from a new address. Names are typed, not proven, until [player accounts](../design/player-accounts.md) exist. It can also hit someone innocent: a sibling on the same connection, or a stranger who uses the same name.
 - **Address**: kept only with a ban and only while the ban lasts. Not kept when it is private or local, or when another connected player shares it (a server behind a proxy sees one address for everyone). IPv6 is kept as its /64. No admin, client or log line of this feature shows it; `banlist` says "name and address" or "name only". Until the server restarts, it remembers the last address of each name in memory, so someone who just left can be banned.
 - **Who**: administrators and up, on anyone of a lower role. Never yourself, never the host. The target's role is the highest of any permission entry whose name compares equal, so banning "ANN" can't get around owner "Ann".
@@ -76,14 +76,14 @@ New, under `Assets/Scripts/SS3D/`:
 - `Systems/IngameConsoleSystem/Commands/`: `KickCommand`, `BanCommand`, `UnbanCommand`, `BanListCommand`, `VoteCommand`. All server commands for administrators. The name is `P.Text(...).Suggest(CommandValues.Players)`, not `P.Target()`, which needs a body.
 - `Systems/Comms/ChatCommands.cs`: `IChatCommand` and the lookup of registered ones (decision 16). Comms must not use Votes, so Votes registers itself.
 - `Systems/Votes/Ballot.cs` and `VoteRules.cs` (pure), `VoteSubSystem.cs` (not networked; only acts on the server; clears its vote when the session ends; own `OocRateLimiter`).
-- `Systems/Rounds/ServerSettingsService.Votes.cs`: `ServerSetVotedMap` and `DropVotedMap`, both behind `RefuseOnClient()`. The class becomes `partial`.
+- `Systems/Rounds/ServerSettingsService.Votes.cs`: `ServerSetVotedMap`, `RoundStartedOn` and `DropVotedMap`, all behind `RefuseOnClient()`, over `VotedMap.cs` (pure): the vote's pick until a round starts on it or an admin saves settings. The class becomes `partial`.
 
 Hooks in existing files:
 - `ConnectionNotices.cs`: `Banned = 6` and its case in `Describe`. `SystemsBootstrap.cs:129`: one line for `VoteSubSystem`.
 - `PlayerSubSystem.cs`: load in `OnStartServer` (`:51`); the check after the admin token block (`:256`).
 - `CommsSubSystem.Ooc.cs`: one line before `CanPost` (`:145`), so voting works while OOC is muted; one in `OnServerReceiveOocHistoryRequest` (`:198`) for a ban list problem. **The class is at 896 of 900 lines: three at most.**
 - `LocalSpeechBubbleController.cs:290` and `TypingReporter.cs:68`: ask `ChatCommands` as well as `/bug`, so `/vote yes` typed in the say box isn't spoken aloud.
-- `RoundSubSystem.cs:151`: same line, `SetAutoStartHeld(!SettingsService.DropVotedMap(), …)`. The class is over the cap and may not grow.
+- `RoundSubSystem.cs`: `RoundStartedOn` once the station is ready; `SetAutoStartHeld(!SettingsService.DropVotedMap(_stationName.Value), …)` when it fails. The class is over the cap and may not grow.
 
 Design docs: admin-tools §2, §7, §9D, §10 (as built, and what a ban can't stop); networking §5 (banned players can't connect); persistence-save §5 (what the ban file keeps); round-config §7 (votes; the map vote decides until map pools exist); round-end §2 (players can vote to restart); comms §5 (`/vote`).
 

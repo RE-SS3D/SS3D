@@ -9,8 +9,7 @@ namespace SS3D.Systems.Rounds
     /// <summary>The map the players voted for (round-config.md §7a). It is the Map setting, so an admin can still change it.</summary>
     public sealed partial class ServerSettingsService
     {
-        private string _votedMap;
-        private string _mapBeforeVote;
+        private readonly VotedMap _voted = new();
 
         /// <summary>Server: the next round plays <paramref name="map"/>, in any round state; the running one keeps its own.</summary>
         public bool ServerSetVotedMap(string map)
@@ -20,27 +19,34 @@ namespace SS3D.Systems.Rounds
 
             if (map != _settings.Map)
             {
-                _mapBeforeVote = _settings.Map;
-                _votedMap = map;
+                _voted.Choose(map, _settings.Map);
                 SetMap(map);
             }
 
             return true;
         }
 
+        /// <summary>Server: a round started on <paramref name="map"/>, so if the players voted for it their pick has had its try.</summary>
+        public void RoundStartedOn(string map)
+        {
+            if (this.RefuseOnClient()) return;
+            _voted.Started(map);
+        }
+
         /// <summary>
-        /// Server: the round couldn't start. When that was on a voted map, puts back the one before it and returns true, so the
-        /// server carries on: nobody may be there to pick another.
+        /// Server: no round could start on <paramref name="failed"/>. If the players voted for it, the map before it is back. True
+        /// when the next start is on another map, so the server can carry on: nobody may be there to pick one.
         /// </summary>
-        public bool DropVotedMap()
+        public bool DropVotedMap(string failed)
         {
             if (this.RefuseOnClient()) return false;
-            if (_votedMap == null || _votedMap != _settings.Map) return false;
+            if (_voted.TryDrop(failed, out string before))
+            {
+                Log.Warning(this, "The voted map {map} can't start a round; back to {previous}", Logs.ServerOnly, failed, before);
+                SetMap(before);
+            }
 
-            Log.Warning(this, "The voted map {map} can't start a round; back to {previous}", Logs.ServerOnly, _votedMap, _mapBeforeVote);
-            _votedMap = null;
-            SetMap(_mapBeforeVote);
-            return true;
+            return _settings.Map != failed;
         }
 
         private void SetMap(string map)
