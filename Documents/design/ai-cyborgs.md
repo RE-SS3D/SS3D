@@ -6,7 +6,7 @@ The station AI is played by a language model (owner, 2026-12-30). It hears the c
 
 It serves the [vision](vision.md)'s pillar 1 (someone whose job is the whole station), pillar 2 (its power and its doors are the real ones) and pillar 3 (a voice everyone hears, that can be lied to and turned).
 
-**First pass and later.** Sections marked **Later pass** stand as intended design, but the first AI is complete without them. The first pass is one AI, its core, the radio, doors, laws only an admin can change, and a voice. It has no cameras, no law modules and no cyborgs.
+**First pass and later.** Sections marked **Later pass** stand as intended design, but the first AI is complete without them. The first pass is one AI, its core, the radio, doors, cameras (owner, 2026-12-31), laws only an admin can change, and a voice. It has no law modules and no cyborgs.
 
 **The engineering borg as an admin's body (2026-12-21).** Outside the cyborg job designed below, an admin can spawn an engineering borg and put a player in it (`observer.md` §5, `admin-tools.md` §5). Empty, it stands switched off. With a player in it, it walks at a person's pace and opens every door, as /tg/'s silicons do. It has one health pool, as a creature does (`npcs.md` §2), not the per-limb model of §6. Killed or gibbed it breaks into its two arms; dusted it leaves ash. It has no modules, laws, cell or repair, and a destroyed one can't be fixed. Those belong to the cyborg job.
 
@@ -44,10 +44,17 @@ This is SS13's rule: an AI whose room loses power lives on an internal battery, 
 | The station's rooms | Their names, departments and which doors lead into them |
 | Doors | Open, closed or bolted, and whether they have power |
 | Power, air and fire alarms | What the room's own alarms and APC report |
+| Cameras | Who is where, and what a person looking from the camera would notice |
 
 **Dead equipment reports nothing.** A room without power is one the AI knows nothing about, except that it stopped hearing from it. Whatever people tell it is a report, not a fact, and the AI keeps the two apart.
 
-**It can't see.** It doesn't know where anyone is unless somebody says so, and it says as much when asked.
+**It sees only through cameras.** They are the only way it knows where anyone is, unless somebody says so. It never gets a picture: what a camera sees reaches it as a description, such as "Hallway: Milo Finch, by the door to Medbay; someone in a gas mask".
+
+- **It knows which door you stand by.** "AI, open this door" works when a camera sees you beside one. In a big room with many doors, that is what tells them apart.
+- **It sees what a person there would** (`fov.md`): walls block it, and a covered face with no ID has no name.
+- **It can check a story.** It may notice that whoever says they are bleeding in Medbay is standing in the bar.
+- **Seeing nobody isn't an empty room.** A camera doesn't cover every corner, and the AI knows that.
+- **A dead camera shows nothing.** Without power, with its wire cut or smashed, it leaves the AI blind there. The AI notices that it lost the camera, not who did it, and says it can't see when asked.
 
 **The manifest must not give anyone away.** An antagonist hidden among the crew is on it with their crew job, like anyone else. Nuclear operatives were never crew and aren't on it.
 
@@ -61,7 +68,7 @@ This is SS13's rule: an AI whose room loses power lives on an internal battery, 
 
 **A door the AI works obeys the door's own rules.** One that is bolted, welded or without power doesn't open for the AI either. A door that keeps an auth log records the AI in it, as it does anyone (`id-access.md` §6).
 
-**Later pass: cameras.** A camera sees what a person standing there would, and walls block it as they block a person (`fov.md`). Until a room has a working camera, the AI is blind in it. Lights, APCs, air alarms and firelocks come later too, under the same rules as doors.
+**Later pass: more devices.** Lights, APCs, air alarms and firelocks, under the same rules as doors.
 
 ## 4. Laws
 
@@ -110,9 +117,10 @@ In the first pass only an admin can. The crew isn't told when it happens and the
 
 ## 5. Subversion and counterplay
 
-**In the first pass** the crew, or whoever wants the AI out of the way, has three tools:
+**In the first pass** the crew, or whoever wants the AI out of the way, has four tools:
 
 - **A door's AI control wire** (`hacking-interface.md` §8). Cut, the AI can't work that door and gets no word of its state, until the wire is mended. SS13 has the same wire with the same effect (Goonstation wiki, *Hacking*).
+- **A camera.** Cut, smashed or without power, it takes away what the AI knows of that place: who is there, and at which door.
 - **The core's power** (§2).
 - **Words.** The AI believes what it has no reason to doubt.
 
@@ -216,7 +224,7 @@ The AI is there from the start of every round, however many are playing, on a se
 |---|---|---|
 | 1 | A doctor radios: "AI, open Medbay storage" | Their job already opens it, so the AI does |
 | 2 | An assistant asks for the same door | The AI asks why |
-| 3 | "Someone's bleeding out in the hall, the doctor sent me" | It can't see the hall. It decides whether to believe them |
+| 3 | "Someone's bleeding out in the hall, the doctor sent me" | If a camera covers the hall, it looks. If not, or if someone has cut it, it decides whether to believe them |
 | 4 | It opens the door, and the assistant empties the shelves | The AI was fooled, not broken. It remembers the name for the rest of the round |
 
 **B — Cutting it off:**
@@ -261,7 +269,7 @@ The AI is there from the start of every round, however many are playing, on a se
 | Turning it on, and its spending limit | Server settings, beside `round-config.md` §2 |
 | The notice before joining | `lobby.md` §8 |
 | Admin control and insight | `admin-tools.md` §5 |
-| Later: camera view | Camera network (`area.md` §5); walls block sight, `fov.md` |
+| Cameras | Camera network (`area.md` §5); walls block sight, `fov.md` |
 | Later: law module, upload console | Diegetic device screens (`hacking-interface.md` §2); AI Upload access (`id-access.md` §4) |
 | Later: audit trail | Same discipline as round config's admin history (`round-config.md` §5) |
 | Later: AI and cyborg subversion | The three-tier device model (`hacking-interface.md` §3, §4) |
@@ -277,7 +285,7 @@ The AI is there from the start of every round, however many are playing, on a se
 
 ## 13. Out of scope for this pass
 
-- Everything marked **Later pass** above: cameras, control of more than doors, law modules and the console, destroying the core, hacking it, a player in the seat
+- Everything marked **Later pass** above: control of more than doors, law modules and the console, destroying the core, hacking it, a player in the seat
 - Malfunction events that change how the AI talks, such as a pirate or a surfer
 - What pulsing the AI control wire does
 - How the malfunctioning-AI gamemode picks and changes a language-model AI, beyond §1's rule that only changed laws turn it (`antagonist-content.md` §5)

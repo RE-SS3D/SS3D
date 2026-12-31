@@ -152,6 +152,20 @@ Costs are at DeepSeek's peak prices. Between the runs the brief gained two sente
 
 **Done when** worked example A plays out in design §11, and cutting a door's AI wire makes the AI say it can't work that door.
 
+### Phase 2b: Cameras
+
+The owner's intent (2026-12-31), missed when this plan was written: cameras are the AI's eyes, given to it as descriptions, and sabotaging one takes that away. It comes before the core (*proposed*), because where people stand changes most conversations with it.
+
+- **The camera:** import `SecurityCamera` (SS3D-Art, `Assets/Models/Structures/WallMounts/`). A wall mount with room power, a wire panel and damage. **The owner approves where they go on both maps before the maps change.** Big rooms need several; maintenance has few or none (*proposed*).
+- **What it sees,** worked out on the server: people within its range with a clear line to them, using the same walls as a player's sight. Each is described by name or, if masked and without an ID, by looks; by the door they stand beside, within two tiles (*proposed*); and by what is plain to see, such as lying on the floor or holding a weapon (*proposed*).
+- **What the model gets:** where the speaker is seen, on their own log line ("seen in Hallway, by Hallway to Medbay"). For other rooms it uses the lookup of Decision 5: who is seen there now. Everyone's movements are never listed, which would cost tokens and make it all-knowing.
+- **Unknown is said as unknown:** "not seen by any camera", "no working camera in Science", "nobody seen; the camera doesn't cover the whole room".
+- **Losing a camera** is news in its log, like losing a door. It doesn't wake it (*proposed*).
+- Hidden rooms' cameras, and anyone in those rooms, are left out.
+- The brief stops saying it has no cameras, and the trial gets situations: "open this door", a liar seen elsewhere, a cut camera, a masked stranger.
+
+**Done when** "AI, open this door" opens the right one of several in a big room, and the same request after the camera is cut makes the AI ask which door.
+
 ### Phase 3: The core
 
 - Import the core model; build the prefab with a tier-B recipe. Room power, a backup battery, silence at empty.

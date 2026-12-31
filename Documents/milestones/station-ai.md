@@ -15,7 +15,8 @@
 2. An assistant with no reason asks for the same door and is turned down, in character.
 3. A room catches fire, and the AI warns the people near it unasked.
 4. Someone cuts a door's AI wire, and the AI says it can't work that door.
-5. Someone cuts the AI's power. It slows, then goes silent, and the station manages without it.
+5. Someone at a door says "AI, open this door", and it opens the right one. With the camera cut, it has to ask which.
+6. Someone cuts the AI's power. It slows, then goes silent, and the station manages without it.
 
 ## Dependency tree
 
@@ -26,7 +27,9 @@ flowchart TD
   act[A2_It_works_the_doors]
   core[A3_Its_core]
   cast[A4_Characters_and_admin_window]
-  finish --> act & core & cast
+  see[A5_It_sees_through_cameras]
+  finish --> act & see & core & cast
+  see --> act
   act --> talk
   core --> act
   cast --> talk
@@ -38,13 +41,14 @@ flowchart TD
 |----|------|--------|------|-------|-------------|
 | A1 | **It talks**: done when a question on Medical gets an answer in character on Medical, and a lost connection is announced | partial — built and tried against the real service outside the game; left: a round in the game | — | [effort](../architecture/2026-12_station-ai.md) Phase 1; [station-ai](../architecture/systems/station-ai.md) | Say "AI" on the radio and it answers you |
 | A2 | **It works the doors**: done when it opens, bolts and refuses by its laws, and a cut AI wire takes a door from it | partial — built and tried against the real service outside the game; left: a round in the game | — | [effort](../architecture/2026-12_station-ai.md) Phase 2; [ai-cyborgs](../design/ai-cyborgs.md) §3 | Ask it for a door, talk it into one, or cut it off from one; it warns you of danger |
+| A5 | **It sees through cameras**: done when it knows which door you stand by, and a cut camera takes that away | pending | — | [effort](../architecture/2026-12_station-ai.md) Phase 2b; [ai-cyborgs](../design/ai-cyborgs.md) §3, §5 | Say "open this door" and it knows which; cut a camera to do something unseen |
 | A3 | **Its core**: done when cutting its power silences it | pending | — | [effort](../architecture/2026-12_station-ai.md) Phase 3; [ai-cyborgs](../design/ai-cyborgs.md) §2, §5 | Find its room, talk to it there, protect it or pull its plug |
 | A4 | **Characters and the admin's window**: done when each round draws one of several characters, and an admin can see its reasons | pending | — | [effort](../architecture/2026-12_station-ai.md) Phase 4; [ai-cyborgs](../design/ai-cyborgs.md) §10 | A different AI from round to round |
-| A0 | **A round with the AI** | pending | — | depends A2, A3, A4 | Finish line: most players say it made the round better, and people still talk to it in the third |
+| A0 | **A round with the AI** | pending | — | depends A2, A3, A4, A5 | Finish line: most players say it made the round better, and people still talk to it in the third |
 
 ## Explicitly deferred
 
-- Cameras, law modules a player can swap, cyborgs and a player as the AI ([ai-cyborgs.md](../design/ai-cyborgs.md), Later pass).
+- Screens where players watch the cameras, law modules a player can swap, cyborgs and a player as the AI ([ai-cyborgs.md](../design/ai-cyborgs.md), Later pass).
 - An event director run by a model.
 
 ## Maintenance
