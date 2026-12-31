@@ -101,20 +101,19 @@ namespace SS3D.Tests.EditMode
             const uint queue = 3;
             Vector3 before = new(-1f, 0f, 0f);
             Vector3 locker = new(2f, 0f, -1.9f);
-            OwnerTickOffset offset = new();
+            ServerStepMotion step = new();
             BodyMotionBuffer buffer = new();
             BodyRenderClock clock = new() { Delay = delayTicks };
             clock.Add(buffer);
-            uint last = 0;
             uint drawnThere = 0;
             for (uint server = first; server < moved + 30; server++)
             {
-                offset.ToServerTick(server < quick ? server - 14 : server + 4, server);
-                offset.TryMap(server - 14 - queue, server, out uint motionTick);
-                last = ServerStepMotion.NotBefore(ServerStepMotion.Stamp(motionTick, server), last);
+                step.MotionOffset.ToServerTick(server < quick ? server - 14 : server + 4, server);
                 buffer.Add(new BodyMotionSample
                 {
-                    Tick = last, RootPosition = server < moved ? before : locker, RootRotation = Quaternion.identity,
+                    Tick = step.NextStamp(server - 14 - queue, server, out _),
+                    RootPosition = server < moved ? before : locker,
+                    RootRotation = Quaternion.identity,
                 });
 
                 clock.Advance(Tick, 1f / Tick);
@@ -127,6 +126,24 @@ namespace SS3D.Tests.EditMode
 
             Assert.That(drawnThere, Is.Not.Zero, "never drawn in the locker");
             Assert.That(drawnThere - moved, Is.LessThanOrEqualTo(3u), "ticks from the move until it is drawn there");
+        }
+
+        [Test]
+        public void ServerStepStamp_NeverGoesBack_WhoeverMovesTheBody()
+        {
+            const uint server = 1000;
+            ServerStepMotion step = new();
+            step.MotionOffset.ToServerTick(server - 14, server);
+            Assert.That(step.NextStamp(server - 4, server, out uint madeAt), Is.EqualTo(server + 10), "an owner's step, ahead of the server");
+            Assert.That(madeAt, Is.EqualTo(server + 10));
+
+            step.MotionOffset.ToServerTick(server + 5, server + 1);
+            Assert.That(step.NextStamp(server - 3, server + 1, out madeAt), Is.EqualTo(server + 10), "held as the offset drops from 14 to -4");
+            Assert.That(madeAt, Is.EqualTo(server - 7), "but its aim is looked up where the input was made");
+
+            step.Reset();
+            Assert.That(step.NextStamp(null, server + 2, out _), Is.EqualTo(server + 10), "the owner left: watchers still hold what it did");
+            Assert.That(step.NextStamp(null, server + 11, out _), Is.EqualTo(server + 11), "and the server's own ticks lead once they catch up");
         }
 
         [Test]

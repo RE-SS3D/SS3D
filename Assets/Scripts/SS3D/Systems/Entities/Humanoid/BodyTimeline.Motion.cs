@@ -51,15 +51,13 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             if (ProducesMotion)
             {
-                _motionCapture = CaptureMotion(TimeManager.Tick);
+                _motionCapture = CaptureMotion(IsServerInitialized ? _serverStep.NextStamp(null, TimeManager.Tick, out _) : TimeManager.Tick);
             }
             else if (!IsServerInitialized || !_serverStep.TryCapture(this, _ownerMotion, _body, _rider, TimeManager.Tick, out _motionCapture))
             {
                 return;
             }
 
-            // Kept across a change of owner: watchers keep the samples they hold.
-            if (IsServerInitialized) _motionCapture.Tick = ServerStepMotion.NotBefore(_motionCapture.Tick, _motionPrevious.Tick);
             bool keyframe = !_hasMotionSent || _motionCapture.Tick - _motionSent.Tick >= KeyframeTicks;
             bool changed = !_hasMotionSent || _motionCapture.Differs(_motionSent);
             if (keyframe || changed)

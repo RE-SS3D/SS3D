@@ -82,8 +82,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private HumanoidLivingController _living;
         private bool _livingCached;
+        private uint _lastStamp;
 
-        /// <summary>The owner changed: its ticks may run on different offsets.</summary>
+        /// <summary>The owner changed: its ticks may run on different offsets. The last stamp stays, as watchers keep the samples they hold.</summary>
         public void Reset()
         {
             MotionOffset.Reset();
@@ -102,13 +103,25 @@ namespace SS3D.Systems.Entities.Humanoid
             serverTick > MaxLagTicks ? System.Math.Max(motionTick, serverTick - MaxLagTicks) : motionTick;
 
         /// <summary>
-        /// The tick the server sends a sample of <paramref name="tick"/> on: never before <paramref name="last"/>, its sample
-        /// before that. A quicker packet shrinks the owner's offset (<see cref="OwnerTickOffset"/>), which puts the next steps
-        /// back before ones already sent: every peer, the server too, would go on drawing the body where the older step left it
-        /// until the ticks caught up. Held on the last tick instead, each replaces the one there
-        /// (<see cref="BodyMotionBuffer.Add"/>) and shows at once.
+        /// The tick the server sends the body's next sample on: never before the last one it gave. A quicker packet shrinks the
+        /// owner's offset (<see cref="OwnerTickOffset"/>), which puts the next steps back before ones already sent: every peer, the
+        /// server too, would go on drawing the body where the older step left it until the ticks caught up. Held on the last tick
+        /// instead, each replaces the one there (<see cref="BodyMotionBuffer.Add"/>) and shows at once.
         /// </summary>
-        public static uint NotBefore(uint tick, uint last) => System.Math.Max(tick, last);
+        /// <param name="ownerTick">The motion tick of the owner's input the step ran; null for a body the server moves itself.</param>
+        /// <param name="madeAt">The tick that input was made on, on the server's ticks: what its aim is looked up at, never held.</param>
+        public uint NextStamp(uint? ownerTick, uint serverTick, out uint madeAt)
+        {
+            madeAt = serverTick;
+            if (ownerTick.HasValue)
+            {
+                MotionOffset.TryMap(ownerTick.Value, serverTick, out uint motionTick);
+                madeAt = Stamp(motionTick, serverTick);
+            }
+
+            _lastStamp = System.Math.Max(madeAt, _lastStamp);
+            return _lastStamp;
+        }
 
         public bool TryCapture(Component body, BodyMotionBuffer ownerMotion, HumanoidBodyStateMachine state, GridRider rider, uint serverTick,
             out BodyMotionSample sample)
@@ -125,11 +138,10 @@ namespace SS3D.Systems.Entities.Humanoid
                 return false;
             }
 
-            MotionOffset.TryMap(ownerTick, serverTick, out uint motionTick);
-            uint tick = Stamp(motionTick, serverTick);
-            if (!ownerMotion.Sample(tick, out sample))
+            uint tick = NextStamp(ownerTick, serverTick, out uint madeAt);
+            if (!ownerMotion.Sample(madeAt, out sample))
             {
-                sample = state.MotionNow(tick);
+                sample = state.MotionNow(madeAt);
             }
 
             // The owner may have made it on another grid than the server's step has the body on.
