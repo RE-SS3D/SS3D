@@ -100,6 +100,10 @@ namespace SS3D.UI.SettingsPanel
                 DisplayDefaults.ClassicWalls ? 1 : 0, i => _settings.SetClassicWalls(i == 1),
                 () => new RowState("Lower walls, as in classic SS3D. Only changes what you see."));
 
+            Segmented(world, "darkFlashes", "Dark flashes", OffOn, () => Display.DarkFlashes ? 1 : 0,
+                DisplayDefaults.DarkFlashes ? 1 : 0, i => _settings.SetDarkFlashes(i == 1),
+                () => new RowState("A flashbang darkens your view instead of whiting it out. You are blinded for as long."));
+
             VisualElement camera = Group("Camera");
             Segmented(camera, "alternativeCamera", "Alternative controls", OffOn, () => Display.AlternativeCamera ? 1 : 0,
                 DisplayDefaults.AlternativeCamera ? 1 : 0, i => _settings.SetAlternativeCamera(i == 1),

@@ -114,6 +114,7 @@ GameObject:
   - component: {fileID: 84155399775046212}
   - component: {fileID: 409575905341663683}
   - component: {fileID: 4716575204888279566}
+  - component: {fileID: 64215446346215109}
   m_Layer: 10
   m_Name: MedicalHardsuitHelmet
   m_TagString: Untagged
@@ -468,6 +469,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.30778837, y: 0.3123641, z: 0.29192102}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &64215446346215109
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2601952054522247362}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e874dd48d3c044cc9d0d6bbff008659f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.SenseProtectionItemExtension
+  _eyes: 2
+  _ears: 0
 --- !u!1 &5884253381829252343
 GameObject:
   m_ObjectHideFlags: 0

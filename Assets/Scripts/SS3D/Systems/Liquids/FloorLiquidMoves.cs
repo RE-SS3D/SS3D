@@ -28,6 +28,23 @@ namespace SS3D.Systems.Liquids
         internal FloorLiquidMoves(FloorLiquidSubSystem liquids) => _liquids = liquids;
 
         /// <summary>
+        /// Where liquid leaving <paramref name="from"/> at <paramref name="velocity"/> comes to lie: where it lands, or at the
+        /// foot of the wall it hits (<see cref="LiquidFoot"/>). False if it meets nothing solid. Every pour of thrown liquid
+        /// asks this: a wall's own tile takes none, and what is poured there is lost.
+        /// </summary>
+        public bool TryLand(Vector3 from, Vector3 velocity, out Vector3 point)
+        {
+            if (!LiquidDrops.Land(from, velocity, out point, out _, out Vector3 normal))
+            {
+                return false;
+            }
+
+            point = LiquidFoot.Of(point, normal, velocity,
+                at => TryGetFloor(at, out _, out FloorReservoirs floor, out TileCoord tile, out _) && floor.Tiles.HasFloor(tile));
+            return true;
+        }
+
+        /// <summary>
         /// Pours <paramref name="litres"/> of a reagent from <paramref name="from"/> onto the floor under
         /// <paramref name="point"/>. From an External account it comes at <paramref name="kelvin"/> (NaN: the air's); from a
         /// reservoir at its own temperature. False where there is no floor, or for a reagent that isn't a liquid.

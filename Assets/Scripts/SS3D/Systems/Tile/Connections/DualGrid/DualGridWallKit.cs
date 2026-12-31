@@ -167,6 +167,17 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             }
         }
 
+        /// <summary>
+        /// How far the surface of a <paramref name="style"/> panel on a straight face stands from the wall's centre (wall mounts
+        /// hang on it); 0 when the kit has no such panel.
+        /// </summary>
+        public float PanelDepth(DualGridPanelStyle style)
+        {
+            PanelPiece north = PanelOf(style, DualGridQuarter.EdgeE);
+            PanelPiece east = PanelOf(style, DualGridQuarter.EdgeN);
+            return Mathf.Max(north.North != null ? north.North.bounds.max.z : 0f, east.East != null ? east.East.bounds.max.x : 0f);
+        }
+
         private static DualGridQuarter PanelFallback(DualGridQuarter quarter) =>
             quarter switch
             {

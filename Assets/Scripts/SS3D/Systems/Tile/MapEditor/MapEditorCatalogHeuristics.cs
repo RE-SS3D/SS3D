@@ -54,6 +54,7 @@ namespace SS3D.Systems.Tile.MapEditor
             (MapEditorSubcategory.Machines, new[] { "Furniture/Machines/" }),
             (MapEditorSubcategory.WallMounts, new[] { "Structures/WallMounts/" }),
             (MapEditorSubcategory.Botany, new[] { "Items/Functional/Botany/" }),
+            (MapEditorSubcategory.Tools, new[] { "Items/Functional/Tools/" }),
         };
 
         public const string GeneralHeading = "General";

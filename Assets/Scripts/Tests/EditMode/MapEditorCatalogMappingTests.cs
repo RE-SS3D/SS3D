@@ -139,6 +139,8 @@ namespace SS3D.Tests.EditMode
         [TestCase(MapEditorSubcategory.Furniture, "Furniture/Generic/Sink.asset", "General")]
         [TestCase(MapEditorSubcategory.Furniture, "Furniture/Flora/Plants/PlantVariants/PlantEarth.asset", "Plants")]
         [TestCase(MapEditorSubcategory.Furniture, "Furniture/Storage/Lockers/Locker.asset", "Lockers")]
+        [TestCase(MapEditorSubcategory.Furniture, "Furniture/Generic/Janitorial/Janicart.asset", "Janitorial")]
+        [TestCase(MapEditorSubcategory.Tools, "Items/Functional/Tools/Janitorial/JanicartKey.asset", "Janitorial")]
         [TestCase(MapEditorSubcategory.GasPipes, "Structures/Pipes/Atmospherics/AtmosPipe.asset", "")]
         public void HeadingOf_IsTheFolderBelowTheRoot(MapEditorSubcategory subTab, string path, string expected)
         {

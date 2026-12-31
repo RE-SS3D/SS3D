@@ -51,6 +51,17 @@ namespace EditorTests
             Assert.AreEqual(AudibilityTier.Inaudible, LocalSpeechListener.HearingCap(snapshot));
         }
 
+        [Test]
+        public void DeafenedListenerHearsNothing_UntilTheirHearingIsHalfBack()
+        {
+            HealthSnapshot snapshot = HealthSnapshot.Default;
+            snapshot.Deafness = new SenseLoss(uint.MaxValue, 1f);
+            Assert.AreEqual(AudibilityTier.Inaudible, LocalSpeechListener.HearingCap(snapshot));
+
+            snapshot.Deafness = new SenseLoss(uint.MaxValue, Senses.DeafFrom);
+            Assert.AreEqual(AudibilityTier.Clear, LocalSpeechListener.HearingCap(snapshot), "a dulled ear still makes out words");
+        }
+
         private const string ConfigPath = "Assets/Content/Systems/UI/Comms/LocalSpeechBubbles/LocalSpeechConfig.asset";
 
         private static LocalSpeechConfig Config => AssetDatabase.LoadAssetAtPath<LocalSpeechConfig>(ConfigPath);

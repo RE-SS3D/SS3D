@@ -222,6 +222,7 @@ namespace SS3D.Systems.Audio.Editor
             { "WetFloorSign", ItemCollisionMaterial.Plastic },
             { "LightReplacer", ItemCollisionMaterial.Metal },
             { "CleanerGrenade", ItemCollisionMaterial.Metal },
+            { "Flashbang", ItemCollisionMaterial.Metal },
             { "LightBoxBulbs", ItemCollisionMaterial.Plastic },
             { "LightBoxTubes", ItemCollisionMaterial.Plastic },
             { "LightBoxMixed", ItemCollisionMaterial.Plastic },
