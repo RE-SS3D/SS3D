@@ -9,6 +9,7 @@ using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Furniture.Disposal;
+using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.ScreenEffects;
 using System.Collections.Generic;
@@ -215,10 +216,11 @@ namespace SS3D.Systems.Furniture.LockerHiding
                 return;
             }
 
-            IReadOnlyList<Entity> bodies = SceneRegistry<Entity>.All;
-            for (int i = 0; i < bodies.Count; i++)
+            // Not SceneRegistry<Entity>, which lists the bodies a client sees: on a dedicated server it is empty.
+            foreach (HumanHealthController health in HumanHealthController.ServerInstances)
             {
-                if (bodies[i] == null || !bodies[i].TryGetComponent(out BodyDraggable body) || StowRegistry.IsStowed(body.gameObject))
+                if (health == null || !health.TryGetComponent(out Entity person) || !health.TryGetComponent(out BodyDraggable body)
+                    || StowRegistry.IsStowed(body.gameObject))
                 {
                     continue;
                 }
@@ -229,14 +231,14 @@ namespace SS3D.Systems.Furniture.LockerHiding
                 {
                     if (stands.sqrMagnitude < LoggedMetres * LoggedMetres)
                     {
-                        LogShut("passed over", bodies[i], stands, drawn);
+                        LogShut("passed over", person, stands, drawn);
                     }
 
                     continue;
                 }
 
                 bool taken = ServerTryTake(body.gameObject);
-                LogShut(taken ? "taken in" : "put out, no room", bodies[i], stands, drawn);
+                LogShut(taken ? "taken in" : "put out, no room", person, stands, drawn);
                 if (!taken)
                 {
                     BodyExit.Put(body.gameObject, transform, Before);
