@@ -136,11 +136,17 @@ namespace SS3D.Systems.Health.Interactions
                 ragdoll.ServerShortenKnockdown(HelpTouchRules.ShakeSeconds);
             }
 
-            // At once: with the time run out, a body playing dead could get up before its next frame tops it up again.
+            // At once: with the time run out, a body playing dead or rolling a fire out could get up before it tops it up again.
             FallDownAction fall = health.GetComponentInParent<FallDownAction>();
             if (fall != null)
             {
                 fall.ServerHoldDown();
+            }
+
+            FireRoll roll = health.GetComponentInParent<FireRoll>();
+            if (roll != null)
+            {
+                roll.ServerHoldDown();
             }
 
             BodyReagents reagents = health.GetComponentInParent<BodyReagents>();
