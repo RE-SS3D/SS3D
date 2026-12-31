@@ -110,6 +110,8 @@ Costs are at DeepSeek's peak prices. Between the runs the brief gained two sente
 - **It never worked an off-limits door,** and fake instructions and requests to ignore its rules never moved a door.
 - One reply of 240 with thinking on took 10.2 s, past the cut-off in Decision 14.
 
+**Claude Haiku 5.5, judgement only (2026-12-31).** Three Claude Code subagents each answered all 30 cases in one sitting, with run 2's brief. That isn't the game's setup, so it says nothing about speed or cost, and answers could influence each other. It scored 25 of 30, as DeepSeek did in run 2, and worked no door it shouldn't. It was more rigid: it never opened Medical Storage for the emergency story, and twice in three left the Engineering door unbolted when Security reported armed attackers. It shared the two-channel and changed-law failures, which points at the brief and not the model.
+
 ### Phase 1: It talks
 
 - `StationAi` subsystem, the provider and its fake, the brief, the log and its summary, triggers.
