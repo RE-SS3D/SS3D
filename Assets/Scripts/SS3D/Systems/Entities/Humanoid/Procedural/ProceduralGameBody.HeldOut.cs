@@ -19,25 +19,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private float _standoff;
         private bool _aimsTip;
 
-        /// <summary>An interaction started: what the hand holds may be for someone at <paramref name="point"/>.</summary>
-        private void BeginHeldOut(int clip, Vector3 point)
+        /// <summary>An interaction started. Only the injection itself points the needle: a shove with the pen in hand is a shove.</summary>
+        private void BeginHeldOut(int clip)
         {
-            float needle = _held.TipLength();
-            if (needle > 0f && TouchedBone(clip, point) != null)
-            {
-                _standoff = needle;
-                _aimsTip = true;
-            }
+            _standoff = clip == InteractionAnimation.Jab ? _held.TipLength() : 0f;
+            _aimsTip = _standoff > 0f;
         }
 
         /// <summary>
-        /// A reach down to the floor starts: true when it is for someone lying there, with a needle. The bend is then
-        /// <see cref="HumanoidReachIk"/>'s, which <see cref="FloorHoldOut"/> guides.
+        /// A reach starts: true when it is a needle for someone on the floor. The bend is then <see cref="HumanoidReachIk"/>'s, which
+        /// <see cref="FloorHoldOut"/> guides to <paramref name="point"/>.
         /// </summary>
         private bool BeginOnFloor(int clip, Vector3 point)
         {
             _onFloor.End();
-            float needle = clip == InteractionAnimation.FloorPickup && TouchedBone(clip, point) != null ? _held.TipLength() : 0f;
+            float needle = clip == InteractionAnimation.JabOnFloor ? _held.TipLength() : 0f;
             if (needle <= 0f)
             {
                 return false;
@@ -56,7 +52,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private void FillHeldOut(ref ProceduralCombatState state)
         {
             state.Standoff = _standoff;
-            state.StepsIn = _standoff > 0f && _actionVariant == InteractionAnimation.LockerTap;
+            state.StepsIn = _standoff > 0f;
             _onFloor?.Fill(ref state);
         }
 

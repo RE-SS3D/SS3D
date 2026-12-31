@@ -72,5 +72,8 @@ namespace SS3D.Interactions
 
         /// <summary>Drive the held injector into your own thigh.</summary>
         IntoThigh = 23,
+
+        /// <summary>Press the held injector to someone else: its needle to the spot; down to them on the floor.</summary>
+        Jab = 24,
     }
 }

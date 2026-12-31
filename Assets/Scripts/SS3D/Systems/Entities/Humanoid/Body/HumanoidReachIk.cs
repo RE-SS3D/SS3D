@@ -104,6 +104,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The storage spot on the body being reached for, if the reach is to one.</summary>
         public StorageSpot? Spot => _active ? _spot : null;
 
+        /// <summary>How many reaches this has started: whoever guides one (<see cref="Guide"/>) stops when another takes its place.</summary>
+        internal int Started { get; private set; }
+
         /// <summary>The body was posed for the reach this frame.</summary>
         internal event System.Action Posed;
 
@@ -190,6 +193,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void Begin(bool rightHand, float arriveSeconds)
         {
+            Started++;
             _stays = false;
             _give = 1f;
             _kept = 0f;

@@ -31,6 +31,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private readonly HumanoidReachIk _reach;
         private readonly Transform _root;
         private bool _active;
+        /// <summary>Which reach this guides (<see cref="HumanoidReachIk.Started"/>): another one, into a crate say, goes its own way.</summary>
+        private int _guides;
         private bool _arrived;
         private Vector3 _point;
         private float _standoff;
@@ -46,18 +48,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>Where the held needle points now; null when none is held to someone on the floor.</summary>
-        internal Vector3? Needle => _active ? _point : null;
+        internal Vector3? Needle => IsGuiding ? _point : null;
 
-        /// <summary>The hand goes to <paramref name="point"/>, stopping <paramref name="standoff"/> metres short.</summary>
+        private bool IsGuiding => _active && _reach.Started == _guides && _reach.IsReaching;
+
+        /// <summary>The hand goes to <paramref name="point"/> with the reach about to start, stopping <paramref name="standoff"/> metres short.</summary>
         internal void Begin(Vector3 point, float standoff)
         {
             _active = true;
+            _guides = _reach.Started + 1;
             _arrived = false;
             _wrist = Vector3.zero;
             _point = point;
             _standoff = standoff;
             _room = Room(Vector3.ProjectOnPlane(point - _root.position, Vector3.up));
-            _leavesAt = Time.time + InteractionAnimation.ContactSeconds(InteractionAnimation.FloorPickup) + NeedleSeconds;
+            _leavesAt = Time.time + InteractionAnimation.ContactSeconds(InteractionAnimation.JabOnFloor) + NeedleSeconds;
         }
 
         internal void End() => _active = false;
@@ -65,7 +70,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Every frame, before the body is posed.</summary>
         internal void Fill(ref ProceduralCombatState state)
         {
-            _active &= _reach.IsReaching && _reach.Spot == null;
+            _active = IsGuiding;
             if (!_active)
             {
                 return;

@@ -188,7 +188,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
             else
             {
-                BeginHeldOut(clip, point);
+                BeginHeldOut(clip);
             }
         }
 

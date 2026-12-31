@@ -27,7 +27,7 @@ namespace SS3D.Systems.Chemistry
 
         public Vector3? HoldOutPoint { get; }
 
-        public InteractionClip Clip => HoldOutPoint.HasValue ? InteractionClip.HoldOut : InteractionClip.IntoThigh;
+        public InteractionClip Clip => HoldOutPoint.HasValue ? InteractionClip.Jab : InteractionClip.IntoThigh;
 
         public string GetName(InteractionEvent interactionEvent) => "Inject";
 
@@ -47,7 +47,7 @@ namespace SS3D.Systems.Chemistry
 
             if (!pen.ServerInject(body))
             {
-                _line = PourLines.ToActor(interactionEvent, InjectInteraction.BloodFull, pen.Dose.NetworkObject);
+                _line = PourLines.ToActor(interactionEvent, pen.Dose.HasLoose ? InjectInteraction.BloodFull : PourLines.IsFrozen, pen.Dose.NetworkObject);
                 return false;
             }
 
