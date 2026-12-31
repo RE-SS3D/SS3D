@@ -16,6 +16,3 @@ MonoBehaviour:
   NameKey: structures.wall_mounts.security_camera.name
   DescriptionKey: structures.wall_mounts.security_camera.desc
   DetailedImageSize: {x: 260, y: 175}
-  references:
-    version: 2
-    RefIds: []

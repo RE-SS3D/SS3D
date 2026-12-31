@@ -8,13 +8,14 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
-using SS3D.Systems.Assembly;
+using SS3D.Systems.Audio;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Engineering;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Tile;
 using UnityEngine;
+using AudioType = SS3D.Systems.Audio.AudioType;
 
 namespace SS3D.Systems.Furniture.Security
 {
@@ -138,7 +139,11 @@ namespace SS3D.Systems.Furniture.Security
                 if (!_camera.IsServerInitialized || !CanInteract(interactionEvent)) return false;
                 bool isCut = !_camera.IsWireCut;
                 _camera.ServerSetWireCut(isCut);
-                AssemblyToolAudio.ServerPlayWirecutters(_camera.transform.position);
+                if (SubSystems.TryGet(out AudioSubSystem audio))
+                {
+                    audio.PlayAudioSource(AudioType.Sfx, NukeAudioTrackIds.WireCut, _camera.transform.position, null, false, 0.5f, SoundPitch.Vary(), 1f, 14f);
+                }
+
                 if (SubSystems.TryGet(out ActionMessageSubSystem messages))
                 {
                     messages.Narrate(isCut ? ActionMessageKeys.CameraCut : ActionMessageKeys.CameraMended,

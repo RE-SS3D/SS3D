@@ -102,7 +102,7 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void SchemaVersion_IsTen()
+        public void SchemaVersion_IsEleven()
         {
             Assert.AreEqual(11, PersistenceEnvelope.CurrentSchemaVersion, "schema 11 saves what the station AI may do with a room");
         }

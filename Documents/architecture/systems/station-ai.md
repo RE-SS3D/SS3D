@@ -7,7 +7,7 @@
 
 ## Overview
 
-A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-cyborgs.md), effort [station-ai](../2026-12_station-ai.md)). It hears the radio and announcements, answers on the radio, works the station's doors, hears its air, fire and power alarms, and sees through security cameras. It has no core or voice yet. It has never run in Unity: [what to check first](../2026-12_station-ai.md#handover-the-first-run-in-unity).
+A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-cyborgs.md), effort [station-ai](../2026-12_station-ai.md)). It hears the radio and announcements, answers on the radio, works the station's doors, hears its air, fire and power alarms, and sees through security cameras. It has no core or voice yet. Checked in Unity against a stand-in service, not yet in a round with a real one: [what to try](../2026-12_station-ai.md#handover-the-first-run-in-unity).
 
 **A turn, all on the server:**
 1. `CommsSubSystem.BroadcastCommsMessage` raises `CommsLineSent` for every radio line and announcement. `StationAiSubSystem` passes on General, Command and the departments' channels, and announcements. OOC, LOOC, dead chat, admin help, Syndicate and CentCom never reach it.
@@ -33,7 +33,7 @@ key=…
 # optional: address=https://…  service=Name shown to players  price-cached=0.006  price-input=0.30  price-output=1.20
 ```
 
-`SS3D_STATION_AI_KEY`, `_ADDRESS` and `_SERVICE` win over the file. It is read again whenever the round returns to the lobby. The lobby's sidebar tells players that a model plays the AI and which service gets their chat (`ServerSettingsService.ChatService`), so an AI only joins when a round starts.
+`SS3D_STATION_AI_KEY`, `_ADDRESS` and `_SERVICE` win over the file. It is read again whenever the round returns to the lobby and when the setting is switched on, so a key added while it is on needs the setting off and on again. The lobby's sidebar tells players that a model plays the AI and which service gets their chat (`ServerSettingsService.ChatService`), so an AI only joins when a round starts.
 
 **Record:** `Logs/StationAi.txt` on the server holds the brief, everything heard and said, refusals, reasons, times and costs. **Console:** `stationai status | off | mute | unmute | laws | addlaw | removelaw | resetlaws`.
 

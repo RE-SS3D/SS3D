@@ -54,6 +54,8 @@ namespace SS3D.Tests
         private static string BootedMode;
         /// <summary>The station the running round was booted on; a fixture that needs another one reboots.</summary>
         private static string BootedStation;
+        /// <summary>The job the host asked for in the running round; a fixture that needs another one reboots.</summary>
+        private static string BootedJob;
         private bool _setUpDone;
         private readonly HashSet<int> _objectsBeforeScenario = new();
         private readonly Stopwatch _scenarioClock = new();
@@ -109,7 +111,7 @@ namespace SS3D.Tests
             // follows one must still take damage, and the next opening must protect its builder again.
             EntityInvincibility.ResetAll();
             if (!RoomReady || !RoundRunning() || BootedMode != Mode || BootedStation != StationFixture
-                || !ServerHelpers.IsOnline(ServerHelpers.LocalCkey))
+                || (Job != null && BootedJob != Job) || !ServerHelpers.IsOnline(ServerHelpers.LocalCkey))
             {
                 Stopwatch boot = Stopwatch.StartNew();
                 yield return BootIntoRoom();
@@ -241,6 +243,7 @@ namespace SS3D.Tests
             ServerHelpers.SetPlayerReadiness(ServerHelpers.LocalCkey, true);
             BootedMode = Mode;
             BootedStation = StationFixture;
+            BootedJob = Job;
             ServerHelpers.ChangeRoundState(true);
             yield return ServerHelpers.WaitForRoundState(RoundState.WarmingUp, 60f);
             rounds.CmdRoundAdminAction(RoundAdminAction.ForceStart);

@@ -24,6 +24,9 @@ namespace SS3D.Systems.StructuralDamage.Editor
         // As the gas sensor: a couple of blows.
         private const float MaxIntegrity = 8f;
 
+        // The dual-grid walls end about 0.5 m under the wall it was modelled on; this keeps it under their top edge and off the alarms and switches below.
+        private static readonly Vector3 ShortWallPosition = new(0f, -0.4f, 0f);
+
         public static void Run()
         {
             FireSafetySetup.RemapMaterials(CameraFbx);
@@ -37,8 +40,15 @@ namespace SS3D.Systems.StructuralDamage.Editor
 
         private static void Build(GameObject root, ExamineData examine)
         {
+            // It requires the power consumer, which the strip takes off.
+            if (root.TryGetComponent(out SecurityCamera old)) Object.DestroyImmediate(old);
             FireSafetySetup.StripToFixture(root, keepStandoff: true);
-            MeshRenderer[] parts = FireSafetySetup.AddModel(root, CameraFbx).GetComponentsInChildren<MeshRenderer>(true);
+            for (int i = root.transform.childCount - 1; i >= 0; i--) Object.DestroyImmediate(root.transform.GetChild(i).gameObject);
+
+            GameObject mount = new("Root");
+            mount.transform.SetParent(root.transform, false);
+            GameObject model = FireSafetySetup.AddModel(mount, CameraFbx);
+            MeshRenderer[] parts = model.GetComponentsInChildren<MeshRenderer>(true);
             foreach (MeshRenderer part in parts)
             {
                 part.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
@@ -51,7 +61,9 @@ namespace SS3D.Systems.StructuralDamage.Editor
             wire.name = "Wire";
             cutWire.name = "WireCut";
             cutWire.SetActive(false);
-            FireSafetySetup.FitCollider(root, body.bounds);
+            // Not on the root child: ClassicWallHeight holds a collider's own object in place.
+            FireSafetySetup.FitCollider(model, body.bounds);
+            FireSafetySetup.Ensure<ClassicWallHeight>(root).EditorSet(ClassicWallMode.Lower, mount.transform, ShortWallPosition);
             FireSafetySetup.Set(root.GetComponent<SimpleExaminable>(), ("key", examine));
 
             BasicPowerConsumer consumer = FireSafetySetup.Ensure<BasicPowerConsumer>(root);

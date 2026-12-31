@@ -45,6 +45,7 @@ namespace SS3D.Systems.StationAi
         private double _roundStarted;
         private string _reported;
         private bool _isSpeaking;
+        private bool _isWanted;
 
         /// <summary>This round's AI; null when there is none.</summary>
         public StationAiMind Mind { get; private set; }
@@ -87,12 +88,15 @@ namespace SS3D.Systems.StationAi
             {
                 EndMind();
                 _config = null;
+                _isWanted = false;
                 _round = RoundState.Stopped;
                 return;
             }
 
-            _config ??= StationAiConfig.Load();
             ServerSettings settings = service.Current;
+            // Switching it on in the lobby reads the key file again: the key is often put in only then.
+            if (_config == null || (settings.StationAi && !_isWanted)) _config = StationAiConfig.Load();
+            _isWanted = settings.StationAi;
             // The lobby tells players where their radio chat goes before they join, so a round that began without an AI
             // stays without one: those already in it were never told.
             service.ServerSetChatService(settings.StationAi && _config.IsUsable ? _config.Service : string.Empty);

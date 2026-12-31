@@ -1,5 +1,7 @@
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
+using SS3D.Core;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Furniture.Security;
@@ -37,6 +39,28 @@ namespace EditorTests
                 Assert.That(bounds.center.y, Is.InRange(2f, 2.4f), "high on the wall, in metres");
                 Assert.That(bounds.min.z, Is.InRange(0.2f, 0.25f), "against the wall's face, looking into the room");
                 Assert.AreEqual(part.sharedMesh.subMeshCount, part.GetComponent<MeshRenderer>().sharedMaterials.Length);
+            }
+        }
+
+        [Test]
+        public void OnALowWall_ItHangsBelowTheTop()
+        {
+            GameObject camera = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Prefab));
+            try
+            {
+                ClassicWallHeight height = camera.GetComponent<ClassicWallHeight>();
+                height.SetOnShortWall(true);
+                // EditMode skips it on plain MonoBehaviours; run it as Play would.
+                typeof(ClassicWallHeight).GetMethod("OnEnable", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(height, null);
+                foreach (MeshRenderer part in camera.GetComponentsInChildren<MeshRenderer>(true))
+                    Assert.Less(part.bounds.max.y, StationBounds.LowWallTop, part.name);
+                Physics.SyncTransforms();
+                Assert.Less(camera.GetComponentInChildren<BoxCollider>().bounds.max.y, StationBounds.LowWallTop, "its collider comes down with it");
+            }
+            finally
+            {
+                typeof(ClassicWallHeight).GetMethod("OnDisable", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(camera.GetComponent<ClassicWallHeight>(), null);
+                Object.DestroyImmediate(camera);
             }
         }
 

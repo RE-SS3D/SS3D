@@ -2,7 +2,7 @@
 > Touches systems: chat-audio-screens, furniture, electricity, area, id-access, rounds-lobby, admin-inspector, core-subsystems
 > Status: in-progress
 
-**Progress:** Phase 0 passed; the owner chose DeepSeek Flash with thinking on (2026-12-31). Phase 1 is built: it compiles, its rules pass their tests, and the same code held a conversation with the real service outside the game. It hasn't run in the game yet.
+**Progress:** Phase 0 passed; the owner chose DeepSeek Flash with thinking on (2026-12-31). Phase 1 is built: it compiles, its rules pass their tests, and the same code held a conversation with the real service outside the game. Phases 1 to 2b ran in Unity for the first time on 2026-12-31, against a stand-in service; a round with the real one is next (Handover, step 5).
 
 # Station AI (Dec 2026)
 
@@ -197,12 +197,13 @@ From here a map without a core has no AI. Until then the AI has no body and can'
 
 ## Handover: the first run in Unity
 
-Phases 1, 2 and 2b were written in a session without Unity (2026-12-31). What was checked there: every assembly compiles outside the Editor, 71 AI tests pass outside Unity, the trial passes, and the game's own mind was played against DeepSeek with stand-in doors and cameras. **No Unity test, prefab import or round has run.**
+Phases 1, 2 and 2b were written in a session without Unity. **First run in Unity: 2026-12-31.** Steps 1–4 are done; the round (step 5) is the owner's.
 
-1. **Open the project and let it import.** The camera's model, prefab, tile, examine text and registrations (`Items`, `MapEditorCatalog`, `DefaultPrefabObjects`) were written by hand. See what Unity rewrites, and commit it if it is right. If the prefab is broken, `SecurityCameraSetup.Run()` rebuilds it; that recipe has never run either, and a rebuild must keep the prefab's GUID, which the maps use.
-2. **EditMode, all of it.** Most likely to complain: `SecurityCameraPrefabTests`, `WallMountColliderTests`, `StationUpdateBudgetTests`, the tests of generated lists, and the StationAi and PresentedIdentity tests.
-3. **PlayMode:** `StationAiDoorScenarios`, `StationAiCameraScenarios`, then `FirststationScenarios` and `ShippedMapPatrolScenarios`, since both maps changed.
-4. **Look at the cameras** on both maps: high on the wall, facing the room, with a light that goes out when the wire is cut. A tall machine in front of one doesn't block it for the AI, which counts only walls and doors.
+1. **Import:** everything written by hand resolved. The prefab now comes from `SecurityCameraSetup.Run()`, which was fixed on its first run and keeps the GUID.
+2. **EditMode** passes. Fixed: the camera no longer uses `Assembly` (a new folder cycle), and the fixture maps are stamped schema 11.
+3. **PlayMode:** the AI door and camera scenarios, `FirststationScenarios` and the patrol scenarios pass. `ScenarioFixture` now reboots for a fixture that asks for another job.
+4. **Cameras on both maps:** all 77 have power, stand in a room and face into it; the light goes out with the wire cut. They hung above the wall tops, because the dual-grid walls are lower than the wall the model was made on; `ClassicWallHeight` brings them down now, as it does the lights. On Firststation 11 hang right above an air alarm and their foot touches it. Virology Passage's sees one tile ahead.
+   The game's side was also played against a stand-in service on this computer: a radio line reached it, its answer was said and opened the door, and three failures took it offline. That found one fault, fixed: a key added in the lobby wasn't read until the next round.
 5. **A real round.** Put `key=…` in `Config/station-ai.txt` on the server, turn on Server Settings → Station AI in the lobby, then start a round. The key is the owner's to fill in; never commit or print it.
 
 **What to try in the round,** reading `Logs/StationAi.txt` beside it:
