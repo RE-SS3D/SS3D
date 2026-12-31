@@ -80,14 +80,14 @@ namespace SS3D.Systems.Entities.Humanoid
         [SerializeField] private float _throwTwistSpineShare = 0.4f;
         [SerializeField] private float _throwTwistBlendRate = 8f;
 
-        /// <summary>Upper Body states that twist the torso toward a target: the throws and the interaction reaches.</summary>
-        private static readonly int[] TwistStateHashes = BuildTwistStateHashes();
         private AnimationOrchestrator _orchestrator;
-        private float _throwTwistBlend;
-        private float _appliedThrowYaw;
+        private readonly ThrowTwist _throwTwist = new();
         /// <summary>Owner's own throw yaw, used until the replicated aim catches up.</summary>
         private float _localThrowYaw;
         private float _localThrowYawUntil = float.NegativeInfinity;
+
+        /// <summary>How the throw twist turns (the animation viewer's twin twists as this does).</summary>
+        internal ThrowTwist.Tuning ThrowTwistTuning => new(_throwMaxTwist, _throwTwistSpineShare, _throwTwistBlendRate, _rangedAimSmoothing);
 
         private void Awake()
         {
@@ -448,27 +448,12 @@ namespace SS3D.Systems.Entities.Humanoid
         private void ApplyThrowTwist()
         {
             bool canPose = _animator != null && _animator.enabled && _animator.isHuman && _bodyStateMachine != null;
-            bool throwing = canPose && IsUpperBodyIn(TwistStateHashes);
-            _throwTwistBlend = Mathf.MoveTowards(_throwTwistBlend, throwing ? 1f : 0f, Time.deltaTime * _throwTwistBlendRate);
-            if (!canPose || _throwTwistBlend <= 0.001f)
-            {
-                _appliedThrowYaw = 0f;
-                return;
-            }
+            bool throwing = canPose && IsUpperBodyIn(ThrowTwist.StateHashes);
 
-            Transform spine = _rig != null && _rig.Spine != null ? _rig.Spine : _animator.GetBoneTransform(HumanBodyBones.Spine);
-            Transform chest = _rig != null && _rig.Chest != null ? _rig.Chest : _animator.GetBoneTransform(HumanBodyBones.Chest);
-            if (spine == null || chest == null)
-            {
-                return;
-            }
-
-            float aimYaw = Time.time < _localThrowYawUntil ? _localThrowYaw : _bodyStateMachine.Snapshot.AimYaw;
-            float error = Mathf.DeltaAngle(transform.eulerAngles.y, aimYaw);
-            float target = Mathf.Clamp(error, -_throwMaxTwist, _throwMaxTwist) * _throwTwistBlend;
-            _appliedThrowYaw = Mathf.Lerp(_appliedThrowYaw, target, 1f - Mathf.Exp(-_rangedAimSmoothing * Time.deltaTime));
-            spine.rotation = Quaternion.AngleAxis(_appliedThrowYaw * _throwTwistSpineShare, Vector3.up) * spine.rotation;
-            chest.rotation = Quaternion.AngleAxis(_appliedThrowYaw * (1f - _throwTwistSpineShare), Vector3.up) * chest.rotation;
+            Transform spine = !canPose ? null : _rig != null && _rig.Spine != null ? _rig.Spine : _animator.GetBoneTransform(HumanBodyBones.Spine);
+            Transform chest = !canPose ? null : _rig != null && _rig.Chest != null ? _rig.Chest : _animator.GetBoneTransform(HumanBodyBones.Chest);
+            float aimYaw = Time.time < _localThrowYawUntil ? _localThrowYaw : _bodyStateMachine != null ? _bodyStateMachine.Snapshot.AimYaw : 0f;
+            _throwTwist.Apply(ThrowTwistTuning, spine, chest, transform.eulerAngles.y, aimYaw, throwing, Time.deltaTime);
         }
 
         private bool IsUpperBodyIn(int[] stateHashes)
@@ -481,29 +466,6 @@ namespace SS3D.Systems.Entities.Humanoid
             int current = _animator.GetCurrentAnimatorStateInfo(UpperBodyLayer).shortNameHash;
             int next = _animator.IsInTransition(UpperBodyLayer) ? _animator.GetNextAnimatorStateInfo(UpperBodyLayer).shortNameHash : 0;
             return System.Array.IndexOf(stateHashes, current) >= 0 || System.Array.IndexOf(stateHashes, next) >= 0;
-        }
-
-        private static int[] BuildTwistStateHashes()
-        {
-            var hashes = new System.Collections.Generic.List<int>();
-            foreach (ThrowAnimation.Clip clip in ThrowAnimation.Variants)
-            {
-                hashes.Add(Animator.StringToHash(clip.StateName));
-            }
-
-            foreach (InteractionAnimation.Clip clip in InteractionAnimation.All)
-            {
-                if (!clip.FullBody)
-                {
-                    hashes.Add(Animator.StringToHash(clip.StateName));
-                    if (clip.HasReturn)
-                    {
-                        hashes.Add(Animator.StringToHash(clip.ReturnStateName));
-                    }
-                }
-            }
-
-            return hashes.ToArray();
         }
 
         /// <summary>Normalized time of the Upper Body reload state (entering it counts), or -1 when not reloading.</summary>

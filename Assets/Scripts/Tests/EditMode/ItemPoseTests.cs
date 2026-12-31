@@ -167,8 +167,8 @@ namespace SS3D.Tests.EditMode
         }
 
         /// <summary>
-        /// D2: the rest pose lies flat unless the item is flagged upright. Fix a failure in SS3D → Inventory → Item
-        /// Pose Editor: turn Rest, or tick Stands upright.
+        /// D2: the rest pose lies flat unless the item is flagged upright. Fix a failure in the animation
+        /// viewer's FLOOR mode: turn the item, or tick STANDS ON PURPOSE.
         /// </summary>
         [Test]
         public void PickableItemPrefabs_LieFlatAtRest_UnlessFlaggedUpright()
@@ -182,7 +182,7 @@ namespace SS3D.Tests.EditMode
                 }
             }
 
-            Assert.IsEmpty(standing, "Lay these flat or flag them upright in SS3D → Inventory → Item Pose Editor.");
+            Assert.IsEmpty(standing, "Lay these flat or flag them upright in the animation viewer's FLOOR mode.");
         }
 
         [TestCase(0.41f, 0.098f, 0.085f, true)] // the screwdriver on its side: a little taller than wide

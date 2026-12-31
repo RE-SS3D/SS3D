@@ -18,7 +18,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     /// <summary>
     /// Import adaptation and content recipe for the Drive hardsuit. After a re-export, <see cref="BakeMeshes"/> (which
     /// the human model export runs) takes the new art into the meshes and leaves the prefabs alone; <see cref="SetupAll"/>
-    /// also rebuilds the prefabs from their templates, keeping the poses set in the Item Pose Editor (<see cref="TunedItemPoses"/>).
+    /// also rebuilds the prefabs from their templates, keeping the poses set in the animation viewer (<see cref="TunedItemPoses"/>).
     /// The Atmospherics, Engineering and Medical hardsuits are authored prefabs that no recipe writes; after a re-export
     /// <see cref="BakeMeshes"/> rebakes their meshes too.
     /// </summary>

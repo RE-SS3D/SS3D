@@ -148,12 +148,9 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c05061290aa5763429ba2231d856a04c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ProceduralAnimationViewer
-  _actionLibrary: {fileID: 11400000, guid: fbcb4bfc3389db240a021ba270aa4575, type: 2}
+  m_EditorClassIdentifier: SS3D.ProceduralViewer::SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ProceduralAnimationViewer
   _throwable: {fileID: 2402587210622244651, guid: f811d1b8a792159e396e4b258540cd7e, type: 3}
   _humanPrefab: {fileID: 6415765038646171405, guid: 1c3eed1ea37ecc1448e41270cdc63486, type: 3}
-  _poseLibrary: {fileID: 11400000, guid: 2875dc6ea1cdf404ca44ca99417ac99a, type: 2}
-  _heldItemPoses: {fileID: 11400000, guid: f71bca00be5f23048b27c13f01e20816, type: 2}
   _heldItems:
   - {fileID: 4945023127613724458, guid: b25f51097d8c9b35ba76f8697fefa2ca, type: 3}
   - {fileID: 4945023127613724458, guid: da0ac476bdec040da9fd564bb9dd5cef, type: 3}
@@ -172,25 +169,6 @@ MonoBehaviour:
   _aimHeight: 1.3
   _run: 0
   _showTwin: 1
-  _driver:
-    MovementSpeed: 5
-    PeacefulRunFactor: 0.8
-    CombatWalkFactor: 0.7
-    CombatRunFactor: 0.5
-    Feel:
-      AccelerationSmoothTime: 0.18
-      DecelerationSmoothTime: 0.12
-      StandingTurnRate: 480
-      WalkTurnRate: 360
-      RunTurnRate: 270
-      TurnSmoothTime: 0.08
-      SharpTurnSpeedShare: 0.2
-      FullSlowdownDegrees: 90
-      SharpTurnBrakeTime: 0.05
-      FacingTurnRate: 720
-    FacingTurnRate: 15
-    CombatTurnRate: 3.5
-    TurnVelocityScale: 4
 --- !u!4 &468909420
 Transform:
   m_ObjectHideFlags: 0
@@ -217,7 +195,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d91e54db1fe165a40abfd5c0ff6dcc50, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Bootstrap.StandaloneSceneMarker
+  m_EditorClassIdentifier: SS3D.Core::SS3D.Core.StandaloneSceneMarker
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

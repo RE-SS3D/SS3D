@@ -147,6 +147,24 @@ namespace EditorTests
             AssertHips(Vector3.up);
         }
 
+        [Test]
+        public void AnotherSeatPickedMidDrag_TheMoveIsAStepOfTheFirst()
+        {
+            _seats.DragStep.Press();
+            _seats.DragStep.Track(true);
+            _seats.Current.HipsPosition = Vector3.up;
+
+            _seats.Select(_seats.Seats[1]);
+            _seats.DragStep.Track(false);
+            _seats.Undo();
+            Assert.AreEqual("chair", _seats.Selected.PoseId);
+            AssertHips(Vector3.zero);
+
+            _seats.Redo();
+            Assert.AreEqual("chair", _seats.Selected.PoseId);
+            AssertHips(Vector3.up);
+        }
+
         private void AssertHips(Vector3 expected) =>
             Assert.AreEqual(0f, Vector3.Distance(expected, _seats.HipsPosition), Tolerance, $"The hips are at {_seats.HipsPosition}.");
 
@@ -155,8 +173,7 @@ namespace EditorTests
         {
             GameObject prefab = Spawn(poseId);
             Field<List<ViewerSeatEdit.Seat>>(_seats, "_seats").Add(new ViewerSeatEdit.Seat(prefab, new TestSeat(prefab.transform, poseId)));
-            Field<Dictionary<string, ViewerSeatPose>>(_seats, "_drafts")[poseId] =
-                new ViewerSeatPose(new[] { "spine" }, new[] { Quaternion.identity }, Vector3.zero, Quaternion.identity);
+            _seats.Drafts.Put(poseId, new ViewerSeatPose(new[] { "spine" }, new[] { Quaternion.identity }, Vector3.zero, Quaternion.identity));
         }
 
         private static T Field<T>(object owner, string name) =>

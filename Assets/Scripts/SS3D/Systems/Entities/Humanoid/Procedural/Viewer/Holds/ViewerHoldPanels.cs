@@ -6,7 +6,7 @@ using static SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerWidgets;
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
     /// <summary>
-    /// The Item holds mode's plates: the hands and the tools along the top, the items on the left (<see cref="ViewerHoldBrowser"/>),
+    /// The Item holds mode's plates: the hands and the tools along the top, the items on the left (<see cref="ViewerItemBrowser"/>),
     /// the item's grip and hand pose on the right (<see cref="ViewerHoldEditorPanel"/>), and what the body does with it at the bottom.
     /// </summary>
     internal sealed class ViewerHoldPanels : IViewerModePanel
@@ -19,7 +19,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private readonly ViewerHoldSetup _setup;
         private readonly ViewerWidgets _ui;
         private readonly List<Action> _refreshers;
-        private readonly ViewerHoldBrowser _browser;
+        private readonly ViewerItemBrowser _browser;
         private readonly ViewerHoldEditorPanel _editor;
 
         internal ViewerHoldPanels(ViewerHoldSetup setup, ViewerWidgets ui)
@@ -27,7 +27,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _setup = setup;
             _ui = ui;
             _refreshers = ui.Refreshers;
-            _browser = new ViewerHoldBrowser(setup, ui);
+            _browser = new ViewerItemBrowser(setup.Bench, setup, ui);
             _editor = new ViewerHoldEditorPanel(setup, ui);
         }
 

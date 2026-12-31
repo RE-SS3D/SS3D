@@ -58,7 +58,6 @@ namespace SS3D.Systems.Bootstrap
             return 0;
         }
 
-        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Bootstrap lookup, before any registry is filled (TECH_DEBT 1.12).")]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AfterSceneLoad()
         {
@@ -71,7 +70,7 @@ namespace SS3D.Systems.Bootstrap
             }
 
             // Standalone tool scenes run without a session; cold-starting would load Intro over them.
-            if (UnityEngine.Object.FindFirstObjectByType<StandaloneSceneMarker>() != null)
+            if (StandaloneSceneMarker.IsLoaded)
             {
                 return;
             }

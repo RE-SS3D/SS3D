@@ -72,7 +72,7 @@ namespace SS3D.UI.MainHud
 #if UNITY_SERVER
             return;
 #endif
-            if (SubSystems.TryGet(out MainHudSubSystem _))
+            if (StandaloneSceneMarker.IsLoaded || SubSystems.TryGet(out MainHudSubSystem _))
             {
                 return;
             }

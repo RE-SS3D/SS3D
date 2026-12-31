@@ -29,7 +29,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         internal const string HipsBone = "hips";
 
-        private const string ContentRoot = "Assets/Content";
         /// <summary>The Roll preview's longest step, seconds: a hitch doesn't throw the seat across the room.</summary>
         private const float LongestRollStep = 0.05f;
         private const float JointPickPixels = 14f;
@@ -38,9 +37,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private readonly ViewerScrubEdit _scrub;
         private readonly List<Seat> _seats = new();
-        private readonly Dictionary<string, ViewerSeatPose> _drafts = new();
-        private readonly Dictionary<string, ViewerSeatPose> _saved = new();
-        private readonly Dictionary<string, ViewerSeatPose> _fresh = new();
         private readonly ViewerUndo<ViewerSeatSnapshot> _history = new();
         private readonly ViewerGizmo _gizmo = new();
         private readonly ViewerGizmo.Frame _frame = new();
@@ -50,8 +46,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private Seat _selected;
         private Transform _copy;
         private int _bone;
-        private ViewerSeatSnapshot _dragBefore;
-        private bool _dragOpen;
 
         // The Roll preview: the loop, the flop on top, and where the body stood when it started.
         private readonly ViewerSeatRoll _roll = new();
@@ -65,9 +59,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             : base(bench)
         {
             _scrub = ViewerScrubEdit.Steps(_history.Hold, _history.Release);
+            DragStep = new ViewerDragStep<ViewerSeatSnapshot>(_history, Capture);
+            Drafts = new ViewerSeatDrafts(() => Settings != null ? Settings.SeatPoses : null, SeatsUsing, Say);
         }
 
         internal override ViewerMode Kind => ViewerMode.Objects;
+
+        internal override string Label => "OBJECTS";
+
+        internal override string Hue => "ih-hue-objects";
 
         internal override string Hint =>
             "DRAG A RING TO TURN THE BONE, CLICK A DOT TO PICK ANOTHER  ·  ON THE HIPS W MOVES, E TURNS  ·  CTRL+Z UNDO  CTRL+S SAVE";
@@ -84,6 +84,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         internal IReadOnlyList<Seat> Seats => _seats;
 
+        /// <summary>The poses being edited, by pose id, and their saving.</summary>
+        internal ViewerSeatDrafts Drafts { get; }
+
         internal Seat Selected => _selected;
 
         internal int SelectedBone => _bone;
@@ -91,16 +94,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal bool Scanned => _scanned;
 
         /// <summary>The pose shown: the selected seat's pose id's draft, or null with no seat.</summary>
-        internal ViewerSeatPose Current => _selected != null && _drafts.TryGetValue(_selected.PoseId, out ViewerSeatPose pose) ? pose : null;
+        internal ViewerSeatPose Current => _selected != null ? Drafts.Of(_selected.PoseId) : null;
 
         /// <summary>The selected seat's pose id has a saved pose (the game sits in it, not in the procedural pose).</summary>
-        internal bool HasSaved => _selected != null && _saved.ContainsKey(_selected.PoseId);
+        internal bool HasSaved => _selected != null && Drafts.IsSaved(_selected.PoseId);
 
         /// <summary>The selected seat's pose has edits not saved yet.</summary>
-        internal bool CurrentDirty => _selected != null && IsDirty(_selected.PoseId);
+        internal bool CurrentDirty => _selected != null && Drafts.IsDirty(_selected.PoseId);
 
         /// <summary>The seat poses' own undo steps.</summary>
         internal ViewerUndo<ViewerSeatSnapshot> History => _history;
+
+        /// <summary>A handle's drag, one undo step.</summary>
+        internal ViewerDragStep<ViewerSeatSnapshot> DragStep { get; }
 
         /// <summary>Turning a bone of an arm or a leg turns the other side's the same way, mirrored across the body.</summary>
         internal bool Mirror { get; set; }
@@ -148,8 +154,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
-        private SeatPoseLibrary Library => Settings != null ? Settings.SeatPoses : null;
-
         /// <summary>How many seats share <paramref name="poseId"/> (an edit changes all of them).</summary>
         internal int SeatsUsing(string poseId)
         {
@@ -157,29 +161,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             foreach (Seat seat in _seats)
             {
                 count += seat.PoseId == poseId ? 1 : 0;
-            }
-
-            return count;
-        }
-
-        internal bool IsDirty(string poseId)
-        {
-            if (!_drafts.TryGetValue(poseId, out ViewerSeatPose draft))
-            {
-                return false;
-            }
-
-            ViewerSeatPose baseline = _saved.TryGetValue(poseId, out ViewerSeatPose saved) ? saved : _fresh[poseId];
-            return !draft.Same(baseline);
-        }
-
-        /// <summary>How many pose ids have unsaved edits, for SAVE ALL.</summary>
-        internal int DirtyCount()
-        {
-            int count = 0;
-            foreach (string poseId in _drafts.Keys)
-            {
-                count += IsDirty(poseId) ? 1 : 0;
             }
 
             return count;
@@ -206,18 +187,30 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             SetRolling(false);
             _shown = false;
-            _gizmo.Cancel();
-            _dragOpen = false;
+            StopEdits();
             DisposeCopy();
         }
 
-        public void Undo() => Bench.Step(_history, Restore, true);
+        public void Undo()
+        {
+            StopEdits();
+            Bench.Step(_history, Restore, true);
+        }
 
-        public void Redo() => Bench.Step(_history, Restore, false);
+        public void Redo()
+        {
+            StopEdits();
+            Bench.Step(_history, Restore, false);
+        }
 
-        internal override void HandleKeys(Keyboard keyboard) => ViewerSeatKeys.Handle(keyboard, this);
+        internal override void HandleKeys(Keyboard keyboard) => ViewerSharedKeys.Edit(keyboard, Bench, this, () => SaveCurrent());
 
-        internal override void StopEdits() => _gizmo.Cancel();
+        /// <summary>Lets go of a handle held: how far it moved the pose is a step of its own.</summary>
+        internal override void StopEdits()
+        {
+            _gizmo.Cancel();
+            DragStep.End();
+        }
 
         internal override IViewerModePanel CreatePanel(ViewerWidgets ui) => new ViewerSeatPanel(this, ui);
 
@@ -233,6 +226,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal void Select(Seat seat)
         {
             SetRolling(false);
+            StopEdits();
             _selected = seat;
             DisposeCopy();
             if (seat == null || !_shown)
@@ -250,26 +244,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         internal void SelectBone(int bone)
         {
+            StopEdits();
             _bone = Mathf.Clamp(bone, 0, Bones.Length - 1);
-            _gizmo.Cancel();
         }
 
         private void Scan()
         {
             _scanned = true;
             _seats.Clear();
-#if UNITY_EDITOR
-            foreach (string guid in UnityEditor.AssetDatabase.FindAssets("t:Prefab", new[] { ContentRoot }))
+            foreach (ViewerContent.Asset asset in Bench.Content.Seats)
             {
-                string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
-                GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                ISeat seat = prefab != null ? prefab.GetComponentInChildren<ISeat>(true) : null;
-                if (seat != null && seat.SitTransform != null)
-                {
-                    _seats.Add(new Seat(prefab, seat));
-                }
+                _seats.Add(new Seat(asset.Prefab, asset.Prefab.GetComponentInChildren<ISeat>(true)));
             }
-#endif
+
             _seats.Sort((a, b) => string.CompareOrdinal(a.PoseId + a.Name, b.PoseId + b.Name));
         }
 
@@ -366,20 +353,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private void EnsureDraft(Seat seat)
         {
-            if (_drafts.ContainsKey(seat.PoseId) || Rig == null)
+            if (Drafts.Has(seat.PoseId) || Rig == null)
             {
                 return;
             }
 
-            ViewerSeatPose fresh = DefaultPose(seat);
-            _fresh[seat.PoseId] = fresh;
-            SeatPoseLibrary library = Library;
-            if (library != null && library.TryGet(seat.PoseId, out HumanoidKeyPose saved))
-            {
-                _saved[seat.PoseId] = ViewerSeatPose.From(saved, fresh);
-            }
-
-            _drafts[seat.PoseId] = (_saved.TryGetValue(seat.PoseId, out ViewerSeatPose start) ? start : fresh).Clone();
+            Drafts.Start(seat.PoseId, DefaultPose(seat));
         }
 
         /// <summary>
@@ -533,7 +512,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The whole pose back to the starting pose: the standing one with the legs bent over the seat.</summary>
         internal void ResetToStart()
         {
-            if (_selected == null || !_fresh.TryGetValue(_selected.PoseId, out ViewerSeatPose fresh))
+            ViewerSeatPose fresh = _selected != null ? Drafts.FreshOf(_selected.PoseId) : null;
+            if (fresh == null)
             {
                 return;
             }
@@ -555,15 +535,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Say($"Reverted the {_selected.PoseId} seat pose to what is saved.", ViewerStatusKind.Info);
         }
 
-        private ViewerSeatPose Baseline()
-        {
-            if (_selected == null)
-            {
-                return null;
-            }
-
-            return _saved.TryGetValue(_selected.PoseId, out ViewerSeatPose saved) ? saved : _fresh.TryGetValue(_selected.PoseId, out ViewerSeatPose fresh) ? fresh : null;
-        }
+        private ViewerSeatPose Baseline() => _selected != null ? Drafts.BaselineOf(_selected.PoseId) : null;
 
         private void Replace(string label, ViewerSeatPose with)
         {
@@ -573,7 +545,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             ViewerSeatSnapshot before = Capture();
-            _drafts[_selected.PoseId] = with.Clone();
+            Drafts.Put(_selected.PoseId, with.Clone());
             _history.Push(label, before, Capture(), Time.unscaledTime, false);
         }
 
@@ -596,7 +568,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Puts an undo step's pose back, showing the seat it is of.</summary>
         internal void Restore(ViewerSeatSnapshot snapshot)
         {
-            _drafts[snapshot.PoseId] = snapshot.CopyPose();
+            Drafts.Put(snapshot.PoseId, snapshot.CopyPose());
             if (_selected == null || _selected.PoseId != snapshot.PoseId)
             {
                 Select(_seats.Find(seat => seat.PoseId == snapshot.PoseId));
@@ -606,44 +578,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         // Saving -----------------------------------------------------------------------------------------------------------------
 
         /// <summary>SAVE and Ctrl+S: the selected seat's pose into the seat pose library.</summary>
-        internal bool SaveCurrent() => _selected != null && Save(_selected.PoseId);
-
-        /// <summary>SAVE ALL: every pose id with unsaved edits; false when one could not be saved.</summary>
-        internal bool SaveAll()
-        {
-            foreach (string poseId in new List<string>(_drafts.Keys))
-            {
-                if (IsDirty(poseId) && !Save(poseId))
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
-        private bool Save(string poseId)
-        {
-#if UNITY_EDITOR
-            SeatPoseLibrary library = Library;
-            if (library == null)
-            {
-                Say("Not saved: ProceduralAnimationSettings has no Seat Poses library.", ViewerStatusKind.Error);
-                return false;
-            }
-
-            ViewerSeatPose draft = _drafts[poseId];
-            library.SetPose(draft.ToKeyPose(poseId));
-            UnityEditor.EditorUtility.SetDirty(library);
-            UnityEditor.AssetDatabase.SaveAssetIfDirty(library);
-            _saved[poseId] = draft.Clone();
-            Say($"Saved the {poseId} seat pose ({SeatsUsing(poseId)} seat(s) sit in it).", ViewerStatusKind.Ok);
-            return true;
-#else
-            Say("Not saved: saving needs the Editor.", ViewerStatusKind.Error);
-            return false;
-#endif
-        }
+        internal bool SaveCurrent() => _selected != null && Drafts.Save(_selected.PoseId);
 
         // The gizmo and the joints ----------------------------------------------------------------------------------------------
 
@@ -668,14 +603,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Camera camera = Viewer.View != null ? Viewer.View.Camera : null;
             if (camera == null || !Bench.Tools.Shown || !TryBuildFrame(out Transform bone))
             {
-                _gizmo.Cancel();
+                StopEdits();
                 return;
             }
 
             ViewerGizmo.Pointer pointer = ViewerTools.ReadPointer();
             if (pointer.Down && !_gizmo.Dragging)
             {
-                _dragBefore = Capture();
+                DragStep.Press();
             }
 
             if (_gizmo.Tick(camera, _frame, pointer, out Vector3 move, out Quaternion turn))
@@ -683,18 +618,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 Drag(bone, move, turn);
             }
 
-            if (_gizmo.Dragging)
-            {
-                _dragOpen = true;
-            }
-            else if (_dragOpen)
-            {
-                _dragOpen = false;
-                if (_dragBefore != null)
-                {
-                    _history.Push("drag", _dragBefore, Capture(), Time.unscaledTime, false);
-                }
-            }
+            DragStep.Track(_gizmo.Dragging);
 
             if (pointer.Down && !pointer.Blocked && !_gizmo.Dragging && _gizmo.Hover < 0)
             {

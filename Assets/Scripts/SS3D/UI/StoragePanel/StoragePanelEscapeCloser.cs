@@ -24,6 +24,11 @@ namespace SS3D.UI.StoragePanel
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (StandaloneSceneMarker.IsLoaded)
+            {
+                return;
+            }
+
             EscapeOrder.StoragePanelOpen = false;
             GameObject closer = new(nameof(StoragePanelEscapeCloser));
             SessionScope.KeepAcrossScenes(closer, typeof(StoragePanelEscapeCloser));

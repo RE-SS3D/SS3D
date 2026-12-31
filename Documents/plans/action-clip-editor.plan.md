@@ -59,7 +59,7 @@ Actions the hands do (a punch, a shove, opening a can, spraying an extinguisher)
 | Built for reuse: item actions (soda opened with one hand while the other holds it, the extinguisher) are clips of the same kind | owner, 2026-12-15 |
 | A clip belongs to an item: picking the soda shows its hold with no action, and its actions (open, drink) can be picked to play or edit. Bare-hand actions (punch, shove) sit under ACTIONS | owner, 2026-12-15 |
 | A key says where the item sits, where each hand is (the other hand on the item when it holds it) and each finger and arm turn, as the weapon hand-arm poses do; the arm is mostly IK, as the holding and aiming poses are | owner, 2026-12-15 |
-| The viewer's modes are ITEMS, ACTIONS and OBJECTS (and the animation TESTS). OBJECTS is chairs, doors, lockers, lights; later item combinations (lighter and cigar) | owner, 2026-12-15 |
+| The viewer's modes are ITEMS, ACTIONS and OBJECTS (and the animation TESTS; FLOOR since 2026-12-29). OBJECTS is chairs, doors, lockers, lights; later item combinations (lighter and cigar) | owner, 2026-12-15 |
 | The existing punch and reach are converted to the new clips rather than kept beside them | owner, 2026-12-15: "if you can convert the existing animations to our new model it would be better" |
 | An edited clip is what the game plays, its Strike mark included (which is the server's hit timing); checked later | owner, 2026-12-15 |
 | The window moves from free-floating plates to a fixed grid, so panels never overlap | owner, 2026-12-15: "that UI is a bit janky and not well connected, things can overlap" |

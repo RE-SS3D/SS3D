@@ -343,7 +343,7 @@ namespace EditorTests
         public void Catalog_FiltersByNameAndCategory_AndGroupsByCategoryInTabOrder()
         {
             ViewerItemCatalog catalog = new();
-            catalog.Reload(new GameObject[0]);
+            catalog.Load(new ViewerContent());
             if (catalog.Total == 0)
             {
                 Assert.Inconclusive("no item prefabs under Assets/Content to read");
