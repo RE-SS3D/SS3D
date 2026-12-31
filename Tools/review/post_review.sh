@@ -14,7 +14,7 @@ set -euo pipefail
 pr=${1:?usage: post_review.sh <pr> [out-dir] [--force]}
 out=${2:-review-out}
 force=${3:-}
-repo=RE-SS3D/SS3D
+repo=SpaceStation3D/SS3D
 comment=$out/pr-$pr.comment.md
 gate=$out/pr-$pr.gate
 [[ -s $comment ]] || { echo "no comment at $comment" >&2; exit 1; }

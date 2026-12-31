@@ -4,7 +4,7 @@
 
 ## What this is
 
-**[RE-SS3D/SS3D](https://github.com/RE-SS3D/SS3D)** is a 3D take on Space Station 13. It targets Unity 6 (`6000.3.28f1`) + URP with [FishNet](https://fish-networking.com/) networking. Active branch: `develop`. Commits from before the November 2026 merge refer to the old `henkhooft/SS3D` fork's PRs and issues as `#N`; look those up as `henkhooft/SS3D#N`.
+**[SpaceStation3D/SS3D](https://github.com/SpaceStation3D/SS3D)** is a 3D take on Space Station 13. It targets Unity 6 (`6000.3.28f1`) + URP with [FishNet](https://fish-networking.com/) networking. Active branch: `develop`. The organization was called `RE-SS3D` until 31 December 2026; that name in older docs and comments is this repository. Commits from before the November 2026 merge refer to the old `henkhooft/SS3D` fork's PRs and issues as `#N`; look those up as `henkhooft/SS3D#N`.
 
 ## Build, run, and test
 

@@ -39,7 +39,7 @@ namespace SS3D.Launcher
     {
         public const ushort DefaultPort = 1151;
         private const string DiscordUrl = "https://discord.gg/3ny9tdH";
-        private const string ArtCreditsUrl = "https://github.com/RE-SS3D/SS3D-Art";
+        private const string ArtCreditsUrl = "https://github.com/SpaceStation3D/SS3D-Art";
         private const string RebuildMenuPath = "SS3D → Data → Rebuild All UI Catalogs";
         private const int MaxNameLength = 32;
 
