@@ -37,12 +37,15 @@ namespace SS3D.Systems.StationAi
 
         public bool IsAddressed(string text) => _names.IsMatch(text);
 
+        /// <summary>Whether this is said to it: by name, or by someone it is talking with.</summary>
+        public bool IsForIt(StationAiCaller caller, string text, double now) =>
+            IsAddressed(text)
+            || (_conversations.TryGetValue((caller.Account, Conversation(caller.Channel)), out double answered) && now - answered <= ConversationSeconds);
+
         /// <summary>Whether this line wakes it.</summary>
         public bool Hear(StationAiCaller caller, string text, double now)
         {
-            bool carriesOn = _conversations.TryGetValue((caller.Account, caller.Channel), out double answered)
-                && now - answered <= ConversationSeconds;
-            if (!carriesOn && !IsAddressed(text)) return false;
+            if (!IsForIt(caller, text, now)) return false;
 
             if (!_wokenBy.TryGetValue(caller.Account, out Queue<double> times)) _wokenBy[caller.Account] = times = new Queue<double>();
             Forget(times, now);
@@ -55,8 +58,15 @@ namespace SS3D.Systems.StationAi
             return true;
         }
 
-        /// <summary>The station's equipment reported a danger: it wakes though nobody spoke to it.</summary>
+        /// <summary>The station's equipment reported a danger: it wakes at once, though nobody spoke to it.</summary>
         public void Alarm(double now)
+        {
+            _since = now - GatherSeconds;
+            _hasAlarm = true;
+        }
+
+        /// <summary>Its warning failed: it wakes again, after a moment for the service to recover.</summary>
+        public void AlarmAgain(double now)
         {
             if (_waiting.Count == 0 && !_hasAlarm) _since = now;
             _hasAlarm = true;
@@ -84,8 +94,12 @@ namespace SS3D.Systems.StationAi
         public void Answered(List<StationAiCaller> callers, string channel, double now)
         {
             foreach (StationAiCaller caller in callers)
-                if (caller.Channel == channel) _conversations[(caller.Account, channel)] = now;
+                if (caller.Channel == channel) _conversations[(caller.Account, Conversation(channel))] = now;
         }
+
+        /// <summary>Talk in a room goes on in the next one, for someone who walks as they talk.</summary>
+        private static string Conversation(string channel) =>
+            channel.StartsWith(StationAiMind.Aloud, StringComparison.Ordinal) ? StationAiMind.Aloud : channel;
 
         /// <summary>Forgets who and what is waiting: it can't answer.</summary>
         public void Drop()

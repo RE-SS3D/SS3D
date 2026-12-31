@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using SS3D.Core;
 using SS3D.Systems.Area;
@@ -8,6 +9,7 @@ using SS3D.Systems.Furniture;
 using SS3D.Systems.Furniture.FireSafety;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Roles;
+using SS3D.Systems.Supermatter;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -26,6 +28,7 @@ namespace SS3D.Systems.StationAi
         private readonly Dictionary<ushort, AreaRecord> _known = new();
         private readonly HashSet<ushort> _hidden = new();
         private readonly Dictionary<string, HashSet<string>> _dangers = new();
+        private readonly Dictionary<string, string> _air = new();
         private readonly List<DoorSpot> _spots = new();
         private readonly AreaSubSystem _areas;
 
@@ -75,24 +78,37 @@ namespace SS3D.Systems.StationAi
             return nearest;
         }
 
+        /// <summary>The integrity in percent of a supermatter crystal that is about to go; null while none is.</summary>
+        public static float? FailingSupermatter()
+        {
+            float? worst = null;
+            foreach (SupermatterCrystal crystal in SceneRegistry<SupermatterCrystal>.All)
+                if (crystal.Status >= SupermatterStatus.Emergency && crystal.Coord.MapId == TileMapRegistry.StationId)
+                    worst = Mathf.Min(worst ?? 100f, crystal.IntegrityPercent);
+            return worst;
+        }
+
         /// <summary>What the alarms of every room it knows show now. Rooms of one name read as one.</summary>
         public IEnumerable<StationAiRoomReading> ReadAlarms()
         {
             _dangers.Clear();
+            _air.Clear();
             foreach (AirAlarmController alarm in SceneRegistry<AirAlarmController>.All)
             {
                 if (!alarm.HasArea || !alarm.HasSample || !alarm.IsReporting) continue;
                 foreach (AirAlarmState state in AirWords.Keys)
                     if ((alarm.AlarmState & state) != 0) AddDanger(alarm.AreaId, AirWords[state]);
+                AddAir(alarm);
             }
 
             foreach (FireAlarmController alarm in SceneRegistry<FireAlarmController>.All)
-                if (alarm.IsRinging && alarm.ServerTryGetArea(out AreaId area)) AddDanger(area, "fire alarm ringing");
+                if (alarm.IsRinging && alarm.ServerTryGetArea(out AreaId area)) AddDanger(area, StationAiAlarms.FireAlarm);
 
             foreach (IGrouping<string, AreaRecord> rooms in _known.Values.GroupBy(NameOf))
             {
                 IReadOnlyCollection<string> dangers = _dangers.TryGetValue(rooms.Key, out HashSet<string> found) ? found : Array.Empty<string>();
-                yield return new StationAiRoomReading(rooms.Key, rooms.Any(room => _areas.IsAreaEquipmentPowered(room.Id)), dangers);
+                yield return new StationAiRoomReading(rooms.Key, rooms.Any(room => _areas.IsAreaEquipmentPowered(room.Id)), dangers,
+                    _air.TryGetValue(rooms.Key, out string air) ? air : null);
             }
         }
 
@@ -101,11 +117,29 @@ namespace SS3D.Systems.StationAi
             [AirAlarmState.LowOxygen] = "low oxygen",
             [AirAlarmState.HighCarbonDioxide] = "high carbon dioxide",
             [AirAlarmState.HighPressure] = "high pressure",
-            [AirAlarmState.LowPressure] = "low pressure",
+            [AirAlarmState.LowPressure] = StationAiAlarms.LostAir,
             [AirAlarmState.HighPlasma] = "plasma in the air",
             [AirAlarmState.HighTemperature] = "high temperature",
             [AirAlarmState.LowTemperature] = "low temperature",
         };
+
+        /// <summary>
+        /// Judged from what the alarm measures: one whose warning someone switched off raises none, but still shows the air.
+        /// </summary>
+        private void AddAir(AirAlarmController alarm)
+        {
+            if (!_known.TryGetValue(alarm.AreaId.Value, out AreaRecord room)) return;
+            string name = NameOf(room);
+            AirAlarmState wrong = AirHazard.Evaluate(new AtmosAreaSample(1, alarm.SamplePressureKpa, alarm.SampleOxygenFraction,
+                alarm.SampleNitrogenFraction, alarm.SampleCarbonDioxideFraction, alarm.SamplePlasmaFraction, alarm.SampleTemperatureKelvin));
+            string air = wrong == AirAlarmState.None ? string.Empty
+                : string.Join(", ", AirWords.Where(word => (wrong & word.Key) != 0).Select(word => word.Value))
+                + string.Format(CultureInfo.InvariantCulture, ": {0:0} kPa, {1:0} °C, oxygen {2:0} %, carbon dioxide {3:0.#} %, plasma {4:0.#} %",
+                    alarm.SamplePressureKpa, alarm.SampleTemperatureKelvin - 273.15f, alarm.SampleOxygenFraction * 100f,
+                    alarm.SampleCarbonDioxideFraction * 100f, alarm.SamplePlasmaFraction * 100f);
+            // Of several alarms in one room, a bad reading counts.
+            if (!_air.TryGetValue(name, out string known) || known.Length == 0) _air[name] = air;
+        }
 
         private void AddDanger(AreaId area, string danger)
         {

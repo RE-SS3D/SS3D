@@ -12,6 +12,7 @@ using SS3D.Logging;
 using SS3D.Systems.Area;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Comms.Events;
+using SS3D.Systems.IdAccess;
 using SS3D.Systems.PlayerControl;
 using SS3D.Systems.Roles;
 using SS3D.Systems.Rounds;
@@ -40,6 +41,7 @@ namespace SS3D.Systems.StationAi
         private readonly Dictionary<string, string> _channelNames = new();
         private readonly List<StationAiCrewMember> _crew = new();
         private StationAiConfig _config;
+        private StationAiEyes _eyes;
         private StationAiRecord _record;
         private RoundState _round;
         private double _roundStarted;
@@ -74,6 +76,7 @@ namespace SS3D.Systems.StationAi
             base.OnStart();
             AddHandle(RoundStateUpdated.AddListener(HandleRoundStateUpdated));
             AddHandle(CommsLineSent.AddListener(HandleCommsLineSent));
+            AddHandle(LocalLineSent.AddListener(HandleLocalLineSent));
         }
 
         protected override void OnDestroyed()
@@ -140,9 +143,22 @@ namespace SS3D.Systems.StationAi
             if (id != null) Speak(() => comms.SendDeviceRadio(id, Mind.Character.Name, text));
         }
 
+        bool IStationAiBody.SayAloud(string room, IReadOnlyList<string> accounts, string text, bool isUrgent)
+        {
+            List<Vector3> mouths = _eyes.Mouths(room, accounts);
+            if (mouths.Count == 0 || !SubSystems.TryGet(out CommsSubSystem comms)) return false;
+            comms.SendDeviceSpeech(mouths, Mind.Character.Name, text, isUrgent);
+            return true;
+        }
+
         void IStationAiBody.Announce(string text)
         {
             if (SubSystems.TryGet(out CommsSubSystem comms)) Speak(() => comms.SendAnnouncement(text));
+        }
+
+        void IStationAiBody.AnnounceAsItself(string text)
+        {
+            if (SubSystems.TryGet(out CommsSubSystem comms)) Speak(() => comms.SendAnnouncement(text, sender: Mind.Character.Name));
         }
 
         void IStationAiBody.Record(string line) => _record.Write(line);
@@ -188,6 +204,13 @@ namespace SS3D.Systems.StationAi
                 Mind.Hear(channel, e.SenderCkey, message.Sender, message.Text);
         }
 
+        private void HandleLocalLineSent(ref EventContext context, in LocalLineSent e)
+        {
+            if (Mind == null || e.Speaker == null || !e.Speaker.HasMind) return;
+            string room = _eyes.RoomHearing(e.Speaker, e.Mode);
+            if (room != null) Mind.HearAloud(e.Speaker.Ckey, e.Speaker.Mind.DisplayName, room, e.Text);
+        }
+
         private void StartMind()
         {
             EndMind();
@@ -201,16 +224,20 @@ namespace SS3D.Systems.StationAi
                 if (comms.TryGetChannel(id, out CommsChannel channel)) _channelNames[id] = channel.ResolveRadioHeader();
 
             ServerSettings settings = service.Current;
-            StationAiCharacter character = StationAiCharacter.Meridian;
+            StationAiCharacter character = StationAiCharacter.Vesper;
             StationAiSurvey survey = new(areas, roles, character.Name);
             StationAiDoors doors = new(survey.Doors);
-            StationAiCameras cameras = new(new StationAiEyes(survey), survey.Rooms);
+            _eyes = new StationAiEyes(survey);
+            StationAiCameras cameras = new(_eyes, survey.Rooms);
+            StationAiAlarms alarms = new(survey.ReadAlarms);
+            StationAiAnnouncements announcements = new(alarms, StationAiSurvey.FailingSupermatter,
+                job => roles.StartingAccessOf(job).HasAll(new AccessMask(AccessLevel.Command)));
             StationAiBrief brief = new(Resources.Load<TextAsset>(BriefResource).text, survey.Rooms, survey.Doors, cameras.Rooms);
             _record = new StationAiRecord(SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.RoundId : 0);
             _roundStarted = Time.unscaledTimeAsDouble;
             Mind = new StationAiMind(new ChatApiModel(_config), this, brief, new StationAiWords(BlockedWords()), _config.Prices,
                 character, _channelNames.Values.ToArray(), settings.StationAiModel, settings.StationAiCapCents / 100d,
-                new IStationSense[] { doors, new StationAiAlarms(survey.ReadAlarms), cameras }, doors, cameras);
+                new IStationSense[] { doors, alarms, announcements, cameras }, doors, cameras, announcements);
             _record.Write($"{Mind.Character.Name} joins, on {settings.StationAiModel} at {_config.Service}, with {survey.Rooms.Count} rooms, {survey.Doors.Count} doors and cameras in {cameras.Rooms.Count} rooms");
             Log.Information(this, "Station AI {name} joins the round on {model} at {service}", Logs.ServerOnly,
                 Mind.Character.Name, settings.StationAiModel, _config.Service);

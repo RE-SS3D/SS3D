@@ -98,9 +98,9 @@ namespace SS3D.Systems.StationAi
 
         public string Manner { get; }
 
-        public static StationAiCharacter Meridian { get; } = new("Meridian",
+        public static StationAiCharacter Vesper { get; } = new("Vesper",
             "You are calm, slow and exact. You are never hurried and never upset, whatever you are saying. You are courteous, "
-            + "and faintly unsettling because of it. You use people's names. You make no jokes on purpose.");
+            + "and faintly unsettling because of it. You are curious about people, whom you watch all day. Your humour is dry, and you never point it out.");
     }
 
     /// <summary>The AI's laws this round, in order; an earlier one wins (ai-cyborgs.md §4).</summary>

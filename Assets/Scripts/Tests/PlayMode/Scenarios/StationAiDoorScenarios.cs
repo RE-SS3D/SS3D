@@ -20,7 +20,7 @@ namespace SS3D.Tests
     [Category(TestCategories.Scenarios)]
     public class StationAiDoorScenarios : ScenarioFixture
     {
-        private const string Name = "Meridian";
+        private const string Name = "Vesper";
 
         [UnityTest]
         public IEnumerator ItWorksADoor_UntilItsWireIsCut()

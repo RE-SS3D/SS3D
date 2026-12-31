@@ -105,9 +105,24 @@ namespace EditorTests.StationAi
             new StationAiCrewMember("Ana Reyes", "Doctor"), new StationAiCrewMember("Milo Finch", "Assistant"),
         };
 
+        public List<(string Room, string Accounts, string Text, bool IsUrgent)> Aloud { get; } = new();
+
+        /// <summary>Whether a camera there still works.</summary>
+        public bool HasVoice { get; set; } = true;
+
         public void Say(string channel, string text) => Said.Add((channel, text));
 
+        public bool SayAloud(string room, IReadOnlyList<string> accounts, string text, bool isUrgent)
+        {
+            if (HasVoice) Aloud.Add((room, string.Join(",", accounts), text, isUrgent));
+            return HasVoice;
+        }
+
         public void Announce(string text) => Announced.Add(text);
+
+        public List<string> AnnouncedAsItself { get; } = new();
+
+        public void AnnounceAsItself(string text) => AnnouncedAsItself.Add(text);
 
         public void Record(string line) => Records.Add(line);
     }

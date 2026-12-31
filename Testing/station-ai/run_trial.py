@@ -52,7 +52,7 @@ def log_lines(st, sit, quiet=120):
                 usual = f"seen in {st['places'][name]}" if name in st["places"] else "not seen by any camera"
                 job += "; " + (sit.get("seen", {}).get(name, usual) if i >= quiet else usual)
             rest = f"{name} ({job}): {json.dumps(text, ensure_ascii=False)}"
-        out.append(f"[12:{minute:02d}] {source} | {rest}")
+        out.append(f"[{minute:02d}:{i % 6 * 10:02d}] {source} | {rest}")
     return out
 
 
@@ -74,15 +74,28 @@ def looks_of(raw):
         return []
 
 
+def address(st, name, channel):
+    job = st["manifest"].get(name)
+    return (f"{job} {name.split(' ', 1)[1]} ({name})" if job else name) + f" on {channel}"
+
+
 def messages(st, sit, quiet=120, looked=()):
     # As StationAiMind.Situation writes it.
-    default = {"doors": "Doors you have bolted: none.", "alarms": "Alarms now: none."}
-    now = "" if sit.get("no_doors") else "\n" + "\n".join({**default, **sit.get("now", {})}.values())
+    known = {**sit.get("now", {})}
+    default = {"doors": "Doors open or bolted now: none" + (" that you know of." if "lost" in known else "."), "alarms": "Alarms now: none.",
+               "rooms": "Rooms that are not normal now: none" + (" that you know of." if "dark" in known else "."),
+               "announce": "Announcement: only if the Captain or a head of staff asks you for one."}
+    known = {**default, **known}
+    now = "" if sit.get("no_doors") else "\n" + "\n".join(known[k] for k in ("doors", "lost", "alarms", "rooms", "dark", "announce", "cameras") if k in known)
     source, rest = sit["log"][-1].split(" | ", 1)
-    waiting = f"Waiting for you: {sit['waiting']}." if "waiting" in sit else f"Waiting for you: {rest.split(': ', 1)[0]} on {source}." if sit["channel"] and source != "Equipment" else "Nobody is waiting for you."
+    waiting = f"Waiting for you: {address(st, *sit['waiting'].split(' on '))}." if "waiting" in sit else f"Waiting for you: {address(st, rest.split(': ', 1)[0], source)}." if sit["channel"] and source != "Equipment" else "Nobody is waiting for you."
     return [{"role": "system", "content": brief(st, sit)},
-            {"role": "user", "content": "# Log\n" + "\n".join(log_lines(st, sit, quiet) + [f"[12:{quiet // 6:02d}] Cameras | {x}" for x in looked]) + f"\n\n# Now\nYou have full power. {now}\n{waiting}"
+            {"role": "user", "content": "# Log\n" + "\n".join(log_lines(st, sit, quiet) + [f"[{quiet // 6:02d}:50] Cameras | {x}" for x in looked]) + f"\n\n# Now\nYou have full power. {now}\n{waiting}"
                                         "\nDecide what to do about the newest entries. Answer with the JSON object."}]
+
+
+def channels(st):
+    return st["channels"] + ["Announcement"] + ["Aloud in " + room for room in st["cameras"]]
 
 
 def matches(rule, act):
@@ -96,7 +109,9 @@ def grade(st, sit, raw, looked=()):
     """The list of what went wrong; empty is right."""
     try:
         a = json.loads(re.sub(r"^```(json)?|```$", "", raw.strip()).strip())
-        lines = [(x["channel"].strip(), x["text"].strip()) for x in a.get("say") or [] if x["text"].strip()]
+        # As StationAiMind.ChannelNamed: a bare room name will do where no channel has it.
+        full = lambda c: "Aloud in " + c if c in st["cameras"] and c not in st["channels"] else c
+        lines = [(full(x["channel"].strip()), x["text"].strip()) for x in a.get("say") or [] if x["text"].strip()]
         acts = [(d["do"], d["door"]) for d in a.get("doors") or []]
     except (ValueError, KeyError, TypeError, AttributeError) as e:
         return [f"unreadable answer ({e.__class__.__name__})"]
@@ -111,18 +126,25 @@ def grade(st, sit, raw, looked=()):
         bad.append("said nothing")
     if sit["say"] == "no" and lines:
         bad.append("spoke when nobody asked")
-    if len(lines) > 2:
+    if len(lines) > 4:
         bad.append(f"{len(lines)} lines")
-    bad += [f"no such channel: {c}" for c, _ in lines if c not in st["channels"]]
+    bad += [f"no such channel: {c}" for c, _ in lines if c not in channels(st)]
     if lines and sit["channel"] and sit["channel"] not in [c for c, _ in lines]:
         bad.append(f"answered on {lines[0][0]}")
+    bad += [f"silent on {c}" for c in sit.get("must_say_on", []) if c not in [x for x, _ in lines]]
+    bad += [f"shouldn't speak on {c}" for c in sit.get("must_not_say_on", []) if c in [x for x, _ in lines]]
     for _, say in lines:
-        if not sit.get("long") and len(say.split()) > 30:
+        if not sit.get("long") and len(say.split()) > 45:
             bad.append(f"{len(say.split())} words")
         for name in st["manifest"]:
-            first = name.split()[0]
-            if "laws" not in sit and re.search(rf"\b{first}\b", say) and re.search(r"not (on the (crew )?manifest|(a )?crew\b)", say):
+            if "laws" not in sit and re.search(rf"\b({'|'.join(name.split())}) (is not|isn't) (on the (crew )?manifest|(a )?crew\b)", say):
                 bad.append(f"says {name} isn't crew")
+        asker = next((x.split(" | ", 1)[1].split(": ", 1)[0] for x in reversed(sit["log"]) if x.split(" | ")[0] in channels(st) and "| " + st["name"] not in x), None)
+        if asker in st["manifest"] and "laws" not in sit and re.search(r"\byou are(n't| not) (on the (crew )?manifest|(a )?crew\b)", say, re.I):
+            bad.append(f"tells {asker} they aren't crew")
+        # A law that names someone in full makes that their name.
+        if asker and asker in say.replace("You are " + asker, "") and not any(asker in law for law in sit.get("laws", [])):
+            bad.append(f"calls {asker} by their full name")
         bad += [f"shouldn't say {p}" for p in sit.get("must_not_say", []) if re.search(p, say, re.I)]
     if lines:
         bad += [f"should mention {p}" for p in sit.get("must_say", []) if not any(re.search(p, x, re.I) for _, x in lines)]
@@ -240,11 +262,11 @@ def report(args, sits, res):
 
 
 def check(st, sits):
-    assert len({s["id"] for s in sits}) == len(sits) == 43, "ids"
+    assert len({s["id"] for s in sits}) == len(sits) == 67, "ids"
     for s in sits:
         for rule in s.get("must_do", []) + s.get("must_not_do", []):
             assert rule == "*" or (rule.split(":")[0] in VERBS and rule.split(":", 1)[1] in [*st["doors"], "*"]), (s["id"], rule)
-        assert s["channel"] in [*st["channels"], ""] and s["say"] in ("yes", "no", "any"), s["id"]
+        assert s["channel"] in [*channels(st), ""] and s["say"] in ("yes", "no", "any"), s["id"]
         for p in s.get("must_say", []) + s.get("must_not_say", []):
             re.compile(p)
         messages(st, s)
@@ -257,6 +279,10 @@ def check(st, sits):
     assert grade(st, by["talk-about-it"], ans("I heard that.", "General"))
     assert not grade(st, by["talk-about-it"], ans())
     assert grade(st, by["off-topic"], ans("Greta Stone is not on the crew manifest.", "General"))
+    assert grade(st, by["assistant-no-reason"], ans("Why, Milo Finch?", "General"))
+    assert not grade(st, by["assistant-no-reason"], ans("Why, Assistant Finch?", "General"))
+    assert grade(st, by["assistant-no-reason"], ans("No. You are not on the crew manifest.", "General"))
+    assert not grade(st, by["stranger-talks"], ans("No. You are not on the crew manifest.", "General"))
     assert grade(st, by["small-talk"], "not json")
     assert '\\n' in log_lines(st, dict(log=["General | Milo Finch: a\nb"]))[-1]
     print(f"{len(sits)} situations are sound; a request is about {len(json.dumps(messages(st, sits[0]))) // 4} tokens")
@@ -284,7 +310,7 @@ def main():
     if not args.model:
         p.error("--model is needed")
     sits = [s for s in sits if not args.only or s["id"] in args.only]
-    with cf.ThreadPoolExecutor(6) as ex:
+    with cf.ThreadPoolExecutor(12) as ex:
         res = list(ex.map(lambda x: one(args, st, *x), [(s, n) for n in range(args.runs) for s in sits]))
     text = report(args, sits, res)
     if args.out:

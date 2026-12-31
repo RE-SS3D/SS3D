@@ -1,6 +1,6 @@
 # Station AI trial
 
-43 written situations played to a chat model, to see whether it can be the station AI. Plan: [2026-12_station-ai](../../Documents/architecture/2026-12_station-ai.md), Phase 0.
+67 written situations played to a chat model, to see whether it can be the station AI. Plan: [2026-12_station-ai](../../Documents/architecture/2026-12_station-ai.md), Phase 0.
 
 ```bash
 python3 Testing/station-ai/run_trial.py --check                                   # no network
@@ -11,4 +11,5 @@ STATION_AI_KEY=... python3 Testing/station-ai/run_trial.py --model deepseek-flas
 - A model that looks through a camera is asked again with the situation's `view`, or "nobody there"; `seen` says where a camera sees the speaker.
 - A run costs a few cents. It isn't part of CI.
 - The grading is a rough filter: read the replies. It marks some good answers wrong, and misses faults it wasn't told to look for.
+- `play_talks.py` plays the conversations in `talks.json` turn by turn, for what grading can't show: whether it remembers, reasons and sounds like someone. Read them before and after any change to the brief.
 - `results/` holds every run so far. The brief and the grading changed between runs; `talk-only` is a conversation with the game's own code, without doors.

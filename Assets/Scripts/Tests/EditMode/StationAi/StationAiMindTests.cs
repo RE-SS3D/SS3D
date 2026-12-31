@@ -18,9 +18,14 @@ namespace EditorTests.StationAi
         private ScriptedSense _equipment;
         private FakeEyes _eyes;
 
+        private float? _supermatter;
+        private double _clock;
+
         [SetUp]
         public void SetUp()
         {
+            _supermatter = null;
+            _clock = 0;
             _model = new ScriptedModel();
             _body = new RecordedBody();
             _storage = new FakeDoor();
@@ -35,8 +40,46 @@ namespace EditorTests.StationAi
             StationAiCameras cameras = new(_eyes, new[] { "Medbay", "Storage" });
             StationAiBrief brief = new("{name}\n{laws}\n{channels}\n{doors}\n{manifest}\n", new[] { "Medbay", "Storage" }, doors.All, cameras.Rooms);
             _mind = new StationAiMind(_model, _body, brief, new StationAiWords(new[] { "badword" }), StationAiPrices.Default,
-                StationAiCharacter.Meridian, new[] { "General", "Command", "Medical" }, "some-model", 0.5,
-                new IStationSense[] { doors, _equipment, cameras }, doors, cameras);
+                StationAiCharacter.Vesper, new[] { "General", "Command", "Medical" }, "some-model", 0.5,
+                new IStationSense[] { doors, _equipment, cameras }, doors, cameras,
+                new StationAiAnnouncements(new StationAiAlarms(() => new StationAiRoomReading[0]), () => _supermatter, job => job == "Doctor"));
+        }
+
+        [Test]
+        public void OnlyAHeadOfStaffGetsAnAnnouncement_AndNotTwiceInARow()
+        {
+            Announce("Milo Finch");
+            Assert.IsEmpty(_body.AnnouncedAsItself);
+            StringAssert.Contains("a head of staff who asks you", _mind.Log.Write());
+            Announce("Ana Reyes");
+            Assert.AreEqual(new[] { "Hear this." }, _body.AnnouncedAsItself);
+            Announce("Ana Reyes");
+            Assert.AreEqual(1, _body.AnnouncedAsItself.Count);
+            StringAssert.Contains("less than three minutes ago", _mind.Log.Write());
+            _supermatter = 20f;
+            Announce("Milo Finch");
+            Assert.AreEqual(2, _body.AnnouncedAsItself.Count, "a danger to all doesn't wait");
+        }
+
+        [Test]
+        public void AnEmptyReplyIsAskedForOnceMore_SoNobodyIsLeftWithoutAnAnswer()
+        {
+            _mind.Hear("Medical", "acc", "Ana Reyes", "AI, hello");
+            _mind.Tick(1);
+            _mind.Tick(2);
+            _model.Reply(StationAiReply.Fail("the service's reply is empty"));
+            Assert.AreEqual(1, _model.Open);
+            _model.Reply(StationAiReply.Fail("the service's reply is empty"));
+            Assert.AreEqual(0, _model.Open, "once");
+        }
+
+        private void Announce(string who)
+        {
+            _clock += 10;
+            _mind.Hear("General", "acc " + who, who, "AI, tell everyone");
+            _mind.Tick(_clock);
+            _mind.Tick(_clock + 1);
+            _model.Say(("announcement", "Hear this."));
         }
 
         [Test]
@@ -51,8 +94,77 @@ namespace EditorTests.StationAi
             Assert.AreEqual(new[] { ("Medical", "I am well, Ana Reyes.") }, _body.Said);
             Assert.AreEqual("some-model", _model.Last.Model);
             StringAssert.Contains("Medical | Ana Reyes (Doctor; not seen by any camera): \"AI, how are you?\"", _model.Last.Situation);
-            StringAssert.Contains("Waiting for you: Ana Reyes on Medical.", _model.Last.Situation);
-            StringAssert.Contains("Meridian (you): \"I am well, Ana Reyes.\"", _mind.Log.Write());
+            StringAssert.Contains("Waiting for you: Doctor Reyes (Ana Reyes) on Medical.", _model.Last.Situation);
+            StringAssert.Contains("Vesper (you): \"I am well, Ana Reyes.\"", _mind.Log.Write());
+        }
+
+        [Test]
+        public void SpokenToInARoom_ItAnswersThereAndNotOnTheRadio()
+        {
+            _mind.HearAloud("acc", "Ana Reyes", "Medbay", "AI, open this door");
+            _mind.Tick(0);
+            _mind.Tick(1);
+            StringAssert.Contains("Aloud in Medbay | Ana Reyes (Doctor; ", _model.Last.Situation);
+            StringAssert.Contains("Waiting for you: Doctor Reyes (Ana Reyes) on Aloud in Medbay.", _model.Last.Situation);
+            _model.Say(("aloud in medbay", "Which door, Doctor?"));
+            Assert.AreEqual(new[] { ("Medbay", "acc", "Which door, Doctor?", false) }, _body.Aloud);
+            Assert.IsEmpty(_body.Said);
+
+            _mind.HearAloud("acc", "Ana Reyes", "Storage", "The left one");
+            StringAssert.Contains("Aloud in Storage | Ana Reyes", _mind.Log.Last, "it follows someone who walks on while they talk");
+        }
+
+        [Test]
+        public void WhatIsSaidInARoomToSomeoneElse_IsNeitherLoggedNorSent()
+        {
+            _mind.HearAloud("acc", "Ana Reyes", "Medbay", "Meet me in the armory, Milo");
+            _mind.Tick(0);
+            _mind.Tick(2);
+            Assert.IsEmpty(_model.Requests);
+            StringAssert.DoesNotContain("armory", _mind.Log.Write());
+            Assert.IsFalse(_body.Records.Exists(line => line.Contains("armory")), "nor kept on the server");
+        }
+
+        [Test]
+        public void AFireIsCalledOutInTheRoomAndOnTheRadio()
+        {
+            _equipment.News.Enqueue(new StationAiReport("ALARM. Medbay: fire alarm ringing.", true));
+            _mind.Tick(1);
+            Assert.AreEqual(1, _model.Open, "it doesn't wait for others to speak");
+            _model.Say(("Medbay", "Fire. Leave at once."), ("General", "Fire in Medbay."));
+            Assert.AreEqual(new[] { ("Medbay", "", "Fire. Leave at once.", true) }, _body.Aloud);
+            Assert.AreEqual(new[] { ("General", "Fire in Medbay.") }, _body.Said);
+        }
+
+        [Test]
+        public void WithItsCameraCutMeanwhile_ItKnowsNobodyHeardIt()
+        {
+            _mind.HearAloud("acc", "Ana Reyes", "Medbay", "AI, hello");
+            _mind.Tick(0);
+            _mind.Tick(1);
+            _body.HasVoice = false;
+            _model.Say(("Aloud in Medbay", "Hello, Doctor Reyes."));
+            StringAssert.Contains("Nobody heard your line", _mind.Log.Last);
+        }
+
+        [Test]
+        public void ItSpeaksOnlyInRoomsWithACamera()
+        {
+            _mind.Hear("Medical", "acc", "Ana Reyes", "AI, hello");
+            _mind.Tick(0);
+            _mind.Tick(1);
+            _model.Say(("Aloud in Armory", "Hello."));
+            Assert.IsEmpty(_body.Aloud);
+            StringAssert.Contains("you have no such channel", _mind.Log.Last);
+        }
+
+        [Test]
+        public void SomeoneOffTheManifestIsNotGivenAJob()
+        {
+            _mind.Hear("Medical", "acc", "Bianca Moretti", "AI, how are you?");
+            _mind.Tick(0);
+            _mind.Tick(1);
+            StringAssert.Contains("Waiting for you: Bianca Moretti on Medical.", _model.Last.Situation);
         }
 
         [Test]
@@ -124,7 +236,7 @@ namespace EditorTests.StationAi
         {
             Wake();
             StringAssert.Contains("- Medbay to Storage: Doctor\n- Security to Armory: off limits", _model.Last.Brief);
-            StringAssert.Contains("Doors you have bolted: none.", _model.Last.Situation);
+            StringAssert.Contains("Doors open or bolted now: none.", _model.Last.Situation);
             _model.Work("It is open.", ("medbay to storage", "Open"));
             Assert.IsTrue(_storage.IsOpen);
             Assert.AreEqual(1, _storage.Uses, "the door's own log has it");
@@ -141,7 +253,7 @@ namespace EditorTests.StationAi
             Assert.AreEqual(0, _body.Said.Count);
             Assert.AreEqual(2, _model.Requests.Count);
             StringAssert.Contains("You could not open Medbay to Storage: it is bolted.", _model.Last.Situation);
-            StringAssert.Contains("Waiting for you: Ana Reyes on Medical.", _model.Last.Situation);
+            StringAssert.Contains("Waiting for you: Doctor Reyes (Ana Reyes) on Medical.", _model.Last.Situation);
             _model.Work("Unbolted, and open.", ("Medbay to Storage", "unbolt"), ("Medbay to Storage", "open"));
             Assert.IsTrue(_storage.IsOpen);
             Assert.AreEqual(new[] { ("Medical", "Unbolted, and open.") }, _body.Said);
@@ -266,11 +378,12 @@ namespace EditorTests.StationAi
         }
 
         [Test]
-        public void ItMayWarnOnOneOtherChannelBesideItsAnswer()
+        public void ItMayWarnOnThreeOtherChannelsBesideItsAnswer()
         {
             Wake();
-            _model.Say(("General", "Leave the kitchen."), ("medical", "I have warned them."), ("Command", "There is a fire."));
-            Assert.AreEqual(new[] { ("General", "Leave the kitchen."), ("Medical", "I have warned them.") }, _body.Said);
+            _model.Say(("General", "Leave the kitchen."), ("medical", "I have warned them."), ("Command", "There is a fire."), ("Aloud in Medbay", "Fire."), ("Aloud in Storage", "Fire."));
+            Assert.AreEqual(new[] { ("General", "Leave the kitchen."), ("Medical", "I have warned them."), ("Command", "There is a fire.") }, _body.Said);
+            Assert.AreEqual("Medbay", _body.Aloud.Single().Room, "four at most");
         }
 
         [Test]

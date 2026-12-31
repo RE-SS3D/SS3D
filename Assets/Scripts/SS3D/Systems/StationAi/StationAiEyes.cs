@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using SS3D.Core;
+using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Examine;
@@ -53,6 +54,41 @@ namespace SS3D.Systems.StationAi
                     yield return new StationAiSighting(body.Ckey, NameOf(inventory, body.Ckey), room, _survey.DoorBy(feet, room), LooksOf(inventory));
                 }
             }
+        }
+
+        /// <summary>
+        /// The room someone speaks in, when a working camera has them in view to hear them; null when none has. A whisper is
+        /// too soft for one, and a gesture makes no sound.
+        /// </summary>
+        public string RoomHearing(Entity body, SpeechMode mode)
+        {
+            if (mode is not (SpeechMode.Speak or SpeechMode.Shout) || body == null || IsOutOfSight(body.gameObject)) return null;
+            return WorkingCamera(body) != null ? _survey.RoomAt(body.transform) : null;
+        }
+
+        /// <summary>
+        /// Where it speaks from: the camera nearest each of <paramref name="accounts"/>, or for a warning, with none, every
+        /// working camera in <paramref name="room"/>. Someone no camera has in view any more is answered in the room.
+        /// </summary>
+        public List<Vector3> Mouths(string room, IReadOnlyList<string> accounts)
+        {
+            List<SecurityCamera> cameras = new();
+            foreach (HumanHealthController health in SceneRegistry<HumanHealthController>.All)
+            {
+                if (!health.TryGetComponent(out Entity body) || body.IsGhost || body.Ckey == null || !accounts.Contains(body.Ckey)) continue;
+                SecurityCamera near = WorkingCamera(body);
+                if (near != null && !cameras.Contains(near)) cameras.Add(near);
+            }
+
+            if (cameras.Count == 0) cameras.AddRange(KnownCameras().Where(known => known.Room == room && known.Camera.IsWorking).Select(known => known.Camera));
+            return cameras.Select(camera => camera.Lens + (Vector3.up * VisionOccluder.EyeHeight)).ToList();
+        }
+
+        private SecurityCamera WorkingCamera(Entity body)
+        {
+            Vector3 feet = body.FeetPosition;
+            return KnownCameras().Select(known => known.Camera).Where(camera => camera.IsWorking && CanSee(camera, feet))
+                .OrderBy(camera => (camera.Lens - feet).sqrMagnitude).FirstOrDefault();
         }
 
         private IEnumerable<(SecurityCamera Camera, string Room)> KnownCameras()

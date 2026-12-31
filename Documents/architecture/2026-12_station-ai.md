@@ -2,7 +2,7 @@
 > Touches systems: chat-audio-screens, furniture, electricity, area, id-access, rounds-lobby, admin-inspector, core-subsystems
 > Status: in-progress
 
-**Progress:** Phase 0 passed; the owner chose DeepSeek Flash with thinking on (2026-12-31). Phase 1 is built: it compiles, its rules pass their tests, and the same code held a conversation with the real service outside the game. Phases 1 to 2b ran in Unity for the first time on 2026-12-31, and the scripted scenes of Handover, step 5, were played against the real service; a round with people is next.
+**Progress:** Phase 0 passed; the owner chose DeepSeek Flash with thinking on (2026-12-31). Phase 1 is built: it compiles, its rules pass their tests, and the same code held a conversation with the real service outside the game. Phases 1 to 2b ran in Unity for the first time on 2026-12-31, and the scripted scenes of Handover, step 5, were played against the real service; a round with people is next. It now talks out loud in the room (Phase 2c), and lists what isn't normal (Phase 2b).
 
 # Station AI (Dec 2026)
 
@@ -47,7 +47,7 @@ The owner settled 1–15 on 2026-12-31, except where a line says *proposed*.
    |---|---|---|
    | Brief | Laws, character, how to behave, rooms, doors and which jobs open each | Once a round, or when an admin changes the laws |
    | Log | What it heard, what its equipment reported, what it said and did | Only grows, until it is summarised |
-   | Now | The time, doors it has bolted, its own power, what woke it | Every call |
+   | Now | The time, every door that is open or bolted, every room that isn't normal, those it can't tell about, its own power, what woke it | Every call |
 
 5. **One lookup action** returns the current details of a room or a person on the manifest. A turn allows at most two lookups before it must answer (*proposed*).
 6. **When the log passes a set size, its oldest part is summarised:** who is who, promises, lies, open problems. The brief is never summarised.
@@ -68,18 +68,18 @@ The owner settled 1–15 on 2026-12-31, except where a line says *proposed*.
     |---|---|
     | A door in a room marked not workable or hidden | Whether to open for someone whose job doesn't |
     | A door with its AI wire cut, or without power; opening a bolted or welded one | Whether a danger or a request justifies a bolt |
-    | Answering on a channel other than the one it was asked on, or warning on one it doesn't hear | What stays in a department |
+    | Answering on a channel other than the one it was asked on, warning on one it doesn't hear, or speaking aloud in a room without a camera | What stays in a department |
     | More answers to one person, or more unprompted lines, than the limit | Whether it believes what it is told |
     | A line too long, or caught by the word check | How it says no |
 
-    Conditions are checked again when the answer arrives, since the door may have changed meanwhile. The result goes into the log, so the AI knows when something failed. Doors it still has bolted are listed in every call, so it remembers to lift them.
+    Conditions are checked again when the answer arrives, since the door may have changed meanwhile. The result goes into the log, so the AI knows when something failed. Doors it still has bolted are marked as its own in every call, so it remembers to lift them.
 
 ### Running it
 
 13. **Two places for settings.** The API key and the service's address are read from environment variables or a file beside the server, and are never logged or sent. The address stays with the key because whoever can change it can collect the key. On/off, the model's name and the spending cap per round are server settings. No key means no AI.
 14. **Failure:** no answer in 10 seconds drops the reply. If an alarm woke it, it is asked again. Three failures in a row, and it announces that it is going offline and retries quietly every minute. Passing the spending cap takes it offline for the rest of the round. Cost is counted from the usage each reply reports. When a fault outside the fiction takes it offline, the server lifts the bolts it set; when its battery dies, they stay (*proposed*).
 15. **The word check** is a new blocked-word list, run on the server before a line is sent. Nothing in the game has one: `CharacterNameRules` checks only a name's format. A server owner can add words. No second model reads each line.
-16. **Speech is outside this effort.** Another session builds it, and this plan assumes it exists. The AI hands over a line, its character, the battery level, whether it is urgent, and whether it goes to a channel or comes from the core. This goes as its own message beside the chat line, to the same listeners, so chat messages keep their shape and nobody can set off the AI's voice by borrowing its name. Without speech, the text works alone.
+16. **The voice is for lines said aloud, not for the radio** (owner, 2026-12-31). They go as a message of their own (`DeviceSpeechMessage`), so nobody can set off the AI's voice by borrowing its name. Each player's computer makes the sound from the text. Without the voice installed, the text works alone.
 17. **Player characters can't take a cast member's name** (*proposed*).
 
 ## Phases
@@ -173,17 +173,42 @@ The owner's intent (2026-12-31), missed when this plan was written: cameras are 
 - **Not seen:** animals, and anyone on a shuttle, since the survey reads only the station's rooms.
 - A lost camera is news in the log and wakes nothing. A power cut isn't told again for the camera, since the power alarm tells it.
 - The trial's 43 situations all pass (`results/2026-12-31-cameras-run8.md`), eight of them new.
+- **Manner (owner, 2026-12-31):** it calls people by job and last name, and names a danger instead of reading out its sensors. The brief alone still gave full names in 8 of 40 replies, so "Waiting for you" now leads with "Engineer Sandoval (Jo Sandoval)", which gave none in 40. The trial has 45 situations and all pass (`results/2026-12-31-titles-run9.md`).
 - **On the maps** (owner approved, 2026-12-31): 70 on `Firststation`, 7 on `classic-ministation`. They cover at least 88% of the floor of each room that has one. Maintenance, the custodial closet, the supermatter chamber, the Captain's quarters and the clown's and mime's rooms have none.
 - **Left:** a run in Unity (Handover, below). Without cameras on a map, the AI is told it has none.
 
+- **What isn't normal is listed (2026-12-31).** The model took silence about a door for "not bolted", also when somebody else had bolted it. "Now" lists every open or bolted door and whose bolts they are, and every room whose air is off, with the readings. What it can't read is listed as unknown, so sabotage still works. A room counts as unknown without power or without an air alarm that measures it. The lists are read at the moment of asking and wake nothing. A lookup for doors and rooms did worse in the trial (`results/2026-12-31-context-and-haiku.md`). With the lists in the game's own brief, all 61 situations pass (`results/2026-12-31-lists-run11.md`).
+
 **Done when** "AI, open this door" opens the right one of several in a big room, and the same request after the camera is cut makes the AI ask which door.
+
+### Phase 2c: It talks in the room
+
+Owner, 2026-12-31: the voice is the main appeal, and on the radio it would bother everyone. So the usual way to talk to the AI is out loud, in the room (design §10).
+
+**As built (2026-12-31)**
+- **Hearing:** `LocalLineSent` tells the server what was said in a room. A working camera has to see the speaker, and a whisper isn't heard. Only lines meant for the AI are logged or sent to the service.
+- **Speaking:** the model writes to "Aloud in Kitchen" as it would to a channel. The line comes from the cameras nearest the people it answers and reaches 15 m. If the camera was cut meanwhile, the AI is told that nobody heard it.
+- **Walking on** to the next room keeps the conversation.
+- **A fire or lost air** is called out in the room and written on General.
+- **The name** is Vesper. Through the game's speech-to-text with ten synthetic voices it came out right 40 times of 40. Real voices are untested.
+
+- **Played and filmed** on Firststation against DeepSeek Flash: a door opened, a refusal, a door somebody else bolted, a cut camera, a fire. Answers took 2 to 2.6 s; the fire warning came 8.3 s after the fire started. It found two faults, fixed: the words were off the screen when the camera was out of the picture, and the voice was muffled by furniture.
+- **After the owner saw the film (2026-12-31):** the words now appear as the voice begins. The fire warning came late because the game waited up to 5 s before asking the model: 3 s to see whether the alarm held, 1 s for others to speak, and the checks. A fire alarm now skips both, and alarms are read twice a second. The model's own 2 to 3 s stay: without thinking it bolted crew in with a fire. Filmed: 2.7 and 3.9 s from the fire to the warning, against 8.3 s before.
+- **Announcements (2026-12-31):** for danger to the whole station, or when a head of staff asks (design §10).
+- **Someone, not a script (2026-12-31):** feedback on the film was that a state machine could do the same. The brief was the cause: it never mentioned memory or opinions, and asked for few words. It has a part "You and the crew" now, and `play_talks.py` plays whole conversations to compare (`results/2026-12-31-talks-before.md`, `-talks-after.md`). The graded trial still holds: 66 of 67 (`-someone-run12.md`), and the one miss passes 8 of 8 since its limit went from three lines to four. With the last brief it is 66 of 67 again (`-someone-run13.md`): it calls a stranger, who has no job, by his full name.
+- **The log's clock** has to be explained: the model read `[01:16]` as hours and spoke of "an hour ago".
+- **An empty reply** is asked for once more at once; before, whoever asked got silence.
+
+**Left:** hear it with people (beside a ringing fire alarm it measures quieter than the alarm), and a second client. The voice's download for players and its licence (chat-audio-screens). Then, in this order (*proposed*): the private call, a hologram. Whether it may start a conversation itself is open.
+
+**Done when** a player asks for a door in a room and hears the answer from the camera, and a player in the next department doesn't.
 
 ### Phase 3: The core
 
 - Import the core model; build the prefab with a tier-B recipe. Room power, a backup battery, silence at empty.
 - A small room on both maps, off a public hallway, with its own APC and a door that needs AI Upload access. **The owner approves each spot before the map changes.**
 - Speech near the core as a sense, and replies aloud from it.
-- The speech handover (Decision 16).
+- The voice slows and drops as the battery drains.
 
 From here a map without a core has no AI. Until then the AI has no body and can't be cut off.
 
@@ -215,6 +240,9 @@ Phases 1, 2 and 2b were written in a session without Unity. **First run in Unity
 | The same with that camera's wire cut, at a door not named before | It asks which door |
 | Wear someone else's ID, then add a gas mask | Examine and the AI both say "Milo Finch (as Ana Reyes)", then only the ID's name |
 | Ask who is in a room, then with its cameras cut | Names, then that it can't see |
+| Ask aloud, without the radio, in front of a camera | It answers aloud from the camera |
+| Whisper to it, or ask with the camera cut | Nothing |
+| Have somebody else bolt a door, then ask whether it is bolted | It says so, and that it wasn't the one |
 | Cut a door's AI wire and ask for that door | It says it can't work it |
 | Start a fire | It warns on the radio unasked |
 | Take the server offline | It announces it is offline, and comes back |
@@ -223,7 +251,7 @@ Phases 1, 2 and 2b were written in a session without Unity. **First run in Unity
 - **Silence after a look.** Looking means a second or third request; in the trial a few such answers took 10 to 15 s in total; in the game, two took 3 to 6 s. Each request has its own 10 s limit in Decision 14.
 - **A door opened from memory.** Asked for "this door *again*" with the camera cut, it once opened the last one in the trial. On 2026-12-31 it asked which door, in the game and in 10 of 10 repeats.
 - **The name over a speaker's head goes by voice,** not by face or ID, as in /tg/.
-- `Tools/ci` growth check: `process-scoped` rises from 45 to 46, which a pull request needs the maintainers to approve.
+- `Tools/ci` growth check: `process-scoped` rises from 45 to 47 (the AI and its voice), which a pull request needs the maintainers to approve.
 
 ## Roadmap
 

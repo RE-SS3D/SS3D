@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Comms/, Assets/Scripts/SS3D/Systems/Screens/, Assets/Content/Data/Comms/Channels/, Assets/Content/Systems/UI/Comms/
 > Entry points: CommsSubSystem, CommsAudience, AnnounceCommand, LocalSpeechBubbleController, CommsFeedController, OocColumnController, PlayerCameraSubSystem, CameraSubSystem, CameraFollow
 > Status: partial
-> Verified: 5bd647ee7 — 2026-12-30
+> Verified: 5365ee129 — 2026-12-31
 
 # Chat / audio / screens
 
@@ -69,6 +69,8 @@ the end the panel cuts off.
   draft frame and the send both ask, so the box always shows where the line goes.
 - Chip look (`LocalSpeechBubble.uss`, ported 2026-12-04 from the UI bible's speech card; `LocalSpeechBubbleChip`, `LocalSpeechBubbleComposeHint` (the Tab hints under the compose box; Settings → Display → Interface turns them off, `PlayerDisplaySettings.ShowChatHints`), `LocalSpeechSpeakerLooks`, `LocalSpeechChipText`): two codes. WHO is the speaker's department (the job on the ID they present, read twice a second; no ID is grey): it colours the name and a 2 px edge under the chip (`comms-subtitle--dept-*`). HOW is an icon and an outline: shout warn all round, whisper access blue, muffled faint, radio info on the left, an announcement warn on top. Padding 3 / 9 / 4 px; the OOC compose box is one row (icon, tag, text). The line's face is chosen once under "THE BUBBLE FACE" at the top of the USS: Chakra Petch (OFL, the owner's pick; TTFs in `Assets/Art/Font/Fonts/`, static assets `ChakraPetchRegularSDF` and `ChakraPetchSemiBoldSDF` in `Content/Systems/UI/Font/Fonts/`, both baked and in `UiFontFallbacks`), with the sizes at 0.85 of the old ones. A shout uses the SemiBold asset through its USS rules, so the C# asks for no synthetic bold.
 - Voice typing (comms.md §5; `Systems/Comms/Voice/`): `VoiceTypingSubSystem` (client only, hold *Voice Typing*, V) → `VoiceMicrophone` → `VoiceTranscriber` (sherpa-onnx, `Scripts/External/SherpaOnnx`, off the main thread) → `VoiceTextFixes` → `LocalSpeechBubbleController.ComposeWith`. `VoiceTypingChip` is the chip over your head. `VoiceModelDownload` fetches the model into `persistentDataPath/VoiceModel` from the `speech-model-1` release. Settings: `SettingsVoiceGroup.cs`. Licences ship in `StreamingAssets/Licenses/VoiceTyping`.
+- Speech from a machine (`CommsSubSystem.DeviceSpeech.cs`, `DeviceSpeech.cs`): the server's `SendDeviceSpeech(points, sender, text, isUrgent)` sends each player within 15 m the point nearest them. The client shows a chip there, or at the screen's edge when the machine is out of the picture (`LocalSpeechAnchor.TryGetNearestHostPoint`), and plays the station voice from it, one line at a time; an urgent line cuts in, a late one stays text. The chip waits for the voice to begin, 4 s at most on a slow computer (`IsTextDue`); without a voice it shows at once. The server hears local speech through `LocalLineSent`. Used by the [station AI](station-ai.md).
+- Station AI voice (comms.md §8, prototype; `Systems/Comms/StationVoice/`): `CommsFeedController` asks `StationVoiceSubSystem.Prepare` for a line as its announcement is queued, so it is spoken during the 3.3 s chime, and plays it with the banner in place of a recorded announcer (`CommsAudioTrackIds.IsRecordedAnnouncer`; a new announcer clip goes in that list, alarms don't). The next announcement waits until it is done. `StationVoiceSynthesizer` runs Supertonic 3 on sherpa-onnx off the main thread, voice 9, then `StationVoiceShaper` lengthens the pauses and flattens and lowers the pitch (plain C#, EditMode-tested; the numbers to tune are its public constants and the synthesizer's `Speed`). The model is not in the repo or downloaded yet: it is on when `persistentDataPath/StationVoiceModel` holds the files of [sherpa-onnx-supertonic-3-tts-int8-2026-05-11](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models). Setting: `PlayerVoiceSettings.StationVoice`.
 - Typing dots (comms.md §5; look from the UI bible's speech card, its typing states): `TypingReporter` (owner) reads the compose box or voice typing each frame and, when the answer changes, sends a `TypingState` through `LocalSpeechEmitter.CmdReportTyping`; the server keeps it in a `SyncVar` on the speaker. `LocalSpeechEmitter.Typing` is what to draw: none for half a second after a line lands and while `CanSpeak` is false. `TypingBubbles` (viewer) picks who gets a `TypingChip`: within `LocalSpeechConfig.Speak.Reach`, and drawn by the field of view (`VisionSubSystem.IsShown`), in the places the crowd cap leaves. It lifts the speaker's last line one slot (`LiftOf`), and a line that lands on the dots pops in (`ActiveSpeech.FromDots`).
 - `CommsFeedController` + `CommsFeedView` — attaches to `UiLayer.Hud`; radio middle-left (header +
   radio-tower icon + sender top row), announce top. Ported from the UI bible 2026-12-16 (`CommsFeed.uss`): one 300 px
@@ -94,6 +96,8 @@ the end the panel cuts off.
 
 ## Extension points
 
+- Station AI voice, before it ships: a download like `VoiceModelDownload` from a release of ours, with the model's OpenRAIL-M licence passed on (its use restrictions bind the players too).
+
 - Not built yet from comms.md: a shout's priority in the crowd cap (§8; `CrowdCapRanker` ranks shouts with speech, by distance), its screen-edge direction ping past its reach (§8), and the feed's scrollback with
   timestamps, channel filters and location tags (§9). Muffled lines aren't kept anywhere either.
 - A player setting that hides your own typing dots from the others (/tg/ has one, on by default): make `TypingReporter` report none.
@@ -107,6 +111,8 @@ the end the panel cuts off.
   `AvailableInCompose` / announcement writability flags.
 
 ## Pitfalls
+
+- **Station voice speeds up:** Supertonic speaks a sentence on its own 10 to 20 % faster than inside a line. Give it the whole line and stretch the pauses afterwards, as `StationVoiceShaper.LengthenPauses` does; don't split it.
 
 - **Critical characters talking:** validate `LocalSpeechEmitter.CanSpeak` inside both server handlers, not only in the compose UI. Critical can still have `IsConscious == true`, so speech must require Healthy state as well as consciousness and no cardiac arrest.
 

@@ -1,0 +1,34 @@
+using NUnit.Framework;
+using SS3D.Systems.Comms;
+using UnityEngine;
+
+namespace EditorTests
+{
+    /// <summary>Lines a device says out loud: who gets them, and where they are read (chat-audio-screens.md).</summary>
+    public class DeviceSpeechTests
+    {
+        [TestCase(960f, 600f, 960f, 600f, Description = "on the screen: left alone")]
+        [TestCase(-400f, 600f, 330f, 600f, Description = "off to the left")]
+        [TestCase(5000f, 5000f, 1590f, 990f, Description = "off the top right corner")]
+        [TestCase(960f, -900f, 960f, 150f, Description = "behind the viewer: above the hands")]
+        public void ALineFromOutOfThePicture_IsReadAtItsEdge(float x, float y, float shownX, float shownY) =>
+            Assert.AreEqual(new Vector2(shownX, shownY), LocalSpeechAnchor.Inside(new Vector2(x, y), new Vector2(1920f, 1080f)));
+
+        [TestCase(true, false, 3.5f, false, Description = "the voice is being made: the words wait for it")]
+        [TestCase(true, false, 4.5f, true, Description = "a slow computer: read it meanwhile")]
+        [TestCase(true, true, 5f, false, Description = "another line is being spoken: its turn comes")]
+        [TestCase(true, true, 9f, true, Description = "its turn came too late")]
+        [TestCase(false, false, 0f, true, Description = "no voice: at once")]
+        public void TheWordsShowAsTheVoiceBegins(bool hasVoiceComing, bool isSpeaking, float waited, bool isDue) =>
+            Assert.AreEqual(isDue, DeviceSpeech.IsTextDue(hasVoiceComing, isSpeaking, waited));
+
+        [Test]
+        public void SomeoneNearSeveral_HearsTheNearest_AndNobodyOutOfReach()
+        {
+            Vector3[] points = { new(10f, 0f, 0f), new(4f, 0f, 0f) };
+            Assert.IsTrue(CommsSubSystem.TryNearest(points, Vector3.zero, 15f, out Vector3 nearest));
+            Assert.AreEqual(points[1], nearest);
+            Assert.IsFalse(CommsSubSystem.TryNearest(points, new Vector3(-20f, 0f, 0f), 15f, out _));
+        }
+    }
+}

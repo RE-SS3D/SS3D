@@ -77,13 +77,65 @@ namespace EditorTests.StationAi
             FakeDoor door = new();
             StationAiDoors doors = Doors(door);
             doors.Do("Hallway to Bar", "bolt");
-            CollectionAssert.Contains(doors.Standing, "Doors you have bolted: Hallway to Bar.");
+            CollectionAssert.Contains(doors.Standing, "Doors open or bolted now: Hallway to Bar (bolted by you).");
             door.IsLinked = false;
             Assert.AreEqual("You no longer have control of Hallway to Bar. Its state is unknown.", doors.Sense(0).Single().Text);
             Assert.AreEqual(0, doors.Sense(1).Count());
-            CollectionAssert.AreEqual(new[] { "Doors you have bolted: none.", "Doors you have no control of: Hallway to Bar." }, doors.Standing);
+            CollectionAssert.AreEqual(new[] { "Doors open or bolted now: none that you know of.", "Doors whose state is unknown to you: Hallway to Bar (you have no control of it)." }, doors.Standing);
             door.IsLinked = true;
             Assert.AreEqual("You have control of Hallway to Bar again.", doors.Sense(2).Single().Text);
+        }
+
+        [Test]
+        public void EveryOpenOrBoltedDoorIsListed_AndWhoseBoltsTheyAre()
+        {
+            FakeDoor mine = new(), theirs = new() { IsBolted = true }, open = new() { IsOpen = true }, stuck = new() { IsOpen = true, IsBolted = true };
+            StationAiDoors doors = new(new[]
+            {
+                new StationAiKnownDoor("A", "everyone", false, mine), new StationAiKnownDoor("B", "everyone", true, theirs),
+                new StationAiKnownDoor("C", "everyone", false, open), new StationAiKnownDoor("D", "everyone", false, stuck),
+                new StationAiKnownDoor("E", "everyone", false, new FakeDoor()),
+            });
+            doors.Do("A", "bolt");
+            CollectionAssert.AreEqual(new[] { "Doors open or bolted now: A (bolted by you); B (bolted, not by you); C (open); D (open and bolted, not by you)." }, doors.Standing);
+            Assert.IsEmpty(doors.Sense(0), "the list is no news");
+        }
+
+        [Test]
+        public void ADoorItCantRead_IsUnknownAndNeverShut()
+        {
+            FakeDoor cut = new() { IsBolted = true, IsLinked = false }, dark = new() { IsOpen = true, HasPower = false }, offLimits = new() { IsLinked = false };
+            StationAiDoors doors = new(new[]
+            {
+                new StationAiKnownDoor("A", "everyone", false, cut), new StationAiKnownDoor("B", "everyone", false, dark),
+                new StationAiKnownDoor("C", "everyone", true, offLimits),
+            });
+            CollectionAssert.AreEqual(new[]
+            {
+                "Doors open or bolted now: none that you know of.",
+                "Doors whose state is unknown to you: A (you have no control of it); B (it has no power); C (you have no control of it).",
+            }, doors.Standing);
+        }
+
+        [Test]
+        public void RoomsThatArentNormalAreListedWithReadings_AndUnreadOnesAsUnknown()
+        {
+            StationAiRoomReading[] rooms =
+            {
+                new("Bar", true, new string[0], ""), new("Dock", true, new string[0], null),
+                new("Kitchen", true, new string[0], "high temperature: 101 kPa, 412 °C"), new("Science", false, new string[0], null),
+            };
+            StationAiAlarms alarms = new(() => rooms);
+            Assert.IsEmpty(alarms.Sense(0));
+            CollectionAssert.AreEqual(new[]
+            {
+                "Alarms now: none.", "Rooms that are not normal now: Kitchen (high temperature: 101 kPa, 412 °C).",
+                "Rooms unknown to you: Dock (nothing there measures the air); Science (it has no power, so nothing there reports).",
+            }, alarms.Standing);
+
+            rooms[2] = new StationAiRoomReading("Kitchen", true, new string[0], "");
+            CollectionAssert.Contains(alarms.Standing, "Rooms that are not normal now: none that you know of.", "read as it is asked");
+            Assert.IsEmpty(alarms.Sense(100).ToList(), "and no news");
         }
 
         [Test]
@@ -91,12 +143,12 @@ namespace EditorTests.StationAi
         {
             Kitchen kitchen = new();
             StationAiAlarms alarms = Started(kitchen);
-            kitchen.Dangers = new[] { "high temperature", "fire alarm ringing" };
+            kitchen.Dangers = new[] { "plasma in the air", "high temperature" };
             Assert.IsEmpty(alarms.Sense(20));
             StationAiReport report = alarms.Sense(23).Single();
-            Assert.AreEqual("ALARM. Kitchen: fire alarm ringing, high temperature.", report.Text);
+            Assert.AreEqual("ALARM. Kitchen: high temperature, plasma in the air.", report.Text);
             Assert.IsTrue(report.IsDanger);
-            CollectionAssert.AreEqual(new[] { "Alarms now: Kitchen: fire alarm ringing, high temperature." }, alarms.Standing);
+            CollectionAssert.Contains(alarms.Standing, "Alarms now: Kitchen: high temperature, plasma in the air.");
 
             kitchen.Dangers = new string[0];
             Assert.IsEmpty(alarms.Sense(26));
@@ -104,6 +156,53 @@ namespace EditorTests.StationAi
             report = alarms.Sense(43).Single();
             Assert.AreEqual("Alarms in Kitchen have cleared.", report.Text);
             Assert.IsFalse(report.IsDanger);
+        }
+
+        [Test]
+        public void AFireAlarmIsNewsAtOnce_ButNotEachTimeSomeonePullsIt()
+        {
+            Kitchen kitchen = new();
+            StationAiAlarms alarms = Started(kitchen);
+            kitchen.Dangers = new[] { "low oxygen" };
+            Assert.IsEmpty(alarms.Sense(20));
+            Assert.AreEqual("ALARM. Kitchen: low oxygen.", alarms.Sense(23).Single().Text);
+
+            kitchen.Dangers = new[] { "low oxygen", StationAiAlarms.FireAlarm };
+            StationAiReport report = alarms.Sense(24).Single();
+            Assert.AreEqual("ALARM. Kitchen: fire alarm ringing, low oxygen.", report.Text, "news of the air doesn't hold it up");
+            Assert.IsTrue(report.IsDanger);
+
+            int news = 0;
+            for (int now = 25; now < 85; now++)
+            {
+                kitchen.Dangers = now % 2 == 0 ? new[] { StationAiAlarms.FireAlarm } : new string[0];
+                news += alarms.Sense(now).Count(told => told.IsDanger);
+            }
+
+            Assert.LessOrEqual(news, 3, "once in 20 seconds");
+        }
+
+        [Test]
+        public void ThreeRoomsBurningOrAirlessAreTheWholeStationsDanger_OnceAndNotTheOnesThatAlwaysWere()
+        {
+            Dictionary<string, string[]> dangers = new() { ["Bar"] = new string[0], ["Dock"] = new string[0], ["Kitchen"] = new string[0], ["Vault"] = new[] { StationAiAlarms.LostAir } };
+            StationAiAlarms alarms = new(() => dangers.Select(room => new StationAiRoomReading(room.Key, true, room.Value, "")).ToList());
+            StationAiAnnouncements announcements = new(alarms, () => null, _ => false);
+            List<StationAiReport> Sense(double now)
+            {
+                alarms.Sense(now).ToList();
+                return announcements.Sense(now).ToList();
+            }
+
+            for (int i = 0; i < 12; i++) Assert.IsEmpty(Sense(i));
+            dangers["Bar"] = dangers["Dock"] = new[] { StationAiAlarms.FireAlarm };
+            Assert.IsEmpty(Sense(20), "the vault never had air");
+            Assert.IsNotNull(announcements.Take(new string[0], 20));
+            dangers["Kitchen"] = new[] { StationAiAlarms.FireAlarm };
+            StringAssert.Contains("Fire or lost air in 3 rooms at once: Bar, Dock, Kitchen.", Sense(21).Single().Text);
+            Assert.IsEmpty(Sense(22));
+            Assert.IsNull(announcements.Take(new string[0], 23));
+            Assert.IsNotNull(announcements.Take(new string[0], 24), "said once");
         }
 
         [Test]
@@ -116,7 +215,7 @@ namespace EditorTests.StationAi
             kitchen.Dangers = new string[0];
             alarms.Sense(20).ToList();
             Assert.AreEqual("ALARM. Kitchen has lost power. Nothing in it reports to you.", alarms.Sense(23).Single().Text);
-            CollectionAssert.AreEqual(new[] { "Alarms now: none.", "Rooms without power, which tell you nothing: Kitchen." }, alarms.Standing);
+            CollectionAssert.AreEqual(new[] { "Alarms now: none.", "Rooms that are not normal now: none that you know of.", "Rooms unknown to you: Kitchen (it has no power, so nothing there reports)." }, alarms.Standing);
         }
 
         /// <summary>An operative's spawn marks an enemy base, and the AI must never be told of one.</summary>
@@ -209,7 +308,7 @@ namespace EditorTests.StationAi
 
             public IEnumerable<StationAiRoomReading> Read()
             {
-                yield return new StationAiRoomReading("Kitchen", HasPower, Dangers);
+                yield return new StationAiRoomReading("Kitchen", HasPower, Dangers, "");
             }
         }
     }

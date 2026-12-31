@@ -16,17 +16,17 @@ namespace EditorTests.StationAi
         [TestCase("AI, open the door", true)]
         [TestCase("hey ai", true)]
         [TestCase("A.I. hello", true)]
-        [TestCase("MERIDIAN?", true)]
+        [TestCase("VESPER?", true)]
         [TestCase("the air is bad", false)]
         [TestCase("main hall, said again", false)]
         [TestCase("AIR alarm", false)]
         public void ItsNameWakesIt(string text, bool expected) =>
-            Assert.AreEqual(expected, new StationAiAttention("Meridian").IsAddressed(text));
+            Assert.AreEqual(expected, new StationAiAttention("Vesper").IsAddressed(text));
 
         [Test]
         public void AConversationGoesOnWithoutItsName()
         {
-            StationAiAttention attention = new("Meridian");
+            StationAiAttention attention = new("Vesper");
             StationAiCaller ana = new("a", "Ana Reyes", "Medical");
             attention.Hear(ana, "AI?", 0);
             attention.Answered(attention.TakeReady(1, out _), "Medical", 2);
@@ -40,7 +40,7 @@ namespace EditorTests.StationAi
         [Test]
         public void OnePersonCantKeepItBusy()
         {
-            StationAiAttention attention = new("Meridian");
+            StationAiAttention attention = new("Vesper");
             StationAiCaller ana = new("a", "Ana Reyes", "Medical");
             int answered = 0;
             for (double now = 0; now < 59; now += 2)
@@ -56,7 +56,7 @@ namespace EditorTests.StationAi
         [Test]
         public void LinesThatComeTogetherAreAnsweredTogether()
         {
-            StationAiAttention attention = new("Meridian");
+            StationAiAttention attention = new("Vesper");
             attention.Hear(new StationAiCaller("a", "Ana Reyes", "Medical"), "AI?", 0);
             attention.Hear(new StationAiCaller("a", "Ana Reyes", "Medical"), "AI!", 0.2);
             attention.Hear(new StationAiCaller("b", "Milo Finch", "General"), "AI?", 0.9);
@@ -68,7 +68,7 @@ namespace EditorTests.StationAi
         [Test]
         public void AlarmsWakeIt_ButNotWithoutEnd()
         {
-            StationAiAttention attention = new("Meridian");
+            StationAiAttention attention = new("Vesper");
             int woken = 0;
             for (int now = 0; now < 50; now += 2)
             {
@@ -94,9 +94,9 @@ namespace EditorTests.StationAi
                 : new StationAiKnownDoor[0];
             StationAiBrief brief = new(Resources.Load<TextAsset>("StationAi/Brief").text, new[] { "Hallway", "Medbay" }, doors,
                 hasCameras ? new[] { "Hallway" } : new string[0]);
-            string text = brief.Write(StationAiCharacter.Meridian, new StationAiLaws().All, new[] { "General" },
+            string text = brief.Write(StationAiCharacter.Vesper, new StationAiLaws().All, new[] { "General" },
                 new[] { new StationAiCrewMember("Ana {laws}", "Doctor") });
-            StringAssert.Contains("You are Meridian,", text);
+            StringAssert.Contains("You are Vesper,", text);
             StringAssert.Contains("- Ana {laws}, Doctor", text, "a name isn't a placeholder");
             StringAssert.DoesNotContain("[[", text);
             foreach (string placeholder in new[] { "{name}", "{character}", "{channels}", "{manifest}", "{doors}", "{rooms}", "{cameras}" })
@@ -104,7 +104,7 @@ namespace EditorTests.StationAi
             Assert.AreEqual(hasDoors, text.Contains("- Hallway to Medbay: everyone\n- Security to Armory: off limits"));
             Assert.AreEqual(hasDoors, text.Contains("unbolt"), "with no doors it isn't told how");
             Assert.AreEqual(!hasDoors, text.Contains("not connected to you"));
-            Assert.AreEqual(hasCameras, text.Contains("Rooms with cameras: Hallway.") && text.Contains("\"look\""));
+            Assert.AreEqual(hasCameras, text.Contains("speak out loud: Hallway.") && text.Contains("\"look\""));
             Assert.AreEqual(!hasCameras, text.Contains("You have no cameras"));
         }
 

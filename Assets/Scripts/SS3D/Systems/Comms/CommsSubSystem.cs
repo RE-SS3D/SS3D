@@ -56,6 +56,7 @@ namespace SS3D.Systems.Comms
             InstanceFinder.ServerManager.RegisterBroadcast<CommsMessage>(OnServerReceiveCommsMessage);
             RegisterOocBroadcasts();
             RegisterStationCueBroadcast();
+            RegisterDeviceSpeechBroadcast();
             ListenForRoundStartSpawns();
             InstanceFinder.ServerManager.RegisterBroadcast<AnnouncementRequest>(OnServerReceiveAnnouncement);
         }
@@ -194,6 +195,7 @@ namespace SS3D.Systems.Comms
         {
             UnregisterOocBroadcasts();
             UnregisterStationCueBroadcast();
+            UnregisterDeviceSpeechBroadcast();
             if (InstanceFinder.ClientManager != null)
             {
                 InstanceFinder.ClientManager.UnregisterBroadcast<CommsMessage>(OnClientReceiveCommsMessage);
@@ -243,6 +245,7 @@ namespace SS3D.Systems.Comms
 
             _serverLog.Append($"[{mode}] [{CommsServerLog.SpeakerLabel(emitter)}] {text}");
             emitter.ServerBroadcastSpeech(speechEvent);
+            new LocalLineSent(emitter.Speaker, text, mode).Invoke(this);
         }
 
         /// <summary>
@@ -305,9 +308,10 @@ namespace SS3D.Systems.Comms
         /// Server-only: station / code announcement (top banner).
         /// Clients always play <see cref="CommsAudioTrackIds.StationAnnounce"/> first, then reveal
         /// the banner; <paramref name="soundId"/> is an optional follow-up clip started with the
-        /// banner (e.g. <see cref="CommsAudioTrackIds.StationWelcome"/>).
+        /// banner (e.g. <see cref="CommsAudioTrackIds.StationWelcome"/>). The banner is signed by
+        /// <paramref name="sender"/>, unless that is the station itself.
         /// </summary>
-        public void SendAnnouncement([NotNull] string text, string soundId = null)
+        public void SendAnnouncement([NotNull] string text, string soundId = null, string sender = AnnouncementSignature.StationSender)
         {
             if (!IsServerInitialized)
             {
@@ -325,7 +329,7 @@ namespace SS3D.Systems.Comms
             BroadcastCommsMessage(new CommsMessage
             {
                 ChannelId = channelId,
-                Sender = AnnouncementSignature.StationSender,
+                Sender = sender,
                 Text = text,
                 Kind = CommsChannelKind.Announcement,
                 SoundId = soundId,

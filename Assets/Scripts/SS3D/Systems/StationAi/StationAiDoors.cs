@@ -65,8 +65,19 @@ namespace SS3D.Systems.StationAi
             get
             {
                 Forget();
-                yield return Listed("Doors you have bolted", _bolted.Where(door => door.Door.IsLinked)) ?? "Doors you have bolted: none.";
-                if (Listed("Doors you have no control of", _lost) is { } lost) yield return lost;
+                List<string> known = new();
+                List<string> unknown = new();
+                foreach (StationAiKnownDoor door in _doors)
+                {
+                    if (!door.Door.IsLinked) unknown.Add($"{door.Name} (you have no control of it)");
+                    else if (!door.Door.HasPower) unknown.Add($"{door.Name} (it has no power)");
+                    else if (StateOf(door) is { } state) known.Add($"{door.Name} ({state})");
+                }
+
+                // Any other door is shut and not bolted, the brief says, so one it can't read has to be named.
+                yield return known.Count > 0 ? $"Doors open or bolted now: {string.Join("; ", known)}."
+                    : unknown.Count > 0 ? "Doors open or bolted now: none that you know of." : "Doors open or bolted now: none.";
+                if (unknown.Count > 0) yield return $"Doors whose state is unknown to you: {string.Join("; ", unknown)}.";
             }
         }
 
@@ -114,6 +125,14 @@ namespace SS3D.Systems.StationAi
             foreach (StationAiKnownDoor door in lifted) door.Door.SetBolted(false);
             _bolted.Clear();
             return lifted.Count == 0 ? null : Listed("Your bolts were lifted", lifted);
+        }
+
+        /// <summary>Null for a door that is shut and not bolted.</summary>
+        private string StateOf(StationAiKnownDoor door)
+        {
+            string open = door.Door.IsOpen ? "open" : null;
+            if (!door.Door.IsBolted) return open;
+            return (open == null ? "bolted" : "open and bolted,") + (_bolted.Contains(door) ? " by you" : open == null ? ", not by you" : " not by you");
         }
 
         private static string Open(IStationAiDoor door)

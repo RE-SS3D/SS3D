@@ -1,8 +1,13 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
+using Coimbra.Services;
+using Coimbra.Services.Events;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Systems.Area;
+using SS3D.Systems.Comms;
+using SS3D.Systems.Comms.Events;
 using SS3D.Systems.Furniture.Security;
 using SS3D.Systems.Roles;
 using SS3D.Systems.StationAi;
@@ -25,7 +30,7 @@ namespace SS3D.Tests
             ChangesRoom = true;
             Assert.IsTrue(TryHangByPlayer(out SecurityCamera camera), "a camera hangs on a wall near the player");
             yield return WaitFor(() => camera.IsWorking, "the camera has power", 10f);
-            StationAiSurvey survey = new(SubSystems.Get<AreaSubSystem>(), SubSystems.Get<RoleSubSystem>(), "Meridian");
+            StationAiSurvey survey = new(SubSystems.Get<AreaSubSystem>(), SubSystems.Get<RoleSubSystem>(), "Vesper");
             StationAiCameras cameras = new(new StationAiEyes(survey), survey.Rooms);
             string room = cameras.Rooms.Single();
             string account = Body.GetComponent<SS3D.Systems.Entities.Entity>().Ckey;
@@ -42,6 +47,55 @@ namespace SS3D.Tests
             StringAssert.StartsWith("seen in " + room, cameras.Whereabouts(account, "nobody"));
             camera.GetComponent<BreakableDevice>().ServerForceBreak();
             Assert.IsFalse(camera.IsWorking, "smashed");
+        }
+
+        // Guards: a camera hears plain speech in its view and not a whisper, the AI's line out loud reaches a player in earshot
+        // from the camera by them and nobody out of reach, and a cut wire makes it deaf and dumb (ai-cyborgs.md §10,
+        // CommsSubSystem.SendDeviceSpeech, StationAiEyes.Mouths) · Not cheaper because: needs a hung camera, a live body and
+        // the broadcast to its client
+        [UnityTest]
+        public IEnumerator ACameraHearsAndSpeaks_UntilItIsCut()
+        {
+            ChangesRoom = true;
+            Assert.IsTrue(TryHangByPlayer(out SecurityCamera camera), "a camera hangs on a wall near the player");
+            yield return WaitFor(() => camera.IsWorking, "the camera has power", 10f);
+            StationAiSurvey survey = new(SubSystems.Get<AreaSubSystem>(), SubSystems.Get<RoleSubSystem>(), "Vesper");
+            StationAiEyes eyes = new(survey);
+            var body = Body.GetComponent<SS3D.Systems.Entities.Entity>();
+            string room = survey.RoomOf(camera.Placed);
+
+            CommsSubSystem comms = SubSystems.Get<CommsSubSystem>();
+            List<LocalLineSent> said = new();
+            List<DeviceSpeechMessage> heard = new();
+            void Said(ref EventContext context, in LocalLineSent line) => said.Add(line);
+            void Heard(DeviceSpeechMessage message) => heard.Add(message);
+            EventHandle handle = LocalLineSent.AddListener(Said);
+            comms.DeviceSpeechReceived += Heard;
+            try
+            {
+                Body.GetComponent<LocalSpeechEmitter>().CmdSpeak("AI, hello", SpeechMode.Speak);
+                yield return WaitFor(() => said.Count == 1, "the server tells what was said in the room");
+                Assert.AreEqual(body, said[0].Speaker);
+                Assert.AreEqual(room, eyes.RoomHearing(body, said[0].Mode));
+                Assert.IsNull(eyes.RoomHearing(body, SpeechMode.Whisper), "a whisper is private");
+
+                List<Vector3> mouths = eyes.Mouths(room, new[] { body.Ckey });
+                comms.SendDeviceSpeech(mouths, "Vesper", "Hello.", false);
+                yield return WaitFor(() => heard.Count == 1, "the player hears it");
+                Assert.AreEqual("Hello.", heard[0].Text);
+                comms.SendDeviceSpeech(new[] { mouths[0] + (Vector3.right * 100f) }, "Vesper", "Far off.", false);
+                yield return Hold(0.5f);
+                Assert.AreEqual(1, heard.Count, "out of earshot");
+
+                camera.ServerSetWireCut(true);
+                Assert.IsNull(eyes.RoomHearing(body, SpeechMode.Speak), "deaf");
+                Assert.IsEmpty(eyes.Mouths(room, new[] { body.Ckey }), "and dumb");
+            }
+            finally
+            {
+                comms.DeviceSpeechReceived -= Heard;
+                ServiceLocator.GetChecked<IEventService>().RemoveListener(handle);
+            }
         }
 
         /// <summary>On a wall within the camera's range that faces the player's floor, in the player's room.</summary>

@@ -24,8 +24,17 @@ namespace SS3D.Systems.StationAi
         /// <summary>Says a line on a radio channel, by the channel's name.</summary>
         void Say(string channel, string text);
 
+        /// <summary>
+        /// Says a line out loud from a camera: the one by <paramref name="accounts"/>, or every one in the room for a
+        /// warning. False when none works there now, so nobody heard it.
+        /// </summary>
+        bool SayAloud(string room, IReadOnlyList<string> accounts, string text, bool isUrgent);
+
         /// <summary>Tells the whole station something about the AI that it can't say itself.</summary>
         void Announce(string text);
+
+        /// <summary>The AI's own announcement, in its name.</summary>
+        void AnnounceAsItself(string text);
 
         /// <summary>Writes to the server's own record of what the AI did and why. Players never see it.</summary>
         void Record(string line);
@@ -41,13 +50,16 @@ namespace SS3D.Systems.StationAi
         public const int AnswerSeconds = 10;
         public const int FailuresToGiveUp = 3;
         public const int RetrySeconds = 60;
+        /// <summary>A reply that failed this soon, such as an empty one, is asked for once more; later, whoever asked has moved on.</summary>
+        public const int AskAgainWithin = 5;
         /// <summary>As long as a radio message may be (<c>CommsSubSystem.MaxMessageLength</c>).</summary>
         public const int MaxMessageLength = 256;
         /// <summary>Messages one line may take; only reading out its laws needs more than one.</summary>
         public const int MaxMessagesPerLine = 4;
-        public const int MaxLines = 2;
+        /// <summary>In a fire that spreads: three rooms, and the announcement.</summary>
+        public const int MaxLines = 4;
         /// <summary>Lines a minute on a channel where nobody asked it anything.</summary>
-        public const int WarningsPerMinute = 3;
+        public const int WarningsPerMinute = 6;
         /// <summary>Characters of log (about 6,000 tokens) past which its oldest half is summarised.</summary>
         public const int SummariseAt = 24000;
         /// <summary>Characters past which the oldest half is dropped when no summary can be had.</summary>
@@ -62,7 +74,9 @@ namespace SS3D.Systems.StationAi
         public const int MaxSecondThoughts = 2;
         /// <summary>Rooms or people it may look at in one go.</summary>
         public const int MaxLooks = 2;
-        private const double SenseSeconds = 1;
+        /// <summary>Speech in a room is a channel of its own to the model: "Aloud in Medbay".</summary>
+        public const string Aloud = "Aloud in ";
+        private const double SenseSeconds = 0.5;
 
         private const string SummaryBrief =
             "You keep the notes of {name}, the artificial intelligence of a space station. Below is the oldest part of its log: "
@@ -81,6 +95,7 @@ namespace SS3D.Systems.StationAi
         private readonly IReadOnlyList<IStationSense> _senses;
         private readonly IStationAction _doors;
         private readonly StationAiCameras _cameras;
+        private readonly StationAiAnnouncements _announcements;
         private readonly StationAiAttention _attention;
         private readonly StationAiLog _log = new();
         private readonly Queue<double> _warnings = new();
@@ -97,8 +112,10 @@ namespace SS3D.Systems.StationAi
 
         public StationAiMind(IStationAiModel model, IStationAiBody body, StationAiBrief brief, StationAiWords words,
             StationAiPrices prices, StationAiCharacter character, IReadOnlyList<string> channels, string modelName, double cap,
-            IReadOnlyList<IStationSense> senses, IStationAction doors, StationAiCameras cameras)
+            IReadOnlyList<IStationSense> senses, IStationAction doors, StationAiCameras cameras,
+            StationAiAnnouncements announcements)
         {
+            _announcements = announcements;
             _cameras = cameras;
             _senses = senses;
             _doors = doors;
@@ -146,6 +163,17 @@ namespace SS3D.Systems.StationAi
             _body.Record("heard " + _log.Last);
             if (isMachine || IsMuted || State != StationAiState.Working) return;
             _attention.Hear(new StationAiCaller(account, shown, channel), text, _now);
+        }
+
+        /// <summary>
+        /// Someone spoke within a camera's hearing. Only what is said to it is kept: the rest of the room's talk goes
+        /// neither into its log nor to the service.
+        /// </summary>
+        public void HearAloud(string account, string name, string room, string text)
+        {
+            if (_disposed || string.IsNullOrEmpty(account)) return;
+            string channel = Aloud + room;
+            if (_attention.IsForIt(new StationAiCaller(account, name, channel), text, _now)) Hear(channel, account, name, text);
         }
 
         /// <summary>The station was told something.</summary>
@@ -249,7 +277,7 @@ namespace SS3D.Systems.StationAi
             if (callers == null || callers.Count == 0) return text.Append("Nobody is waiting for you.").ToString();
             text.Append("Waiting for you: ");
             for (int i = 0; i < callers.Count; i++)
-                text.Append(i == 0 ? "" : ", ").Append(callers[i].Name).Append(" on ").Append(callers[i].Channel);
+                text.Append(i == 0 ? "" : ", ").Append(Address(callers[i].Name)).Append(" on ").Append(callers[i].Channel);
             return text.Append('.').ToString();
         }
 
@@ -325,12 +353,13 @@ namespace SS3D.Systems.StationAi
             HashSet<string> used = new();
             // With an alarm it may warn unasked.
             bool answersSomeone = hasAlarm;
-            foreach (StationAiLine line in lines) answersSomeone |= Asked(callers, ChannelNamed(line.Channel));
+            foreach (StationAiLine line in lines) answersSomeone |= Asked(callers, ChannelNamed(line.Channel, callers));
             foreach (StationAiLine line in lines)
             {
-                string channel = ChannelNamed(line.Channel);
+                string channel = ChannelNamed(line.Channel, callers);
                 List<string> messages = StationAiText.Split(line.Text, MaxMessageLength, MaxMessagesPerLine);
-                string refusal = RefusalOf(channel, messages, line.Text, used, Asked(callers, channel), answersSomeone);
+                string refusal = RefusalOf(channel, messages, line.Text, used, Asked(callers, channel), answersSomeone)
+                    ?? (channel == StationAiAnnouncements.Channel ? _announcements.Take(callers.ConvertAll(caller => JobOf(caller.Name)), _now) : null);
                 if (refusal != null)
                 {
                     Note("Radio", $"Your line on {StationAiText.OneLine(line.Channel, 40)} was not sent: {refusal}.");
@@ -338,21 +367,50 @@ namespace SS3D.Systems.StationAi
                 }
 
                 used.Add(channel);
-                foreach (string message in messages) _body.Say(channel, message);
+                if (!Send(callers, channel, messages))
+                {
+                    Note("Equipment", $"Nobody heard your line {channel.Replace(Aloud, "aloud in ")}: no camera works there now.");
+                    continue;
+                }
+
                 _log.Said(_now, channel, _character.Name, line.Text);
                 _body.Record("said " + _log.Last);
                 _attention.Answered(callers, channel, _now);
             }
         }
 
+        private bool Send(List<StationAiCaller> callers, string channel, List<string> messages)
+        {
+            if (channel == StationAiAnnouncements.Channel)
+            {
+                _body.AnnounceAsItself(string.Join(" ", messages));
+                return true;
+            }
+
+            if (!IsAloud(channel))
+            {
+                foreach (string message in messages) _body.Say(channel, message);
+                return true;
+            }
+
+            List<string> accounts = new();
+            foreach (StationAiCaller caller in callers)
+                if (caller.Channel == channel) accounts.Add(caller.Account);
+            string room = channel.Substring(Aloud.Length);
+            // An urgent line cuts off what it was saying, so only the first part may be one.
+            for (int i = 0; i < messages.Count; i++)
+                if (!_body.SayAloud(room, accounts, messages[i], i == 0 && accounts.Count == 0)) return false;
+            return true;
+        }
+
         /// <summary>Why the server won't send a line, in words the model can use; null when it may go.</summary>
         private string RefusalOf(string channel, List<string> messages, string text, HashSet<string> used, bool wasAsked, bool answersSomeone)
         {
             if (channel == null) return "you have no such channel";
-            if (used.Count >= MaxLines || used.Contains(channel)) return "one line on a channel, and two at most";
+            if (used.Count >= MaxLines || used.Contains(channel)) return "one line on a channel, and four at most";
             if (messages == null) return "it was too long";
             if (!_words.Allows(text)) return "it held a word you may not say";
-            if (wasAsked) return null;
+            if (wasAsked || channel == StationAiAnnouncements.Channel) return null;
             if (!answersSomeone) return "nobody spoke to you there; answer where you were asked";
             StationAiAttention.Forget(_warnings, _now);
             if (_warnings.Count >= WarningsPerMinute) return "you have given too many warnings in a minute";
@@ -363,18 +421,39 @@ namespace SS3D.Systems.StationAi
         private static bool Asked(List<StationAiCaller> callers, string channel) =>
             channel != null && callers.Exists(caller => caller.Channel == channel);
 
-        private string ChannelNamed(string name)
+        private string ChannelNamed(string name, List<StationAiCaller> callers)
         {
+            if (string.Equals(name, StationAiAnnouncements.Channel, StringComparison.OrdinalIgnoreCase)) return StationAiAnnouncements.Channel;
             foreach (string channel in _channels)
                 if (string.Equals(channel, name, StringComparison.OrdinalIgnoreCase)) return channel;
+            // Where it was spoken to, first: a camera across the way may have heard someone in a room without one. The model
+            // sometimes leaves "Aloud in" out, which is clear enough for a room that no channel is named after.
+            foreach (StationAiCaller caller in callers)
+                if (IsAloud(caller.Channel) && IsRoom(caller.Channel.Substring(Aloud.Length), name)) return caller.Channel;
+            foreach (string room in _cameras.Rooms)
+                if (IsRoom(room, name)) return Aloud + room;
             return null;
         }
+
+        private static bool IsAloud(string channel) => channel.StartsWith(Aloud, StringComparison.Ordinal);
+
+        private static bool IsRoom(string room, string name) =>
+            string.Equals(Aloud + room, name, StringComparison.OrdinalIgnoreCase) || string.Equals(room, name, StringComparison.OrdinalIgnoreCase);
 
         private string JobOf(string name)
         {
             foreach (StationAiCrewMember member in _body.Crew)
                 if (string.Equals(member.Name, name, StringComparison.OrdinalIgnoreCase)) return member.Job;
             return "not on the manifest";
+        }
+
+        /// <summary>"Engineer Sandoval (Jo Sandoval)": what to call them comes first, or the model answers with the full name.</summary>
+        private string Address(string name)
+        {
+            foreach (StationAiCrewMember member in _body.Crew)
+                if (string.Equals(member.Name, name, StringComparison.OrdinalIgnoreCase))
+                    return $"{member.Job} {name.Substring(name.IndexOf(' ') + 1)} ({name})";
+            return name;
         }
 
         private void AskForSummary()
@@ -451,8 +530,14 @@ namespace SS3D.Systems.StationAi
 
             if (_failures < FailuresToGiveUp)
             {
-                // Whoever asked can ask again; a danger can't, and the crew still has to hear of it.
-                if (call.HasAlarm) _attention.Alarm(_now);
+                // Whoever asked may ask again later; a danger can't, and the crew still has to hear of it.
+                if (call.HasAlarm) _attention.AlarmAgain(_now);
+                else if (call.Callers is { Count: > 0 } && !call.IsRepeat && _now - call.Asked <= AskAgainWithin)
+                {
+                    Ask(call.Callers, false, call.SecondThoughts);
+                    _call.IsRepeat = true;
+                }
+
                 return;
             }
 
@@ -510,6 +595,7 @@ namespace SS3D.Systems.StationAi
             /// <summary>An alarm woke it, so it may speak unasked.</summary>
             public bool HasAlarm { get; set; }
             public int SecondThoughts { get; set; }
+            public bool IsRepeat { get; set; }
         }
     }
 }

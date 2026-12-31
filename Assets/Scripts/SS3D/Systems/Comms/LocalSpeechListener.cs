@@ -27,6 +27,18 @@ namespace SS3D.Systems.Comms
                 : AudibilityTier.Inaudible;
         }
 
+        /// <summary>The same for a line that comes from a place and not from a body.</summary>
+        public AudibilityTier ComputeTier(Entity viewer, Vector3 source, SpeechMode mode)
+        {
+            if (viewer == null || viewer.ViewPoint == null) return AudibilityTier.Inaudible;
+            Vector3 origin = viewer.ViewPoint.transform.position;
+            SpeechRange range = _config.RangeOf(mode);
+            float distance = Vector3.Distance(origin, source);
+            if (distance > range.Reach) return AudibilityTier.Inaudible;
+            bool blocked = !LineOfSight.HasLineOfSightIgnoring(origin, source, SpeechBlockers.Mask, viewer.transform, null, SpeechBlockers.Blocks);
+            return Classify(distance, blocked, range);
+        }
+
         /// <summary>
         /// Eye-to-eye distance from <paramref name="viewer"/> to <paramref name="speaker"/>, and whether something blocks
         /// the sound between them. False when either has no eyes or they are further apart than <paramref name="reach"/>,

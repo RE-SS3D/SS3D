@@ -7,7 +7,7 @@
 
 ## Overview
 
-A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-cyborgs.md), effort [station-ai](../2026-12_station-ai.md)). It hears the radio and announcements, answers on the radio, works the station's doors, hears its air, fire and power alarms, and sees through security cameras. It has no core or voice yet. Played in Unity against the real service by a scripted player, not yet in a round with people: [what to try](../2026-12_station-ai.md#handover-the-first-run-in-unity).
+A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-cyborgs.md), effort [station-ai](../2026-12_station-ai.md)). It hears the radio, announcements and what is said to it in front of a camera, answers where it was asked, works the station's doors, hears its air, fire and power alarms, and sees through security cameras. It has no core yet. Played in Unity against the real service by a scripted player, not yet in a round with people: [what to try](../2026-12_station-ai.md#handover-the-first-run-in-unity).
 
 **A turn, all on the server:**
 1. `CommsSubSystem.BroadcastCommsMessage` raises `CommsLineSent` for every radio line and announcement. `StationAiSubSystem` passes on General, Command and the departments' channels, and announcements. OOC, LOOC, dead chat, admin help, Syndicate and CentCom never reach it.
@@ -18,9 +18,15 @@ A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-
 
 **What it knows of the station:** `StationAiSurvey` reads the map once as the round starts: rooms, doors named by the rooms they join (`StationAiDoorNames`), whose jobs open them. A door or room added later, and the evacuation shuttle, are unknown to it. **The room mark** (`AreaRecord.AiAccess`, map editor → Rooms → Station AI) makes a room normal, off limits (known, its doors can't be worked) or hidden (left out with its doors and alarms). A door takes the stricter mark of its two rooms. **A new enemy base on a map must be marked hidden.**
 
+**Talking in a room:** `CommsSubSystem` raises `LocalLineSent` for local speech; `StationAiEyes.RoomHearing` gives the room if a working camera sees the speaker and it isn't a whisper; `StationAiMind.HearAloud` keeps only what is meant for it. An answer to "Aloud in <room>" goes through `IStationAiBody.SayAloud` to the cameras nearest the people it answers (`Mouths`) and on as `CommsSubSystem.SendDeviceSpeech`, 15 m around each. The client's `DeviceSpeech` shows the chip at the camera and queues the voice ([chat-audio-screens](chat-audio-screens.md)). Radio lines have no voice.
+
+**"Now":** every sense's `Standing` lines, read as the question is sent. `StationAiDoors` lists doors open or bolted and whose bolts; `StationAiAlarms` lists rooms whose air isn't normal, with readings (`StationAiSurvey.AddAir`). The brief says that anything unlisted is shut or normal, so **what can't be read must be listed as unknown**: a door with its AI wire cut or without power, a room without power or without a measuring air alarm.
+
 **Doors:** power, bolts, welds, a firelock and a cut AI control wire stop it. It is in the door's access log under its name. It keeps track of the bolts it dropped and lifts them when it goes offline, runs out of budget, is switched off or the round ends.
 
-**Alarms:** `StationAiAlarms` compares every room's air alarms, fire alarms and power once a second. A change must last 3 s, and a room is news once in 20 s. A worse reading wakes the AI, at most 6 times a minute; a cleared one waits in the log. A dark room reports nothing.
+**Announcements:** `StationAiAnnouncements` decides when the model's line on "Announcement" goes out: three rooms burning or without air (not counting those that were so as the round began), a supermatter in emergency, or a caller whose job starts with Command access. One in 3 minutes for each reason. It goes through `CommsSubSystem.SendAnnouncement` with the AI as the sender.
+
+**Alarms:** `StationAiAlarms` compares every room's air alarms, fire alarms and power twice a second. A fire alarm is news the moment it rings, since it latches until reset. Any other change must last 3 s, and a room is news once in 20 s. A worse reading wakes the AI at once, without the second it gives people to join in, at most 6 times a minute; a cleared one waits in the log. A dark room reports nothing.
 
 **Cameras:** `SecurityCamera` (`Furniture/Security/`) is the machine. `StationAiEyes` works out who a working one sees: within 7 tiles, with a clear line at eye height, named as examine names them, and which door they stand by (within 2 tiles). `StationAiCameras` turns that into words: where the speaker is seen, on their own log line; what a `look` finds; and a camera lost or back, which wakes nothing. An answer with `look` in it is not said or done: the sight goes into the log and the model is asked again.
 
@@ -42,7 +48,7 @@ key=…
 - `StationAiSubSystem.cs` — the game's side: round start and end, channels, manifest, notice. Only this, the survey, the airlock, `ChatApiModel` and `StationAiConfig` know Unity and other systems.
 - `StationAiMind.cs` — every rule about when it asks, speaks, fails and stops. Plain C#, driven by `Tick(seconds)`.
 - `StationAiSurvey.cs`, `StationAiAirlock.cs` — the map and the airlocks, for the plain classes that use them.
-- `StationAiDoors.cs`, `StationAiAlarms.cs` — what it can do and what it senses, plain C#.
+- `StationAiDoors.cs`, `StationAiAlarms.cs`, `StationAiAnnouncements.cs` — what it can do and what it senses, plain C#.
 - `StationAiEyes.cs` — what the cameras see, from the game; `StationAiCameras.cs` — the same in words, plain C#.
 - `ChatApiModel.cs` — the OpenAI-style request.
 - `Tests/EditMode/StationAi/` — a scripted model, fake doors and a recorded body; `StationAiDoorScenarios` and `StationAiCameraScenarios` (PlayMode) — a real airlock and a real camera; `SecurityCameraPrefabTests` — the prefab's links.
@@ -58,6 +64,8 @@ key=…
 
 - **Nothing outside this folder but the bootstrap and the console may refer to `StationAi`** (`SystemsFolderCycleTests` is at its cap). Give another system a neutral event or setter instead, like `CommsLineSent` and `ServerSetChatService`.
 - **Account names must not reach the model.** A nameless character's display name is its account name, so every name goes through `StationAiText.PublicName`: character names have two words, and anything with one becomes "Someone unnamed".
+- **The brief decides whether it feels like someone.** Rules such as "a few words are enough" made it answer like a form. Read `play_talks.py`'s conversations before and after a change; the graded trial doesn't notice.
+- **An air alarm with its warning switched off raises no alarm but still measures.** The room list judges the reading itself (`AirHazard.Evaluate`), so the two can differ.
 - **Alarms must stay in step with the brief.** It is told that no alarm means none is ringing, so a sense that stops reporting has to say so, as a dark room does.
 - **It says what it can't know** when the brief leaves room: told that its equipment reports to it, it answered "no report of fire" without having alarms. Whatever isn't connected has to be named in the brief.
 - **Unseen is not absent.** Every sight has to say what the cameras can't show, or the model reports an empty room.

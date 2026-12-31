@@ -2,7 +2,7 @@
 
 > Status: active
 
-The station AI is played by a language model (owner, 2026-12-30). It hears the crew's radio, talks back in a slow, calm, unsettling voice, works the station's doors, and is bound by laws. The crew can argue with it, fool it, cut it off from a door or take away its power. This doc also holds the cyborg job, which comes later and which §6 and §7 describe.
+The station AI is played by a language model (owner, 2026-12-30). It hears the crew's radio and what is said in front of its cameras, answers out loud in the room in a slow, calm, unsettling voice, works the station's doors, and is bound by laws. The crew can argue with it, fool it, cut it off from a door or take away its power. This doc also holds the cyborg job, which comes later and which §6 and §7 describe.
 
 It serves the [vision](vision.md)'s pillar 1 (someone whose job is the whole station), pillar 2 (its power and its doors are the real ones) and pillar 3 (a voice everyone hears, that can be lied to and turned).
 
@@ -23,7 +23,7 @@ It serves the [vision](vision.md)'s pillar 1 (someone whose job is the whole sta
 
 **The core** is a machine standing in its own room. Its power comes from that room's APC (`area.md` §5), and it has a backup battery.
 
-- **When the room loses power, the AI runs on its battery.** Everything still works, and its voice slows and deepens as the charge falls (§10), so the whole crew hears that something is wrong.
+- **When the room loses power, the AI runs on its battery.** Everything still works, and its voice slows and deepens as the charge falls (§10), so whoever talks to it hears that something is wrong.
 - **When the battery is empty, the AI goes silent.** It hears nothing and does nothing. When power returns it comes back, remembering the round up to the moment it went dark.
 
 This is SS13's rule: an AI whose room loses power lives on an internal battery, and revives once it has recharged (Goonstation wiki, *Killing the AI*).
@@ -39,14 +39,15 @@ This is SS13's rule: an AI whose room loses power lives on an internal battery, 
 | Source | What it tells the AI |
 |---|---|
 | Radio | Everything said on General, every department channel and Command, with the name the radio shows. Never Syndicate or CentCom (`comms.md` §6) |
+| Speech in front of a camera | What someone a working camera sees says to it. Whispers don't reach it, and neither does talk meant for somebody else (§10) |
 | Speech near the core | What someone standing by the core says, as a person there would hear it (`comms.md` §3) |
 | The crew manifest | Each crew member's name and job |
 | The station's rooms | Their names, departments and which doors lead into them |
-| Doors | Open, closed or bolted, and whether they have power |
-| Power, air and fire alarms | What the room's own alarms and APC report |
+| Doors | Open, closed or bolted, who bolted it if it was the AI itself, and whether they have power |
+| Power, air and fire alarms | What the room's own alarms and APC report, with the readings of a room that isn't normal |
 | Cameras | Who is where, and what a person looking from the camera would notice |
 
-**Dead equipment reports nothing.** A room without power is one the AI knows nothing about, except that it stopped hearing from it. Whatever people tell it is a report, not a fact, and the AI keeps the two apart.
+**Dead equipment reports nothing.** A room without power, or a door without power or with its AI wire cut, is one the AI knows nothing about, except that it stopped hearing from it. It says so when asked, and never calls it normal. Whatever people tell it is a report, not a fact, and the AI keeps the two apart.
 
 **It sees only through cameras.** They are the only way it knows where anyone is, unless somebody says so. It never gets a picture: what a camera sees reaches it as a description, such as "Hallway: Milo Finch, by the door to Medbay; someone in a gas mask".
 
@@ -63,7 +64,7 @@ This is SS13's rule: an AI whose room loses power lives on an internal battery, 
 
 - **Opens and closes doors.**
 - **Bolts and unbolts doors** (§4 says when).
-- **Talks**, on the radio channels above or aloud from the core (§10).
+- **Talks**, aloud from a camera or the core, or in text on the radio channels above (§10).
 
 **It works every door except those of the armory, the Captain's office and its own room.** Those are the places where one persuasive liar would cost the station most. This departs from SS13, where the AI can work nearly any door and only its judgement keeps the armory shut.
 
@@ -121,7 +122,7 @@ In the first pass only an admin can. The crew isn't told when it happens and the
 **In the first pass** the crew, or whoever wants the AI out of the way, has four tools:
 
 - **A door's AI control wire** (`hacking-interface.md` §8). Cut, the AI can't work that door and gets no word of its state, until the wire is mended. SS13 has the same wire with the same effect (Goonstation wiki, *Hacking*).
-- **A camera.** Cut, smashed or without power, it takes away what the AI knows of that place: who is there, and at which door.
+- **A camera.** Cut, smashed or without power, it takes away what the AI knows of that place: who is there, and at which door. It also takes its ears and its voice there.
 - **The core's power** (§2).
 - **Words.** The AI believes what it has no reason to doubt.
 
@@ -199,21 +200,48 @@ The AI is there from the start of every round, however many are playing, on a se
 
 **It remembers this round, and only this round.** Who lied to it, who was kind, what it promised. That colours its tone and how readily it believes someone. It never overrides a law.
 
+**It is someone, not a service** (owner, 2026-12-31: an AI that only takes orders could as well be a script). What a script can't do has to show:
+
+- It has opinions of the crew, the work and itself, and gives them when asked, with the reason.
+- It brings up what someone did earlier, and trusts them more or less for it. A liar can earn that back.
+- It judges the case instead of reciting a rule. It says what doesn't add up, bargains, or changes its mind and says why.
+- It never answers twice in the same words, and sometimes asks something in return.
+
+**Its name is short and hard to mishear.** Voice typing has to get it right, and it can't be a crew member's name or a word people use. The first is Vesper.
+
+### Where you talk to it
+
+**The usual way is out loud, in the room you are in** (owner, 2026-12-31). A request about one door is nobody else's business, and a voice on the radio would bother everyone.
+
+| You | It answers |
+|---|---|
+| Speak to it where a working camera sees you | Aloud, from the camera nearest you. People within earshot hear it too |
+| Ask over the radio | In text on that channel, without a voice |
+| Whisper | Not at all: the camera doesn't pick it up |
+
+- **It takes in only what is said to it:** its name, "AI", or going on with a conversation. Other talk in front of a camera is neither kept nor sent to the service.
+- **A fire or lost air** is called out in that room, and written on General. A fire alarm is wired straight to it, so it reacts the moment one rings (owner, 2026-12-31).
+- **Its words appear as its voice begins** (owner, 2026-12-31). Without the voice they appear at once.
+- **Later pass: a private call,** heard only by you, for places without a camera and for matters that aren't for others.
+- **An announcement to the whole station** (`comms.md` §8), signed with its name and in its voice, is for two cases (owner, 2026-12-31): fire or lost air in three or more rooms at once or a supermatter about to go, and when the Captain or a head of staff asks for one. The game allows one in three minutes for each reason, so nobody can talk it into more. One room on fire is never announced: anyone can pull a fire alarm, and people would stop listening.
+- **Later pass: a hologram** of it in the room.
+
 ### When it speaks
 
-- **It answers on the channel where it was spoken to,** and aloud from the core to someone standing there.
+- **It answers where it was spoken to,** and aloud from the core to someone standing there.
 - **Unasked, it speaks only of danger** to a life or to the station, and not often. An AI that comments on everything is one people learn to ignore.
-- **It keeps to one or two short sentences,** about 25 words. Reading out its laws is the exception.
-- **It doesn't use the announcement banner** (`comms.md` §8), except to say it is going offline.
+- **It keeps to one or two short sentences,** about 25 words, or up to 40 when someone wants to talk or argue with it. Reading out its laws is the exception.
+- **It calls people by job and last name** (owner, 2026-12-31): "I'm afraid I can't do that, Engineer Vasquez." It keeps this for lines where it adds weight, such as a refusal. A full name only says who someone else is.
+- **It names the danger, not the readings** (owner, 2026-12-31): "Plasma fire in Arrivals. Leave at once", not a list of what each sensor shows.
 
 ### How it sounds
 
 **Slow, calm and unsettling, not robotic** (owner, 2026-12-31). It sounds like a person who is never hurried and never upset, whatever it is saying. HAL 9000 is the reference for the manner. Each character varies it slightly.
 
-- **Its radio lines are heard in your headset,** with a light radio sound. The rules are the text's: no headset or no channel, no voice (`comms.md` §6).
-- **Lines spoken from the core come from the core,** and carry and muffle like any sound in the world (`audio.md` §3).
+- **Its radio lines have no voice** (owner, 2026-12-31). They reach everyone on the channel, and hearing each one would spoil the voice for the moments it is meant for.
+- **Lines spoken aloud come from the camera or the core,** and carry and muffle like any sound in the world (`audio.md` §3).
 - **One line at a time.** An urgent line interrupts. A line that would come too late to matter stays text.
-- **The text is always there** (`comms.md` §1). The voice is an addition, with its own volume and a way to turn it off.
+- **The text is always there** (`comms.md` §1). When the camera that speaks is out of the picture, its words show at the edge of the screen on that side. The voice is an addition, with its own volume and a way to turn it off.
 
 **The voice tells you about its power, not its laws.** It drags and drops as the core's battery drains (§2). A tampered AI sounds exactly as it did before.
 
@@ -234,7 +262,7 @@ The AI is there from the start of every round, however many are playing, on a se
 |---|---|---|
 | 1 | The crew reports armed strangers at Engineering | Their names aren't on the manifest; the AI bolts the doors in their way |
 | 2 | An operative cuts the AI control wire on one door, and works its bolts by the wires | The AI no longer controls that door, or knows its state |
-| 3 | Another cuts power to the AI's room | It runs on its battery. Everyone with a headset hears its voice sag |
+| 3 | Another cuts power to the AI's room | It runs on its battery. Anyone it talks to hears its voice sag |
 | 4 | The battery runs out | Silence, until an engineer restores the power |
 
 **C — Something is wrong with the AI:**
@@ -262,7 +290,7 @@ The AI is there from the start of every round, however many are playing, on a se
 | The core's power and battery | Area and its APC (`area.md` §5), `electricity.md` |
 | Door control, and which doors | Area access and per-door exceptions (`area.md` §5), the access check and auth logs (`id-access.md` §6) |
 | Radio channels, speech near the core | `comms.md` §3, §6 |
-| Going-offline announcement | `comms.md` §8 |
+| Announcements: danger to all, on request, going offline | `comms.md` §8 |
 | Spoken voice | An addition to the text (`comms.md` §1, §10), heard as `audio.md` §3 says |
 | Alarms it reads | `atmospherics.md` §4–§5, `electricity.md` |
 | Who is crew | The crew manifest; hidden antagonists stay on it (`antagonist-content.md`) |
