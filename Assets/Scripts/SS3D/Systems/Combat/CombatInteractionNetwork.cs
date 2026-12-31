@@ -259,7 +259,7 @@ namespace SS3D.Systems.Combat
                 return;
             }
 
-            Ray aimRay = SeatedAim.ShotRay(gameObject, ServerEyePosition(), _hasMeleeAimRay, _meleeAimPoint);
+            Ray aimRay = SeatedAim.ShotRay(gameObject, ClimbRules.ShotOrigin(ServerEyePosition(), CombatAimRay.FallbackEyeHeight), _hasMeleeAimRay, _meleeAimPoint);
 
             // Aiming two guns: the second fires right after this one (DualWieldRules never pairs a flamethrower).
             RangedWeaponItemExtension offGun = null;
@@ -357,7 +357,7 @@ namespace SS3D.Systems.Combat
             weapon.GetMuzzleWorldPose(out Vector3 firePosition, out _);
             if (weapon.Profile.VisualStyle == RangedVisualStyle.Flame)
             {
-                ServerFireNapalm(weapon, aimRay, firePosition);
+                ServerFireNapalm(weapon, aimRay, ClimbRules.ShotOrigin(firePosition, CombatAimRay.FallbackEyeHeight));
                 return;
             }
 

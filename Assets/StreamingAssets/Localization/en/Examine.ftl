@@ -2302,7 +2302,7 @@ examine-assembly-table_frame_wood = A wooden table frame. Apply a wood plank or 
 
 examine-assembly-table_deconstruct = The top is screwed on, and the frame bolts are visible. Use a screwdriver to remove the top, or a wrench to dismantle it.
 
-examine-assembly-surface_cluttered = Clear the items resting on top before taking it apart.
+examine-assembly-surface_cluttered = Clear what's on top before taking it apart.
 
 examine-assembly-wrench_dismantle = Use a wrench to dismantle it.
 
@@ -3549,6 +3549,16 @@ action-pat_head = { $arg0 } gives { $arg1 } a pat on the head.
 action-shake = { $arg0 } tries to get { $arg1 } back up.
 
 action-helped_up = { $arg0 } helps { $arg1 } up.
+
+action-climb_start = { $arg0 } starts climbing onto the { $arg1 }.
+
+action-climbed = { $arg0 } climbs onto the { $arg1 }.
+
+action-climb_knocked_off = { $arg0 } knocks { $arg1 } off the { $arg2 }!
+
+action-climb_no_room = There's no room to stand up there.
+
+action-shatters_under = The { $arg1 } shatters under { $arg0 }!
 
 items-smoking-cigar_butt-name = Cigar Butt
 

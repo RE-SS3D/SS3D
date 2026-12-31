@@ -93,6 +93,11 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalClimbStart = "action.disposal_climb_start";
         public const string DisposalClimbed = "action.disposal_climbed";
         public const string DisposalClimbedOut = "action.disposal_climbed_out";
+        public const string ClimbStart = "action.climb_start";
+        public const string Climbed = "action.climbed";
+        public const string ClimbKnockedOff = "action.climb_knocked_off";
+        public const string ClimbNoRoom = "action.climb_no_room";
+        public const string ShattersUnder = "action.shatters_under";
         public const string DisposalStopped = "action.disposal_stopped";
         public const string DisposalStruggle = "action.disposal_struggle";
         public const string DisposalSlid = "action.disposal_slid";
@@ -358,6 +363,11 @@ namespace SS3D.Systems.ActionMessages
             { DisposalClimbStart, "{0} starts climbing into the {1}." },
             { DisposalClimbed, "{0} climbs into the {1}." },
             { DisposalClimbedOut, "{0} climbs out of the {1}." },
+            { ClimbStart, "{0} starts climbing onto the {1}." },
+            { Climbed, "{0} climbs onto the {1}." },
+            { ClimbKnockedOff, "{0} knocks {1} off the {2}!" },
+            { ClimbNoRoom, "There's no room to stand up there." },
+            { ShattersUnder, "The {1} shatters under {0}!" },
             { DisposalStopped, "Your movement has slowed to a stop. If you tried, you could probably struggle free." },
             { DisposalStruggle, "You push against the thin pipe walls..." },
             { DisposalSlid, "You slide past and are unable to keep your grip!" },
