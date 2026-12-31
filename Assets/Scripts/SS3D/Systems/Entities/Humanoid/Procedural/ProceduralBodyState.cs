@@ -73,6 +73,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public Vector3 SeatHandlesPivot;
         public Quaternion SeatHandlesTurn;
 
+        /// <summary>The body climbs onto furniture, or gets its balance back on top (<see cref="ClimbLayer"/>).</summary>
+        public ClimbPhase Climb;
+        /// <summary>Seconds into that phase, and how long it lasts.</summary>
+        public float ClimbElapsed;
+        public float ClimbSeconds;
+        /// <summary>The top it climbs onto, as it stands in the world.</summary>
+        public ClimbSurface ClimbTop;
+        /// <summary>This hand is empty and free, so it takes hold of the edge.</summary>
+        public bool ClimbsWithLeft;
+        public bool ClimbsWithRight;
+
         /// <summary>The worse arm's damage fraction.</summary>
         public readonly float InjuredArm => Mathf.Max(InjuredArmLeft, InjuredArmRight);
     }

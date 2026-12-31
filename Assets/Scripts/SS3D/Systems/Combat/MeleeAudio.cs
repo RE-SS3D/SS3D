@@ -78,6 +78,13 @@ namespace SS3D.Systems.Combat
         /// <summary>Server: a shove, at what was shoved.</summary>
         public static void ServerPlayShove(Vector3 position) => Play(Shove, position, ShoveVolume);
 
+        /// <summary>
+        /// Server: a thrown item on a body, where it hit. /tg/ plays the item's own <c>hitsound</c>, or its <c>genhit.ogg</c>
+        /// or <c>throwtap.ogg</c>, neither of which is imported; the blunt hits are the nearest.
+        /// </summary>
+        public static void ServerPlayThrownHit(Vector3 position, float volume) =>
+            Play(BluntHit[Random.Range(0, BluntHit.Length)], position, volume);
+
         /// <summary>Server: a swing that landed on nothing, at the swinging hand.</summary>
         public static void ServerPlayMiss(Vector3 position) => Play(Miss, position, MissVolume);
 

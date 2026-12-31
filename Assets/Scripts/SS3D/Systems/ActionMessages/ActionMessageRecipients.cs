@@ -10,6 +10,12 @@ namespace SS3D.Systems.ActionMessages
     /// </summary>
     public static class ActionMessageRecipients
     {
+        /// <summary>
+        /// The level a line goes out at. Nobody sees what someone does behind a locker's door or in a pipe, and the line would
+        /// name them: only whoever they do it to is told.
+        /// </summary>
+        public static ActionVisibility LevelFor(ActionVisibility level, bool actorShutAway) => actorShutAway ? ActionVisibility.TargetOnly : level;
+
         public static void Select<T>(
             ActionVisibility level,
             Vector3 origin,

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail on references to the old henkhooft/SS3D fork that should point at this repository.
 
-Development moved from henkhooft/SS3D into RE-SS3D/SS3D in November 2026. Links to the fork's
+Development moved from henkhooft/SS3D into SpaceStation3D/SS3D in November 2026. Links to the fork's
 releases, issues page, discussions or clone URL send players and contributors to the wrong place.
 Allowed anywhere: historical references to one fork PR or issue (`henkhooft/SS3D#123`,
 `.../henkhooft/SS3D/pull/123`, `.../issues/123`). Allowed files are listed below.
@@ -54,7 +54,7 @@ def main():
             if FORK.search(HISTORICAL.sub("", line)):
                 problems.append(f"{name}:{number}: {line.strip()[:160]}")
     if problems:
-        print("Links to the old henkhooft/SS3D fork (point them at RE-SS3D/SS3D, or write a historical")
+        print("Links to the old henkhooft/SS3D fork (point them at SpaceStation3D/SS3D, or write a historical")
         print("reference as henkhooft/SS3D#N):")
         print("\n".join(problems))
         return 1

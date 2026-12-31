@@ -7,6 +7,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Grabbing;
@@ -180,10 +181,10 @@ namespace SS3D.Systems.Entities.Humanoid
                 : _freeInteractions ??= new IInteraction[] { _dragInteractions[0], new ShoveInteraction(new BodyShove(this)) };
         }
 
-        /// <summary>The body's only interaction target: its drag's verbs, its hold's, and its handcuffs' whoever drags it.</summary>
+        /// <summary>The body's only interaction target: its drag's verbs, its hold's, its handcuffs' whoever drags it, and rolling out its own fire.</summary>
         public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
-            IInteraction[] drag = Grab.AddInteractions(CreateDragInteractions(interactionEvent), interactionEvent);
+            IInteraction[] drag = FireRollInteraction.AddTo(Grab.AddInteractions(CreateDragInteractions(interactionEvent), interactionEvent), this);
             return _restraint != null || TryGetComponent(out _restraint) ? _restraint.AddInteractions(drag) : drag;
         }
 

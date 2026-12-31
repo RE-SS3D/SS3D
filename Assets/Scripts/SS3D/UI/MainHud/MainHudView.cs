@@ -2,7 +2,9 @@ using System;
 using DG.Tweening;
 using SS3D.Core;
 using SS3D.Interactions;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Gamemodes;
+using SS3D.Systems.Health;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
 using SS3D.UI.MachineInterface;
@@ -352,10 +354,14 @@ namespace SS3D.UI.MainHud
         /// <summary>Shown at once, without the slide in: a preview window, which has no round to wait for.</summary>
         public void ShowImmediate() => SetVisibleImmediate(true);
 
-        /// <summary>Health, body and internals down the right edge (main-hud.md §5), read from the local body each frame.</summary>
+        /// <summary>
+        /// Health, body and internals down the right edge (main-hud.md §5), and whether the On fire alert names a key, read from the
+        /// local body each frame.
+        /// </summary>
         public void RefreshVitals(GameObject player)
         {
             _vitalsHud.Refresh(player, _vitals);
+            _alertStack?.NameRollKey(player != null && player.TryGetComponent(out HumanHealthController health) && FireRoll.MayRoll(health));
         }
 
         private void SetVisibleImmediate(bool visible)

@@ -4,7 +4,7 @@ param([switch]$CheckOnly, [int]$WaitPid = 0, [switch]$Restart)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2
 # The project's GitHub repository. Change it with Tools/updater/set_project_repo.py, never by hand.
-$Repo = 'RE-SS3D/SS3D'
+$Repo = 'SpaceStation3D/SS3D'
 # How long a move keeps retrying while another program has the file or folder open.
 $MoveRetrySeconds = 15
 

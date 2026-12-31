@@ -15,7 +15,7 @@ runs side by side, and regular public playtests try out whatever is new.
 
 | Goal | What you'll be able to do | Progress |
 |------|---------------------------|----------|
-| [A working station](#a-working-station) | Keep air, power, fire and structure in check, and take apart, rebuild or sabotage any of it | 5 of 12 done, 7 partial |
+| [A working station](#a-working-station) | Keep air, power, fire and structure in check, and take apart, rebuild or sabotage any of it | 6 of 12 done, 6 partial |
 | [Bodies and senses](#bodies-and-senses) | Move, fight, carry and get hurt as a physical body, and know only what you can see and hear | 3 of 10 done, 7 partial |
 | [Crew life](#crew-life) | Hold a job other people rely on, get paid, eat, drink, trade and keep the place running | 2 of 11 done, 9 partial |
 | [The story of a round](#the-story-of-a-round) | Traitors and operatives, arrests, disasters, and an evacuation that ends it | 3 of 9 done, 4 partial |
@@ -36,7 +36,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Gas network** | Run pumps, valves, filters and canisters, and re-route the pipes (all but laying new pipe works) | ✅✅🟡🟡🟡 |
 | 🟡 | **Power and light** | Start the generators, keep rooms lit, swap power cells and bulbs; a cut cable darkens a department until someone lays a new length | ✅✅✅✅✅✅✅🟡⬜⬜ |
 | ✅ | **Supermatter engine** | Start a supermatter engine and keep it from blowing up | ✅✅ |
-| 🟡 | **Fire** | Plasma burns, people catch fire, firelocks close and extinguishers put it out (rolling on the floor doesn't yet) | ✅✅🟡 |
+| ✅ | **Fire** | Plasma burns, people catch fire, firelocks close, and an extinguisher or a roll on the floor puts it out | ✅✅✅ |
 | 🟡 | **Building and repair** | Build and take apart walls, floors, windows, furniture and machines, and craft from what you find | ✅✅✅🟡 |
 | ✅ | **Seeing the works** | See pipes and cables under the floor, and walls through walls | ✅✅ |
 | ✅ | **Doors and hacking** | Open doors with your ID, pry them when the power is out, or open the panel and cut wires | ✅✅✅✅ |
@@ -72,7 +72,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Power and light | Pry an APC's cover, swap its power cell, and refill a drained cell in a cell charger |
 | ✅ | Supermatter engine | Start the supermatter: fill the loop with nitrogen, set its pump, filter and freezer, switch on the emitters |
 | ✅ | Supermatter engine | Start and keep a main engine running (the station's long-term power) |
-| 🟡 | Fire | Catch fire; stop, drop and roll |
+| ✅ | Fire | Catch fire; stop, drop and roll |
 | ✅ | Fire | Fire extinguisher |
 | ✅ | Fire | Contain a plasma fire: firelocks seal the room, then siphon or extinguish |
 | ✅ | Building and repair | Rebuild walls, windows and floors from sheets and tiles |
@@ -114,9 +114,9 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 
 | | Part | What it means for a player | |
 |---|---|---|---|
-| 🟡 | **Moving** | Walk, run, crawl, sit, and push off and drift in zero-g | ✅✅✅✅🟡 |
+| 🟡 | **Moving** | Walk, run, crawl, sit, climb onto tables, and push off and drift in zero-g | ✅✅✅✅🟡🟡 |
 | ✅ | **Hands and storage** | Pick up, use, throw, wear and stow things in bags, lockers and crates | ✅✅✅✅✅✅✅✅ |
-| 🟡 | **Dragging and shoving** | Pull bodies, crates and furniture, and shove people into walls (breaking free is by walking off) | ✅✅✅✅🟡🟡🟡 |
+| 🟡 | **Dragging and shoving** | Pull bodies, crates and furniture, and shove people into walls (breaking free is by walking off) | ✅✅✅✅✅🟡🟡🟡 |
 | 🟡 | **Fighting** | Shoot, swing and stun, with armor and limbs that matter (no spare magazines yet) | ✅✅✅🟡🟡🟡⬜⬜⬜⬜⬜ |
 | ✅ | **Wounds and dying** | Bleed, break bones, go into shock and die, unless someone treats you in time | ✅✅✅✅✅✅✅✅✅✅ |
 | ✅ | **Searching someone** | Take things off a body, or put them on it | ✅✅✅ |
@@ -134,6 +134,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Moving | Lie down or rest by choice |
 | 🟡 | Moving | Buckle to a chair or bed |
 | ✅ | Moving | Move in zero-g: push off structures, drift, throw to propel |
+| 🟡 | Moving | Climb onto a table or crate, walk along it, step off |
 | ✅ | Hands and storage | Pick up, drop, swap hands, use in hand |
 | ✅ | Hands and storage | Use a held item on a target |
 | ✅ | Hands and storage | Throw an item |
@@ -146,6 +147,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | Dragging and shoving | Shove: right-click in combat mode to push, knock down against a wall, make someone drop a held item |
 | 🟡 | Dragging and shoving | Grab: tighten a drag into a hold, then a choke; throw the person or slam them on a table |
 | 🟡 | Dragging and shoving | Resist: break a pull or grab, unbuckle, slip out of cuffs, stop-drop-roll |
+| ✅ | Dragging and shoving | Hide in a locker, or put or shove someone in; break out of a locked one |
 | ✅ | Dragging and shoving | Drag a patient or body back to medbay |
 | ✅ | Dragging and shoving | Deliver: drag the crate through the station to the department |
 | ✅ | Dragging and shoving | Carry the wounded to medbay, drag crates where they're needed |

@@ -22,7 +22,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - `Disposal/BoxCutter.cs` — the faster opening, offered by the item itself (`IInteractionSourceExtension`); `Parcel` and `FurnitureParcel.ServerUnwrap(cut)` do the difference. The saved sheet gathers onto a held roll (`Hands.ServerGather`, [inventory](inventory.md)). The shreds are a [cleaning](cleaning.md) `FloorLitter` prefab both hold by reference
 - `Disposal/DisposalTaggerMount.cs`, `DisposalTaggerSlot.cs` — the unit's hook: an open storage that takes only a tagger
 - A parcel's note is a `PaperMount` marked `OnParcel` ([paper](paper.md)), added by the parcel and furniture recipes
-- `Disposal/DisposalRide.cs` (`DisposalStow : IBodyStow`) with `Entities/Humanoid/Body/StowRegistry.cs` — what being inside does to a body; `Entities/Humanoid/StowedStep.cs` is the movement step's part ([body network](body-network.md))
+- `Disposal/DisposalRide.cs` (`DisposalStow : IBodyStow`) with `Entities/Humanoid/Body/StowRegistry.cs` — what being inside does to a body; `Entities/Humanoid/StowedStep.cs` is the movement step's part ([body network](body-network.md)). `Entities/Humanoid/Body/BodyExit.cs` puts whoever is let out on the first free spot on this side of the wall, for the unit and for a [locker](furniture.md)
 - `Disposal/DisposalStuffInteraction.cs`, `DisposalDropInInteraction.cs`, `DisposalMouth.cs` (thrown items), `TrashBag.cs` on `GatherBag.cs`, which the [plant bag](botany.md) shares through an `IGatherFilter` (its click gathers from an item or any floor point, over Drop; the janicart's vacuum calls `ServerVacuum`)
 - `Disposal/DisposalUnitLampView.cs`, `DisposalEffects.cs` (sounds, tossing), `DisposalTileAir.cs` (room air, booked to `MatterAccount.Disposal`)
 - `Furniture/DisposalBin.cs` — the unit and chute prefabs' size ceiling, interactions and animation. The chute rests in `DeliveryChuteShut` and plays `DeliveryChuteOpen` for what goes in (`DisposalUnit.ServerOpenDoors`, called by `DisposalChuteMouth` as a thing comes near and by `TookIn`; the flush moves no doors), both written by `DisposalUnitPrefabSetup`; its model comes from `Tools/export_trash_room.py`
@@ -56,7 +56,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - Another console that lists things and has buttons: implement `IMachinePanel` and add `MachinePanelInterfaceController`; no new window.
 - Something else that takes a load: implement `IDisposalElement`; it stands on a trunk and `DisposalSubSystem.Deliver` decides what it does. Building one asks `DisposalPipeAdjacencyConnector.CanCarryMachine`.
 - Something that takes a shoved body: implement `IShoveReceiver`. Something an item can be dragged onto off the HUD: `IItemDropReceiver`.
-- Something else that holds bodies out of sight: implement `IBodyStow` and register it with `StowRegistry`.
+- Something else that holds bodies out of sight: implement `IBodyStow` and register it with `StowRegistry`, as a [locker](furniture.md) does. One that has to be forced open is an `IResistStow`. What looks for people (creatures, self-opening doors) skips `StowRegistry.IsHidden`.
 
 ## Pitfalls
 

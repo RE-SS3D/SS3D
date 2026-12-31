@@ -11,6 +11,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         private const byte First = MeleeSwingAnimation.StruckFlinchCode + 1;
         private const byte Touches = 3;
 
+        /// <summary>The first code past the touches.</summary>
+        internal const byte End = First + (Touches * 2);
+
         public static byte Encode(HelpTouch touch, bool leftHand) => (byte)(First + ((byte)touch * 2) + (leftHand ? 1 : 0));
 
         /// <summary>The touch in a flinch's <paramref name="windup"/>; false for a hit.</summary>

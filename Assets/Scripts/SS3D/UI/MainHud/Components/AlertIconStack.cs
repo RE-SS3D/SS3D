@@ -40,6 +40,9 @@ namespace SS3D.UI.MainHud.Components
         Shock,
         Held,
         Choked,
+
+        /// <summary>The body itself burns, wherever it goes; <see cref="Fire"/> is the air around it.</summary>
+        Alight,
     }
 
     /// <summary>
@@ -85,6 +88,7 @@ namespace SS3D.UI.MainHud.Components
         public AlertSeverity Shock;
         public AlertSeverity Held;
         public AlertSeverity Choked;
+        public AlertSeverity Alight;
 
         public AlertSeverity this[AlertHazard hazard] => hazard switch
         {
@@ -108,6 +112,7 @@ namespace SS3D.UI.MainHud.Components
             AlertHazard.Shock => Shock,
             AlertHazard.Held => Held,
             AlertHazard.Choked => Choked,
+            AlertHazard.Alight => Alight,
             _ => AlertSeverity.None,
         };
     }
@@ -142,6 +147,7 @@ namespace SS3D.UI.MainHud.Components
             (AlertHazard.Shock, "Shock"),
             (AlertHazard.Held, "Held"),
             (AlertHazard.Choked, "Choked"),
+            (AlertHazard.Alight, "On fire"),
         };
 
         private readonly AlertChip[] _chips;
@@ -179,6 +185,21 @@ namespace SS3D.UI.MainHud.Components
             }
         }
 
+        /// <summary>
+        /// Every frame: the On fire chip names the resist key only while the key would roll the fire out. In a hold it does something
+        /// else, and floating nothing.
+        /// </summary>
+        public void NameRollKey(bool mayRoll)
+        {
+            foreach (AlertChip chip in _chips)
+            {
+                if (chip.Hazard == AlertHazard.Alight)
+                {
+                    chip.NameRollKey(mayRoll);
+                }
+            }
+        }
+
         private sealed class AlertChip : VisualElement
         {
             private const float BorderPulseDuration = 0.5f;
@@ -196,6 +217,7 @@ namespace SS3D.UI.MainHud.Components
             private Tween _borderTween;
             private float _borderPulse;
             private AlertSeverity _severity;
+            private bool _mayRoll;
 
             public AlertChip(AlertHazard hazard, string label, Sprite icon)
             {
@@ -224,8 +246,8 @@ namespace SS3D.UI.MainHud.Components
                 chipLabel.pickingMode = PickingMode.Ignore;
 
                 // A chosen state, not a passing hazard: say where it came from without a hover.
-                // And someone held has a way out, which the label names.
-                EnableInClassList("alert-chip--labelled", hazard is AlertHazard.Invincible or AlertHazard.Held or AlertHazard.Choked);
+                // And someone held or on fire has a way out, which the label names.
+                EnableInClassList("alert-chip--labelled", hazard is AlertHazard.Invincible or AlertHazard.Held or AlertHazard.Choked or AlertHazard.Alight);
 
                 Add(_box);
                 Add(chipLabel);
@@ -254,7 +276,7 @@ namespace SS3D.UI.MainHud.Components
                     _glyph.style.backgroundImage = new StyleBackground(InteractionIconLookup.Grab);
                 }
 
-                _label.text = severity == AlertSeverity.Good ? "Full" : gripped ? HeldLabel() : _name;
+                _label.text = severity == AlertSeverity.Good ? "Full" : gripped ? KeyLabel("resist") : _mayRoll ? KeyLabel("roll") : _name;
 
                 if (severity == AlertSeverity.Critical)
                 {
@@ -266,9 +288,18 @@ namespace SS3D.UI.MainHud.Components
                 }
             }
 
-            /// <summary>"Held - C to resist", by the key it is bound to now.</summary>
-            private string HeldLabel() => SubSystems.TryGet(out InputSubSystem input) && input != null
-                ? $"{_name} - {input.Resist.GetBindingDisplayString()} to resist"
+            public void NameRollKey(bool mayRoll)
+            {
+                if (_mayRoll != mayRoll)
+                {
+                    _mayRoll = mayRoll;
+                    _label.text = mayRoll ? KeyLabel("roll") : _name;
+                }
+            }
+
+            /// <summary>"Held - C to resist", "On fire - C to roll", by the key it is bound to now.</summary>
+            private string KeyLabel(string does) => SubSystems.TryGet(out InputSubSystem input) && input != null
+                ? $"{_name} - {input.Resist.GetBindingDisplayString()} to {does}"
                 : _name;
 
             // Pulses the box's rounded border color, and hunger's icon with it (owner, 2026-12-24). UITK has no CSS keyframe equivalent, so DOTween

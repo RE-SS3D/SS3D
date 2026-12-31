@@ -138,10 +138,10 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>Server (<see cref="BodyMover"/>): the body stands here at rest; the count makes the owner snap to it.</summary>
-        internal void ServerTeleport(Vector3 position, Quaternion rotation)
+        internal void ServerTeleport(Vector3 position, Quaternion rotation, float hold = 0f)
         {
             BodyMover.Place(transform, position, rotation);
-            BodyMoveStep.Teleport(ref _move, position, rotation);
+            BodyMoveStep.Teleport(ref _move, position, rotation, hold);
             _teleports++;
             _rootSmoother.Stop(transform);
             RememberStepped();
@@ -316,10 +316,7 @@ namespace SS3D.Systems.Entities.Humanoid
         [Replicate]
         private void Move(BodyMoveReplicate input, ReplicateState state = ReplicateState.Invalid, Channel channel = Channel.Unreliable)
         {
-            if (!StepsHere)
-            {
-                return;
-            }
+            if (!StepsHere) return;
 
             bool server = !IsOwner;
             uint doorSeenTick = input.SeenTick;
@@ -357,12 +354,13 @@ namespace SS3D.Systems.Entities.Humanoid
                     VehicleStep.Take(this, vehicle, _characterController, input, ref _move, deltaTime);
                     if (sideEffects) ShowStanding();
                 }
-                else if (input.Has(BodyMoveFlags.Walks) && (!server || ServerMayWalk()) && (server || _characterController.enabled))
+                else if (!ClimbStep.Holds(ref _move, deltaTime) && input.Has(BodyMoveFlags.Walks) && (!server || ServerMayWalk()) && (server || _characterController.enabled))
                 {
                     sprint = _move.Floating ? FloatStep(input, sideEffects, deltaTime) : WalkStep(input, server, sideEffects, deltaTime);
                 }
                 else
                 {
+                    ClimbStep.Fall(transform, _characterController, _move.Floating, deltaTime);
                     RestStep(input, sideEffects, deltaTime);
                 }
 
