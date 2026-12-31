@@ -24,8 +24,8 @@ namespace SS3D.Permissions
 
         /// <summary>
         /// What two names must share to be the same person's: letters and digits in lower case, as BYOND's <c>ckey()</c> does,
-        /// so "Ann_" is "ann". The marks on a letter count: in many scripts they are its vowel. What nobody can see doesn't. A name of
-        /// symbols only is compared as it is. Empty matches nobody.
+        /// so "Ann_" is "ann". The marks on a letter count: in many scripts they are its vowel. A mark on a symbol goes with the symbol,
+        /// and what nobody can see doesn't count. A name of symbols only is compared as it is. Empty matches nobody.
         /// </summary>
         public static string NameKey(string ckey)
         {
@@ -35,9 +35,21 @@ namespace SS3D.Permissions
             }
 
             StringBuilder key = new(ckey.Length);
+            bool isOnLetter = false;
             for (int i = 0; i < ckey.Length; i += WidthAt(ckey, i))
             {
-                if ((char.IsLetterOrDigit(ckey, i) || IsCombiningMark(ckey, i)) && !IsUnseen(ckey, i))
+                UnicodeCategory kind = CharUnicodeInfo.GetUnicodeCategory(ckey, i);
+                if (kind == UnicodeCategory.Format)
+                {
+                    continue; // The zero-width joiners stand between a letter and its marks.
+                }
+
+                if (!IsCombiningMark(kind))
+                {
+                    isOnLetter = char.IsLetterOrDigit(ckey, i) && !IsUnseen(ckey, i);
+                }
+
+                if (isOnLetter && !IsUnseen(ckey, i))
                 {
                     key.Append(ckey, i, WidthAt(ckey, i));
                 }
@@ -50,8 +62,8 @@ namespace SS3D.Permissions
         /// <summary>How many chars the character at <paramref name="i"/> takes: most scripts one, the newer ones two.</summary>
         private static int WidthAt(string text, int i) => char.IsSurrogatePair(text, i) ? 2 : 1;
 
-        private static bool IsCombiningMark(string text, int i) => CharUnicodeInfo.GetUnicodeCategory(text, i)
-            is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark;
+        private static bool IsCombiningMark(UnicodeCategory kind) =>
+            kind is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark;
 
         /// <summary>
         /// A letter, mark or symbol that is drawn as nothing at all: the Hangul fillers, the empty Braille cell, two Khmer vowels, the

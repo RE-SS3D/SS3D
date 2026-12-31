@@ -31,6 +31,13 @@ namespace SS3D.Tests.EditMode
         [TestCase("Ann", "Ann\uFE0F", true)]
         [TestCase("Ann", "A\u034Fnn\U000E0100", true)]
         [TestCase("Ann", "Ann\uD800", true)]
+        // A mark goes with what it sits on: the keycaps "#" and "*" differ in the symbol, and an accent on an underscore is no accent on Ann.
+        [TestCase("#\uFE0F\u20E3", "*\uFE0F\u20E3", false)]
+        [TestCase("#\uFE0F\u20E3", "#\uFE0F\u20E3", true)]
+        [TestCase("Ann", "Ann_\u0301", true)]
+        [TestCase("Ann", "\u0301Ann\u3164\u0301", true)]
+        [TestCase("Rene\uFE0F\u0301", "Ren\u00E9", true)]
+        [TestCase("\u09B0\u200D\u09CD\u09AF", "\u09B0\u09AF", false)]
         public void SameName_ReadsEveryScript_ButNothingUnseen(string a, string b, bool same) => Assert.AreEqual(same, BanRules.SameName(a, b));
 
         [TestCase("192.0.2.7", "192.0.2.7")]

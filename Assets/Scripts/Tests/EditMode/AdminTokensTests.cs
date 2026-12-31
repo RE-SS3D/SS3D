@@ -39,6 +39,7 @@ namespace SS3D.Tests.EditMode
         [TestCase("own_er", "s3cret", true)]
         [TestCase("owner", "s3cret", true)]
         [TestCase("owner", null, false)]
+        [TestCase("owner_\u0301", null, false)]
         [TestCase("bo_b", null, true)]
         [TestCase("anyone", null, true)]
         public void ANameLikeAnAdmins_NeedsThatAdminsToken(string ckey, string token, bool admitted)
