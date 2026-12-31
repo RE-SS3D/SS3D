@@ -216,6 +216,16 @@ namespace SS3D.Systems.ActionMessages
         private void TargetWarning(NetworkConnection connection, string key, string word, NetworkObject item) =>
             ClientWarningReceived?.Invoke(Format(key, word, string.Empty, Name(item)));
 
+        /// <summary>
+        /// Client: <see cref="Warn"/> for the local player, when their own client already knows why what they tried didn't work and
+        /// nothing goes to the server.
+        /// </summary>
+        public void WarnLocal(string key, string word = null, NetworkObject item = null)
+        {
+            if (this.RefuseOffClient()) return;
+            ClientWarningReceived?.Invoke(Format(key, word, string.Empty, Name(item)));
+        }
+
         // The actor isn't read; taking it out would change the message older clients know.
         [TargetRpc]
         private void TargetWord(NetworkConnection connection, string key, NetworkObject actor, string word)
