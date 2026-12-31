@@ -1,19 +1,30 @@
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using FishNet;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Gravity;
 using SS3D.Systems.Health;
+using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
+using SS3D.UI.MainHud;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace SS3D.Tests
 {
-    // Guards: deposited fuel hurts a real body and reaches the observer after firing stops, then expires.
+    // Guards: deposited fuel hurts a real body and reaches the observer after firing stops, then expires; and the resist key rolls a body's fire out, keeps it down when shaken, says so only when the roll did it, and is named by the alert only while it would roll.
     // Not cheaper because: the world-owned clock, health authority and buffered observer RPC need a spawned hub.
     [Category(TestCategories.Scenarios)]
     [Category("Napalm")]
@@ -54,6 +65,159 @@ namespace SS3D.Tests
             }
             finally { napalm.ClearFuel(); }
         }
+
+        [UnityTest]
+        public IEnumerator ResistKey_WhileBurning_DropsAndRollsItOut_ThenGetsUp()
+        {
+            NapalmSubSystem napalm = SubSystems.Get<NapalmSubSystem>();
+            HumanHealthController health = Body.GetComponent<HumanHealthController>();
+            Ragdoll ragdoll = Body.GetComponent<Ragdoll>();
+            BodyRestraint resist = Body.GetComponent<BodyRestraint>();
+            EntityInvincibility.ClearServer(InstanceFinder.ClientManager.Connection.ClientId);
+            EntityInvincibility.LocalPlayerInvincible = false;
+            Vector3 stood = Body.transform.position;
+            List<string> lines = new();
+            System.Action<InteractionNarration> heard = narration => lines.Add(narration.Key);
+            InteractionNarration.ServerNarrated += heard;
+            try
+            {
+                Assert.IsFalse(resist.RequestResist(), "Nothing to put out");
+                napalm.IgniteNearest(health, stood + (Vector3.up * 1.2f));
+                yield return WaitFor(() => NapalmSubSystem.IsAlight(health.NetworkObject), "the player's own game knows they burn", 1f);
+                float began = Time.time;
+                Assert.IsTrue(resist.RequestResist());
+                yield return WaitFor(() => ragdoll.IsKnockedDown, "they drop", 1f);
+                Transform hips = Body.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Hips);
+                float turned = 0f;
+                Quaternion last = hips.rotation;
+                while (NapalmSubSystem.IsAlight(health.NetworkObject) && Time.time - began < NapalmPatchSet.BurnSeconds)
+                {
+                    yield return null;
+                    turned += Quaternion.Angle(last, hips.rotation);
+                    last = hips.rotation;
+                }
+
+                float took = Time.time - began;
+                Debug.Log($"[NapalmScenarios] rolled the fire out in {took:F2}s, the hips turned {turned:F0} degrees, "
+                    + $"{Vector3.Distance(stood, Body.transform.position):F2} m from where they stood");
+                Assert.Less(took, 3.5f, "Rolling puts it out well before it burns out by itself");
+                Assert.Greater(turned, 360f, "They roll rather than lie there");
+                Assert.Contains(ActionMessageKeys.FireRolledOut, lines, "Everyone reads that they put themselves out");
+                yield return WaitFor(() => !ragdoll.IsKnockedDown && !ragdoll.IsGettingUp, "they get up by themselves", 6f);
+            }
+            finally
+            {
+                InteractionNarration.ServerNarrated -= heard;
+                napalm.ClearFuel();
+            }
+        }
+
+        // Guards: someone hosed down in the middle of a roll isn't said to put themselves out, and the key works again at once (PR 2083's review)
+        [UnityTest]
+        public IEnumerator PutOutBySomeoneElseMidRoll_NobodyIsCredited_AndTheKeyWorksAgainAtOnce()
+        {
+            NapalmSubSystem napalm = SubSystems.Get<NapalmSubSystem>();
+            HumanHealthController health = Body.GetComponent<HumanHealthController>();
+            BodyRestraint resist = Body.GetComponent<BodyRestraint>();
+            EntityInvincibility.ClearServer(InstanceFinder.ClientManager.Connection.ClientId);
+            EntityInvincibility.LocalPlayerInvincible = false;
+            List<string> lines = new();
+            System.Action<InteractionNarration> heard = narration => lines.Add(narration.Key);
+            InteractionNarration.ServerNarrated += heard;
+            try
+            {
+                napalm.IgniteNearest(health, Body.transform.position + (Vector3.up * 1.2f));
+                yield return WaitFor(() => NapalmSubSystem.IsAlight(health.NetworkObject), "they burn", 1f);
+                Assert.IsTrue(resist.RequestResist());
+                yield return WaitFor(() => IsRolling(health), "they roll", 1f);
+                yield return Hold(0.4f);
+                napalm.ServerDouse(_ => true);
+                yield return WaitFor(() => !IsRolling(health), "the water ends the roll", 1f);
+                CollectionAssert.DoesNotContain(lines, ActionMessageKeys.FireRolledOut, "Someone else put it out");
+
+                napalm.IgniteNearest(health, Body.transform.position + (Vector3.up * 0.3f));
+                yield return WaitFor(() => NapalmSubSystem.IsAlight(health.NetworkObject), "they burn again", 1f);
+                Assert.IsTrue(resist.RequestResist(), "The last fire doesn't hold the key");
+                yield return WaitFor(() => IsRolling(health), "they roll again", 1f);
+            }
+            finally
+            {
+                InteractionNarration.ServerNarrated -= heard;
+                napalm.ClearFuel();
+            }
+        }
+
+        // Guards: a shake takes six seconds off a knockdown, which stood a rolling body up in the middle of a roll (PR 2087's review)
+        [UnityTest]
+        public IEnumerator ShakenWhileRolling_TheyStayDownUntilTheRollEnds()
+        {
+            NapalmSubSystem napalm = SubSystems.Get<NapalmSubSystem>();
+            Entity dummy = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(
+                Body.transform.position + (Body.transform.forward * 0.8f), Quaternion.identity);
+            yield return Hold(0.5f);
+            EmptyHands(Body);
+            HumanHealthController health = dummy.GetComponent<HumanHealthController>();
+            Ragdoll ragdoll = dummy.GetComponent<Ragdoll>();
+            bool shaken = false;
+            System.Action<InteractionNarration> heard = narration => shaken |= narration.Key == HelpTouchRules.ShakeLine;
+            InteractionNarration.ServerNarrated += heard;
+            try
+            {
+                napalm.IgniteNearest(health, dummy.transform.position + (Vector3.up * 1.2f));
+                yield return WaitFor(() => NapalmSubSystem.IsAlight(health.NetworkObject), "the dummy burns", 1f);
+                Assert.IsTrue(FireRoll.ServerBegin(health), "it rolls");
+                yield return Hold(0.3f);
+                Assert.IsNull(Body.GetComponent<InteractionController>().RunInteractionForTesting(dummy.gameObject,
+                    ragdoll.transform.position + (Vector3.up * 0.2f), "HelpTouchInteraction", IntentType.Help));
+                bool stayed = true;
+                while (IsRolling(health))
+                {
+                    stayed &= ragdoll.IsKnockedDown;
+                    yield return null;
+                }
+
+                Assert.IsTrue(shaken, "It was shaken meanwhile");
+                Assert.IsTrue(stayed, "and stayed down until the fire was out");
+                yield return WaitFor(() => !ragdoll.IsKnockedDown, "then it gets up", 2f);
+            }
+            finally
+            {
+                InteractionNarration.ServerNarrated -= heard;
+                napalm.ClearFuel();
+            }
+        }
+
+        // Guards: the alert told a floating player to press C, which does nothing there (PR 2083's review)
+        [UnityTest]
+        public IEnumerator OnFire_TheAlertNamesTheKey_OnlyWhileItWouldRoll()
+        {
+            ChangesRoom = true;
+            NapalmSubSystem napalm = SubSystems.Get<NapalmSubSystem>();
+            GravitySubSystem gravity = SubSystems.Get<GravitySubSystem>();
+            HumanHealthController health = Body.GetComponent<HumanHealthController>();
+            EntityInvincibility.ClearServer(InstanceFinder.ClientManager.Connection.ClientId);
+            EntityInvincibility.LocalPlayerInvincible = false;
+            try
+            {
+                napalm.IgniteNearest(health, Body.transform.position + (Vector3.up * 1.2f));
+                yield return WaitFor(() => FireAlert() is { } label && label.StartsWith("On fire - ") && label.EndsWith(" to roll"), "the alert names the key", 2f);
+                gravity.ServerSetGravity(false);
+                yield return WaitFor(() => FireAlert() == "On fire", "afloat it doesn't", 3f);
+                Assert.IsFalse(Body.GetComponent<BodyRestraint>().RequestResist(), "as the key does nothing");
+            }
+            finally
+            {
+                gravity.ServerSetGravity(true);
+                napalm.ClearFuel();
+            }
+        }
+
+        private static bool IsRolling(HumanHealthController health) => health.TryGetComponent(out FireRoll roll) && roll.IsRolling;
+
+        /// <summary>What the On fire alert reads while it shows, or null.</summary>
+        private static string FireAlert() => SubSystems.Get<MainHudSubSystem>().GetComponent<UIDocument>().rootVisualElement
+            .Query<Label>(className: "alert-chip__label").ToList()
+            .FirstOrDefault(label => label.text.StartsWith("On fire") && label.parent.resolvedStyle.display == DisplayStyle.Flex)?.text;
 
         [UnityTest]
         public IEnumerator DousedFuel_GoesOut_OnlyWhereTheWaterLands()

@@ -35,6 +35,7 @@ namespace SS3D.UI.MainHud
         public Sprite this[Components.AlertHazard hazard] => hazard switch
         {
             Components.AlertHazard.Fire => Fire,
+            Components.AlertHazard.Alight => Fire,
             Components.AlertHazard.Hot => Hot,
             Components.AlertHazard.Cold => Cold,
             Components.AlertHazard.LowPressure => LowPressure,

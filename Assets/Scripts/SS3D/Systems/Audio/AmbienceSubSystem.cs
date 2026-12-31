@@ -35,6 +35,12 @@ namespace SS3D.Systems.Audio
         /// <summary>Air thin enough to count as space, for the space bed.</summary>
         private const float SpaceBedAir = 0.05f;
 
+        /// <summary>What the shut door of a locker lets through to whoever is in it, as a share of the air's own.</summary>
+        private const float ThroughDoor = 0.5f;
+
+        /// <summary>That door dulls the world this fast, a share a second.</summary>
+        private const float DoorFollowPerSecond = 4f;
+
         private readonly AmbienceScheduler _scheduler = new(new System.Random());
         private readonly ListenerAirTracker _air = new();
         private readonly AudioSource[] _windSources = new AudioSource[AudioAirState.WindLayerCount];
@@ -54,6 +60,7 @@ namespace SS3D.Systems.Audio
         private bool _nearStation = true;
         private float _occasionalVolume;
         private float _nextPollTime;
+        private float _door = 1f;
 
         /// <summary>Wind where the listener stands, in m/s, from this client's own atlas.</summary>
         public float ListenerWindSpeed => _air.WindSpeed;
@@ -108,6 +115,7 @@ namespace SS3D.Systems.Audio
             _nearStation = true;
             _occasionalVolume = 0f;
             _air.Reset();
+            _door = 1f;
             AudioSourceOcclusion.ListenerAir = _air.Air;
 
             SilenceSource(_activeSource);
@@ -189,7 +197,8 @@ namespace SS3D.Systems.Audio
                 DriveBreathing();
             }
 
-            AudioSourceOcclusion.ListenerAir = _air.Air;
+            _door = Mathf.MoveTowards(_door, StowRegistry.IsBehindDoor(_listenerTarget) ? ThroughDoor : 1f, DoorFollowPerSecond * Time.deltaTime);
+            AudioSourceOcclusion.ListenerAir = Around;
 
             DriveCrossfade();
             DriveAirBed();
@@ -256,8 +265,14 @@ namespace SS3D.Systems.Audio
             _inactiveSource = outgoing;
         }
 
-        /// <summary>How much of the ambience gets through: the air where the player stands, and their ears.</summary>
-        private float Heard => _air.Air * LocalHearing.Factor;
+        /// <summary>
+        /// How well sound carries to the player: the air where they stand, and the door of a locker they are shut in. Their own
+        /// breathing goes by the air alone.
+        /// </summary>
+        private float Around => _air.Air * _door;
+
+        /// <summary>How much of the ambience gets through: <see cref="Around"/>, and the player's own ears.</summary>
+        private float Heard => Around * LocalHearing.Factor;
 
         private void DriveCrossfade()
         {

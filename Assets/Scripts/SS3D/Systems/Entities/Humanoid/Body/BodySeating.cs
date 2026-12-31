@@ -144,6 +144,20 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         }
 
         /// <summary>
+        /// Whether a key may get <paramref name="body"/> up now: it sits, and on no vehicle that still moves, so nobody jumps off at
+        /// speed by accident (cleaning.md §4a). Any peer.
+        /// </summary>
+        public static bool MayGetUp(Component body)
+        {
+            if (!SeatRegistry.TryGetSeatOf(body.gameObject, out ISeat seat) || seat.Phase != SeatPhase.Seated)
+            {
+                return false;
+            }
+
+            return seat is not IVehicle || !body.TryGetComponent(out HumanoidLivingController rider) || DriveRules.MayGetOff(rider.StepVelocity.magnitude);
+        }
+
+        /// <summary>
         /// The owner, seated: the run key held for <see cref="SeatRules.HoldToStandSeconds"/> stands up (sent once per hold). The
         /// move keys spin or roll the seat in the body's own step (<see cref="SeatRules.Spin"/>).
         /// </summary>
@@ -163,8 +177,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             }
 
             // On a vehicle the run key brakes first, and gets off once it has stopped.
-            bool moving = seat is IVehicle && _body.TryGetComponent(out HumanoidLivingController rider) && !DriveRules.MayGetOff(rider.StepVelocity.magnitude);
-            _runHeldFor = runHeld && !moving ? _runHeldFor + deltaTime : 0f;
+            _runHeldFor = runHeld && MayGetUp(_body) ? _runHeldFor + deltaTime : 0f;
             if (!runHeld)
             {
                 _standSent = false;

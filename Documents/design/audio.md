@@ -167,6 +167,9 @@ as the air leaves, which tells you the air has gone before any alert does. Anyth
 tile stays faintly audible, like a sound felt through a suit. Personal audio (§4) is unaffected,
 because it was never carried by air.
 
+**A shut locker's door halves the world outside** for whoever is in it (`inventory-storage.md` §8): world
+sounds and ambience are dulled as by thin air, and your own body's sounds are not.
+
 ## 4. Personal audio — heartbeat, breathing, and internal cues
 
 Formalizes what `main-hud.md` §5 and `stamina.md` §4 already assume piecemeal: heartbeat audio for

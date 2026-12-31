@@ -5,6 +5,7 @@ using FishNet.Managing;
 using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Networking;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor;
@@ -117,7 +118,8 @@ namespace SS3D.Systems.Furniture
             IReadOnlyList<Entity> players = entities.SpawnedPlayers;
             for (int p = 0; p < players.Count; p++)
             {
-                if (players[p] != null)
+                // Nobody hidden in a locker or a disposal unit gives themself away by a door.
+                if (players[p] != null && !StowRegistry.IsHidden(players[p].gameObject))
                     _people.Add(new AirLockApproach(players[p]));
             }
 
