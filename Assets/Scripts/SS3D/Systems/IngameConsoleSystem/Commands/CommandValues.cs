@@ -60,8 +60,8 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
         }
 
         /// <summary>
-        /// What <see cref="CommandResolver.TryResolveItem"/> takes: kinds of bodies, then items by prefab name. Not the parts of
-        /// a suit, which are never on their own.
+        /// What <see cref="CommandResolver.TryResolveItem"/> takes: kinds of bodies, items by prefab name, then furniture. Not
+        /// the parts of a suit, which are never on their own.
         /// </summary>
         public static IEnumerable<CommandValue> Items(ServerRoleTypes role)
         {
@@ -89,6 +89,9 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             }
 
             values.AddRange(items.OrderBy(item => item.Value, StringComparer.OrdinalIgnoreCase));
+            values.AddRange(CommandResolver.Furniture()
+                .Select(tile => new CommandValue(tile.NameString, "furniture", "box"))
+                .OrderBy(tile => tile.Value, StringComparer.OrdinalIgnoreCase));
             return values;
         }
 

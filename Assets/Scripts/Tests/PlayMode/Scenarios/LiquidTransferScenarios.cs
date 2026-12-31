@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a mug fills at a sink by its amount, pours that into a bucket, steps its amount on the key and by its Amount list, fills from a water tank, steps on the use key and drinks into the stomach from its menu; a sealed can opens on the use key, then drinks (liquid-transfer-foundation PR1); a falling drinking glass breaks into a puddle, one set down doesn't, a thrown bottle keeps its drink until it lands, then breaks into its broken self that no longer pours or fills, and a falling beaker survives, and an empty syringe draws up from a beaker and injects its holder at once (PR2) · Not cheaper because: every verb runs through the server interaction pipeline with the held vessel as its source, the vessels' flags and steps come from their real prefabs, and breaking is a physics impact
+    // Guards: a mug fills at a sink by its amount, pours that into a bucket, steps its amount on the key and by its Amount list, fills from a water tank, steps on the use key and drinks into the stomach from its menu; a sealed can opens on the use key, then drinks (liquid-transfer-foundation PR1); a falling drinking glass breaks into a puddle, one set down doesn't, a thrown bottle keeps its drink until it lands, then breaks into its broken self that no longer pours or fills, and a falling beaker survives, one thrown at a wall leaves its water at the foot of it, and an empty syringe draws up from a beaker and injects its holder at once (PR2) · Not cheaper because: every verb runs through the server interaction pipeline with the held vessel as its source, the vessels' flags and steps come from their real prefabs, and breaking is a physics impact
     [Category(TestCategories.Scenarios)]
     public class LiquidTransferScenarios : ScenarioFixture
     {
@@ -280,6 +280,37 @@ namespace SS3D.Tests
             Assert.Greater(LitresAround(at) + LitresAround(thrown.transform.position), 0.1f, "its drink is on the floor");
             Assert.IsTrue(thrown != null, "the cup is whole");
             Assert.AreEqual(standing.CapacityMl, standing.CurrentVolumeMl, 0.5f, "one set down keeps its drink");
+        }
+
+        // Liquid that meets a wall is over the wall's own tile, which has no floor: it was lost to space. The
+        // stations' walls collide at their thin face, well inside the tile; testroom's own fill theirs. Spinning, as a throw
+        // does, the beaker tips in the air and flings its water at the wall; upright, it spills where it hits.
+        [UnityTest]
+        public IEnumerator ABeakerThrownAtAWall_LeavesItsWaterAtTheFoot([Values(0f, -9f)] float spin)
+        {
+            ChangesRoom = true;
+            Teleport(Body, new Vector3(2f, Body.transform.position.y, 1f));
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            for (int x = -1; x <= 1; x++)
+            {
+                Assert.IsTrue(tiles.CurrentMap.PlaceTileObject((TileObjectSo)tiles.GetAsset("DualGridSteelWall"), new Vector3(x, 0f, -2f),
+                    Direction.North, true, true, false, out _), "a wall goes up across the room");
+            }
+
+            yield return Hold(0.5f);
+            Item thrown = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.BeakerLarge, new Vector3(0f, 1.3f, -0.2f), Quaternion.identity);
+            SubstanceContainer beaker = thrown.GetComponent<SubstanceContainer>();
+            beaker.Add(MatterAccount.Admin, CoreReagents.Water, 200f);
+            yield return null;
+            Assert.IsTrue(thrown.ServerLaunch(new Vector3(0f, 1.5f, -7f), new Vector3(spin, 0f, 0f), continuous: true));
+            foreach (IThrowReleaseHandler handler in thrown.GetComponents<IThrowReleaseHandler>())
+            {
+                handler.ServerOnThrown(null);
+            }
+
+            yield return WaitFor(() => beaker.IsEmpty, "it spills in the air or where it hits");
+            yield return Hold(0.5f);
+            Assert.Greater(LitresAround(new Vector3(0f, 0f, -1f)), 0.15f, "and its water lies on this side of the wall");
         }
 
         // The spill flies a little from the mouth, so it may come down on a neighbouring tile.

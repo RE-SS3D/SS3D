@@ -17,7 +17,7 @@ A map whose `Verified` stamp is far behind `HEAD` may be stale: confirm its **St
 
 ## Art and icons
 
-- Art: [art-asset-index.md](Documents/art-asset-index.md) maps [RE-SS3D/SS3D-Art](https://github.com/RE-SS3D/SS3D-Art) sources to `Assets/Art/` paths; `art-available-for-import.json` lists what isn't imported yet. Rerun `python3 Tools/generate_art_index.py` after importing.
+- Art: [art-asset-index.md](Documents/art-asset-index.md) maps [SpaceStation3D/SS3D-Art](https://github.com/SpaceStation3D/SS3D-Art) sources to `Assets/Art/` paths; `art-available-for-import.json` lists what isn't imported yet. Rerun `python3 Tools/generate_art_index.py` after importing.
 - Icons: search [icon-index.md](Documents/icon-index.md) / `icon-index.json`; rerun `python3 Tools/generate_icon_index.py` after adding one. Every icon image (SVG/PNG) goes under `Assets/Art/Icons/`. An icon *catalog* ScriptableObject may sit beside its system, in a folder named differently from the image folder ([asset taxonomy](Documents/architecture/2026-07_asset-file-structure-taxonomy.md)).
 
 ## Scope: one delivery per branch

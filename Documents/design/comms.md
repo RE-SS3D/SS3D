@@ -35,7 +35,7 @@ Only walls, windows and closed doors block: what blocks sight (`fov.md`), plus g
 
 **A locker's door makes a voice sound twice as far off** to or from someone shut in it (`inventory-storage.md` §8): speech reads in full to 5 m and garbled to 7.5 m. A locker that stands between two people still never blocks. Nobody sees the typing dots (§5) of someone in there. /tg/ lets speech through a closet unchanged as far as we found; here it goes with the dulled sound inside (`audio.md` §3).
 
-**A line keeps the tier it was heard at.** Walking up to a speaker lets you hear their next line, not the one you already half-heard; walking away can still garble or hide a line on screen. **The listener's body caps it too:** a listener in critical hears speech muffled, and one who is unconscious, in cardiac arrest or dead hears nothing (/tg/'s unconscious mob hears nothing).
+**A line keeps the tier it was heard at.** Walking up to a speaker lets you hear their next line, not the one you already half-heard; walking away can still garble or hide a line on screen. **The listener's body caps it too:** a listener in critical hears speech muffled, and one who is unconscious, in cardiac arrest or dead hears nothing (/tg/'s unconscious mob hears nothing). Neither does one a bang has deafened, until about half their hearing is back (`health.md` §5a).
 
 The muffled tier is worth keeping deliberately even though it's the more complex option: a flat binary (audible / not) loses the "someone's talking, I can't quite make it out" tension that rewards moving closer, which is a genuinely good piece of social gameplay. A full physical propagation model (pressure, vents, open doors modulating range) is real engineering scope on top of atmospherics already simulated elsewhere in the game — worth flagging as a natural later hook once this base version is proven, not something to block v1 on.
 
@@ -138,6 +138,7 @@ Every headset is in the game. Most of these jobs aren't yet; each takes its head
 - **Binary is for robots and the AI**, whose radio is part of them, so they need no headset. They also have General, every department and Command, but not Syndicate or CentCom. /tg/'s silicons share a binary channel and hear the station's too.
 - **Announcements** (§8) reach every headset but the Syndicate's, and robots.
 - **The compose box offers only the channels your headset carries.** A line for a channel it lacks, typed with a slash word or sent after the headset came off, isn't sent, and you're told why. It is never spoken aloud instead: that would give away a private message.
+- **The deafened hear no radio**, announcements included, and miss what was said meanwhile: it isn't in their log either (`health.md` §5a). They can still talk on it.
 - **Ghosts hear every channel and talk on none** (`observer.md` §2).
 
 ## 7. Non-diegetic channels

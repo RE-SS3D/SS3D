@@ -261,7 +261,7 @@ namespace SS3D.Systems.Cleaning
         private void Throw(ushort reagent, float litres, Vector3 from, Vector3 velocity, float spread)
         {
             List<MixtureEntry> mess = Of(reagent, litres);
-            if (LiquidDrops.Land(from, velocity, out Vector3 landed, out _) && SubSystems.TryGet(out FloorLiquidSubSystem liquids))
+            if (SubSystems.TryGet(out FloorLiquidSubSystem liquids) && liquids.Moves.TryLand(from, velocity, out Vector3 landed))
             {
                 liquids.Moves.Pour(landed, MatterSite.External(MatterAccount.Metabolism), reagent, litres, FloorLiquidTileHeat.BodyKelvin);
             }
