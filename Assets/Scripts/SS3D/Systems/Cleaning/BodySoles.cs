@@ -131,7 +131,7 @@ namespace SS3D.Systems.Cleaning
         private void HandleFootLanded(FootState foot)
         {
             FloorLiquidKinds kinds = FloorLiquidKinds.Current;
-            if (!(foot.IsGaitStep || foot.LandedStumble) || kinds == null || !IsOnItsFeet()
+            if (!(foot.IsGaitStep || foot.LandedStumble) || kinds == null || !IsOnItsFeet() || ClimbRules.IsOffFloor(foot.PlantPoint.y)
                 || !SubSystems.TryGet(out FloorLiquidSubSystem liquids))
             {
                 return;
@@ -207,7 +207,7 @@ namespace SS3D.Systems.Cleaning
         {
             Vector3 feet = transform.position;
             Vector2Int tile = new(Mathf.RoundToInt(feet.x), Mathf.RoundToInt(feet.z));
-            if (_slippedOn == tile)
+            if (_slippedOn == tile || ClimbRules.IsOffFloor(feet.y))
             {
                 return;
             }

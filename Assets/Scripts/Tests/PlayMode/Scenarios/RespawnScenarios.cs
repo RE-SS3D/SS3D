@@ -6,6 +6,7 @@ using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Rounds;
 using UnityEngine;
@@ -47,6 +48,10 @@ namespace SS3D.Tests
                 SetRespawnRules(cooldownSeconds: 30);
                 yield return Console.Expect($"kill {ServerHelpers.LocalCkey}", "Player killed");
                 yield return WaitFor(IsGhost, $"life {life}: the dead player becomes a ghost");
+                // Playtest 2026-12-30: death took the corpse's inventory away, so only dummies could be searched.
+                Assert.IsTrue(CharacterExamineTargetUtility.TryResolveFromTransform(body.transform, out _, out HumanInventory worn),
+                    $"Life {life}: the corpse can be searched");
+                Assert.IsNotEmpty(worn.Containers, $"Life {life}: and has its slots");
 
                 Assert.IsFalse(SubSystems.Get<EntitySubSystem>().TryRespawn(InstanceFinder.ClientManager.Connection, out string refusal),
                     $"Life {life}: the cooldown refuses an early respawn");

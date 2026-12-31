@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Npc/, Assets/Scripts/SS3D/Systems/Navigation/
 > Entry points: NpcSubSystem, NpcActor, NpcBrain, GridPathfinder, NpcPrefabBuilder
 > Status: partial
-> Verified: 6f4369dee — 2026-12-21
+> Verified: b8fc0bbd6 — 2026-12-30
 
 # NPCs and navigation
 
@@ -36,8 +36,8 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 
 **Navigation** (`Systems/Navigation/`, depends on Tile only) is a tile-grid A*:
 - `GridPathfinder` is 8-connected with no corner cutting. It gives up after 1500 tiles (`MaxNodes`) or on a path longer than 80 tiles.
-- `TileNavGrid` reads `TileQueryService.TryGetOccupancy` live, once per tile per search. It applies `NavWalkability`: walls and shut doors block, and a flyer may cross space within 12 tiles of the map. A walker needs a plenum and is also blocked by `TileOccupancy.BlocksWalker`, which `TileOccupancyEvaluator` sets from a FurnitureBase tile object's `TileObjectSo.blocksWalkers` (not on a Draggable: those count where they stand). Tables, seats and floor vents leave it off, so walkers go under them (`WalkerBlockingAuditTests` holds the list).
-- A walker grid also takes `extraBlocked`, `NpcFootprints.IsBlocked`: the cells under every `Draggable` (a locker dragged across the room, a crate, the bomb), read from collider bounds once a frame. A Draggable tile object counts only if its asset has `blocksWalkers`, so walkers still pass under an office chair; creatures, dead or alive, never count. Navigation itself stays Tile-only.
+- `TileNavGrid` reads `TileQueryService.TryGetOccupancy` live, once per tile per search. It applies `NavWalkability`: walls and shut doors block, and a flyer may cross space within 12 tiles of the map. A walker needs a plenum and is also blocked by `TileOccupancy.BlocksWalker`, which `TileOccupancyEvaluator` sets from a FurnitureBase tile object's `TileObjectSo.blocksWalkers` (not on a Draggable: those count where they stand). Tables, seats (not the diner booth) and floor vents leave it off, so walkers go under them (`WalkerBlockingAuditTests` holds the list).
+- A walker grid also takes `extraBlocked`, `NpcFootprints.IsBlocked`: the cells under every `Draggable` (a locker dragged across the room, a crate, the bomb), read from collider bounds: at once for one that moved (after a `Physics.SyncTransforms`, or its colliders still stand where it was), and about once a second for the rest, as a part can move by itself (a locker's door). Measuring all of them every time was the server's largest single cost on Firststation (2026-12). A Draggable tile object counts only if its asset has `blocksWalkers`, so walkers still pass under an office chair; creatures, dead or alive, never count. Navigation itself stays Tile-only.
 - `NpcNavigator` shares one pathfinder and allows one search per tick (`MaxSearchesPerTick`, 30 a second).
 - Pets don't search at all: their steps are `NpcLocalStep` (best free neighbour, no corner cutting) over the navigator's `Walkers` area.
 - The mover re-reads its next two path tiles every tick, so a door that shuts makes it re-path.
@@ -167,6 +167,7 @@ Rerun with rats 2026-12-12, every player invincible (100 hostile rats killed the
 - **Scenario teardown despawns NPCs.** A carp left alive hunts the next scenario's host and throws off timing tests: `ScenarioFixture.DespawnScenarioObjects` handles `NpcActor`. Hit 2026-12-11.
 - **Hover height is absolute.** The floor is at y = 0 (`TileQueryService.TileToWorld`), and the profile's heights are measured from it. A map with floors at other heights needs the mover to read the floor's height.
 - **Physics can't keep the mover out of walls.** Walls and tables are both on Default, and no prefab uses the `Walls` layer, so a cast on Walls hits nothing (carp flew into walls, 2026-12-11) and one on Default sticks over every table. `NpcClearance` asks the tile grid instead, every tick.
+- **A step can be longer than the body.** A rat run by a player goes 0.167 m a tick on a 0.15 m radius, so its middle lands inside the wall. `NpcClearance.Keep` leaves alone only the tile the middle was in before the move (`from`), for a door that shut on it; it once excused the tile it had just entered, and rats ran through every wall (playtest 2026-12). Always pass `from` for a move.
 - **An open tile isn't an open way in.** A glass pane closes one side of a tile that is otherwise floor, so `IsPassableNow` says yes on both sides of it. Anything that moves a creature must also ask about the side between the two tiles: `NpcNavigator.IsSealedNow`, or `NpcLocalStep.IsSealedStep` for a step that may be diagonal. Anything else that reaches across a tile's side (a bot's mop, a carried machine) asks `TileCrossing`. `NpcClearance` holds the body off the glass, player-driven creatures included.
 - **The brain thinks five times a second, the body moves thirty.** Anything the mover steers by must be read live (the quarry's transform), or it turns and stops in bursts.
 

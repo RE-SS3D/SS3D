@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/UI/Shell/
 > Entry points: UiShellSubSystem, UiLayer, IUiSurface, UiShellAssetCatalog, HudSettings, HudFrame, HudMover
 > Status: partial
-> Verified: e2f86cf20 — 2026-11-05
+> Verified: 5bd647ee7 — 2026-12-30
 
 # UI shell
 
@@ -85,6 +85,7 @@ Each element sits in a `HudFrame`, a screen-sized, pick-through wrapper that app
 
 ## Pitfalls
 
+- **`PanelSettings` are constant *pixel* size.** Constant physical size multiplies in the desktop's scaling (`Screen.dpi` / 96) on top of the screen-size factor and UI Scale: a 4K TV at Windows' 300 % drew the HUD three times too big, and the smallest UI Scale couldn't undo it (playtest, 2026-12-30). `PanelScaleAuditTests` guards it.
 - **UI Toolkit font assets are static atlases.** A dynamic atlas rewrites its asset with every new glyph drawn, which churned git after each play session. `SS3D → Build → Bake Static UI Fonts` (`UiFontBaker`) bakes every `FontAsset` under `Assets/Content/Systems/UI` with `UiFontFallbacks.Characters` and records its source font; at runtime `UiFontFallbacks` adds an unsaved dynamic fallback for anything else (chat in other scripts). After adding a UI font asset or a character your UI uses, run the bake and commit the result.
 - USS does not support `:first-child` / `:last-child`; sibling spacing requires explicit modifier classes. Unsupported selectors are ignored and leave unwanted edge margins.
 - **`Application` inside `SS3D.*` namespaces resolves to the `SS3D.Application` namespace**, not `UnityEngine.Application`, in assemblies that reference it (`SS3D.Systems`, `SS3D.Editor`). Write `UnityEngine.Application.…` there.

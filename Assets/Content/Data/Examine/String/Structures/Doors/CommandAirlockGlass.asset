@@ -13,24 +13,8 @@ MonoBehaviour:
   m_Name: CommandAirlockGlass
   m_EditorClassIdentifier: 
   Type: 0
-  Name:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: structures.doors.command_airlock_glass.name
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
-  Description:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: structures.doors.command_airlock_glass.desc
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
+  NameKey: structures.doors.command_airlock_glass.name
+  DescriptionKey: structures.doors.command_airlock_glass.desc
   DetailedImageSize: {x: 260, y: 175}
   references:
     version: 2

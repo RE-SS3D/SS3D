@@ -257,7 +257,7 @@ Freestanding furniture reuses the same physical assembly graph and tile placemen
 | Lockers with a lock: secure, departmental, reinforced and syndicate (taken apart only) | Not craftable (see exclusions below) | — | Welder (4 s → 2 steel sheets; 6 s → 2 reinforced steel sheets for the reinforced ones; requires open, unlocked, empty, unbolted) | `closets.dm` / `secure_closets.dm` |
 
 **Intentional deviations & exclusions:**
-- **Surface clutter guard (3D safety):** tables refuse tabletop removal and wrench dismantling while loose items or a machine rest on their surface so items do not fall unexpectedly or clip through a replaced tile.
+- **Surface clutter guard (3D safety):** tables refuse tabletop removal and wrench dismantling while loose items, a machine or a person rest on their surface so nothing falls unexpectedly or clips through a replaced tile. A table destroyed under someone drops them to the floor, unhurt.
 - **Empty-locker welder gate (3D safety):** SS3D requires lockers to be emptied before welding them apart (rather than `/tg/`'s spill-on-deconstruct) so players cannot accidentally weld apart a stocked locker and scatter dozens of items into walls or floor seams.
 - **No free stock or privileged access:** only lockers with no lock and no stock can be built from steel sheets. Those with a lock can only be **taken apart** until locks and access can be assembled.
 - **Carpet tile reuse:** a crowbar pries a red carpet up into stackable carpet tiles, so a poker table uses real carpet, as in /tg/.

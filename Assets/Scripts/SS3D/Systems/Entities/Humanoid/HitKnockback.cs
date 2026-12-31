@@ -42,13 +42,17 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        public static void ServerApply(Ragdoll ragdoll, Vector3? hitFrom, float shoveShare)
+        /// <summary>Returns the push it gave, in m/s: zero for none.</summary>
+        public static Vector3 ServerApply(Ragdoll ragdoll, Vector3? hitFrom, float shoveShare)
         {
-            if (ragdoll != null
-                && TryGetPush(ragdoll.transform.position, hitFrom, shoveShare, ragdoll.Presentation == BodyPresentationState.Locomotion, out Vector3 push))
+            if (ragdoll == null
+                || !TryGetPush(ragdoll.transform.position, hitFrom, shoveShare, ragdoll.Presentation == BodyPresentationState.Locomotion, out Vector3 push))
             {
-                ragdoll.ServerApplyBlast(push, false);
+                return Vector3.zero;
             }
+
+            ragdoll.ServerApplyBlast(push, false);
+            return push;
         }
 
         /// <summary>

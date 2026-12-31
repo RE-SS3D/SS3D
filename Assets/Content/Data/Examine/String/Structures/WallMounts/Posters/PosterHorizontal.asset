@@ -13,24 +13,8 @@ MonoBehaviour:
   m_Name: PosterHorizontal
   m_EditorClassIdentifier: 
   Type: 1
-  Name:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: structures.wall_mounts.posters.poster_horizontal.name
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
-  Description:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: structures.wall_mounts.posters.poster_horizontal.desc
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
+  NameKey: structures.wall_mounts.posters.poster_horizontal.name
+  DescriptionKey: structures.wall_mounts.posters.poster_horizontal.desc
   DetailedImageSize: {x: 320, y: 215}
   DetailedImageRange:
     Horizontal: 1.5

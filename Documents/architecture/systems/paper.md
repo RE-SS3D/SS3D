@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Paper/, Assets/Content/WorldObjects/Items/Functional/Generic/Paper/ and /Stamps/, Assets/Art/Font/Fonts/Paper/, Assets/Art/Textures/Items/Paper/Stamps/
 > Entry points: NetworkedCanvas, Paper (Read / Write, Crumple, Fold, Put together), PaperForm, PaperStack, PaperEditorController, PaperPrefabSetup.SetupAll (editor recipe)
 > Status: partial
-> Verified: 10db04bb3 — 2026-12-23
+> Verified: b8fc0bbd6 — 2026-12-30
 
 # Paper and networked canvases
 
@@ -129,7 +129,7 @@ line. A blank page saves nothing. A mapper's door note, or a pre-filled form, su
   - a draft is capped at 16 KB and 32 edits;
   - a side is capped at 2,000 characters, 96 edits, 4,096 points, 16 stamps and 48 KB;
   - the unpacker never allocates past the bytes it was given.
-- **Client (`PaperSurface`, `CanvasBaker`, `CanvasTexturePool`):**
+- **Client (`PaperSurface`, `CanvasBaker`, `CanvasTexturePool`; the surface is off on a dedicated server):**
   - a side is redrawn only after it changes;
   - it's redrawn only while its renderer is on screen within 12 m;
   - checks run four times a second;

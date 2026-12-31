@@ -208,7 +208,7 @@ namespace SS3D.Systems.BugReports
                 ckey = ckey,
                 reason = BugReportText.Clamp(message.Reason, 16),
                 summary = BugReportText.Clamp(message.Summary, BugReportText.MaxSummaryLength),
-                details = BugReportText.Clamp(message.Details, BugReportText.MaxDetailsLength),
+                details = BugReportText.ClampAutoDetails(message.Reason, message.Details),
                 logTail = BugReportText.ClampLog(message.LogTail),
                 version = BugReportText.Clamp(message.Version, 80),
                 os = BugReportText.Clamp(message.Os, 120),

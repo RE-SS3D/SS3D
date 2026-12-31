@@ -7,8 +7,8 @@ using UnityEngine;
 namespace SS3D.Systems.Combat
 {
     /// <summary>
-    /// What a body wears, outermost first, read from its own slots. Not from <see cref="HumanInventory"/>, which a dead
-    /// player's body loses (<see cref="Entities.Human"/>) while its armor and suit go on covering it.
+    /// What a body wears, outermost first, read from its own slots: a corpse's armor and suit go on
+    /// covering it.
     /// </summary>
     public sealed class WornGear
     {

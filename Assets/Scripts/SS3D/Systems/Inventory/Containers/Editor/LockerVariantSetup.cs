@@ -8,14 +8,12 @@ using SS3D.Systems.IdAccess;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor;
 using UnityEditor;
-using UnityEditor.Localization;
 using UnityEditor.AddressableAssets;
 using UnityEngine;
-using UnityEngine.Localization;
-using UnityEngine.Localization.Tables;
 using Object = UnityEngine.Object;
 using AssetDatabase = UnityEditor.AssetDatabase;
 using ItemDatabase = SS3D.Data.AssetDatabases.AssetDatabase;
+using SS3D.Localization;
 
 namespace SS3D.Systems.Inventory.Containers.Editor
 {
@@ -90,12 +88,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(Model);
             Transform[] parts = model.GetComponentsInChildren<Transform>(true);
             ItemDatabase items = AssetDatabase.LoadAssetAtPath<ItemDatabase>("Assets/Content/Data/Databases/Items.asset");
-            StringTable strings = (StringTable)LocalizationEditorSettings.GetStringTableCollection("Examine")
-                .GetTable(new LocaleIdentifier("en"));
             int changed = 0;
             foreach (Variant variant in Variants)
             {
-                if (SetupVariant(variant, parts, items, strings))
+                if (SetupVariant(variant, parts, items))
                 {
                     changed++;
                 }
@@ -113,7 +109,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             return changed;
         }
 
-        private static bool SetupVariant(Variant variant, Transform[] parts, ItemDatabase items, StringTable strings)
+        private static bool SetupVariant(Variant variant, Transform[] parts, ItemDatabase items)
         {
             string path = Prefabs + variant.Name + ".prefab";
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -123,7 +119,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 || prefab.transform.Find("Body").GetComponent<MeshFilter>().sharedMesh != body.GetComponent<MeshFilter>().sharedMesh;
             if (incompleteGeometry)
             {
-                ExamineData examine = CreateExamine(variant, strings);
+                ExamineData examine = CreateExamine(variant);
                 prefab = SaveCabinet(variant, parts, body, leaf, examine, path, prefab == null);
             }
 
@@ -253,7 +249,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             swing.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static ExamineData CreateExamine(Variant variant, StringTable strings)
+        private static ExamineData CreateExamine(Variant variant)
         {
             string path = Examine + variant.Name + ".asset";
             ExamineData examine = AssetDatabase.LoadAssetAtPath<ExamineData>(path);
@@ -264,14 +260,12 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
             const string keyPrefix = "furniture.storage.lockers.";
             string key = keyPrefix + variant.Name.ToLowerInvariant();
-            strings.AddEntry(key + ".name", variant.Label);
-            strings.AddEntry(key + ".desc", "A cabinet for storing equipment.");
-            EditorUtility.SetDirty(strings);
-            EditorUtility.SetDirty(strings.SharedData);
+            FluentSource.UpsertEnglish(key + ".name", variant.Label);
+            FluentSource.UpsertEnglish(key + ".desc", "A cabinet for storing equipment.");
 
             examine = Object.Instantiate(AssetDatabase.LoadAssetAtPath<ExamineData>(Examine + "Locker.asset"));
-            examine.Name = new LocalizedString("Examine", key + ".name");
-            examine.Description = new LocalizedString("Examine", key + ".desc");
+            examine.NameKey = key + ".name";
+            examine.DescriptionKey = key + ".desc";
             AssetDatabase.CreateAsset(examine, path);
             return examine;
         }

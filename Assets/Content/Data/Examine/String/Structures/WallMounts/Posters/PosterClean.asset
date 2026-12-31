@@ -13,24 +13,8 @@ MonoBehaviour:
   m_Name: PosterClean
   m_EditorClassIdentifier: 
   Type: 1
-  Name:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: structures.wall_mounts.posters.poster_clean.name
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
-  Description:
-    m_TableReference:
-      m_TableCollectionName: Examine
-    m_TableEntryReference:
-      m_KeyId: 0
-      m_Key: structures.wall_mounts.posters.poster_clean.desc
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
+  NameKey: structures.wall_mounts.posters.poster_clean.name
+  DescriptionKey: structures.wall_mounts.posters.poster_clean.desc
   DetailedImageSize: {x: 213, y: 320}
   DetailedImageRange:
     Horizontal: 1.5

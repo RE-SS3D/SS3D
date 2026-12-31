@@ -255,7 +255,7 @@ namespace SS3D.Systems.Entities
         public Entity ServerSpawnCombatDummy(Vector3 position, Quaternion rotation)
         {
             if (this.RefuseOnClient()) return null;
-            return CombatDummySpawner.Spawn(this, _humanPrefab, position, rotation);
+            return _emptiedBodies.Track(CombatDummySpawner.Spawn(this, _humanPrefab, position, rotation));
         }
 
         /// <summary>Spawns a combat dummy that looks like a random crew member (<see cref="CombatDummySpawner.SpawnRandom"/>).</summary>
@@ -263,7 +263,7 @@ namespace SS3D.Systems.Entities
         {
             job = default;
             if (this.RefuseOnClient()) return null;
-            return CombatDummySpawner.SpawnRandom(this, _humanPrefab, position, rotation, out job);
+            return _emptiedBodies.Track(CombatDummySpawner.SpawnRandom(this, _humanPrefab, position, rotation, out job));
         }
 
         /// <summary>
