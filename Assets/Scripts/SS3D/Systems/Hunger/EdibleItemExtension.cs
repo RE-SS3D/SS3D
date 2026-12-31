@@ -15,7 +15,7 @@ namespace SS3D.Systems.Hunger
     /// Makes an item food (hunger.md §3): eaten in bites from the hand, each taking <see cref="NutritionPerBite"/> points of
     /// hunger away. The last bite uses the item up and puts what it leaves behind, if anything, in the same hand.
     /// </summary>
-    public sealed class EdibleItemExtension : InteractionTargetNetworkBehaviour, IExamineContentProvider
+    public sealed class EdibleItemExtension : InteractionTargetNetworkBehaviour, IInteractionSourceExtension, IExamineContentProvider
     {
         [SerializeField, Range(1, HungerState.Max)]
         [Tooltip("Points of hunger a bite takes away: one is a minute's worth.")]
@@ -60,6 +60,20 @@ namespace SS3D.Systems.Hunger
         }
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => new IInteraction[] { new EatInteraction() };
+
+        /// <summary>Held, on somebody else: a bite for them.</summary>
+        public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
+        {
+            FeedInteraction feed = new();
+            foreach (IInteractionTarget target in targets)
+            {
+                if (feed.IsFor(context.WithTarget(target)))
+                {
+                    interactions.Add(new InteractionEntry(target, feed));
+                    return;
+                }
+            }
+        }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {

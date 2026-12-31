@@ -86,6 +86,13 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public const int TakeCigarette = 21;
 
         /// <summary>
+        /// Food or a drink held to someone's mouth (hunger.md §3): the locker tap's take and timing under its own index, as
+        /// <see cref="Shove"/> is the reach's. The body steps in to them, and the hand stays there for as long as the server has it
+        /// give them something (<c>Hand.FeedingTo</c>).
+        /// </summary>
+        public const int ToMouth = 22;
+
+        /// <summary>
         /// The held injector into the body's own thigh (chemistry §9): the storage reach's move (<see cref="StorageSpot.Thigh"/>),
         /// so it has no take.
         /// </summary>
@@ -97,6 +104,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// </summary>
         public const int Jab = 24;
         public const int JabOnFloor = 25;
+
+        /// <summary><see cref="ToMouth"/> for someone on the floor: the pickup's bend down to them, under its own index.</summary>
+        public const int ToMouthOnFloor = 26;
 
         /// <summary>Items and drop points lower than this above the feet use the floor clips.</summary>
         public const float FloorHeight = 0.5f;
@@ -268,7 +278,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// to the actual spot) instead of their clip. The clip's contact time still sets when the hand arrives, so
         /// the server's timing is unchanged.
         /// </summary>
-        public static bool UsesReachIk(int index) => index is Reach or Shove or FloorPickup or FloorPutDown or IntoThigh or JabOnFloor;
+        public static bool UsesReachIk(int index) => index is Reach or Shove or FloorPickup or FloorPutDown or IntoThigh or JabOnFloor or ToMouthOnFloor;
 
         /// <summary>A held loop (kneel, wall work): replicated state for a step's duration, not a oneshot.</summary>
         public static bool IsHold(int index) => TryGetClip(index, out Clip clip) && clip.HoldParameter != null;
@@ -280,7 +290,13 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 return true;
             }
 
-            index = index switch { Shove or IntoThigh => Reach, Jab => LockerTap, JabOnFloor => FloorPickup, _ => index };
+            index = index switch
+            {
+                Shove or IntoThigh => Reach,
+                ToMouth or Jab => LockerTap,
+                ToMouthOnFloor or JabOnFloor => FloorPickup,
+                _ => index,
+            };
             if (index >= 0 && index < All.Length)
             {
                 clip = All[index];
@@ -320,6 +336,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             InteractionClip.LockerDoor => closesLocker ? LockerClose : LockerOpen,
             InteractionClip.LockerTap => LockerTap,
             InteractionClip.HoldOut => heightAboveFeet < FloorHeight ? FloorPickup : LockerTap,
+            InteractionClip.ToMouth => heightAboveFeet < FloorHeight ? ToMouthOnFloor : ToMouth,
             InteractionClip.IntoThigh => IntoThigh,
             InteractionClip.Jab => heightAboveFeet < FloorHeight ? JabOnFloor : Jab,
             InteractionClip.LightSwitch => LightSwitch,

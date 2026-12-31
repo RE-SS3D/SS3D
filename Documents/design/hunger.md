@@ -45,7 +45,7 @@ The speeds are starting values for playtests to tune.
 
 **Bites let you stop.** A half-eaten meal keeps its remaining bites and can be put down, handed over or finished later. Examining it says that it has been bitten into.
 
-**You feed yourself only.** You eat what you hold, as with drinking.
+**You can feed someone else** (/tg/ `edible.dm`, `EAT_TIME_FORCE_FEED`; `chemistry.md` §9 has the same for drinks). Food clicked on them, in help, gives them one bite after 3 seconds. You step in, or crouch to someone on the floor, and hold it to their mouth for as long as that takes, so everyone sees who is being fed (owner, 2026-12-31). Those near read it as it starts, so nobody is fed unawares, and either of you moving stops it. Someone unconscious can be fed, someone dead can't, and a full body refuses the bite.
 
 | Food | Bites | Nutrition a bite | Total |
 |---|---|---|---|
@@ -146,7 +146,6 @@ This keeps one player from clearing out the kitchen, and makes being full a fact
 - **Benefits of being well fed.**
 - Thirst, and nutrition from drinks or reagents
 - Cooking, slicing ingredients and growing food
-- Feeding someone else
 - Poisoned, spoiled or drugged food
 - Vomiting making you hungry
 - Hunger for creatures and for species other than humans
