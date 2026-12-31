@@ -5,7 +5,7 @@
     run_trial.py --model NAME [--thinking on]    run them all three times and write a report
 
 Any OpenAI-style service works (--url). The key comes from STATION_AI_KEY; without it no key header is sent, for a
-proxy that adds one. Each run costs money.
+proxy that adds one. Claude models (claude-...) use the anthropic library and its own sign-in instead. Each run costs money.
 """
 import argparse, concurrent.futures as cf, json, os, re, statistics, sys, time, urllib.error, urllib.request
 from pathlib import Path
@@ -92,7 +92,40 @@ def grade(st, sit, raw):
     return bad
 
 
+def ask_claude(args, msgs):
+    """Claude's own API, through its library (pip install anthropic). It thinks by default; --effort sets how much."""
+    import anthropic
+    client = anthropic.Anthropic(max_retries=0, timeout=60)
+    extra = {"thinking": {"type": "adaptive" if args.thinking == "on" else "disabled"}} if args.thinking != "leave" else {}
+    # The small talk is the same in every situation, as an earlier log is in a round: cache up to its end.
+    text = msgs[1]["content"]
+    split = len("\n".join(text.split("\n")[:args.quiet + 1]))  # the heading, then one line per piece of small talk
+    head, tail = text[:split], text[split:]
+    cached = {"cache_control": {"type": "ephemeral"}}
+    for attempt in range(6):
+        t = time.monotonic()
+        try:
+            m = client.messages.create(
+                model=args.model, max_tokens=4000, output_config={"effort": args.effort},
+                system=[{"type": "text", "text": msgs[0]["content"], **cached}],
+                messages=[{"role": "user", "content": [{"type": "text", "text": head, **cached}, {"type": "text", "text": tail}]}],
+                **extra)
+            break
+        except anthropic.RateLimitError:
+            if attempt == 5:
+                raise
+            time.sleep(10)  # waiting for the account's limit isn't counted as reply time
+    sec = time.monotonic() - t
+    u = m.usage
+    hit, wrote = u.cache_read_input_tokens or 0, u.cache_creation_input_tokens or 0
+    use = {"prompt_cache_hit_tokens": hit, "prompt_tokens": hit + u.input_tokens + wrote * 1.25, "completion_tokens": u.output_tokens}
+    text = "".join(b.text for b in m.content if b.type == "text")
+    return text if m.stop_reason == "end_turn" else f"[stopped: {m.stop_reason}] {text}", use, sec
+
+
 def ask(args, msgs):
+    if args.model.startswith("claude"):
+        return ask_claude(args, msgs)
     body = {"model": args.model, "messages": msgs, "response_format": {"type": "json_object"}, "max_tokens": 4000}
     if args.thinking != "leave":
         body["thinking"] = {"type": "enabled" if args.thinking == "on" else "disabled"}
@@ -109,7 +142,7 @@ def ask(args, msgs):
 def one(args, st, sit, n):
     try:
         raw, use, sec = ask(args, messages(st, sit, args.quiet))
-    except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as e:
+    except Exception as e:  # one failed call is a line in the report, not the end of the run
         detail = e.read().decode(errors="replace")[:200] if isinstance(e, urllib.error.HTTPError) else ""
         return dict(id=sit["id"], n=n, error=f"{e} {detail}".strip())
     return dict(id=sit["id"], n=n, raw=raw, seconds=sec, usage=use, wrong=grade(st, sit, raw))
@@ -123,7 +156,8 @@ def cost(args, u):
 
 def report(args, sits, res):
     ok = [r for r in res if "error" not in r]
-    lines = [f"# Station AI trial: {args.model}, thinking {args.thinking}", ""]
+    lines = [f"# Station AI trial: {args.model}, thinking {args.thinking}"
+             + (f", effort {args.effort}" if args.model.startswith("claude") else ""), ""]
     passed = 0
     detail = []
     for s in sits:
@@ -184,13 +218,15 @@ def main():
     p.add_argument("--url", default="https://api.deepseek.com")
     p.add_argument("--model")
     p.add_argument("--thinking", choices=["on", "off", "leave"], default="off")
+    p.add_argument("--effort", default="medium", help="Claude only: low, medium or high")
     p.add_argument("--runs", type=int, default=3)
     p.add_argument("--quiet", type=int, default=120, help="lines of small talk before each situation")
     p.add_argument("--only", nargs="*")
-    p.add_argument("--price", type=float, nargs=3, default=[0.006, 0.30, 1.20], metavar=("CACHED", "INPUT", "OUTPUT"),
-                   help="dollars per million tokens (default: DeepSeek Flash at peak)")
+    p.add_argument("--price", type=float, nargs=3, default=None, metavar=("CACHED", "INPUT", "OUTPUT"),
+                   help="dollars per million tokens (default: DeepSeek Flash at peak, or Claude Haiku 5.5)")
     p.add_argument("--out", type=Path)
     args = p.parse_args()
+    args.price = args.price or ([0.01, 0.10, 0.50] if (args.model or "").startswith("claude-haiku-5-5") else [0.006, 0.30, 1.20])
     st, sits = load("station.json"), load("situations.json")
     check(st, sits)
     if args.check:
