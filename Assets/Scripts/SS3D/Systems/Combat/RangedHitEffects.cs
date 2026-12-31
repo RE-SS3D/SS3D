@@ -62,7 +62,9 @@ namespace SS3D.Systems.Combat
                 targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds, health.NotedHitFrom, health.NotedHitBone);
                 if (profile.ShocksOnStun)
                 {
-                    StunJolt.ServerApply(targetRagdoll, profile.KnockdownSeconds); // the prongs', as a baton's
+                    // The prongs' current does what a baton's does.
+                    targetRagdoll.ServerShock(profile.KnockdownSeconds, StunBatonRules.ShockStiffSeconds,
+                        StunBatonRules.ShockJitterSeconds, StunBatonRules.ShockStutterSeconds);
                 }
             }
 

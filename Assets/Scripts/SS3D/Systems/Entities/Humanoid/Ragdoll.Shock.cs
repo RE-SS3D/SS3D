@@ -1,6 +1,7 @@
 using FishNet.Object;
 using UnityEngine;
 using SS3D.Core.Behaviours;
+using SS3D.Systems.Comms;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
@@ -21,14 +22,14 @@ namespace SS3D.Systems.Entities.Humanoid
         public bool IsShockJittering => _shock.IsRunning;
 
         /// <summary>
-        /// Floors the body for at least <paramref name="knockdownSeconds"/>. It spasms stiff for
-        /// <paramref name="stiffSeconds"/>, and twitches or shakes, fading, until <paramref name="jitterSeconds"/>.
-        /// A dead body only shows the arcs.
+        /// Floors the body for at least <paramref name="knockdownSeconds"/>. It spasms stiff for <paramref name="stiffSeconds"/>, twitches
+        /// or shakes, fading, until <paramref name="jitterSeconds"/>, and stutters for <paramref name="stutterSeconds"/>. A dead body only shows the arcs.
         /// </summary>
-        public void ServerShock(float knockdownSeconds, float stiffSeconds, float jitterSeconds)
+        public void ServerShock(float knockdownSeconds, float stiffSeconds, float jitterSeconds, float stutterSeconds)
         {
             if (this.RefuseOnClient()) return;
             if (!_deathRagdoll) ServerKnockdownAtLeast(knockdownSeconds);
+            if (TryGetComponent(out LocalSpeechEmitter speech)) speech.ServerStutterFor(stutterSeconds);
             RpcShock(stiffSeconds, jitterSeconds, !_deathRagdoll);
         }
 
@@ -36,10 +37,7 @@ namespace SS3D.Systems.Entities.Humanoid
         [ObserversRpc(RunLocally = true)]
         private void RpcShock(float stiffSeconds, float jitterSeconds, bool spasms)
         {
-            if (this != null)
-            {
-                FeelShock(stiffSeconds, jitterSeconds, spasms);
-            }
+            if (this != null) FeelShock(stiffSeconds, jitterSeconds, spasms);
         }
 
         private void FeelShock(float stiffSeconds, float jitterSeconds, bool spasms)
