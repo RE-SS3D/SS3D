@@ -1856,6 +1856,10 @@ action-reset_fire_alarm = { $arg0 } resets the fire alarm.
 
 action-other_hand_busy = Your other hand needs to be free.
 
+action-stack_different = The { $arg2 } doesn't stack with the { $arg0 } in your hand.
+
+action-stack_too_many = That's too many: one stack holds { $arg0 }.
+
 action-point_at_person = { $arg0 } is pointing at { $arg1 }.
 
 action-point_at_thing = { $arg0 } is pointing at the { $arg1 }.

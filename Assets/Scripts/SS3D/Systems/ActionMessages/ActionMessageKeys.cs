@@ -49,6 +49,12 @@ namespace SS3D.Systems.ActionMessages
         public const string CrushedBy = "action.crushed_by";
         public const string CrushFelt = "action.crush_felt";
         public const string OtherHandBusy = "action.other_hand_busy";
+
+        /// <summary>The stack in hand ({0}) and the one clicked ({2}) are different items.</summary>
+        public const string StackDifferent = "action.stack_different";
+
+        /// <summary>Two stacks together are more than one holds ({0}).</summary>
+        public const string StackTooMany = "action.stack_too_many";
         public const string PointAtPerson = "action.point_at_person";
         public const string PointAtThing = "action.point_at_thing";
         public const string PointAtNothing = "action.point_at_nothing";
@@ -330,6 +336,8 @@ namespace SS3D.Systems.ActionMessages
             { CrushedBy, "The {1} closes on {0}, crushing them!" },
             { CrushFelt, "The door closes on you and crushes you!" },
             { OtherHandBusy, "Your other hand needs to be free." },
+            { StackDifferent, "The {2} doesn't stack with the {0} in your hand." },
+            { StackTooMany, "That's too many: one stack holds {0}." },
             { PointAtPerson, "{0} is pointing at {1}." },
             { PointAtThing, "{0} is pointing at the {1}." },
             { PointAtNothing, "{0} is pointing over there." },
