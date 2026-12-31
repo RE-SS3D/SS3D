@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Liquids/
 > Entry points: FloorLiquidSubSystem, FloorLiquidView, LiquidDrops, FloorLiquidFloat
 > Status: partial
-> Verified: e1aee56e4 — 2026-12-15
+> Verified: fdd8c3397 — 2026-12-30
 
 # Liquids
 
@@ -78,6 +78,7 @@ Each floor tile near liquid has its own mesh of 11 × 11 cells (`FloorLiquidCell
 - `FloorLiquidGround.cs`: ground sampling; `TryFloorUnder` and `Sample` (floor only, `IsFloor`), `IsLoose(collider)` (any rigidbody under an `Item`, a body part's bones included) and `RaycastSolid`, which the gib's drops and splats use to land on anything solid but loose items
 - `FloorLiquidCatalog.cs` + `Assets/Resources/FloorLiquidCatalog.asset`: materials (pools, balls, marks, drops), film, flow, thickness, depth, reach, easing
 - `LiquidDrops.cs`: liquid flying through the air (`Splash`, `Throw`), and where it comes down (`Land`)
+- `LiquidFoot.cs`: where liquid that hits a wall runs down to, the nearest floor off its face
 - `LiquidStream.cs`: a stream drawn as one arc (a pee, or a continuous tank puncture / open-tap stream via `SetFlow`)
 - `PlacedTank.cs`: the tank a click landed on, while it holds a given reagent; what refills at one asks it (`FireExtinguisher`, `WeldingTool`)
 - `LeakableLiquidContainer.cs`, `LiquidLeakRules.cs`, `LiquidLeakHole.cs`, `LiquidLeakRunner.cs`, `LiquidLeakVfx.cs`, `LiquidTapTargetForwarder.cs`: generic reusable puncture leakage, wrench-operated tap (`Items.Wrench`), movement trail, pouring through the exchange ledger (`FloorLiquidMoves.PourOut`; what the floor refuses stays in the vessel, a detonation's fuel goes to the fire account), and radial rupture splash for any `SubstanceContainer` (wired on `FuelTank.prefab` and `WaterTank.prefab` by `LiquidTankPrefabSetup`; bridged to damage/flammable explosions by `StructuralDamage/LiquidContainerDamageLink.cs`). Intact or empty vessels unregister from `LiquidLeakRunner` for zero per-frame overhead.
@@ -99,7 +100,7 @@ Each floor tile near liquid has its own mesh of 11 × 11 cells (`FloorLiquidCell
 - **Pour liquid:** `SubSystems.Get<FloorLiquidSubSystem>().ServerPour(point, reagentId, litres)` on the server. The point picks the tile and where in it the pool lies. It returns false where there is no floor, or the reagent is a gas.
 - **Another liquid:** add a reagent ([substances](substances.md)) and set **Floor** on its asset. No code, no material. `spill` finds it by id.
 - **A container to pour from:** add `PourOutExtension` beside its `SubstanceContainer` (`SubstancesContentPrefabSetup`, `poursOut`).
-- **Show a spill:** on the server, find the landing with `LiquidDrops.Land`, pour there, and send your own observers RPC that calls `LiquidDrops.Splash` with `LiquidDrops.ColourOf` the mix (`Spillable`, `BodyWaste` in [cleaning](cleaning.md)). Don't add it to `FloorLiquidSubSystem`: its partials together are 900 lines of the 900 cap. The next feature there splits a class out first. `FloorLiquidTiles` is at 887 and `FloorLiquidView` at 884.
+- **Show a spill:** on the server, find the landing with `FloorLiquidMoves.TryLand`, pour there (`LiquidDrops.Land` alone gives the point on a wall's face, over the wall's own tile, which has no floor: the pour is refused and the liquid lost; `LiquidFoot` brings it to the wall's foot), and send your own observers RPC that calls `LiquidDrops.Splash` with `LiquidDrops.ColourOf` the mix (`Spillable`, `BodyWaste` in [cleaning](cleaning.md)). Don't add it to `FloorLiquidSubSystem`: its partials together are 900 lines of the 900 cap. The next feature there splits a class out first. `FloorLiquidTiles` is at 887 and `FloorLiquidView` at 884.
 - **A drop or a print:** `ServerDrip(point, reagentId, litres)` (with an optional list of carried reagents in mL, mixed into the drop: a bleeding body's blood reagents) and `ServerMark(point, yaw, shape, metres, strength, mix)`, on the server. Another outline needs a `FloorMarkShape` and its case in `StationFloorMark.shader`.
 - **A new mark:** a trait on `FloorLiquidTraits`, blended in `FloorLiquidLook.Of`, `Lerp` and `Difference`, carried in a free channel of the vertex (`FloorLiquidVertex`, the job's `Cell`, `FloorLiquidMeshes.Layout`) and drawn in `StationLiquid.shader` from the world, never the view. Check it on the look sheet.
 - **Slipperiness** (`FloorLiquidTraits.Slip`: none, water, lube, ice) is set on the reagent; [cleaning](cleaning.md) says who slips. A reagent nobody has tuned doesn't slip: only water does, as in /tg/ (owner, 2026-12-14).
@@ -168,7 +169,7 @@ Each floor tile near liquid has its own mesh of 11 × 11 cells (`FloorLiquidCell
 - EditMode `FloorLiquidGridTests`, `FloorLiquidStoreTests`, `FloorLiquidTileHeatTests` ([matter model](../2026-12_matter-model.md) phase 4): the atmos grid's cells round-trip and only grow, liquid and atmos agree on which edges are open, the Burst wind matches `AtmosWind.SampleCell` cell for cell; the store keeps tiles over a grown grid and remaps them over a new one; a tile follows its air at the designed pace and keeps its heat over vacuum, pours bring their temperature and mix by heat capacity, and spreading, wind and mixing keep every joule. `MatterBaselineSpreadTests` pins today's spread: a 10 L spill's settling time and area, a flooded room let out, a breached room draining (each within 10 %).
 - EditMode `FloorLiquidHeatTests` (fake terrain and air): water freezes in cold air and stays where it lies, thaws and runs on, freezes gradually and faster in colder air, not in a gale and slower in a breeze, not in a vacuum and slower in thin air, and boils away. Fuel catches only at its flash point, spreads to the tile beside after half a second, burns away and goes out, burns no faster deep than shallow, burns low where air is short and flares up again, and goes out under water, in a vacuum or ten seconds after the oxygen. The snapshot carries frost and fire, frozen liquid slips as ice, and a drain pulls liquid in and drains it. PlayMode `NapalmScenarios.BurningFuel_SetsWhoeverStandsInItAlight` floods a room shallow and deep: whoever stands in it catches, and it still burns after eight seconds. Nothing tests the flames or the scorches; both were checked by eye.
 - EditMode `FloorMarksTests`: the marks' slots and shares, drying, a mopped tile and its film, a floor torn up, and what is sent.
-- EditMode `BodyMessTests`: `LiquidDrops.Land` on a floor and over nothing, and the new liquids' traits ([cleaning](cleaning.md)).
+- EditMode `BodyMessTests`: `LiquidDrops.Land` on a floor and over nothing, `LiquidFoot` at a wall and on its top, and the new liquids' traits ([cleaning](cleaning.md)).
 - EditMode `FloorLiquidFloatingTests`: which items float. How they ride and drift is an eye check.
 - EditMode `MapEditorLiquidTests`: the floating balls and the editor's commands on them. Nothing checks a ball on a remote client.
 - Nothing checks floor liquid or a mix on a remote client.

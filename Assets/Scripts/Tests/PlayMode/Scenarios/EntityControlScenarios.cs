@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Permissions;
 using SS3D.Systems.Admin.Inspector;
 using SS3D.Systems.Bots;
 using SS3D.Systems.Combat;
@@ -11,6 +12,8 @@ using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
+using SS3D.Systems.IngameConsoleSystem.Commands;
+using SS3D.Systems.IngameConsoleSystem.Commands.ItemCommands;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -124,10 +127,16 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator Spawn_MakesPeopleAndCreatures_AndASpawnedPersonCanBeControlled()
         {
+            ChangesRoom = true; // A janicart stays.
             yield return Console.Expect("spawn carp 2", "spawned 2 Space Carp");
             yield return Console.Expect("clearnpcs", "removed 2 NPCs");
             yield return Console.Expect("spawn carp many", "count must be");
             yield return Console.Expect("spawn Crowbar 3", "an item goes to your");
+            yield return Console.Expect("spawn Janicart hand", "is furniture");
+            yield return Console.Expect("spawn janicart", "Janicart stands at");
+            CommandParameter place = new SpawnCommand().Parameters[1];
+            Assert.IsEmpty(place.Suggestions(ServerRoleTypes.Administrator, new[] { "Janicart" }), "furniture takes no place, so none is offered");
+            Assert.IsNotEmpty(place.Suggestions(ServerRoleTypes.Administrator, new[] { "Crowbar" }));
             yield return Console.Expect("spawn human", "spawned 1 Human");
             Entity person = SceneRegistry<Entity>.All.First(body => body is Human && body != Body && !body.HasMind);
             yield return WaitFor(() => person.NetworkObject.IsClientInitialized, "the person spawns");

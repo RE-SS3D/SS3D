@@ -51,6 +51,7 @@ namespace SS3D.Systems.Tile.MapEditor
             (MapEditorSubcategory.Furniture, FurnitureFolders),
             (MapEditorSubcategory.Machines, new[] { "Furniture/Machines/" }),
             (MapEditorSubcategory.WallMounts, new[] { "Structures/WallMounts/" }),
+            (MapEditorSubcategory.Tools, new[] { "Items/Functional/Tools/" }),
         };
 
         public const string GeneralHeading = "General";
