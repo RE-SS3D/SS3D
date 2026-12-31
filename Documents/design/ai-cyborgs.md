@@ -51,7 +51,8 @@ This is SS13's rule: an AI whose room loses power lives on an internal battery, 
 **It sees only through cameras.** They are the only way it knows where anyone is, unless somebody says so. It never gets a picture: what a camera sees reaches it as a description, such as "Hallway: Milo Finch, by the door to Medbay; someone in a gas mask".
 
 - **It knows which door you stand by.** "AI, open this door" works when a camera sees you beside one. In a big room with many doors, that is what tells them apart.
-- **It sees what a person there would** (`fov.md`): walls block it, and a covered face with no ID has no name.
+- **It sees what a person there would** (`fov.md`): walls block it, and it names people exactly as examine does (`examine.md` §5). Someone in a gas mask with Ana Reyes's ID is Ana Reyes to the AI too. With a bare face, it reads "Milo Finch (as Ana Reyes)".
+- **A voice can give a disguise away.** The radio shows whose voice it is. If the camera sees Ana Reyes speak and the voice is Milo Finch's, the AI can put the two together.
 - **It can check a story.** It may notice that whoever says they are bleeding in Medbay is standing in the bar.
 - **Seeing nobody isn't an empty room.** A camera doesn't cover every corner, and the AI knows that.
 - **A dead camera shows nothing.** Without power, with its wire cut or smashed, it leaves the AI blind there. The AI notices that it lost the camera, not who did it, and says it can't see when asked.
