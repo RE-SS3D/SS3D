@@ -730,6 +730,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             _snapshot.AttackVariant = 3;
             if (_snapshot.State != BodyState.Staggered)
             {
+                ServerGetOutOfSeat(); // It ends on their feet, so nobody staggers sitting down.
                 _previousBodyState = _snapshot.State;
                 _snapshot.State = BodyState.Staggered;
                 ApplyLocalSnapshot();

@@ -7,10 +7,14 @@ using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Paper;
 using SS3D.Systems.ScreenEffects;
+using SS3D.Systems.Tile;
 using SS3D.UI.Shell;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -78,6 +82,50 @@ namespace SS3D.Tests
 
             held.Delete();
             guardedHeld.Delete();
+        }
+
+        // Guards: someone sitting where it only staggers comes out of the seat, which is free again, and a page they had open lies under the white · Not cheaper because: the seat's own sequence, the page's server round trip and the shell's layers only run together in a live session
+        [UnityTest]
+        public IEnumerator Flashbang_FromFurtherOff_StaggersASitterOutOfTheirSeat_AndWhitesOutTheirPage()
+        {
+            float floor = Body.transform.position.y;
+            Clear(Body, ContainerType.Glasses, ContainerType.Mask, ContainerType.Head, ContainerType.EarLeft, ContainerType.EarRight);
+            ChangesRoom = true;
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            Assert.IsTrue(tiles.CurrentMap.PlaceTileObject((TileObjectSo)tiles.GetAsset("PlasticChair"), Stand, Direction.East, true, false, false, out GameObject chair));
+            ISeat seat = chair.GetComponentInChildren<ISeat>();
+            Teleport(Body, new Vector3(Stand.x, floor, Stand.z));
+            yield return Hold(0.4f);
+            HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
+            state.ServerTrySit(seat);
+            yield return WaitFor(() => seat.Phase == SeatPhase.Seated, "they sit down");
+
+            EmptyHands(Body);
+            yield return Console.Expect("spawn Paper", "spawned");
+            Hand hand = Body.GetComponent<HumanInventory>().Hands.SelectedHand;
+            NetworkedCanvas page = Object.FindObjectsByType<SS3D.Systems.Paper.Paper>(FindObjectsSortMode.None)
+                .OrderBy(paper => Vector3.Distance(paper.transform.position, Body.transform.position)).First().Canvas;
+            yield return WaitFor(() => page.SideCount == 2, "the paper arrives", 2f);
+
+            Flashbang flashbang = SubSystems.Get<ItemSubSystem>()
+                .SpawnItem(Items.Flashbang, Stand + new Vector3(4f, 0.1f, 1.5f), Quaternion.identity).GetComponent<Flashbang>();
+            flashbang.ServerPrime(null);
+            yield return WaitFor(() => flashbang == null || !flashbang.IsSpawned, "it goes off", flashbang.FuseSeconds + 1f);
+            Assert.IsFalse(Body.GetComponent<Ragdoll>().IsKnockedDown, "This far off they don't fall");
+            Assert.IsFalse(state.Snapshot.IsSeated, "but they are out of the seat");
+            Assert.IsNull(seat.Sitter, "and it is free");
+            yield return WaitFor(() => Whited() > 0.1f, "their screen whites out", 1f);
+
+            // Opened while it is white, so it goes in after the sheet.
+            page.ServerOpenEditor(hand, null);
+            yield return WaitFor(() => PaperEditorController.OpenCanvas == page, "the page opens", 2f);
+            yield return Hold(0.1f);
+            VisualElement layer = SubSystems.Get<UiShellSubSystem>().GetLayer(UiLayer.Diegetic);
+            Assert.Greater(layer.childCount, 1, "The page lies in the sheet's layer");
+            Assert.AreEqual("screen-flash", layer[layer.childCount - 1].name, "and under it");
+            page.CloseEditor();
+            yield return WaitFor(() => state.Snapshot.State == BodyState.Locomotion, "they are on their feet", 3f);
+            Assert.IsNull(seat.Sitter, "and it is still free");
         }
 
         /// <summary>How much of the player's screen the white covers, 0 to 1.</summary>

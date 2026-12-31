@@ -127,6 +127,12 @@ namespace SS3D.Systems.Health
                 layer.Add(_sheet);
             }
 
+            // A page opened since lies in the same layer.
+            if (strength > 0f && _sheet.parent.IndexOf(_sheet) != _sheet.parent.childCount - 1)
+            {
+                _sheet.BringToFront();
+            }
+
             bool dark = WantsDarkFlashes;
             _sheet.EnableInClassList(SheetClass + "--dark", dark);
             _sheet.style.display = strength > 0f ? DisplayStyle.Flex : DisplayStyle.None;

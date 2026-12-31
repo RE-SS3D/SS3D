@@ -1,3 +1,4 @@
+using SS3D.Systems.Audio;
 using UnityEngine;
 
 namespace SS3D.Systems.Supermatter
@@ -54,11 +55,14 @@ namespace SS3D.Systems.Supermatter
         private bool _shownGlow;
         private bool _shownDelamming;
         private SupermatterStatus _shownStatus = (SupermatterStatus)byte.MaxValue;
+        private float _humVolume;
+        private float _alarmVolume;
 
         private void Awake()
         {
             _crystal = GetComponent<SupermatterCrystal>();
             _block = new MaterialPropertyBlock();
+            _alarmVolume = _alarmSource != null ? _alarmSource.volume : 0f;
             _crystal.AlarmSounded += PlayAlarm;
             _crystal.ArcsDrawn += PlayZap;
         }
@@ -93,14 +97,30 @@ namespace SS3D.Systems.Supermatter
         {
             byte band = SupermatterVisuals.PowerBand(_crystal.ApproximatePower);
             bool delamming = SupermatterVisuals.Delamming(_crystal.IntegrityPercent);
-            if (band == _shownBand && _crystal.IsGlowing == _shownGlow && _crystal.Status == _shownStatus && delamming == _shownDelamming)
-                return;
+            if (band != _shownBand || _crystal.IsGlowing != _shownGlow || _crystal.Status != _shownStatus || delamming != _shownDelamming)
+            {
+                _shownDelamming = delamming;
+                _shownBand = band;
+                _shownGlow = _crystal.IsGlowing;
+                _shownStatus = _crystal.Status;
+                Apply(_crystal.ApproximatePower, _crystal.IsGlowing, _crystal.Status != SupermatterStatus.Inactive);
+            }
 
-            _shownDelamming = delamming;
-            _shownBand = band;
-            _shownGlow = _crystal.IsGlowing;
-            _shownStatus = _crystal.Status;
-            Apply(_crystal.ApproximatePower, _crystal.IsGlowing, _crystal.Status != SupermatterStatus.Inactive);
+            Hear();
+        }
+
+        /// <summary>These sources are the prefab's own, with no <see cref="AudioSourceOcclusion"/>: the player's ears go on here.</summary>
+        private void Hear()
+        {
+            if (_alarmSource != null)
+            {
+                _alarmSource.volume = _alarmVolume * LocalHearing.Factor;
+            }
+
+            if (_hum != null)
+            {
+                _hum.volume = _humVolume * LocalHearing.Factor;
+            }
         }
 
         private void Apply(float power, bool glowing, bool active)
@@ -132,7 +152,7 @@ namespace SS3D.Systems.Supermatter
                     _hum.clip = loop;
                 }
 
-                _hum.volume = SupermatterVisuals.HumVolume(power);
+                _humVolume = SupermatterVisuals.HumVolume(power);
                 if (active && !_hum.isPlaying)
                     _hum.Play();
                 else if (!active && _hum.isPlaying)

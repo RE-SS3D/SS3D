@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using SS3D.Systems.Audio;
+using UnityEngine;
 
 namespace EditorTests
 {
@@ -28,6 +29,44 @@ namespace EditorTests
         {
             Assert.AreEqual(LocalHearing.LeftWhenDeaf, LocalHearing.FactorAt(1f), 1e-5f);
             Assert.Less(AudioAirState.CutoffHz(LocalHearing.FactorAt(1f)), 600f, "no words in it");
+        }
+
+        [TestCase(false)]
+        [TestCase(true, TestName = "ASoundOfTheWorld_IsTurnedDownForTheDeaf, a short clip")]
+        public void ASoundOfTheWorld_IsTurnedDownForTheDeaf(bool settled)
+        {
+            GameObject ears = new("Ears", typeof(AudioListener));
+            GameObject host = new("Sound", typeof(AudioSource));
+            float listenerAir = AudioSourceOcclusion.ListenerAir;
+            try
+            {
+                AudioSourceOcclusion.ListenerAir = 1f;
+                float clear = Play(host, settled);
+                LocalHearing.Follow(1f, 1f);
+                Assert.Greater(clear, 0f);
+                Assert.AreEqual(clear * LocalHearing.LeftWhenDeaf, Play(host, settled), 1e-4f);
+            }
+            finally
+            {
+                AudioSourceOcclusion.ListenerAir = listenerAir;
+                Object.DestroyImmediate(host);
+                Object.DestroyImmediate(ears);
+            }
+        }
+
+        private static float Play(GameObject host, bool settled)
+        {
+            AudioSourceOcclusion occlusion = host.TryGetComponent(out AudioSourceOcclusion before) ? before : host.AddComponent<AudioSourceOcclusion>();
+            if (settled)
+            {
+                occlusion.PrepareSettled(0.8f);
+            }
+            else
+            {
+                occlusion.PrepareForPlayback(0.8f);
+            }
+
+            return host.GetComponent<AudioSource>().volume;
         }
 
         [Test]
