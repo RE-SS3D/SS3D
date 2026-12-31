@@ -51,7 +51,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             if (ProducesMotion)
             {
-                _motionCapture = CaptureMotion(TimeManager.Tick);
+                _motionCapture = CaptureMotion(IsServerInitialized ? _serverStep.NextStamp(null, TimeManager.Tick, out _) : TimeManager.Tick);
             }
             else if (!IsServerInitialized || !_serverStep.TryCapture(this, _ownerMotion, _body, _rider, TimeManager.Tick, out _motionCapture))
             {
