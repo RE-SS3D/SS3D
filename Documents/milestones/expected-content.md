@@ -119,6 +119,7 @@ This is the backlog the milestones draw from: the gap between what SS3D does tod
 | U47 | Hide in a locker, or put or shove someone in; break out of a locked one | expected | done | — | `code/game/objects/structures/crates_lockers/closets.dm` `take_contents`, `mouse_drop_receive`, `locker_living`, `container_resist_act` | /tg/: whoever stands on a closet's tile goes in when it shuts; three people fit; Resist breaks out of a locked one in two minutes and ruins the lock. SS3D does the same (owner, 2026-12-30). Not in the game: welding one shut. Left: a check with a second client. Plan: [locker-hiding](../plans/locker-hiding.plan.md) |
 | U48 | Catch a thrown item: throw mode on, active hand empty | expected | done | — | `code/modules/mob/living/carbon/carbon_defense.dm` `/mob/living/carbon/hitby` | SS3D: not from behind ([combat.md](../design/combat.md) §3) |
 | U52 | Split a stack | expected | done | — | `code/game/objects/items/stacks/stack.dm` `/obj/item/stack/proc/split_stack` | Accepted by the owner 2026-12-31 (`later` before). 1, 5, 10 or half from the menu ([inventory-storage.md](../design/inventory-storage.md) §5) |
+| U53 | Knock on a window | expected | done | — | `code/game/objects/structures/window.dm` `/obj/structure/window/attack_hand` | [construction.md](../design/construction.md) §7 |
 
 ## Later
 
