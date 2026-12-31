@@ -11,7 +11,7 @@ namespace SS3D.Systems.Inventory.Items
         /// <summary>Half the stack, the smaller half of an odd one.</summary>
         public static int Half(int count) => count / 2;
 
-        /// <summary>The amounts a stack of <paramref name="count"/> offers: each less than all of it, half last, none twice.</summary>
+        /// <summary>The amounts a stack of <paramref name="count"/> offers besides half: each less than all of it.</summary>
         public static List<int> AmountsFor(int count)
         {
             List<int> amounts = new();
@@ -21,12 +21,6 @@ namespace SS3D.Systems.Inventory.Items
                 {
                     amounts.Add(step);
                 }
-            }
-
-            int half = Half(count);
-            if (half > 0 && !amounts.Contains(half))
-            {
-                amounts.Add(half);
             }
 
             return amounts;

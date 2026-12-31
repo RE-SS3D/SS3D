@@ -53,6 +53,15 @@ namespace SS3D.Systems.Inventory.Containers
             return item.Container == null ? InteractionExtensions.RangeCheck(interactionEvent) : CarriedOrOpenTo(hand, item);
         }
 
+        /// <summary><see cref="CanReach"/>, or in reach in an open locker or cart, where it is clicked like a loose one (<see cref="OpenStorage"/>).</summary>
+        public static bool CanGetAt(InteractionEvent interactionEvent, Item item)
+        {
+            Hand hand = HeldItems.GetActingHand(interactionEvent);
+            return hand != null
+                && (CanReach(interactionEvent, item)
+                    || (OpenStorage.TryGet(item, out _) && OpenStorage.IsFreeToTake(item, hand) && InteractionExtensions.RangeCheck(interactionEvent)));
+        }
+
         /// <summary>Whether <paramref name="hand"/>'s body carries the stored <paramref name="item"/>, at any depth, or has its container open.</summary>
         public static bool CarriedOrOpenTo(Hand hand, Item item)
         {

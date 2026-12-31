@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
@@ -7,12 +8,14 @@ using SS3D.Interactions;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.UI.StoragePanel;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
     // Guards: half of a stack on the floor goes into an empty hand and the rest stays, a held stack splits into the other hand,
+    // one in a container splits while its panel is open and not before, an amount picked before the stack shrank still comes,
     // nothing is made or lost, and a plain click still takes all of it (inventory-storage.md §5) · Not cheaper because: the
     // amounts come from the menu of a spawned stack, and the new stack is a networked item in a live hand
     [Category(TestCategories.Scenarios)]
@@ -48,6 +51,44 @@ namespace SS3D.Tests
             Assert.AreEqual(1, other.ItemInHand.StackCount);
             Assert.AreEqual(9, taken.StackCount, "and the hand keeps the rest");
         }
+
+        [UnityTest]
+        public IEnumerator AStackInABag_SplitsWhileItsPanelIsOpen_AndTheAmountPickedOutlastsAChange()
+        {
+            EmptyHands(Body);
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            Item bag = items.SpawnItem(Items.Backpack, Body.transform.position + (Body.transform.forward * 0.6f) + (Vector3.up * 0.1f), Quaternion.identity);
+            Assert.IsTrue(ItemStorage.TryGetStorageOn(bag, out AttachedContainer storage));
+            Item stack = items.SpawnItemInContainer(Items.SteelSheet, storage);
+            stack.SetStackCount(12);
+            yield return Hold(0.5f);
+            Assert.IsNull(InMenu(hand, stack, "Split5").Interaction, "nothing comes out of a bag that isn't open");
+
+            ContainerViewer viewer = Body.GetComponent<HumanInventory>().containerViewer;
+            StoragePanelHost panels = SubSystems.Get<StoragePanelHost>();
+            panels.RequestOpenNear(viewer, storage, null);
+            yield return WaitFor(() => panels.IsOpen(storage), "the bag's panel opens");
+            InteractionEntry five = InMenu(hand, stack, "Split5");
+            Assert.IsNotNull(five.Interaction, "its panel offers it");
+
+            // Someone takes two while the menu is up: five is half of what is left.
+            stack.SetStackCount(10);
+            MethodInfo run = typeof(InteractionController).GetMethod("RunInHandInteraction", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsTrue((bool)run.Invoke(Controller, new object[] { five, ByHand(hand), stack.gameObject }));
+            yield return WaitFor(() => hand.ItemInHand != null, "five come to the hand");
+            Assert.AreEqual(5, hand.ItemInHand.StackCount);
+            Assert.AreEqual(5, stack.StackCount, "and the rest stays in the bag");
+            Assert.AreSame(storage, stack.Container);
+            panels.RequestClose(viewer, storage);
+            bag.Delete();
+        }
+
+        private static InteractionEvent ByHand(Hand hand) => new(hand, null, hand.transform.position, Vector3.up);
+
+        /// <summary>The entry named <paramref name="name"/> of the menu a right-click on the item's slot opens; empty when it isn't there.</summary>
+        private static InteractionEntry InMenu(Hand hand, Item item, string name) =>
+            InteractionDiscovery.InHandEntries(ByHand(hand), item.gameObject, null, false).Find(entry => entry.Interaction.Id.Name == name);
 
         /// <summary>Retries while the last use of the hand is still in flight.</summary>
         private IEnumerator Run(Item on, string interaction)

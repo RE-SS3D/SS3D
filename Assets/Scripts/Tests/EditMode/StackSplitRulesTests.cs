@@ -8,14 +8,21 @@ namespace SS3D.Tests.EditMode
     {
         [TestCase(1, new int[0])]
         [TestCase(2, new[] { 1 })]
-        [TestCase(5, new[] { 1, 2 })]
+        [TestCase(5, new[] { 1 })]
         [TestCase(10, new[] { 1, 5 })]
-        [TestCase(12, new[] { 1, 5, 10, 6 })]
-        [TestCase(20, new[] { 1, 5, 10 })]
-        [TestCase(50, new[] { 1, 5, 10, 25 })]
-        public void AStack_OffersEveryAmountSmallerThanItself_AndHalf(int count, int[] expected)
+        [TestCase(12, new[] { 1, 5, 10 })]
+        [TestCase(50, new[] { 1, 5, 10 })]
+        public void AStack_OffersEveryAmountSmallerThanItself(int count, int[] expected)
         {
             CollectionAssert.AreEqual(expected, StackSplitRules.AmountsFor(count));
+        }
+
+        [TestCase(2, 1)]
+        [TestCase(5, 2)]
+        [TestCase(12, 6)]
+        public void HalfOfAnOddStack_IsTheSmallerHalf(int count, int expected)
+        {
+            Assert.AreEqual(expected, StackSplitRules.Half(count));
         }
 
         [TestCase(5, 5, false, TestName = "All of it is a pickup")]
