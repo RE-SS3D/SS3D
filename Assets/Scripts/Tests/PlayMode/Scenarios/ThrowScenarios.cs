@@ -289,6 +289,46 @@ namespace SS3D.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator ThrowMode_WithAnEmptyHand_CatchesWhatComesFromAhead_AndEnds()
+        {
+            EmptyHands(Body);
+            Teleport(Body, new Vector3(Stand.x, Body.transform.position.y, Stand.z));
+            Body.transform.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
+            Combat.SetThrowMode(true);
+            yield return Hold(0.5f);
+            byte oneShots = state.OneShotsApplied;
+            Item glass = ThrowAt(Body, Items.DrinkingGlass, Vector3.left);
+            yield return WaitFor(() => hand.ItemInHand == glass, "the glass is caught in the active hand", 1f);
+
+            Assert.IsFalse(Combat.ThrowModeActive, "Catching ends throw mode");
+            yield return Hold(0.5f);
+            Assert.AreSame(glass, hand.ItemInHand, "It stays in the hand, whole");
+            Assert.AreEqual(oneShots, state.OneShotsApplied, "and jolts nobody");
+            glass.Delete();
+        }
+
+        [UnityTest]
+        public IEnumerator NobodyCatches_BehindTheirBack_NorOutOfThrowMode()
+        {
+            EmptyHands(Body);
+            // Clear of the wall behind, for the throw that comes from there.
+            Teleport(Body, new Vector3(Stand.x + 2f, Body.transform.position.y, Stand.z));
+            Body.transform.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            yield return Hold(0.5f);
+            yield return Strike(Body, Vector3.left);
+            Assert.IsTrue(hand.IsEmpty(), "Without throw mode the tank hits");
+
+            Combat.SetThrowMode(true);
+            yield return Hold(0.3f);
+            yield return Strike(Body, Vector3.right);
+            Assert.IsTrue(hand.IsEmpty(), "From behind it hits too");
+            Combat.SetThrowMode(false);
+        }
+
         private CombatInteractionNetwork Combat => Body.GetComponent<CombatInteractionNetwork>();
 
         /// <summary>Someone who just stands there, in the room's open floor east of <see cref="Stand"/>.</summary>

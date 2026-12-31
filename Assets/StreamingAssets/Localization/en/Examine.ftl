@@ -3550,6 +3550,8 @@ action-shake = { $arg0 } tries to get { $arg1 } back up.
 
 action-helped_up = { $arg0 } helps { $arg1 } up.
 
+action-caught_item = { $arg0 } catches the { $arg2 }!
+
 action-climb_start = { $arg0 } starts climbing onto the { $arg1 }.
 
 action-climbed = { $arg0 } climbs onto the { $arg1 }.
