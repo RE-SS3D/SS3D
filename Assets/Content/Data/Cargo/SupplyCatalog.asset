@@ -90,7 +90,7 @@ MonoBehaviour:
   - _id: engineering-materials
     _category: Engineering
     _name: Construction materials
-    _cost: 600
+    _cost: 750
     _description: 'Steel and glass sheets and rods for building and repairs. Nailed
       shut: bring a crowbar.'
     _contents:
@@ -110,13 +110,9 @@ MonoBehaviour:
   - _id: engineering-fuel
     _category: Engineering
     _name: Generator fuel
-    _cost: 400
-    _description: Fifty plasma sheets for the portable generators.
+    _cost: 2000
+    _description: Ten plasma sheets for the portable generators.
     _contents:
-    - {fileID: 11400000, guid: f10741b09f28c4f92a9ab50e2ed743f7, type: 2}
-    - {fileID: 11400000, guid: f10741b09f28c4f92a9ab50e2ed743f7, type: 2}
-    - {fileID: 11400000, guid: f10741b09f28c4f92a9ab50e2ed743f7, type: 2}
-    - {fileID: 11400000, guid: f10741b09f28c4f92a9ab50e2ed743f7, type: 2}
     - {fileID: 11400000, guid: f10741b09f28c4f92a9ab50e2ed743f7, type: 2}
     _lockAccessBits: 0
     _crateStyle: 2
@@ -143,7 +139,7 @@ MonoBehaviour:
   - _id: security-armor
     _category: Security
     _name: Riot armor
-    _cost: 700
+    _cost: 1000
     _description: 'Armored vests, helmets and HUD glasses. Locked: Security access.'
     _contents:
     - {fileID: 11400000, guid: 4da8a4c35199b3417828e81d2b903c37, type: 2}
@@ -172,7 +168,7 @@ MonoBehaviour:
   - _id: security-tasers
     _category: Security
     _name: Taser crate
-    _cost: 600
+    _cost: 1000
     _description: 'Three tasers. Locked: Security access.'
     _contents:
     - {fileID: 11400000, guid: c023289bfe65e6fb78be1944ced31875, type: 2}
@@ -184,7 +180,7 @@ MonoBehaviour:
   - _id: supplies-oxygen
     _category: Supplies
     _name: Emergency oxygen
-    _cost: 250
+    _cost: 300
     _description: Emergency oxygen tanks and gas masks, for the day the hull goes.
     _contents:
     - {fileID: 11400000, guid: 4f4a376e135b3e46dbe041dbca673357, type: 2}
@@ -264,7 +260,7 @@ MonoBehaviour:
   - _id: supplies-snacks
     _category: Supplies
     _name: Snack crate
-    _cost: 150
+    _cost: 350
     _description: Donk pockets and a few cans, kept cold.
     _contents:
     - {fileID: 11400000, guid: 5ebf0777f77019c469729ac80e12720b, type: 2}

@@ -117,6 +117,7 @@ namespace SS3D.Systems.Cargo.Editor
                 SerializedObject controllerSo = new(controller);
                 controllerSo.FindProperty("_catalog").objectReferenceValue = catalog;
                 controllerSo.FindProperty("_crate").objectReferenceValue = crate;
+                controllerSo.FindProperty("_exports").objectReferenceValue = ExportCatalogSetup.SetupAll();
                 controllerSo.ApplyModifiedPropertiesWithoutUndo();
 
                 ImportedItemPrefab.WireExamine(root, "furniture.machines.supply.cargo_ordering_console", ExaminePath,

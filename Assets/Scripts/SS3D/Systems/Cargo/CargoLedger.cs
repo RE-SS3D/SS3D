@@ -41,6 +41,9 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>A vendor earning for Cargo sold something.</summary>
         Sale = 8,
+
+        /// <summary>Goods sent off an export pad.</summary>
+        Export = 9,
     }
 
     public enum CargoRefusal : byte
@@ -51,6 +54,10 @@ namespace SS3D.Systems.Cargo
         NoSuchOrder,
         NotPending,
         NoAuthority,
+        NoExportPad,
+        NothingToSell,
+        UnsafeCargo,
+        NoExportAuthority,
     }
 
     public sealed class CargoOrder
@@ -311,6 +318,16 @@ namespace SS3D.Systems.Cargo
             return true;
         }
 
+        /// <summary>
+        /// Goods sold off the export pads (cargo.md §7), one line for each kind: "Sold: steel sheets (30) for 150." The crew's
+        /// cuts are paid by Central, so only what is left comes to the budget.
+        /// </summary>
+        public void PostExport(int roundSeconds, ExportLine line)
+        {
+            string cut = line.Cuts > 0 ? $", {line.Cuts} of it to the crew on its barcode" : string.Empty;
+            Post(roundSeconds, CargoLedgerKind.Export, $"Sold: {line.Row.Name} ({line.Amount}) for {line.Credits}{cut}", line.Credits - line.Cuts);
+        }
+
         public CargoOrder Find(int orderId)
         {
             foreach (CargoOrder order in _orders)
@@ -332,6 +349,11 @@ namespace SS3D.Systems.Cargo
             CargoRefusal.NoSuchOrder => "That order no longer exists.",
             CargoRefusal.NotPending => "That order has already been decided.",
             CargoRefusal.NoAuthority => "Approval needs a Cargo ID.",
+            CargoRefusal.NoExportPad => "There's no export pad to send from.",
+            CargoRefusal.NothingToSell => "Nothing on the export pads is worth sending.",
+            CargoRefusal.UnsafeCargo => "For safety and ethical reasons, the export pads cannot send live organisms, "
+                + "human remains, or classified nuclear weaponry.",
+            CargoRefusal.NoExportAuthority => "Sending exports needs a Cargo ID.",
             _ => "Refused.",
         };
 

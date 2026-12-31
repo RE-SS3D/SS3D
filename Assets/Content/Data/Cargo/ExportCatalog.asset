@@ -1,0 +1,520 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67174bff8e5bb4742b96032b1d56866c, type: 3}
+  m_Name: ExportCatalog
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cargo.ExportCatalog
+  _rows:
+  - _id: steel
+    _name: steel sheets
+    _measure: 2
+    _price: 5
+    _contentsPrice: 0
+    _drop: 0.004
+    _recoverySeconds: 480
+    _goods:
+    - {fileID: 11400000, guid: 8cfc0ba9b0715224ca017ad6ddfbd66b, type: 2}
+    - {fileID: 11400000, guid: 3f647cba5228eee4c96dcb4d68c089af, type: 2}
+    - {fileID: 11400000, guid: 943460668ce3db0429d1617490f983ef, type: 2}
+    - {fileID: 11400000, guid: 42f011974ab0d0149bae2fde4dca1072, type: 2}
+    - {fileID: 11400000, guid: e3325a7ee1ab5be20bf86ffd33458c0e, type: 2}
+    - {fileID: 11400000, guid: 97cf6a8a46b895e0ba3d1464ee011a7f, type: 2}
+    - {fileID: 11400000, guid: 046b031b89081944285bdffb19577fd2, type: 2}
+    - {fileID: 11400000, guid: 4c249ae8c7670f3338bf4fb6d1739c5a, type: 2}
+    - {fileID: 11400000, guid: 7574c582fc1c0acd6bc8c10057d6f249, type: 2}
+  - _id: glass
+    _name: glass sheets
+    _measure: 3
+    _price: 5
+    _contentsPrice: 0
+    _drop: 0.004
+    _recoverySeconds: 480
+    _goods:
+    - {fileID: 11400000, guid: 3c8e8f4d958f81744a729dc344342955, type: 2}
+    - {fileID: 11400000, guid: e8b9b8395d0c7624aa218df1abb9e29d, type: 2}
+  - _id: plasma
+    _name: plasma sheets
+    _measure: 4
+    _price: 80
+    _contentsPrice: 0
+    _drop: 0
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: f10741b09f28c4f92a9ab50e2ed743f7, type: 2}
+  - _id: plasteel
+    _name: reinforced steel sheets
+    _measure: 1
+    _price: 82
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 05cd3679ee853174fb8651304e81f0cd, type: 2}
+  - _id: reinforced-glass
+    _name: reinforced glass sheets
+    _measure: 1
+    _price: 4
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 761f8c0e668a1d94ca1e59a4d7561a75, type: 2}
+  - _id: wood
+    _name: wood planks
+    _measure: 1
+    _price: 10
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+  - _id: cable
+    _name: cable pieces
+    _measure: 1
+    _price: 0.2
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 40f2a5ef12396ce469ae6fa7474a6bc6, type: 2}
+  - _id: crate
+    _name: crates
+    _measure: 8
+    _price: 200
+    _contentsPrice: 0
+    _drop: 0
+    _recoverySeconds: 600
+    _goods: []
+  - _id: wooden-crate
+    _name: wooden crates
+    _measure: 9
+    _price: 40
+    _contentsPrice: 0
+    _drop: 0
+    _recoverySeconds: 600
+    _goods: []
+  - _id: canister
+    _name: gas canisters
+    _measure: 6
+    _price: 10
+    _contentsPrice: 0
+    _drop: 0
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: ac1a7bc81eb6275a8bada35347cd86b9, type: 2}
+    - {fileID: 11400000, guid: 735a0ba0de7052c6a8c209fd1bdfa87d, type: 2}
+    - {fileID: 11400000, guid: c872ca9797879db3a879979c0e400f9d, type: 2}
+    - {fileID: 11400000, guid: f3dcb945f51415641b44dfac83c4f78e, type: 2}
+    - {fileID: 11400000, guid: 1ac2d2c8fb6c3f9c9a87acd446123121, type: 2}
+    - {fileID: 11400000, guid: d5c16e4e0d5f9b06ca02e972ca479923, type: 2}
+  - _id: water-tank
+    _name: water tanks
+    _measure: 5
+    _price: 100
+    _contentsPrice: 80
+    _drop: 0
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 3b3e7d5b83122c048bf3679e7e38edd2, type: 2}
+  - _id: fuel-tank
+    _name: fuel tanks
+    _measure: 5
+    _price: 100
+    _contentsPrice: 160
+    _drop: 0
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 96ca9ccd597fc434d8b4c00f1143ebee, type: 2}
+  - _id: pipe-dispenser
+    _name: disposal pipe dispensers
+    _measure: 0
+    _price: 500
+    _contentsPrice: 0
+    _drop: 0
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 9dbeb7aca0550bb4b897fef83d37d8ee, type: 2}
+  - _id: emitter
+    _name: emitters
+    _measure: 0
+    _price: 550
+    _contentsPrice: 0
+    _drop: 0
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 3448c0f511ddf048b89840e8c9d5c17e, type: 2}
+  - _id: tesla-coil
+    _name: tesla coils
+    _measure: 0
+    _price: 450
+    _contentsPrice: 0
+    _drop: 0
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 115ff20aa9754655d8749225a29b1a5d, type: 2}
+  - _id: grounding-rod
+    _name: grounding rods
+    _measure: 0
+    _price: 240
+    _contentsPrice: 0
+    _drop: 0
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: ffd1be17db0839b78bd4ea1dd40960f6, type: 2}
+  - _id: toolbox
+    _name: toolboxes
+    _measure: 0
+    _price: 4
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
+  - _id: screwdriver
+    _name: screwdrivers
+    _measure: 0
+    _price: 2
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
+  - _id: wrench
+    _name: wrenches
+    _measure: 0
+    _price: 2
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: fd8e3cf550cdc704281d3b94b5c8d631, type: 2}
+  - _id: crowbar
+    _name: crowbars
+    _measure: 0
+    _price: 2
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
+  - _id: wirecutters
+    _name: wirecutters
+    _measure: 0
+    _price: 2
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
+  - _id: welder
+    _name: welders
+    _measure: 0
+    _price: 5
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
+  - _id: extinguisher
+    _name: fire extinguishers
+    _measure: 0
+    _price: 15
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 70a6ae4c6128099aca27a07682e97478, type: 2}
+  - _id: flashlight
+    _name: flashlights
+    _measure: 0
+    _price: 5
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: cb8a18ff6b582ec45a3aa1f689a18564, type: 2}
+  - _id: gas-analyzer
+    _name: gas analyzers
+    _measure: 0
+    _price: 5
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 18c0689983981c925a9a2618c4cf8b1e, type: 2}
+  - _id: t-ray
+    _name: T-ray scanners
+    _measure: 0
+    _price: 5
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: a30b28aad0e932646840f8eae651ef53, type: 2}
+  - _id: headset
+    _name: headsets
+    _measure: 0
+    _price: 5
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: f2914f9670967764e93aa1b262968344, type: 2}
+    - {fileID: 11400000, guid: 8d441cdff46e47fe82f40f0aeecaf1bf, type: 2}
+    - {fileID: 11400000, guid: 613dc071b935445486262f414acdffcf, type: 2}
+    - {fileID: 11400000, guid: 0d0f7c2197d04e2592af069e9631abd5, type: 2}
+    - {fileID: 11400000, guid: 6c60629360d84287a08ce53754e2760d, type: 2}
+    - {fileID: 11400000, guid: 3e0b690c4c59463a83cb1fd6798e16db, type: 2}
+    - {fileID: 11400000, guid: 2d4077231abd4ace9bf5cfe03430726d, type: 2}
+    - {fileID: 11400000, guid: 9a5a8ad30fd14caab503df8f177a6723, type: 2}
+    - {fileID: 11400000, guid: 478925855dec4e37874948ade1aee1ab, type: 2}
+    - {fileID: 11400000, guid: 2102dbc2dc37438bb19432f4a4f9d58f, type: 2}
+    - {fileID: 11400000, guid: a734ce1536604b47ae216aa7332a422a, type: 2}
+    - {fileID: 11400000, guid: 2af0ca539a994cfa898568b39a36f2ea, type: 2}
+    - {fileID: 11400000, guid: 3f10477e94334b9a8e9fff71e8147621, type: 2}
+    - {fileID: 11400000, guid: af6dee99503f472bba18d48251764eee, type: 2}
+    - {fileID: 11400000, guid: 61f3493e9e3e44c68517b4a9828b8983, type: 2}
+    - {fileID: 11400000, guid: 5e0824505970aa040a1780b6e80e4630, type: 2}
+    - {fileID: 11400000, guid: 67c336449c854faabd35e968134e6561, type: 2}
+    - {fileID: 11400000, guid: 2821cc012575467caf256460519d0c60, type: 2}
+    - {fileID: 11400000, guid: 60939a9029eb487c89a4051d01d2acda, type: 2}
+  - _id: rapid-pipe-dispenser
+    _name: rapid pipe dispensers
+    _measure: 0
+    _price: 100
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 46fc0ce37aea50247bc60d32749f95c4, type: 2}
+  - _id: data-disk
+    _name: data disks
+    _measure: 0
+    _price: 40
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 6d966fc52cca0f548a7f400e52de4cd8, type: 2}
+    - {fileID: 11400000, guid: 031912510ff7bea45b51eb8b5bab6272, type: 2}
+    - {fileID: 11400000, guid: 6e8908b157b486f4c8912d20e4262354, type: 2}
+  - _id: security-helmet
+    _name: security helmets
+    _measure: 0
+    _price: 100
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 8e57b1e1d9b7a8b55823d77e562a4597, type: 2}
+  - _id: security-vest
+    _name: armor vests
+    _measure: 0
+    _price: 100
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 4da8a4c35199b3417828e81d2b903c37, type: 2}
+  - _id: gas-mask
+    _name: gas masks
+    _measure: 0
+    _price: 10
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
+  - _id: space-helmet
+    _name: space helmets
+    _measure: 0
+    _price: 30
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: d30b41147775a834cbdb46c97b2ac1bb, type: 2}
+    - {fileID: 11400000, guid: 7bb0acb5e16f50b4bb80cc3a91a58c19, type: 2}
+    - {fileID: 11400000, guid: 3632c859cd7081c4da162502ee70c71a, type: 2}
+    - {fileID: 11400000, guid: 8ced1024eb3987844920b112e8fa5882, type: 2}
+  - _id: space-suit
+    _name: space suits
+    _measure: 0
+    _price: 60
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 8b54dbf289daa6d4a9b52ec352799d8e, type: 2}
+    - {fileID: 11400000, guid: 63a32b5956e14c1439ba187999ae86c2, type: 2}
+    - {fileID: 11400000, guid: ee7c6ce4cc05d344c8f6c530d8d84d39, type: 2}
+  - _id: syndicate-helmet
+    _name: Syndicate space helmets
+    _measure: 0
+    _price: 60
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 08db124c308ef12468512352cb307c60, type: 2}
+  - _id: syndicate-suit
+    _name: Syndicate space suits
+    _measure: 0
+    _price: 120
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 07875cb9b07567f608c409b35f917fd6, type: 2}
+  - _id: radiation-hood
+    _name: radiation hoods
+    _measure: 0
+    _price: 20
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 68a0ef9c207cd3b52b9f9cc4ccfce3ca, type: 2}
+  - _id: radiation-suit
+    _name: radiation suits
+    _measure: 0
+    _price: 40
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 37deab86de74e00d6a9b96ffe418387f, type: 2}
+  - _id: biohazard-hood
+    _name: biosuit hoods
+    _measure: 0
+    _price: 20
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 59ff761256f3c924f9d294157debe4a0, type: 2}
+  - _id: biohazard-suit
+    _name: biosuits
+    _measure: 0
+    _price: 40
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 92c74b2b50381d34aa0c8a6030233308, type: 2}
+  - _id: stun-baton
+    _name: stun batons
+    _measure: 0
+    _price: 100
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 711a5ee0617bbf3bc9a5029373a16fac, type: 2}
+  - _id: taser
+    _name: tasers
+    _measure: 0
+    _price: 200
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: c023289bfe65e6fb78be1944ced31875, type: 2}
+  - _id: laser-gun
+    _name: laser guns
+    _measure: 0
+    _price: 200
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 58b35fcf6b04f1813967340e78371b69, type: 2}
+  - _id: handcuffs
+    _name: handcuffs
+    _measure: 0
+    _price: 3
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 46b8071d192f6504a957068a2926f9f8, type: 2}
+  - _id: heart
+    _name: hearts
+    _measure: 0
+    _price: 40
+    _contentsPrice: 0
+    _drop: 0
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 41e8b78fbf3d17642801e36f243225f3, type: 2}
+  - _id: eyes
+    _name: eyes
+    _measure: 0
+    _price: 20
+    _contentsPrice: 0
+    _drop: 0
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 956a67e081e1c7746aed2e7ea0914661, type: 2}
+  - _id: ears
+    _name: ears
+    _measure: 0
+    _price: 20
+    _contentsPrice: 0
+    _drop: 0
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: a5607c6209a86434dacd6a54a4d368b1, type: 2}
+    - {fileID: 11400000, guid: 2660a129337b4564c912e01997e28743, type: 2}
+  - _id: liver
+    _name: livers
+    _measure: 0
+    _price: 20
+    _contentsPrice: 0
+    _drop: 0
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 6577fdc9764f17349899be7dc4671044, type: 2}
+  - _id: lungs
+    _name: lungs
+    _measure: 0
+    _price: 20
+    _contentsPrice: 0
+    _drop: 0
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 7e55bbc95c6058a4dbe049d4d6b04ef9, type: 2}
+    - {fileID: 11400000, guid: 524803383cc4f494885f36e0571c9e47, type: 2}
+  - _id: stomach
+    _name: stomachs
+    _measure: 0
+    _price: 20
+    _contentsPrice: 0
+    _drop: 0
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 6d4e37b5ee952264aadeec1edee7f15a, type: 2}
+  - _id: food
+    _name: servings of food
+    _measure: 7
+    _price: 10
+    _contentsPrice: 0
+    _drop: 0.05
+    _recoverySeconds: 600
+    _goods:
+    - {fileID: 11400000, guid: 3d410bfea8f64214a8ae3681353006df, type: 2}
+    - {fileID: 11400000, guid: 027127d8f632d9c499e2c2ee347e9ba0, type: 2}
+    - {fileID: 11400000, guid: 616ac5e35437ea34ea4ed854352ff9f7, type: 2}
+    - {fileID: 11400000, guid: 736ab1db99514824e9993ac5cbeb7064, type: 2}
+    - {fileID: 11400000, guid: c6b50390b5281d94b9aae01f00764e8b, type: 2}
+    - {fileID: 11400000, guid: 2cab5dcdea219f7469b03cdde5e7a74d, type: 2}
+    - {fileID: 11400000, guid: e51229a0182cf51499e4ba153acc2bbf, type: 2}
+    - {fileID: 11400000, guid: 35ee198c72dbfe643b528e444ab0f52c, type: 2}

@@ -153,6 +153,19 @@ namespace SS3D.Systems.Economy
             return true;
         }
 
+        /// <summary>Pays <paramref name="amount"/> into the holder's account from off the station. False without an account.</summary>
+        public bool Credit(CrewRecordId holder, int amount, string what)
+        {
+            if (amount <= 0 || !_accounts.TryGetValue(holder, out BankAccount account))
+            {
+                return false;
+            }
+
+            account.Move(amount, what);
+            AccountChanged?.Invoke(account);
+            return true;
+        }
+
         /// <summary>The account with this number, or whose holder has this name. <see cref="TransferResult.None"/> when there is exactly one.</summary>
         public TransferResult Find(string numberOrName, out BankAccount found)
         {

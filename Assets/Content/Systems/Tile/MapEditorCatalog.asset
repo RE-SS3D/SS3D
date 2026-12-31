@@ -1880,6 +1880,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - medical
+  - AssetName: ExportPad
+    Mode: 0
+    Subcategory: 105
+    Heading: Supply
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: ExternalAirlock
     Mode: 0
     Subcategory: 102
@@ -6487,6 +6495,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: UniversalScanner
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: VendorBoozeOMat
     Mode: 0
     Subcategory: 105

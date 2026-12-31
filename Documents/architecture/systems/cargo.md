@@ -1,5 +1,5 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Cargo/, Assets/Scripts/SS3D/UI/MachineInterface/CargoConsole*, Assets/Content/Data/Cargo/
-> Entry points: CargoConsoleController, CargoLedger, SupplyCatalog, SupplyCrate, SupplyCrateSpawner, SupplyCrateStyle, CargoPad
+> Entry points: CargoConsoleController, CargoLedger, SupplyCatalog, SupplyCrate, SupplyCrateSpawner, SupplyCrateStyle, CargoPad, ExportCatalog, ExportSale, UniversalScanner
 > Status: partial
 > Verified: 8bdeb05a3 — 2026-12-30
 
@@ -7,13 +7,14 @@
 
 ## Overview
 
-The first pass of [cargo.md](../../design/cargo.md) (§2–§5):
+The first pass of [cargo.md](../../design/cargo.md) (§2–§5, §7):
 - **Ordering:** a supply ordering console sells catalog packs against the Cargo budget ([economy](economy.md)). A Cargo ID orders at once; anyone else's order waits for Cargo's approval.
 - **Ledger:** every credit that moves is a ledger line, the bank's grant and payroll included.
 - **Delivery:** approved orders arrive after a delay as a crate on the nearest free cargo pad, in the style its pack names. The crate is furniture: solid to walk into, dragged or shoved like a locker, never picked up. Examine reads "A medical crate. Too heavy to pick up.", then its label ("Medical supplies, ordered by Hector Duarte."), then how it opens. The contents aren't on the outside: they're on the packing slip taped to it, and can change.
 - **Paperwork (the /tg/ manifest loop):** every crate carries a printed packing slip. About one slip in twenty is deliberately wrong, as on /tg/. Stamp it APPROVED if it matches the crate, DENIED if it doesn't, and hand it back at the console for credits; a bad stamp job costs. Most lids come off by hand; a wooden crate needs a crowbar; a secure crate opens for the orderer's ID or one with the pack's access.
+- **Selling:** what stands on the export pads is sold from the console at /tg/'s prices, which fall with each one sold and recover. The universal scanner reads those prices, and sticks barcodes on parcels that pay their owner a part.
 
-Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports and the cargo shuttle are later passes.
+Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). The cargo shuttle is a later pass.
 
 **Who orders and who approves (cargo.md §3).** A Cargo ID (`SupplyCatalog.ApprovalAccess`) spends the budget: its order at the console is paid and on its way at once, whatever it costs. Anyone else's order at the console, and every order from the PDA's Supply requests app (`Assets/Scripts/SS3D/Systems/Cargo/SupplyRequestsApp.cs`, [computers](computers.md)), waits as a request that costs nothing until a Cargo ID approves or denies it. There is no cost limit and no Command sign-off, as on /tg/. Not built yet from §3: a reason on the request, and charging the asker's own department.
 
@@ -28,11 +29,11 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports and 
 - `Assets/Scripts/SS3D/Systems/Cargo/SupplyCatalog.cs` and `SupplyPack.cs`: the catalog asset. It holds the packs, the access that orders and approves, and the delivery delay.
 - `Assets/Content/Data/Cargo/SupplyCatalog.asset`: the shipped catalog (13 packs). Balancing data: edit the asset. `SupplyCatalogSetup` only seeds it when it is missing; nothing rebuilds an existing one.
 - `Assets/Scripts/SS3D/UI/MachineInterface/CargoConsoleController.cs`: the console (machine interface).
-  - Control ids: `Order` (pack index), `Approve` / `Deny` (order id).
+  - Control ids: `Order` (pack index), `Approve` / `Deny` (order id), `SendExports`.
   - `Order`, `Approve` and `Deny` check the actor's ID with `IdAccessSubSystem.CheckAccess`; an order without the access becomes a request.
   - Its server `Update` ticks the ledger and stands due crates.
   - A pending order is announced on the Supply channel (`CommsSubSystem.SendDeviceRadio`), heard on the headsets that carry it ([comms.md](../../design/comms.md) §6).
-- `CargoConsoleSnapshot` / `Serializer` / `SnapshotMapper` / `ViewModel` and `Bindings/CargoConsoleBinder.cs`; `Templates/CargoConsoleInterface.uxml/.uss`: the panel, with Catalog, Orders and Ledger tabs.
+- `CargoConsoleSnapshot` / `Serializer` / `SnapshotMapper` / `ViewModel` and `Bindings/CargoConsoleBinder.cs`; `Templates/CargoConsoleInterface.uxml/.uss`: the panel, with Catalog, Orders, Exports and Ledger tabs.
 - `Assets/Scripts/SS3D/Systems/Cargo/SupplyCrate.cs`: the crate. `ServerAdminSetLocked` locks or unlocks a closed secure crate without an ID (the [admin inspector](admin-inspector.md)).
   - A tile object with storage, gated by `IStorageAccessGate` until it's opened. One prefab (`Furniture/Storage/Crates`), the one-tile crate; the large models are exported but not built into a crate yet.
   - Its look is a SyncVar style (`SupplyCrateStyle`, 14 of Eiko's crate models) and a `secure` flag that swaps in the lid with the lock topper. `SupplyCrateLook[]` on the prefab holds each style's meshes.
@@ -49,11 +50,19 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports and 
 - `Assets/Scripts/SS3D/Systems/Cargo/SupplyCrateStyle.cs`: the styles and their rules (`AlwaysSecure` for Personal, Plasma, Security and Weapons, whose lids carry the lock; `NeedsCrowbar` for Wooden, which never takes a lock).
 - `Assets/Scripts/SS3D/Systems/Cargo/CargoPad.cs`: the delivery point.
 - `Assets/Scripts/SS3D/Systems/Cargo/SupplyCrateSpawner.cs`: stands a crate on the map, one to a tile and never on a player (`FreeTile.IsFree`). A pack's furniture (the janitorial cart) goes in no crate: `ServerPack` has it stood on a free tile beside the crate (`ServerStandBeside`). A delivery takes the nearest pad with room, else a tile beside the nearest pad (or in front of the console without one). With none free the order stays due and the next tick tries again.
-- Recipes: `Assets/Scripts/SS3D/Systems/Cargo/Editor/CargoContentPrefabRecipes.cs` (**SS3D → Cargo → Run Content Prefab Recipes**, batch `RunAllBatch`). It builds the catalog, crate, pad and console prefabs, and their Items database and map-editor registration (the crate and the pad are tile objects). Crate art comes from `Tools/export_cargo.py` (Eiko's `crates.blend`, to go to SS3D-Art): every style's body, lid and secure lid in both sizes (only the small ones are used), and the packing chips. The console is Eiko's retro Cargo Computer (`ClassicComputers.fbx`, exported from `ClassicComputers.blend` by `Tools/export_classic_computers.py`). Its screen plays `Art/Videos/Consoles/ConsoleSupply.webm` through [furniture](furniture.md)'s `MachineScreenVideo`.
+- **Selling**, all in `Assets/Scripts/SS3D/Systems/Cargo/`:
+  - `ExportCatalog.cs` and `Assets/Content/Data/Cargo/ExportCatalog.asset`: the price table. A row has a price, how it counts (`ExportMeasure`: each, by the piece, by whole sheets of a material, a tank's fill, food, crates), how much each sale takes off and how long it takes to recover. The first row that pays for a thing buys it. `ExportCatalogSetup` only seeds it when it is missing.
+  - `ExportMarket.cs`: how far each price has fallen this round, worked out from the round clock when asked. `Copy()` is for quotes.
+  - `ExportAppraiser.cs`: what a thing and everything in it sells for (an `ExportReport`), used by both the pad and the scanner, so they agree.
+  - `ExportPad.cs`: a trigger over the pad, read through the trash room's `MachineSpot`. `ExportSale.cs`: gathers all pads, refuses what may never be sent, sells, pays the barcodes and sets down what nobody buys.
+  - `CargoConsoleController.ServerSendExports`: the button. The console looks at the pads once a second while someone has it open. Stamped slips on the pads are settled as if handed in.
+  - `UniversalScanner.cs`: the hand tool, an `IAimedTool` and `IAimMarker` like the light replacer. Aimed, its scan outranks every other click; carried, it comes last. Its raised hold is the security pistol's, moved onto its handle, in `HeldItemPoses.asset`. Its barcode is `ISaleTagged` ([disposal](disposal.md)) on `Parcel` and `FurnitureParcel`; the cut goes to the account through `EconomySubSystem.ServerCredit` ([economy](economy.md)).
+- Recipes: `Assets/Scripts/SS3D/Systems/Cargo/Editor/CargoContentPrefabRecipes.cs` (**SS3D → Cargo → Run Content Prefab Recipes**, batch `RunAllBatch`). It builds the catalog, export prices, crate, pads, universal scanner and console prefabs, and their Items database and map-editor registration (the crate and the pad are tile objects). Crate art comes from `Tools/export_cargo.py` (Eiko's `crates.blend`, to go to SS3D-Art): every style's body, lid and secure lid in both sizes (only the small ones are used), and the packing chips. The console is Eiko's retro Cargo Computer (`ClassicComputers.fbx`, exported from `ClassicComputers.blend` by `Tools/export_classic_computers.py`). Its screen plays `Art/Videos/Consoles/ConsoleSupply.webm` through [furniture](furniture.md)'s `MachineScreenVideo`.
 
 ## Extension points
 
 - **New packs or prices:** edit `SupplyCatalog.asset`. Every pack's contents must be real items (`SupplyCatalog.Validate`, checked in `CargoScenarios`). Each pack picks its crate style and whether it ships secure.
+- **A new export:** add a row to `ExportCatalog.asset`. A thing may be in only one row (`ExportCatalog.Validate`). Then check no pack turns a profit (`ExportTests`).
 - **A new crate style:** add the model to the blend, the name to `STYLES` in `export_cargo.py` and to `SupplyCrateStyle`, then rerun the export and the recipes.
 - **Requests as designed (§3):** a reason, and the choice to charge the asker's department, on `CargoLedger.TryRequest`.
 - **The cargo shuttle:** move `CargoLedger.Shared` and the tick into a `CargoSubSystem`, and have the shuttle take approved orders instead of the pad (cargo.md §6).
@@ -63,6 +72,9 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports and 
 - **The crate is on `FurnitureTop`, not `FurnitureBase`.** The cargo pad fills the pad tile's `FurnitureBase` slot. `FurnitureStacking` still keeps the crate out of solid furniture on the other layer, and `NpcFootprints` blocks creatures with it from where it stands. It is `indestructible`: a damageable one would need to spill its contents (`LockerSpill`).
 - **A tile object stays registered where it was placed until something moves it.** `DragTileFollower` registers the crate where it is let go or stops sliding (`Draggable.ServerCameToRest`), which frees the pad and keeps a saved map right. If that tile is taken it stays registered on the old one.
 - **Maps saved before schema 5 list crates as items.** `ItemToFurnitureMigration` places each on its tile, or the nearest free one, with its contents.
+- **A pack may never sell back for more than it costs.** `ExportTests.NoPack_SellsBackForMoreThanItCosts` counts the contents, what they come filled with, the crate and the slip's reward. Raise the pack's price in the asset and in `SupplyCatalogSetup`.
+- **Run All strips parts from shipped prefabs.** It rebuilds the crate, cargo pad, console and trash room prefabs without what later passes added (teardown, damage, stock parts). Run the one setup you changed (`ExportPadSetup.SetupAll`), or restore the others from git.
+- **A sold thing is gone at the end of the frame, not at once.** The console forgets what it saw on the pads after a sale and looks again on the next one, or it would quote sold goods.
 - **The ledger keeps the first catalog it saw for a round.** To swap catalogs in a test, call `CargoLedger.Shared.Sync(<other round>, null, null)` first (`CargoScenarios` does).
 - **The budget starts a shift at 0** and receives its first grant after the round-start spawns. A test that orders sets the budget first (`CargoScenarios.FundCargo`).
 - **Shape keys in SS3D-Art parts:** a mesh with shape keys imports into Unity as a `SkinnedMeshRenderer`, and `ImportedItemPrefab.BakeMesh` then finds no `MeshFilter` ("Sequence contains no matching element"). Blender also ignores vertex positions written under shape keys. Both export scripts clear them before baking.
@@ -76,8 +88,10 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports and 
 - EditMode:
   - `CargoLedgerTests`: ordering with and without the access, approval and denial, whose ID opens a locked crate, overspending, the bank's lines, round reset, manifest text.
   - `CargoConsoleTests`: serializer round trip and caps, mapper.
+  - `ExportTests`: falling and recovering prices, quotes, ledger lines and cuts, the shipped price table, and no pack sold back at a profit.
   - `CargoJobsTests`: the two jobs' slots, pay, access and clothes.
 - PlayMode `CargoBayScenarios`: a Cargo Technician starts in `disposaltest`'s powered bay, and their ID opens it, not the office, and orders a crate.
+- PlayMode `ExportScenarios`: a crate with goods and a barcoded parcel sold off the pads: refused without a Cargo ID or with somebody on a pad, paid as the scanner quoted, the barcode's owner paid, and the unsold mop left behind.
 - PlayMode `CargoScenarios`:
   - order → crate on the pad in its pack's style → manifest → opens by hand → shows its contents → closes;
   - a crate stops a walking body; dragged off its pad it leaves the pad free; an old item entry loads as furniture;
@@ -91,7 +105,8 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports and 
 
 - **Depends on:** [economy](economy.md) (the budget), [machine-interface](machine-interface.md), [id-access](id-access.md), [inventory](inventory.md), [examine](examine.md), [chat-audio-screens](chat-audio-screens.md) (Supply radio), construction (`ConstructionTool` crowbar check), [electricity](electricity.md) (console power).
 - **Uses:** [paper](paper.md) for the packing slip (`PackingSlip`, `NetworkedCanvas.ServerPrint`, `NetworkedCanvas.ServerFlagSet`).
-- **Used by:** nothing yet. The cargo shuttle and exports will be.
+- **Uses for selling:** [disposal](disposal.md) (parcels, `MachineSpot`), [atmospherics](atmospherics.md) (canisters), [substances](substances.md) (tanks).
+- **Used by:** nothing yet. The cargo shuttle will be.
 
 ## Related docs
 

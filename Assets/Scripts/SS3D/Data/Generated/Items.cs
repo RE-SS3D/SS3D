@@ -219,6 +219,7 @@ namespace SS3D.Data.Generated
         public const string EngineeringPDA = "bac3c37563f751b0a0e7eaaeb64398dd";
         public const string EngineerMagboots = "132130024a8132d42b5c410e79c59b15";
         public const string EpinephrineMedipen = "7e255db3b61609145ab9c6c9d68ffd80";
+        public const string ExportPad = "911a5e3501f74d94c9f0217656ff6839";
         public const string ExternalAirlock = "1cacaf5444f18ce04bc8c1ccf53553f2";
         public const string FacewearClownMask = "096c5f251a48b624ab5b1f0a6ea49fa0";
         public const string FacewearGasMask = "bf177f8bab26bc84b87fd9a971004418";
@@ -751,6 +752,7 @@ namespace SS3D.Data.Generated
         public const string TriphasicScanningModule = "a8090cd142fa22243830a0fcec51aa4f";
         public const string TruckerCap = "1ef3c21a685ec2d4e9f0876719839d5f";
         public const string UltraHighPowerMicroLaser = "073b0e853979abb40b9aa2051e5d62c3";
+        public const string UniversalScanner = "d554a82b48d006e4fabf53e0987d1ead";
         public const string VendorBoozeOMat = "e31af400055fca7489e323f48bb7364c";
         public const string VendorGetmore = "ed0e0599d044856458bfb9c2ccf24682";
         public const string VendorHotDrinks = "b7976a98a25be4543ba45f1d5e26c072";

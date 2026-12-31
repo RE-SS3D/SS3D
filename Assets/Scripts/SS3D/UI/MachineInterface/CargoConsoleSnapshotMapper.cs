@@ -18,7 +18,21 @@ namespace SS3D.UI.MachineInterface
                 RefusalText = snapshot.RefusalText ?? string.Empty,
                 NoticeSequence = snapshot.NoticeSequence,
                 NoticeText = snapshot.NoticeText ?? string.Empty,
+                ExportPads = snapshot.ExportPads,
+                ExportTotal = snapshot.ExportTotal,
+                ExportsLeft = snapshot.ExportsLeft,
+                ExportsBlocked = snapshot.ExportsBlocked,
             };
+
+            foreach (CargoExportSnapshot export in snapshot.Exports ?? System.Array.Empty<CargoExportSnapshot>())
+            {
+                model.Exports.Add(new CargoExportViewData
+                {
+                    Name = Capitalised(export.Name),
+                    Amount = export.Amount,
+                    Credits = export.Credits,
+                });
+            }
 
             if (snapshot.Categories != null)
             {
@@ -96,6 +110,9 @@ namespace SS3D.UI.MachineInterface
 
             return model;
         }
+
+        private static string Capitalised(string name) =>
+            string.IsNullOrEmpty(name) ? string.Empty : char.ToUpperInvariant(name[0]) + name.Substring(1);
 
         /// <summary>Round time as mm:ss ("14:32"); minutes keep counting past 59.</summary>
         public static string FormatClock(int seconds)

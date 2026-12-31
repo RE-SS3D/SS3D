@@ -13,6 +13,8 @@ namespace SS3D.Systems.Furniture.Disposal
         public const string ThrowEmaggedFallback = "Its light shows a string of swear symbols.";
         public const string Tag = "examine.disposal.tag";
         public const string TagFallback = "Disposal tag: {0}.";
+        public const string Barcode = "examine.disposal.barcode";
+        public const string BarcodeFallback = "There's a barcode on its side. The package is marked for export.";
         public const string TaggerSet = "examine.disposal.tagger";
         public const string TaggerSetFallback = "It is set to {0}.";
         public const string SortsThese = "examine.disposal.sorts";
@@ -48,7 +50,7 @@ namespace SS3D.Systems.Furniture.Disposal
         public static readonly (string Key, string Value)[] All =
         {
             (ThrowNear, ThrowNearFallback), (ThrowMiddle, ThrowMiddleFallback),
-            (ThrowFar, ThrowFarFallback), (ThrowEmagged, ThrowEmaggedFallback), (Tag, TagFallback), (TaggerSet, TaggerSetFallback), (SortsThese, SortsTheseFallback),
+            (ThrowFar, ThrowFarFallback), (ThrowEmagged, ThrowEmaggedFallback), (Tag, TagFallback), (TaggerSet, TaggerSetFallback), (Barcode, BarcodeFallback), (SortsThese, SortsTheseFallback),
             (SortsNothing, SortsNothingFallback), (SortsWrapped, SortsWrappedFallback), (SortingPipe, SortingPipeFallback),
             (WrapSortingPipe, WrapSortingPipeFallback), (LargeParcel, LargeParcelFallback),
             (LargeParcelAbout, LargeParcelAboutFallback), (TaggerMounted, TaggerMountedFallback),

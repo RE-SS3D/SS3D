@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 namespace SS3D.UI.MachineInterface.Bindings
 {
     /// <summary>
-    /// Supply ordering console (cargo.md §2–§4): Catalog, Orders and Ledger tabs on the diegetic shell. The tab and the
+    /// Supply ordering console (cargo.md §2–§4, §7): Catalog, Orders, Exports and Ledger tabs on the diegetic shell. The tab and the
     /// catalog category are local to this viewer; the server owns balance, orders, ledger, refusals and notices and
     /// refreshes after every action, so there is no optimistic handler. The snapshot refreshes on every electricity
     /// tick, so each section rebuilds only when its content signature changes (a rebuild mid-click drops the click).
@@ -29,6 +29,7 @@ namespace SS3D.UI.MachineInterface.Bindings
         {
             Catalog,
             Orders,
+            Exports,
             Ledger,
         }
 
@@ -42,18 +43,24 @@ namespace SS3D.UI.MachineInterface.Bindings
         private readonly BannerView _noticeBanner;
         private readonly Button _catalogTab;
         private readonly Button _ordersTab;
+        private readonly Button _exportsTab;
         private readonly Button _ledgerTab;
         private readonly Label _catalogCount;
         private readonly Label _ordersCount;
+        private readonly Label _exportsCount;
         private readonly Label _ledgerCount;
         private readonly VisualElement _catalogPage;
         private readonly VisualElement _ordersPage;
+        private readonly VisualElement _exportsPage;
         private readonly VisualElement _ledgerPage;
         private readonly VisualElement _categoryTabs;
         private readonly Label _catalogReadout;
         private readonly VisualElement _packRows;
         private readonly Label _ordersReadout;
         private readonly VisualElement _orderRows;
+        private readonly Label _exportsReadout;
+        private readonly VisualElement _exportRows;
+        private readonly SteelButton _send;
         private readonly Label _ledgerReadout;
         private readonly VisualElement _ledgerRows;
         private readonly IVisualElementScheduledItem _arrivalTicker;
@@ -71,6 +78,7 @@ namespace SS3D.UI.MachineInterface.Bindings
         private string _categoriesSignature;
         private string _packsSignature;
         private string _ordersSignature;
+        private string _exportsSignature;
         private string _ledgerSignature;
 
         public CargoConsoleBinder(VisualElement root)
@@ -87,18 +95,27 @@ namespace SS3D.UI.MachineInterface.Bindings
             _noticeBanner = new BannerView(content.Q<VisualElement>("notice-banner"));
             _catalogTab = content.Q<Button>("tab-catalog");
             _ordersTab = content.Q<Button>("tab-orders");
+            _exportsTab = content.Q<Button>("tab-exports");
             _ledgerTab = content.Q<Button>("tab-ledger");
             _catalogCount = content.Q<Label>("catalog-count");
             _ordersCount = content.Q<Label>("orders-count");
+            _exportsCount = content.Q<Label>("exports-count");
             _ledgerCount = content.Q<Label>("ledger-count");
             _catalogPage = content.Q<VisualElement>("page-catalog");
             _ordersPage = content.Q<VisualElement>("page-orders");
+            _exportsPage = content.Q<VisualElement>("page-exports");
             _ledgerPage = content.Q<VisualElement>("page-ledger");
             _categoryTabs = content.Q<VisualElement>("category-tabs");
             _catalogReadout = content.Q<Label>("catalog-readout");
             _packRows = content.Q<VisualElement>("pack-rows");
             _ordersReadout = content.Q<Label>("orders-readout");
             _orderRows = content.Q<VisualElement>("order-rows");
+            _exportsReadout = content.Q<Label>("exports-readout");
+            _exportRows = content.Q<VisualElement>("export-rows");
+            _send = new SteelButton { Text = "Send exports", Variant = SteelButtonVariant.Blue };
+            _send.AddToClassList("cargo__action");
+            _send.Clicked += SendExports;
+            content.Q<VisualElement>("exports-send")?.Add(_send);
             _ledgerReadout = content.Q<Label>("ledger-readout");
             _ledgerRows = content.Q<VisualElement>("ledger-rows");
 
@@ -115,6 +132,11 @@ namespace SS3D.UI.MachineInterface.Bindings
             if (_ordersTab != null)
             {
                 _ordersTab.clicked += PickOrders;
+            }
+
+            if (_exportsTab != null)
+            {
+                _exportsTab.clicked += PickExports;
             }
 
             if (_ledgerTab != null)
@@ -188,10 +210,17 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _ordersTab.clicked -= PickOrders;
             }
 
+            if (_exportsTab != null)
+            {
+                _exportsTab.clicked -= PickExports;
+            }
+
             if (_ledgerTab != null)
             {
                 _ledgerTab.clicked -= PickLedger;
             }
+
+            _send.Clicked -= SendExports;
 
             _refusalBanner.Dispose();
             _noticeBanner.Dispose();
@@ -236,6 +265,7 @@ namespace SS3D.UI.MachineInterface.Bindings
             BindCategoryTabs(model);
             BindPacks(model);
             BindOrders(model);
+            BindExports(model);
             BindLedger(model);
         }
 
@@ -243,10 +273,12 @@ namespace SS3D.UI.MachineInterface.Bindings
         {
             _catalogTab?.EnableInClassList("cargo__tab--active", _page == Page.Catalog);
             _ordersTab?.EnableInClassList("cargo__tab--active", _page == Page.Orders);
+            _exportsTab?.EnableInClassList("cargo__tab--active", _page == Page.Exports);
             _ledgerTab?.EnableInClassList("cargo__tab--active", _page == Page.Ledger);
 
             Show(_catalogPage, _page == Page.Catalog);
             Show(_ordersPage, _page == Page.Orders);
+            Show(_exportsPage, _page == Page.Exports);
             Show(_ledgerPage, _page == Page.Ledger);
 
             if (_catalogCount != null)
@@ -260,6 +292,11 @@ namespace SS3D.UI.MachineInterface.Bindings
                     ? model.PendingOrderCount + " pending"
                     : model.Orders.Count.ToString();
                 _ordersCount.EnableInClassList("cargo__tab-count--attention", model.PendingOrderCount > 0);
+            }
+
+            if (_exportsCount != null)
+            {
+                _exportsCount.text = model.ExportTotal > 0 ? model.ExportTotal + " cr" : "0";
             }
 
             if (_ledgerCount != null)
@@ -524,6 +561,54 @@ namespace SS3D.UI.MachineInterface.Bindings
             }
         }
 
+        private void BindExports(CargoConsoleViewModel model)
+        {
+            if (_exportRows == null || _page != Page.Exports)
+            {
+                return;
+            }
+
+            // Left on with nothing priced: a stamped packing slip on the pad is sent too.
+            _send.Disabled = !model.Powered || model.ExportPads == 0 || model.ExportsBlocked || (model.Exports.Count == 0 && model.ExportsLeft == 0);
+            if (_exportsReadout != null)
+            {
+                _exportsReadout.text = model.ExportReadout;
+            }
+
+            StringBuilder signature = new();
+            signature.Append(model.ExportPads);
+            foreach (CargoExportViewData export in model.Exports)
+            {
+                signature.Append('|').Append(export.Name).Append(':').Append(export.Amount).Append(':').Append(export.Credits);
+            }
+
+            string key = signature.ToString();
+            if (key == _exportsSignature)
+            {
+                return;
+            }
+
+            _exportsSignature = key;
+            _exportRows.Clear();
+            if (model.Exports.Count == 0)
+            {
+                _exportRows.Add(MakeLabel(model.ExportPads == 0
+                    ? "There's no export pad on this station."
+                    : "Nothing to sell. Stand crates and goods on an export pad.", "font-terminal", "cargo__empty"));
+                return;
+            }
+
+            foreach (CargoExportViewData export in model.Exports)
+            {
+                VisualElement row = new();
+                row.AddToClassList("cargo__row");
+                row.Add(Cell(export.Name, "cargo__col-text", "cargo__cell--strong"));
+                row.Add(Cell(export.Amount.ToString(), "cargo__col-delta"));
+                row.Add(Cell(export.Credits + " cr", "cargo__col-after"));
+                _exportRows.Add(row);
+            }
+        }
+
         private void BindLedger(CargoConsoleViewModel model)
         {
             if (_ledgerRows == null || _page != Page.Ledger)
@@ -620,6 +705,8 @@ namespace SS3D.UI.MachineInterface.Bindings
 
         private void PickOrders() => PickPage(Page.Orders);
 
+        private void PickExports() => PickPage(Page.Exports);
+
         private void PickLedger() => PickPage(Page.Ledger);
 
         private void PickPage(Page page)
@@ -659,6 +746,14 @@ namespace SS3D.UI.MachineInterface.Bindings
             }
 
             ActionControlChanged?.Invoke(MachineInterfaceControlIds.Cargo.Order, packIndex);
+        }
+
+        private void SendExports()
+        {
+            if (_model is { Powered: true })
+            {
+                ActionControlChanged?.Invoke(MachineInterfaceControlIds.Cargo.SendExports, 0);
+            }
         }
 
         private void Decide(byte controlId, int orderId)

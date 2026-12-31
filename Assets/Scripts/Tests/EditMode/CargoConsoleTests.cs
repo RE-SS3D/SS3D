@@ -67,6 +67,11 @@ namespace EditorTests
                         BalanceAfter = 350,
                     },
                 },
+                ExportPads = 4,
+                Exports = new[] { new CargoExportSnapshot { Name = "steel sheets", Amount = 30, Credits = 150 } },
+                ExportTotal = 150,
+                ExportsLeft = 2,
+                ExportsBlocked = true,
                 RefusalSequence = 3,
                 RefusalText = "Insufficient funds in the station budget.",
                 NoticeSequence = 5,
@@ -108,6 +113,15 @@ namespace EditorTests
             Assert.AreEqual(-900, copy.Ledger[0].Delta);
             Assert.AreEqual(350, copy.Ledger[0].BalanceAfter);
 
+            Assert.AreEqual(4, copy.ExportPads);
+            Assert.AreEqual(1, copy.Exports.Length);
+            Assert.AreEqual("steel sheets", copy.Exports[0].Name);
+            Assert.AreEqual(30, copy.Exports[0].Amount);
+            Assert.AreEqual(150, copy.Exports[0].Credits);
+            Assert.AreEqual(150, copy.ExportTotal);
+            Assert.AreEqual(2, copy.ExportsLeft);
+            Assert.IsTrue(copy.ExportsBlocked);
+
             Assert.AreEqual(3, copy.RefusalSequence);
             Assert.AreEqual(original.RefusalText, copy.RefusalText);
             Assert.AreEqual(5, copy.NoticeSequence);
@@ -121,6 +135,7 @@ namespace EditorTests
 
             Assert.AreEqual(0, copy.Categories.Length);
             Assert.AreEqual(0, copy.Packs.Length);
+            Assert.AreEqual(0, copy.Exports.Length);
             Assert.AreEqual(0, copy.Orders.Length);
             Assert.AreEqual(0, copy.Ledger.Length);
         }

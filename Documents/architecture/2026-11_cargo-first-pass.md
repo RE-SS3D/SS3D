@@ -10,7 +10,7 @@
 
 A cargo technician orders a supply pack at the console. Under the approval threshold it's paid for at once; over it, it waits for a Command ID at the console. After a delay the crate arrives on the cargo pad. Its contents are listed on the packing slip taped to it. It opens by hand, with a crowbar if it's wooden, or with an ID if it's secure (D8). Every credit that moves is a line on the console's ledger, including the bank's periodic grant. A pending order is announced on the Supply channel.
 
-Exports, the cargo shuttle, PDA notifications and hand trucks are later passes (cargo.md §2, §6, §7).
+The cargo shuttle, PDA notifications and hand trucks are later passes (cargo.md §2, §6). Exports came in 2026-12 ([cargo](systems/cargo.md)).
 
 ## Decisions
 

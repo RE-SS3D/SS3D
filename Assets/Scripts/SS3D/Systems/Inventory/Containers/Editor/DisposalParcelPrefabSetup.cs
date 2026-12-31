@@ -180,7 +180,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 });
         }
 
-        private static ObjectAssetReference Build(string name, string title, string key, string description, Mesh mesh,
+        /// <summary>A hand tool of Cargo's from <paramref name="mesh"/>, on the shared small-box base.</summary>
+        public static ObjectAssetReference Build(string name, string title, string key, string description, Mesh mesh,
             Material[] materials, bool keepContainer, Action<GameObject, ObjectAssetReference> configure)
         {
             string path = Folder + name + ".prefab";
@@ -349,7 +350,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         }
 
         /// <summary>The art's mesh in the game's palette, its longest side <paramref name="length"/> m.</summary>
-        private static Mesh Fitted(string model, string name, float length, out Material[] materials)
+        public static Mesh Fitted(string model, string name, float length, out Material[] materials)
         {
             ImportedItemPrefab.EnsureFolder(Art);
             Mesh mesh = ImportedItemPrefab.BakeMesh(model, name, Art + "/" + name + "Mesh.asset", true, out _, out Material[] source);

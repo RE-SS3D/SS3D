@@ -55,6 +55,10 @@
                     <ui:Label class="cargo__tab-label font-titling" text="ORDERS" />
                     <ui:Label name="orders-count" class="cargo__tab-count font-terminal" text="0" />
                 </ui:Button>
+                <ui:Button name="tab-exports" class="cargo__tab">
+                    <ui:Label class="cargo__tab-label font-titling" text="EXPORTS" />
+                    <ui:Label name="exports-count" class="cargo__tab-count font-terminal" text="0" />
+                </ui:Button>
                 <ui:Button name="tab-ledger" class="cargo__tab">
                     <ui:Label class="cargo__tab-label font-titling" text="LEDGER" />
                     <ui:Label name="ledger-count" class="cargo__tab-count font-terminal" text="0" />
@@ -87,6 +91,22 @@
                     </ui:VisualElement>
                     <ui:ScrollView name="order-scroll" class="cargo__scroll" mode="Vertical">
                         <ui:VisualElement name="order-rows" />
+                    </ui:ScrollView>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="page-exports" class="cargo__page">
+                    <ui:VisualElement class="cargo__panel-header">
+                        <ui:Label class="cargo__panel-title font-titling" text="ON THE EXPORT PADS" />
+                        <ui:Label name="exports-readout" class="cargo__panel-readout font-terminal" text="" />
+                        <ui:VisualElement name="exports-send" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="cargo__row cargo__row--head">
+                        <ui:Label class="cargo__col-text cargo__colhead font-arcade" text="GOODS" />
+                        <ui:Label class="cargo__col-delta cargo__colhead font-arcade" text="AMOUNT" />
+                        <ui:Label class="cargo__col-after cargo__colhead font-arcade" text="WORTH" />
+                    </ui:VisualElement>
+                    <ui:ScrollView name="exports-scroll" class="cargo__scroll" mode="Vertical">
+                        <ui:VisualElement name="export-rows" />
                     </ui:ScrollView>
                 </ui:VisualElement>
 

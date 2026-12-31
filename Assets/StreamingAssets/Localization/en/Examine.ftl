@@ -1522,6 +1522,16 @@ examine-cargo-crate_locked = <k=danger>Locked</k>: opens for { $arg0 } access.
 
 examine-cargo-crate_open = <k=good>Open</k>.
 
+examine-cargo-scanner_scans = It is set to scan for export value.
+
+examine-cargo-scanner_tags = It is set to tag packages for sale.
+
+examine-cargo-scanner_paper = It has { $arg0 }/{ $arg1 } available barcodes. Refill with paper.
+
+examine-cargo-scanner_pays = Its barcodes pay { $arg0 }% of the sale to { $arg1 }.
+
+examine-cargo-scanner_nobody = It has no ID card registered.
+
 examine-cargo-crate_order = Ordered by { $arg1 } (order #{ $arg0 }).
 
 examine-cargo-crate_manifest = It contains { $arg0 }.
@@ -2439,6 +2449,8 @@ action-disposal_wrapped = { $arg0 } wraps a { $arg1 }.
 action-disposal_unwrapped = { $arg0 } unwraps a parcel.
 
 examine-disposal-tagger = It is set to { $arg0 }.
+
+examine-disposal-barcode = There's a barcode on its side. The package is marked for export.
 
 furniture-delivery_chute-name = Delivery Chute
 
@@ -3995,3 +4007,7 @@ structures-wall_mounts-stacking_console-desc = Controls a stacking machine. Lets
 structures-wall_mounts-launch_console-name = Mass Driver Controller
 
 structures-wall_mounts-launch_console-desc = Opens the blast doors, sets off the mass driver and shuts them again.
+items-tools-universal_scanner-name = Universal Scanner
+items-tools-universal_scanner-desc = A device used to check objects against Nanotrasen exports database, and to put sales barcodes on packages.
+furniture-machines-export_pad-name = Export pad
+furniture-machines-export_pad-desc = Goods left here are sold off-station from the supply ordering console.

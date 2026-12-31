@@ -251,6 +251,13 @@
     color: var(--ss3d-text-secondary);
 }
 
+/* The Exports header has a button too: its readout keeps to the button's side. */
+#page-exports .cargo__panel-readout {
+    flex-grow: 1;
+    margin: 0 14px;
+    -unity-text-align: middle-right;
+}
+
 .cargo__empty {
     font-size: 13px;
     color: var(--ss3d-text-secondary);

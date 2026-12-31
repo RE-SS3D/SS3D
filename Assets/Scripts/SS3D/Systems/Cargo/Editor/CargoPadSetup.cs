@@ -23,28 +23,24 @@ namespace SS3D.Systems.Cargo.Editor
         public const string PrefabPath = "Assets/Content/WorldObjects/Furniture/Machines/Supply/CargoPad.prefab";
         public const string TileAssetPath = "Assets/Content/Data/TileMap/Resources/Furniture/Machines/Supply/CargoPad.asset";
 
-        private const string Template = "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorHotDrinks.prefab";
+        internal const string Template = "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorHotDrinks.prefab";
         private const string MaterialFolder = "Assets/Art/Models/Furniture/Machines/Supply/";
 
-        // The plate stands 3 cm over the floor.
+        // All but flat: a paper lies 1.5 mm off the floor, and has to show on a pad.
         private const float BorderSize = 0.96f;
-        private const float BorderHeight = 0.02f;
+        private const float BorderHeight = 0.0008f;
         private const float PlateSize = 0.82f;
-        private const float PlateHeight = 0.03f;
+        private const float PlateHeight = 0.0012f;
 
         public static ObjectAssetReference SetupAll()
         {
-            Material border = CargoRecipeKit.FlatMaterial(MaterialFolder + "CargoPadBorder.mat", new Color(0.82f, 0.6f, 0.08f), null);
-            Material plate = CargoRecipeKit.FlatMaterial(MaterialFolder + "CargoPadPlate.mat", new Color(0.13f, 0.14f, 0.16f), null);
-
             ObjectAssetReference reference = CargoRecipeKit.RegisterPrefab(Template, PrefabPath, Name);
             GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
             try
             {
                 root.name = Name;
                 CargoRecipeKit.StripTo(root, nameof(NetworkObject), nameof(NetworkObserver), nameof(PlacedTileObject));
-                Slab(root.transform, "Border", BorderSize, BorderHeight, border);
-                Slab(root.transform, "Plate", PlateSize, PlateHeight, plate);
+                Slabs(root.transform, Name, new Color(0.82f, 0.6f, 0.08f));
                 if (!root.TryGetComponent(out CargoPad _))
                 {
                     root.AddComponent<CargoPad>();
@@ -60,6 +56,14 @@ namespace SS3D.Systems.Cargo.Editor
             CargoRecipeKit.EnsureTileObject(TileAssetPath, reference, TileLayer.FurnitureBase, 0f);
             DB.SaveAssets();
             return reference;
+        }
+
+        /// <summary>A pad's look: a dark plate in a border of <paramref name="color"/>, whose material is <paramref name="pad"/>'s own.</summary>
+        internal static void Slabs(Transform root, string pad, Color color)
+        {
+            Slab(root, "Border", BorderSize, BorderHeight, CargoRecipeKit.FlatMaterial(MaterialFolder + pad + "Border.mat", color, null));
+            Slab(root, "Plate", PlateSize, PlateHeight,
+                CargoRecipeKit.FlatMaterial(MaterialFolder + "CargoPadPlate.mat", new Color(0.13f, 0.14f, 0.16f), null));
         }
 
         /// <summary>A flat box lying on the floor: <paramref name="size"/> square, <paramref name="height"/> tall.</summary>

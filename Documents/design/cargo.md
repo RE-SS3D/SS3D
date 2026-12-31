@@ -71,19 +71,39 @@ Reuses the shuttle framework wholesale (`shuttles.md`) — this doc doesn't touc
 
 ## 7. Exporting & selling
 
-An **export pad** in the cargo bay is where outbound goods get staged. Crew carries or drags salvage, excess material, or anything else on the price table onto the pad, loose or packed in a crate.
+An **export pad** in the cargo bay is where outbound goods get staged. Crew carries or drags anything on the price table onto the pads, loose or packed in a crate or a parcel. A bay has several side by side, and they are sent together.
 
-**First pass: the pad sends.** A **Send exports** button at the console sends everything on the pad off-station at once. It's appraised on the spot and paid into the budget: one ledger line per kind of good, "Sold: steel sheets (30) for 90." Anything the price table doesn't list stays on the pad, so nobody loses a toolbox to a misclick. Once the cargo shuttle exists, the pad's contents ride its outbound leg instead and are paid when it docks back (§6).
+**First pass: the pad sends.** The console's Exports tab lists what stands on the pads and what it would bring. **Send exports**, for a Cargo ID, sends it all off-station at once. It's appraised on the spot and paid into the budget: one ledger line per kind of good, "Sold: steel sheets (20) for 98." Anything the price table doesn't list stays on the pad, out of whatever held it, so nobody loses a keepsake to a misclick. A stamped packing slip on the pad is settled as if handed in (§4). Nothing is sent while a person, a creature (alive or dead), a brain or the nuclear disk is on a pad or packed in something there. Once the cargo shuttle exists, the pad's contents ride its outbound leg instead and are paid when it docks back (§6).
 
-**The first price table is small**, three kinds of good that the station already produces:
+**The price table is /tg/'s** (`code/modules/cargo/exports/`): every good of theirs the game has, at their price.
 
-| Good | Where it comes from | Value |
-|---|---|---|
-| Scrap | Wreckage, debris and broken fittings cleared after a fight or a blast | Low, per piece; worth it in bulk |
-| Sheets | Steel, glass and other material stacks left over from building | Per sheet, more for rarer materials |
-| Salvaged parts | Circuit boards, power cells and machine parts pulled from broken or surplus machines | The most per item |
+| Good | Credits |
+|---|---|
+| Supply crate; a wooden one | 200; 40. Sending crates back is the job's steady income |
+| Steel, glass | 5 a sheet, by the whole sheets of it in rods, tiles and shards |
+| Plasma | 80 a sheet |
+| Reinforced steel; reinforced glass; wood; cable | 82; 4; 10 a plank; 0.2 a piece |
+| Emitter, disposal pipe dispenser, tesla coil, grounding rod | 550, 500, 450, 240 |
+| Water tank; fuel tank | 100, and up to 80 or 160 more for how full it is |
+| Gas canister | 10, if it still holds gas |
+| Security helmet or vest, stun baton; taser, laser gun | 100; 200 |
+| Space suit and helmet; radiation suit and hood; biosuit and hood | 60 and 30; 40 and 20; 40 and 20. A Syndicate suit and helmet: 120 and 60 |
+| Hand tools, headsets, scanners, masks, extinguishers | 2 to 15. A data disk 40, a rapid pipe dispenser 100 |
+| Food | 10 a serving, but nothing Botany grows |
+| Organs | 20; a heart 40 |
 
-**A good sells for less the more of it goes out at once,** and its price recovers over the next several minutes. Selling is a steady earner for a department that keeps clearing salvage, not a way to strip the station for one big payout. Exact values are a balancing pass (§12).
+Circuit boards, power cells, machine parts and lockers sell for nothing, as in /tg/. Steel, glass and plasma follow a stock market there; here they keep its starting price.
+
+**A good sells for less the more of it goes out,** a twentieth off for each, and its price comes back over ten minutes. Sheets fall slower. Crates, machines, tanks, organs and plasma never fall. Selling is a steady earner for a department that keeps clearing up, not a way to strip the station for one big payout.
+
+**No pack sells back for more than it cost,** its crate and packing slip included. A pack's price follows from that.
+
+**The universal scanner** (/tg/'s) is Cargo's hand tool; a Cargo Technician starts with one in hand. It is held out and aimed as the light replacer is (`cleaning.md` §3): what it points at shows green where a click would work and red where not, and a click does it, within arm's reach. Not aimed, clicks do what they always do, and it is in the right-click menu. It does two jobs, switched by using it or with the throw key while it is aimed:
+
+- **Export scanner:** points at a thing, wrapped or not, and says what it and everything in it would sell for.
+- **Sales tagger:** registers an ID card, then sticks a barcode on a wrapped parcel or crate. When Cargo sells it, half the price goes to that card's account and the rest to the budget; the half can be set lower. So the crew have a reason to bring Cargo what they find. Each barcode takes a slip of paper: it holds twenty, starts with ten, and a sheet loads ten more. Unwrapping the parcel loses its barcode.
+
+/tg/'s third job, pricing goods for a custom vending machine, waits for those machines.
 
 ## 8. Mining — the natural hook, not designed here
 
@@ -115,7 +135,8 @@ No new permanent chrome.
 | Secure crate | The orderer's ID, or an access check (`id-access.md` §6) |
 | Cargo shuttle | Shuttle framework (`shuttles.md` §10) — new roster entry, that doc now points back here |
 | Manual shuttle hijack | Existing helm/collision model (`shuttles.md` §6, §9) |
-| Export appraisal / pricing | §7's first price table; exact values a balancing pass |
+| Export appraisal / pricing | §7's price table, read by the console and the universal scanner; exact values a balancing pass |
+| A barcode's cut | The seller's bank account (`economy.md` §3); wrapped parcels (`disposal.md` §4) |
 | The budget itself, payroll, department and private orders | `economy.md` §3, §4, §6 |
 | Mining ore as sellable/sourced good | Future mining doc; material silo (`crafting.md` §5) as the alternate destination |
 
@@ -143,16 +164,16 @@ No new permanent chrome.
 
 | Step | What happens | Cargo state |
 |---|---|---|
-| 1 | Crew clears scrap and excess plating from a maintenance job | Loads it into a crate and drags it onto the export pad |
-| 2 | Cargo tech presses Send exports at the console | The pad empties; everything on it is appraised at once |
-| 3 | Ledger updates | "Sold: scrap plating (14 units) for 340 credits" — a real, attributable line, not a background tick |
+| 1 | An engineer clears spare plating from a maintenance job, wraps it, and has Cargo stick the engineer's barcode on it | The tech puts it on an export pad beside three empty crates |
+| 2 | The tech reads the total on the console's Exports tab and presses Send exports | The pads empty; everything on them is appraised at once |
+| 3 | Ledger updates | "Sold: crates (3) for 600" and "Sold: steel sheets (20) for 98, 49 of it to the crew on its barcode": real lines, not a background tick. The engineer's account gets the 49 |
 | 4 | Later, once the cargo shuttle exists | The same staged crate rides the shuttle's outbound leg instead, and its line posts when the shuttle docks back |
 
 ## 12. Out of scope for this pass
 
 - The mining/ore-extraction system itself (§8) — a separate, larger pass
 - Exact catalog contents and prices (a balancing pass, not a design decision)
-- Exact export prices, and how fast they fall and recover (same; §7 sets the goods and their rough worth)
+- Tuning export prices away from /tg/'s, and its stock market, bounties and custom vending machines (§7)
 - Black-market or antag-specific ordering variants (a gamemode-specific extension, not a base mechanic)
 - Persistence of the budget across rounds — server meta layer (`persistence-save.md` §4)
 - Full server-side transaction logging beyond the console's own ledger tab (server logging, cross-cutting infra)

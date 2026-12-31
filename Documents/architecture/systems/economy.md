@@ -18,7 +18,7 @@ Not built: cash and holochips (so a card that can't cover a price simply buys no
 
 ## Start here
 
-- `Assets/Scripts/SS3D/Systems/Economy/StationBank.cs`: the rules, plain C#: budgets, accounts, `PayOut`, `TrySpend`, `Reset`. `DepartmentBudget` and `BankAccount` are its parts; only the bank moves an account's money.
+- `Assets/Scripts/SS3D/Systems/Economy/StationBank.cs`: the rules, plain C#: budgets, accounts, `PayOut`, `TrySpend`, `Credit` (a payment from off-station, as an export barcode's cut), `Reset`. `DepartmentBudget` and `BankAccount` are its parts; only the bank moves an account's money.
 - `EconomyRules.cs` (grades, grant, interval, paycheck arithmetic) and `VendorPricing.cs` (shelf price by tier, the staff discount).
 - `EconomySubSystem.cs`: on the `NetworkSystemsHub` prefab (`Editor/EconomyHubRecipe.cs`, **SS3D → Economy → Add Economy To Network Hub**). Server: `ServerOpenAccount`, `ServerChangeJob`, `ServerTryCharge`, `ServerRunPayout`, `Bank`. Client and server: `TryGetBudget`.
 - `RoleData.PayGrade` / `PayDepartment` (`Assets/Content/Data/Roles/`): who pays a job and how much. `RoleSubSystem` opens the account beside the crew record and moves it on an admin job change.

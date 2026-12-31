@@ -56,6 +56,16 @@ namespace SS3D.UI.MachineInterface
         public int BalanceAfter;
     }
 
+    /// <summary>One kind of thing on the export pads (cargo.md §7) and what it would sell for now.</summary>
+    public struct CargoExportSnapshot
+    {
+        public string Name;
+
+        public int Amount;
+
+        public int Credits;
+    }
+
     /// <summary>The supply ordering console's panel state, sent whole on open and on every change.</summary>
     public struct CargoConsoleSnapshot
     {
@@ -66,6 +76,8 @@ namespace SS3D.UI.MachineInterface
         public const int MaxOrders = 64;
 
         public const int MaxLedgerEntries = 255;
+
+        public const int MaxExports = 64;
 
         public int MachineObjectId;
 
@@ -92,6 +104,21 @@ namespace SS3D.UI.MachineInterface
 
         /// <summary>Oldest first. Capped at <see cref="MaxLedgerEntries"/>, keeping the newest.</summary>
         public CargoLedgerSnapshot[] Ledger;
+
+        /// <summary>Export pads on the station; the tab says so when there are none.</summary>
+        public int ExportPads;
+
+        /// <summary>What on the pads would sell, a line for each kind. Capped at <see cref="MaxExports"/>.</summary>
+        public CargoExportSnapshot[] Exports;
+
+        /// <summary>What sending everything now brings Cargo, the crew's barcode cuts taken off.</summary>
+        public int ExportTotal;
+
+        /// <summary>Things on the pads nobody buys: they stay.</summary>
+        public int ExportsLeft;
+
+        /// <summary>Something on a pad may never be sent, so nothing goes until it's off.</summary>
+        public bool ExportsBlocked;
 
         /// <summary>Bumped on each refusal so the panel shows each one once (machine-interface Pitfalls).</summary>
         public int RefusalSequence;

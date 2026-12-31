@@ -29,6 +29,17 @@ namespace SS3D.Systems.Examine
         public const string Open = "examine.cargo.crate_open";
         public const string OpenFallback = "<k=good>Open</k>.";
 
+        public const string ScannerScans = "examine.cargo.scanner_scans";
+        public const string ScannerScansFallback = "It is set to scan for export value.";
+        public const string ScannerTags = "examine.cargo.scanner_tags";
+        public const string ScannerTagsFallback = "It is set to tag packages for sale.";
+        public const string ScannerPaper = "examine.cargo.scanner_paper";
+        public const string ScannerPaperFallback = "It has {0}/{1} available barcodes. Refill with paper.";
+        public const string ScannerPays = "examine.cargo.scanner_pays";
+        public const string ScannerPaysFallback = "Its barcodes pay {0}% of the sale to {1}.";
+        public const string ScannerNobody = "examine.cargo.scanner_nobody";
+        public const string ScannerNobodyFallback = "It has no ID card registered.";
+
         /// <summary>Key and English name ("A medical crate") of each crate style, in <c>SupplyCrateStyle</c> order.</summary>
         public static readonly (string Key, string English)[] Styles =
         {
@@ -54,6 +65,8 @@ namespace SS3D.Systems.Examine
         {
             (string, string)[] lines =
             {
+                (ScannerScans, ScannerScansFallback), (ScannerTags, ScannerTagsFallback), (ScannerPaper, ScannerPaperFallback),
+                (ScannerPays, ScannerPaysFallback), (ScannerNobody, ScannerNobodyFallback),
                 (Description, DescriptionFallback), (PackOrderer, PackOrdererFallback), (Pack, PackFallback), (Sealed, SealedFallback),
                 (Closed, ClosedFallback), (Locked, LockedFallback), (LockedOrderer, LockedOrdererFallback),
                 (LockedBoth, LockedBothFallback), (LockedAnyId, LockedAnyIdFallback), (Unlocked, UnlockedFallback),

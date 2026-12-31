@@ -133,6 +133,9 @@ namespace SS3D.UI.MachineInterface
 
             /// <summary>Deny the pending order with this id.</summary>
             public const byte Deny = 2;
+
+            /// <summary>Sell what stands on the export pads; the server checks the actor's ID (§7).</summary>
+            public const byte SendExports = 3;
         }
 
         /// <summary>The communications console; the server checks the actor's ID for both (round-end.md §3).</summary>

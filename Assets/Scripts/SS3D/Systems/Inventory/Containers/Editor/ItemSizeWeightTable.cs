@@ -135,6 +135,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Functional/Tools/Logistics/CardboardTube", SizeClass.Tiny, 0.1f),
             new("Functional/Tools/Logistics/DestinationTagger", SizeClass.Small, 0.4f),
             new("Functional/Tools/Logistics/DisposalConstruct", SizeClass.Huge, 40f),
+            new("Functional/Tools/Logistics/UniversalScanner", SizeClass.Small, 0.4f),
             new("Functional/Tools/Logistics/PackageWrapper", SizeClass.Normal, 0.5f, fixedStackWeight: true),
             new("Functional/Tools/Logistics/Parcel", SizeClass.Normal, 1.0f),
             new("Functional/Tools/Logistics/ParcelBulky", SizeClass.Bulky, 4.0f),

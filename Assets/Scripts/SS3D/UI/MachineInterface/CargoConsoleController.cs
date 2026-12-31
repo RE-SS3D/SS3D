@@ -28,7 +28,8 @@ namespace SS3D.UI.MachineInterface
     /// ones for an ID with the approval access, and shows the ledger. Approved orders arrive after the
     /// catalog's delivery delay as a crate on the nearest <see cref="CargoPad"/>. A pending order is announced
     /// on the Supply radio channel. The server drives deliveries from this console's Update, so the
-    /// first pass needs no new subsystem. A stamped packing slip is handed back by clicking the console with it: it's
+    /// first pass needs no new subsystem. What stands on the <see cref="ExportPad"/>s is sold from here
+    /// (<see cref="ExportSale"/>). A stamped packing slip is handed back by clicking the console with it: it's
     /// graded on the spot (<see cref="PackingSlipAudit"/>), the result goes on the ledger, and the player hears and
     /// reads the verdict.
     /// </summary>
@@ -54,6 +55,20 @@ namespace SS3D.UI.MachineInterface
         [Tooltip("The crate item an order ships in (SupplyCrate).")]
         private ObjectAssetReference _crate;
 
+        [SerializeField]
+        [Tooltip("What Central buys off the export pads, and for how much.")]
+        private ExportCatalog _exports;
+
+        /// <summary>How often the console looks at the export pads while somebody has it open, seconds.</summary>
+        private const float ExportLookSeconds = 1f;
+
+        private readonly List<GameObject> _goods = new();
+        private readonly List<Item> _slips = new();
+        private ExportReport _quote = new();
+        private bool _goodsMaySend = true;
+        private float _nextExportLook;
+        private int _exportSignature;
+
         private BasicPowerConsumer _powerConsumer;
         private int _refusalSequence;
         private string _refusalText = string.Empty;
@@ -65,6 +80,8 @@ namespace SS3D.UI.MachineInterface
         public override string InterfaceId => MachineInterfaceIds.CargoConsole;
 
         public SupplyCatalog Catalog => _catalog;
+
+        public ExportCatalog Exports => _exports;
 
         public bool IsPowered => PowerGate.IsPowered(_powerConsumer, NullConsumerPolicy.Allow);
 
@@ -115,6 +132,15 @@ namespace SS3D.UI.MachineInterface
                 }
             }
 
+            if (Viewers.Count > 0 && Time.time >= _nextExportLook)
+            {
+                _nextExportLook = Time.time + ExportLookSeconds;
+                if (ServerLookAtExports())
+                {
+                    _lastLedgerCount = -1; // shown below
+                }
+            }
+
             if (ledger.Entries.Count != _lastLedgerCount || roundId != _lastRoundId)
             {
                 _lastLedgerCount = ledger.Entries.Count;
@@ -160,22 +186,31 @@ namespace SS3D.UI.MachineInterface
                 return false;
             }
 
-            CurrentRound(out int seconds);
-            CargoLedger ledger = Ledger;
-            ledger.Tick(seconds);
-            bool approvedStamp = !canvas.HasFlag(PackingSlipReceipts.DeniedFlag);
-            if (!ledger.PostPaperwork(record.OrderId, verdict, approvedStamp, seconds))
+            if (!ServerSettle(slip, canvas, record, verdict))
             {
-                PackingSlipReceipts.Forget(canvas);
                 Verdict(conn, $"Order #{record.OrderId}'s paperwork is already settled.", false);
                 return false;
             }
 
-            PackingSlipReceipts.Forget(canvas);
-            ItemLifecycle.ServerDelete(slip);
             Verdict(conn, $"Order #{record.OrderId}: {verdict.Summary} {PackingSlipAudit.Credits(verdict.Delta)}", verdict.Outcome == PaperworkOutcome.Good);
             RefreshAllViewers();
             return true;
+        }
+
+        /// <summary>Puts a stamped slip on the books and takes it. False when its order was settled before; then it's only paper.</summary>
+        private bool ServerSettle(Item slip, NetworkedCanvas canvas, PackingSlipRecord record, PaperworkVerdict verdict)
+        {
+            CurrentRound(out int seconds);
+            CargoLedger ledger = Ledger;
+            ledger.Tick(seconds);
+            bool settled = ledger.PostPaperwork(record.OrderId, verdict, !canvas.HasFlag(PackingSlipReceipts.DeniedFlag), seconds);
+            PackingSlipReceipts.Forget(canvas);
+            if (settled)
+            {
+                ItemLifecycle.ServerDelete(slip);
+            }
+
+            return settled;
         }
 
         /// <summary>The verdict, on the console's screen and in the player's feed with a beep or a buzz.</summary>
@@ -188,7 +223,11 @@ namespace SS3D.UI.MachineInterface
             }
         }
 
-        protected override void SendOpenToViewer(NetworkConnection conn) => TargetOpenInterface(conn, BuildSnapshot());
+        protected override void SendOpenToViewer(NetworkConnection conn)
+        {
+            ServerLookAtExports();
+            TargetOpenInterface(conn, BuildSnapshot());
+        }
 
         protected override void SendRefreshToViewer(NetworkConnection conn) => TargetRefreshInterface(conn, BuildSnapshot());
 
@@ -209,6 +248,9 @@ namespace SS3D.UI.MachineInterface
                     return true;
                 case MachineInterfaceControlIds.Cargo.Deny:
                     ServerDecide(value, false, LastControlConnection);
+                    return true;
+                case MachineInterfaceControlIds.Cargo.SendExports:
+                    ServerSendExports(LastControlConnection);
                     return true;
                 default:
                     return false;
@@ -276,6 +318,114 @@ namespace SS3D.UI.MachineInterface
             Refuse(refusal);
             RefreshAllViewers();
             return refusal;
+        }
+
+        /// <summary>
+        /// Server: sells everything on the export pads (cargo.md §7) for whoever is at the console: a ledger line for each
+        /// kind of thing, and stamped packing slips settled as if handed in. Nothing goes while a pad holds something that
+        /// may never be sent.
+        /// </summary>
+        public CargoRefusal ServerSendExports(NetworkConnection seller)
+        {
+            if (this.RefuseOnClient()) return CargoRefusal.NoExportAuthority;
+            ServerLookAtExports();
+            CargoLedger ledger = Ledger;
+            CurrentRound(out int seconds);
+            ledger.Tick(seconds);
+            _slips.Clear();
+            CargoRefusal refusal = CargoRefusal.None;
+            if (!IsPowered || !HasApprovalAccess(seller))
+            {
+                refusal = CargoRefusal.NoExportAuthority;
+            }
+            else if (SceneRegistry<ExportPad>.All.Count == 0)
+            {
+                refusal = CargoRefusal.NoExportPad;
+            }
+            else if (!_goodsMaySend)
+            {
+                refusal = CargoRefusal.UnsafeCargo;
+            }
+            else
+            {
+                ExportSale.GatherSlips(_goods, _slips);
+                int settled = ServerSettleSlips();
+                ExportReport sold = ExportSale.Sell(_goods, _exports, ledger, seconds);
+                if (sold.Sold.Count == 0 && settled == 0)
+                {
+                    refusal = CargoRefusal.NothingToSell;
+                }
+                else
+                {
+                    string papers = settled == 0 ? string.Empty : settled == 1 ? " One packing slip settled." : $" {settled} packing slips settled.";
+                    Notice(sold.Sold.Count == 0 ? papers.Trim() : $"Exports sold for {EarnedBy(sold)} cr.{papers}");
+                    ConsoleAudio.ServerPlay(ConsoleAudio.SynthYes, transform.position);
+                }
+
+                // What was sold is only gone at the end of the frame: look again on the next one.
+                _goods.Clear();
+                _quote = new ExportReport();
+                _nextExportLook = 0f;
+            }
+
+            Refuse(refusal);
+            RefreshAllViewers();
+            return refusal;
+        }
+
+        private int ServerSettleSlips()
+        {
+            int settled = 0;
+            foreach (Item slip in _slips)
+            {
+                if (slip.TryGetComponent(out NetworkedCanvas canvas) && PackingSlipReceipts.TryGet(canvas, out PackingSlipRecord record))
+                {
+                    PaperworkVerdict verdict = PackingSlipReceipts.Grade(canvas, record);
+                    if (verdict.Outcome != PaperworkOutcome.NotStamped && ServerSettle(slip, canvas, record, verdict))
+                    {
+                        settled++;
+                    }
+                }
+            }
+
+            return settled;
+        }
+
+        /// <summary>Server: what stands on the pads and what it's worth now. True when that isn't what the screen shows.</summary>
+        private bool ServerLookAtExports()
+        {
+            ExportMarket.Shared.Sync(CurrentRound(out int seconds), seconds);
+            _goodsMaySend = ExportSale.Gather(_goods);
+            _quote = ExportSale.Quote(_goods, _exports);
+
+            System.HashCode signature = default;
+            signature.Add(SceneRegistry<ExportPad>.All.Count);
+            signature.Add(_goodsMaySend);
+            signature.Add(_goods.Count);
+            foreach (ExportLine line in _quote.Lines)
+            {
+                signature.Add(line.Row.Id);
+                signature.Add(line.Amount);
+                signature.Add(line.Credits);
+                signature.Add(line.Cuts);
+            }
+
+            int now = signature.ToHashCode();
+            bool changed = now != _exportSignature;
+            _exportSignature = now;
+            return changed;
+        }
+
+        /// <summary>What a sale brings the Cargo budget: Central's price less what the barcodes pay the crew.</summary>
+        private static int EarnedBy(ExportReport sale)
+        {
+            int earned = sale.Total;
+            foreach (int cut in sale.Cuts.Values)
+            {
+                earned -= cut;
+            }
+
+            return earned;
         }
 
         /// <summary>Server: stands <paramref name="order"/>'s crate on the nearest free cargo pad (else in front of the console).</summary>
@@ -364,6 +514,20 @@ namespace SS3D.UI.MachineInterface
                 };
             }
 
+            CargoExportSnapshot[] exports = new CargoExportSnapshot[_quote.Lines.Count];
+            for (int i = 0; i < exports.Length; i++)
+            {
+                ExportLine line = _quote.Lines[i];
+                exports[i] = new CargoExportSnapshot { Name = line.Row.Name, Amount = line.Amount, Credits = line.Credits - line.Cuts };
+            }
+
+            HashSet<GameObject> buys = new(_quote.Sold);
+            int left = 0;
+            foreach (GameObject thing in _goods)
+            {
+                left += thing != null && !buys.Contains(thing) ? 1 : 0;
+            }
+
             IReadOnlyList<string> categoryNames = _catalog != null ? _catalog.Categories : System.Array.Empty<string>();
             string[] categories = new string[categoryNames.Count];
             for (int i = 0; i < categories.Length; i++)
@@ -384,6 +548,11 @@ namespace SS3D.UI.MachineInterface
                 Packs = packs,
                 Orders = orders,
                 Ledger = entries,
+                ExportPads = SceneRegistry<ExportPad>.All.Count,
+                Exports = exports,
+                ExportTotal = EarnedBy(_quote),
+                ExportsLeft = left,
+                ExportsBlocked = !_goodsMaySend,
                 RefusalSequence = string.IsNullOrEmpty(_refusalText) ? 0 : _refusalSequence,
                 RefusalText = _refusalText,
                 NoticeSequence = _noticeSequence,

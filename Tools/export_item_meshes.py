@@ -67,6 +67,7 @@ ITEMS = {
     'Parcel': ('Items/Functional/Storage/Objects/Packages', 'Parcel', ['ParcelLabel'], []),
     'ParcelBulky': ('Items/Functional/Storage/Objects/Packages', 'ParcelBulky', [], []),
     'ParcelHuge': ('Items/Functional/Storage/Objects/Packages', 'ParcelHuge', [], []),
+    'UniversalScanner': ('Items/Functional/Tools/Supply/UniversalScanner', 'UniversalScanner', [], []),
     'PackageWrapper': ('Items/Functional/Storage/Objects/Packages', 'PackageWrapper', [], []),
     'WrappingShreds1': ('Items/Functional/Storage/Objects/Packages', 'WrappingShreds1', [], []),
     'WrappingShreds2': ('Items/Functional/Storage/Objects/Packages', 'WrappingShreds2', [], []),

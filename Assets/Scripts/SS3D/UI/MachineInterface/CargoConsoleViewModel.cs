@@ -74,6 +74,15 @@ namespace SS3D.UI.MachineInterface
         public int BalanceAfter { get; set; }
     }
 
+    public sealed class CargoExportViewData
+    {
+        public string Name { get; set; }
+
+        public int Amount { get; set; }
+
+        public int Credits { get; set; }
+    }
+
     public sealed class CargoConsoleViewModel : IMachineInterfaceViewModel
     {
         public string Title => "SUPPLY";
@@ -103,6 +112,26 @@ namespace SS3D.UI.MachineInterface
         public List<CargoLedgerViewData> Ledger { get; } = new();
 
         public int PendingOrderCount { get; set; }
+
+        public int ExportPads { get; set; }
+
+        /// <summary>What on the export pads would sell, a line for each kind.</summary>
+        public List<CargoExportViewData> Exports { get; } = new();
+
+        public int ExportTotal { get; set; }
+
+        /// <summary>Things on the pads nobody buys.</summary>
+        public int ExportsLeft { get; set; }
+
+        public bool ExportsBlocked { get; set; }
+
+        /// <summary>What the Exports tab says beside its title: how much is waiting, or why nothing goes.</summary>
+        public string ExportReadout =>
+            ExportPads == 0 ? "No export pad"
+            : ExportsBlocked ? "Can't be sent: clear the pads of people, creatures and remains"
+            : Exports.Count == 0 && ExportsLeft == 0 ? "The pads are empty"
+            : ExportsLeft > 0 ? $"{ExportTotal} cr to Cargo · {ExportsLeft} nobody buys"
+            : $"{ExportTotal} cr to Cargo";
 
         public int RefusalSequence { get; set; }
 

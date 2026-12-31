@@ -304,9 +304,12 @@ def build_cargo(station):
     station.place("CargoOrderingConsole", (-17, -4), SOUTH)
     for x in (-20, -19):
         station.place("LockerCargo", (x, -4), SOUTH)
-    for x in (-19, -17):
+    for x in (-20, -18):
         station.place("CargoPad", (x, -8), SOUTH)
-    station.place("SupplyCrate", (-15, -9), NORTH)
+    # Beside the hatch, for what the crew hands in.
+    for cell in ((-16, -9), (-15, -9), (-16, -8), (-15, -8)):
+        station.place("ExportPad", cell, SOUTH)
+    station.place("SupplyCrate", (-14, -9), NORTH)
     for x in (-15, -14):
         station.place("TableSteel", (x, -4))
     for name, x, z in (("StampAccepted", -15.25, -3.85), ("StampDenied", -15.0, -3.85), ("PenBlack", -15.2, -4.2),
@@ -655,12 +658,12 @@ def print_map(station):
     """North up. Machines: U unit, O outlet, C chute, D dispenser, S storage unit. Pipes: = segment, T trunk,
     J junction, Y Y-junction, F sorting, R rotator. Trash room: > belt, L lever, X recycler, P stacking machine, M mass
     driver, B blast door, b button, c console, + airlock, w window,
-    , plating. Cargo: p pad, k crate, l locker, t table, h chair. # wall, . floor, : bare frame over a pipe."""
+    , plating. Cargo: p pad, e export pad, k crate, l locker, t table, h chair. # wall, . floor, : bare frame over a pipe."""
     marks = (("DisposalBin", "U"), ("DisposalOutlet", "O"), ("DeliveryChute", "C"), ("DisposalPipeDispenser", "D"),
              ("ConveyorBelt", ">"), ("ConveyorLever", "L"), ("Recycler", "X"), ("StackingMachine", "P"), ("MassDriver", "M"),
              ("BlastDoor", "B"), ("DoorButton", "b"), ("LaunchConsole", "c"),
              ("StackingConsole", "c"), ("AirlockMaintenance", "+"), ("SupplyAirlock", "+"), ("SupplyAirlockGlass", "+"),
-             ("CargoOrderingConsole", "c"), ("CargoPad", "p"), ("SupplyCrate", "k"), ("LockerCargo", "l"), ("LockerQM", "l"),
+             ("CargoOrderingConsole", "c"), ("CargoPad", "p"), ("ExportPad", "e"), ("SupplyCrate", "k"), ("LockerCargo", "l"), ("LockerQM", "l"),
              ("TableSteel", "t"), ("TableWood", "t"), ("OfficeChair", "h"), ("DualGridSteelWindowReinforced", "w"), ("TilePlating", ","), ("SMES", "S"), ("APC", "A"), ("DisposalSorting", "F"), ("DisposalSortingFlipped", "F"),
              ("DisposalYJunction", "Y"), ("DisposalJunction", "J"), ("DisposalJunctionFlipped", "J"),
              ("DisposalRotator", "R"), ("DisposalRotatorFlipped", "R"), ("DisposalPipes", "="), ("DisposalTrunk", "T"), ("DualGridSteelWall", "#"), ("TileWhite", "."), ("TileGrey", "."), ("TileWood", "."), ("Plenum", ":"))

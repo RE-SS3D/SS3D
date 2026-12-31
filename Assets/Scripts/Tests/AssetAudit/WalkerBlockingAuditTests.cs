@@ -25,7 +25,7 @@ namespace SS3D.Tests.AssetAudit
             "PlasticChair", "PlasticChairBlue", "PlasticChairGrey", "OfficeChair", "OfficeChairBlue", "OfficeChairGrey",
             "ShuttleSeat", "ShuttleSeatCommand",
             // Flat on the floor, or small on a pipe
-            "Vent", "AtmosInjector", "ScrubberIntake", "CargoPad", "AtmosMeter", "FloorDrain", "ConveyorBelt", "MassDriver",
+            "Vent", "AtmosInjector", "ScrubberIntake", "CargoPad", "ExportPad", "AtmosMeter", "FloorDrain", "ConveyorBelt", "MassDriver",
             // Open at both ends for its belt
             "Recycler",
         };

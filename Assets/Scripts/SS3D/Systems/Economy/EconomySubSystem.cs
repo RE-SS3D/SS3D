@@ -108,6 +108,18 @@ namespace SS3D.Systems.Economy
             return true;
         }
 
+        /// <summary>Server: pays <paramref name="amount"/> into the holder's account and tells whoever carries the card.</summary>
+        public bool ServerCredit(CrewRecordId holder, int amount, string what)
+        {
+            if (!IsServerInitialized || !_bank.Credit(holder, amount, what))
+            {
+                return false;
+            }
+
+            TellCarriers(holder, $"{what} recorded. {amount} cr added to your account.");
+            return true;
+        }
+
         /// <summary>
         /// Server: sends credits from an account to the one with this number or holder, and tells whoever carries either card.
         /// The caller has checked that the sender may spend from <paramref name="from"/>.

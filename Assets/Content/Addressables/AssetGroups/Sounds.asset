@@ -40,6 +40,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 049f520adeba10241a3aedf55a2404f8
+    m_Address: TerminalSelect
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 04ede92dcec9390a7a7ed55931e847e0
     m_Address: NukeAlarm
     m_ReadOnly: 0

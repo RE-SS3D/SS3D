@@ -1714,6 +1714,71 @@ MonoBehaviour:
     CapturedFromAnimation: 1
     PrimaryFingerBase: []
     SecondaryFingerBase: []
+  - Item: {fileID: 5533951594911835035, guid: d554a82b48d006e4fabf53e0987d1ead, type: 3}
+    Anchor: 0
+    ItemPlacement:
+      Position: {x: 0, y: 0, z: 0}
+      Rotation: {x: 0, y: 0, z: 0}
+    Primary:
+      Position: {x: 0.019413402, y: -0.07585924, z: -0.15460834}
+      Rotation: {x: 358.22498, y: 101.272675, z: 71.69902}
+    PrimaryFingers:
+      Thumb:
+        Curl: 0
+        Spread: 0
+        Joint1: 0
+        Joint2: 0
+        Joint3: 0
+      Index:
+        Curl: 0
+        Spread: 0
+        Joint1: 0
+        Joint2: 0
+        Joint3: 0
+      Middle:
+        Curl: 0
+        Spread: 0
+        Joint1: 0
+        Joint2: 0
+        Joint3: 0
+      Ring:
+        Curl: 0
+        Spread: 0
+        Joint1: 0
+        Joint2: 0
+        Joint3: 0
+    HasSecondary: 0
+    Secondary:
+      Position: {x: 0, y: 0, z: 0}
+      Rotation: {x: 0, y: 0, z: 0}
+    SecondaryFingers:
+      Thumb:
+        Curl: 0
+        Spread: 0
+        Joint1: 0
+        Joint2: 0
+        Joint3: 0
+      Index:
+        Curl: 0
+        Spread: 0
+        Joint1: 0
+        Joint2: 0
+        Joint3: 0
+      Middle:
+        Curl: 0
+        Spread: 0
+        Joint1: 0
+        Joint2: 0
+        Joint3: 0
+      Ring:
+        Curl: 0
+        Spread: 0
+        Joint1: 0
+        Joint2: 0
+        Joint3: 0
+    CapturedFromAnimation: 0
+    PrimaryFingerBase: []
+    SecondaryFingerBase: []
   _gripBaseLeft:
   - {x: 0.0039334614, y: -0.6644084, z: 0.29485852, w: 0.68673474}
   - {x: -0.08974089, y: -0.12612885, z: 0.00088104606, w: 0.987946}
@@ -3146,6 +3211,42 @@ MonoBehaviour:
     - {x: 0.045541737, y: 0.9827529, z: -0.17726888, w: 0.026429933}
     - {x: -0.07811055, y: 0.17259401, z: -0.03760125, w: 0.98117083}
     - {x: -0.049427785, y: -0.06350331, z: 0.018299436, w: 0.9965889}
+  - Item: {fileID: 5533951594911835035, guid: d554a82b48d006e4fabf53e0987d1ead, type: 3}
+    Situation: 0
+    Secondary: 0
+    Bones:
+    - c_thumb3_r
+    - c_index1_r
+    - c_index2_r
+    - c_index3_r
+    - c_middle2_r
+    - c_middle3_r
+    - c_ring2_r
+    - c_ring3_r
+    - c_ring1_r
+    - c_middle1_r
+    Rotations:
+    - {x: -0.061218545, y: 0.0037934412, z: 0.22272702, w: 0.97294945}
+    - {x: -0.03365666, y: 0.005149982, z: 0.05103317, w: 0.9981164}
+    - {x: -0.6623296, y: 0.083051, z: -0.06593126, w: 0.7416705}
+    - {x: -0.555302, y: 0.002402585, z: -0.1063419, w: 0.8248184}
+    - {x: -0.5153171, y: 0.02107447, z: -0.08724938, w: 0.8522862}
+    - {x: -0.4773244, y: 0.06977432, z: -0.1159332, w: 0.8682468}
+    - {x: -0.5222341, y: -0.0208094, z: -0.008111093, w: 0.8525097}
+    - {x: -0.4250979, y: 0.1672677, z: -0.1124396, w: 0.8824232}
+    - {x: -0.20898096, y: -0.02629778, z: 0.012183532, w: 0.9774902}
+    - {x: -0.20183668, y: 0.059233308, z: 0.099746816, w: 0.9725245}
+  - Item: {fileID: 5533951594911835035, guid: d554a82b48d006e4fabf53e0987d1ead, type: 3}
+    Situation: 5
+    Secondary: 0
+    Bones:
+    - upper_arm_r
+    - forearm_r
+    - hand_r
+    Rotations:
+    - {x: -0.21415499, y: -0.07985029, z: 0.20719104, w: 0.9512273}
+    - {x: 0.13993321, y: -0.021491656, z: -0.24386746, w: 0.9594193}
+    - {x: -0.045454632, y: -0.29438898, z: -0.10088846, w: 0.9492579}
   _oneHandedPoses:
   - Item: {fileID: 4945023127613724458, guid: da0ac476bdec040da9fd564bb9dd5cef, type: 3}
     Anchor: 0
@@ -4221,6 +4322,83 @@ MonoBehaviour:
     Primary:
       Position: {x: 0.043, y: 0.084, z: -0.052}
       Rotation: {x: 0.6695651, y: 87.00849, z: 92.82748}
+    PrimaryFingers:
+      Thumb:
+        Curl: 0
+        Spread: 0
+        Joint1: 0
+        Joint2: 0
+        Joint3: 0
+      Index:
+        Curl: 0
+        Spread: 0
+        Joint1: 0
+        Joint2: 0
+        Joint3: 0
+      Middle:
+        Curl: 0
+        Spread: 0
+        Joint1: 0
+        Joint2: 0
+        Joint3: 0
+      Ring:
+        Curl: 0
+        Spread: 0
+        Joint1: 0
+        Joint2: 0
+        Joint3: 0
+    HasSecondary: 0
+    Secondary:
+      Position: {x: 0, y: 0, z: 0}
+      Rotation: {x: 0, y: 0, z: 0}
+    SecondaryFingers:
+      Thumb:
+        Curl: 0
+        Spread: 0
+        Joint1: 0
+        Joint2: 0
+        Joint3: 0
+      Index:
+        Curl: 0
+        Spread: 0
+        Joint1: 0
+        Joint2: 0
+        Joint3: 0
+      Middle:
+        Curl: 0
+        Spread: 0
+        Joint1: 0
+        Joint2: 0
+        Joint3: 0
+      Ring:
+        Curl: 0
+        Spread: 0
+        Joint1: 0
+        Joint2: 0
+        Joint3: 0
+    CapturedFromAnimation: 1
+    PrimaryFingerBase:
+    - {x: -0.044697754, y: 0.67918044, z: -0.39975917, w: 0.61392885}
+    - {x: 0.24682438, y: -0.122165196, z: 0.008602024, w: -0.96129054}
+    - {x: 0.3118051, y: 0.066967845, z: -0.007001995, w: -0.94775724}
+    - {x: 0.22745238, y: -0.00776875, z: -0.038539127, w: -0.9729953}
+    - {x: 0.43820533, y: -0.06731725, z: 0.056467533, w: -0.89457023}
+    - {x: 0.4913544, y: 0.03874685, z: 0.10541888, w: -0.86368775}
+    - {x: 0.46301073, y: -0.08969858, z: -0.09190584, w: -0.8769998}
+    - {x: 0.826597, y: 0.0106905885, z: 0.16594914, w: -0.5376654}
+    - {x: 0.31860405, y: -0.041256815, z: 0.06609677, w: -0.9446802}
+    - {x: 0.50582296, y: 0.014622837, z: -0.03485708, w: -0.8618088}
+    - {x: 0.77075136, y: 0.0538204, z: 0.0389764, w: -0.63366127}
+    - {x: 0.4900783, y: -0.11262672, z: 0.13538723, w: -0.853703}
+    SecondaryFingerBase: []
+  - Item: {fileID: 5533951594911835035, guid: d554a82b48d006e4fabf53e0987d1ead, type: 3}
+    Anchor: 0
+    ItemPlacement:
+      Position: {x: 0, y: 0, z: 0}
+      Rotation: {x: 0, y: 0, z: 0}
+    Primary:
+      Position: {x: 0.021700157, y: -0.042660218, z: -0.15429705}
+      Rotation: {x: 11.31583, y: 87.54162, z: 92.88365}
     PrimaryFingers:
       Thumb:
         Curl: 0

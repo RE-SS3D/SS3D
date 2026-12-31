@@ -47,6 +47,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - A new loose piece: append to `DisposalPiece` (its number is the construct prefab's look and is sent and saved; never reorder: `DisposalPieceTests` pins them). A quarter turn or a flip is `DisposalPieces.Turned`; a slice and a re-weld go through `DisposalPieces.Ends` and `Of`.
 - Another way to take a load in at a unit's place: the delivery chute is a `DisposalUnit` with `_chute` set, so one type owns the unit's state and nothing is copied; branch on `IsChute` rather than writing a second unit.
 - Something else the tagger marks and sorting reads: implement `IDisposalDelivery`.
+- Something else that takes a sales barcode ([cargo](cargo.md)'s universal scanner): implement `ISaleTagged`, as `Parcel` and `FurnitureParcel` do.
 - A box cutter model: `BuildBoxCutter` copies the kitchen knife's prefab, so give the copy its mesh there.
 - A crate's own parcel model: a `TagLabel` child under it is what shows once tagged.
 - A new tag destination: append to `DisposalDestination` (numbers are saved and sent; never reorder; a sort filter is one bit each of a `long`).

@@ -65,6 +65,21 @@ namespace SS3D.UI.MachineInterface
                 writer.WriteInt32(entry.BalanceAfter);
             }
 
+            writer.WriteInt32(snapshot.ExportPads);
+            int exportCount = Math.Min(snapshot.Exports?.Length ?? 0, CargoConsoleSnapshot.MaxExports);
+            writer.WriteUInt8Unpacked((byte)exportCount);
+            for (int i = 0; i < exportCount; i++)
+            {
+                CargoExportSnapshot export = snapshot.Exports[i];
+                writer.WriteString(export.Name);
+                writer.WriteInt32(export.Amount);
+                writer.WriteInt32(export.Credits);
+            }
+
+            writer.WriteInt32(snapshot.ExportTotal);
+            writer.WriteInt32(snapshot.ExportsLeft);
+            writer.WriteBoolean(snapshot.ExportsBlocked);
+
             writer.WriteInt32(snapshot.RefusalSequence);
             writer.WriteString(snapshot.RefusalText);
             writer.WriteInt32(snapshot.NoticeSequence);
@@ -132,6 +147,22 @@ namespace SS3D.UI.MachineInterface
                     BalanceAfter = reader.ReadInt32(),
                 };
             }
+
+            snapshot.ExportPads = reader.ReadInt32();
+            snapshot.Exports = new CargoExportSnapshot[Math.Min((int)reader.ReadUInt8Unpacked(), CargoConsoleSnapshot.MaxExports)];
+            for (int i = 0; i < snapshot.Exports.Length; i++)
+            {
+                snapshot.Exports[i] = new CargoExportSnapshot
+                {
+                    Name = reader.ReadStringAllocated(),
+                    Amount = reader.ReadInt32(),
+                    Credits = reader.ReadInt32(),
+                };
+            }
+
+            snapshot.ExportTotal = reader.ReadInt32();
+            snapshot.ExportsLeft = reader.ReadInt32();
+            snapshot.ExportsBlocked = reader.ReadBoolean();
 
             snapshot.RefusalSequence = reader.ReadInt32();
             snapshot.RefusalText = reader.ReadStringAllocated();
