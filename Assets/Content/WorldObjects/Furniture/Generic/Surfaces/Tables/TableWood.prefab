@@ -21,6 +21,7 @@ GameObject:
   - component: {fileID: 7883801475311687971}
   - component: {fileID: 4484338052513830630}
   - component: {fileID: 4670073265020668166}
+  - component: {fileID: 5967098474698842358}
   m_Layer: 0
   m_Name: TableWood
   m_TagString: Untagged
@@ -316,3 +317,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.FurnitureAssembly
   _nodeOverride: 
   _checkSurfaceClutter: 1
+--- !u!114 &5967098474698842358
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3879826479501069436}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df53b55aa4fa6d44c888ece3c7537cb5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.Climbable
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 9015187684533357890}
+  _networkObjectCache: {fileID: 0}
+  _climbSeconds: 2
+  _recoverySeconds: 2
+  _top: {fileID: 7514870336629038223}

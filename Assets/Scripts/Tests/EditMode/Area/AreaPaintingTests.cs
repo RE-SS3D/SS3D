@@ -78,6 +78,26 @@ namespace EditorTests
             Assert.IsFalse(_registry.TryGet(new AreaId(2), out _));
         }
 
+        // Playtest 2026-12-30: a structure deleted before its room left a room that no stroke could erase.
+        [Test]
+        public void ARoomWhoseFloorIsGone_IsErased()
+        {
+            Assert.IsTrue(_painting.TryPaint(2, new[] { Vector2Int.zero, Vector2Int.right }, out _, out _));
+            for (int x = 0; x < 2; x++) _context.Map.ClearTileObject(new Vector3(x, 0, 0), TileLayer.Plenum, Direction.North);
+            Assert.AreEqual(2, At(0), "The room outlives its floor");
+
+            Assert.IsFalse(_painting.TryPaint(1, new[] { Vector2Int.zero }, out _, out _), "Painting still needs a floor");
+            Assert.IsTrue(_painting.TryPaint(0, new[] { Vector2Int.zero }, out var erase, out string error), error);
+            Assert.AreEqual(0, At(0));
+            Assert.AreEqual(0, At(1), "With no floor left anywhere, one tile erases the whole room");
+            Assert.IsFalse(_registry.TryGet(new AreaId(2), out _));
+
+            erase.Undo();
+            Assert.AreEqual(2, At(0));
+            Assert.AreEqual(2, At(1));
+            Assert.IsTrue(_registry.TryGet(new AreaId(2), out _));
+        }
+
         [Test]
         public void AssignCarriesARoomToNewCellsAsOneUndoableStep()
         {

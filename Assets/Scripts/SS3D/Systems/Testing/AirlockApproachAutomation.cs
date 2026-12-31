@@ -28,9 +28,10 @@ namespace SS3D.Systems.Testing
     /// straight at the door, runs through, and writes what it saw each frame to the shared result folder.</item>
     /// <item><c>check_airlock_approach label lead|nolead</c>, the host: picks a closed, powered, unrestricted standard
     /// airlock with a clear straight run through it, places the walker <see cref="StartMetres"/> before it, and reads the
-    /// client's file. <c>lead</c>: the door opened on the client before the client reached its leaves, and the client never
-    /// touched them shut, and no correction snapped it (a frame's step over <see cref="MaxFrameStep"/>). <c>nolead</c> turns the lead off on the server for the run and expects the client to touch the
-    /// leaves before they move, so the test is seen to see the bump.</item>
+    /// client's file. <c>lead</c>: the door opened on the client before the client reached its leaves but no more than
+    /// <see cref="MaxOpenAhead"/> before its plane, and no correction snapped it (a frame's step over
+    /// <see cref="MaxFrameStep"/>). <c>nolead</c> turns the lead off on the server for the run and expects the client to reach the
+    /// leaves before the door opens, so the test is seen to see the late open.</item>
     /// </list>
     /// Run <c>walking_latency</c> on both sides first.
     /// </summary>
@@ -68,6 +69,9 @@ namespace SS3D.Systems.Testing
 
         /// <summary>The most the client's root may move in one frame beyond its run: more is a correction snapping it, the bump's symptom (metres).</summary>
         private const float MaxFrameStep = 0.2f;
+
+        /// <summary>The furthest before its plane the door may open on the client's screen: about where it opens for a host, plus slack (metres).</summary>
+        private const float MaxOpenAhead = 2.2f;
 
         /// <summary>Slack on the leaf face: a body stopped by the leaves rests this close to it (metres).</summary>
         private const float ContactSlack = 0.03f;
@@ -336,20 +340,26 @@ namespace SS3D.Systems.Testing
                 $"door opened on the client {opened} (leaf face {face:F2} m), touched the leaves shut: {shutHit}, at the face while they slid: {partlyStall:F2} s, worst frame step beyond the run {worstJump * 100f:F0} cm, ended {frames[^1].Along:F2} m past the plane");
             Debug.Log($"[airlock-approach] {label} ({expect}): {summary}");
 
-            bool openedFirst = openFrame >= 0 && openAlong < -face;
+            bool openedFirst = openFrame >= 0 && openAlong < -face - ContactSlack;
             if (!passed)
             {
                 throw new InvalidOperationException($"check_airlock_approach {label}: the client never got through: {summary}");
             }
 
-            if (expect == "lead" && (shutHit || !openedFirst || worstJump > MaxFrameStep))
+            // Touching them is fine: they hold still for the first 0.17 s of the slide, and a host running at one waits too.
+            if (expect == "lead" && (!openedFirst || worstJump > MaxFrameStep))
             {
                 throw new InvalidOperationException($"check_airlock_approach {label}: the client met the door shut: {summary}");
             }
 
-            if (expect == "nolead" && !shutHit)
+            if (expect == "lead" && openAlong < -MaxOpenAhead)
             {
-                throw new InvalidOperationException($"check_airlock_approach {label}: without the lead the client should have bumped the shut leaves: {summary}");
+                throw new InvalidOperationException($"check_airlock_approach {label}: the door opened too early: {summary}");
+            }
+
+            if (expect == "nolead" && openedFirst)
+            {
+                throw new InvalidOperationException($"check_airlock_approach {label}: without the lead the client should have reached the leaves before the door opened: {summary}");
             }
         }
 

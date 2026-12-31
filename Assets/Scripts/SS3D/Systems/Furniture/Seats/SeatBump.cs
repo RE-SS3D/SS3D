@@ -1,6 +1,7 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using SS3D.Attributes;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Furniture
@@ -26,6 +27,9 @@ namespace SS3D.Systems.Furniture
         /// <summary>Faster than this, m/s, the seat was placed, not moved (a teleport, a respawn).</summary>
         private const float MaxSpeed = 12f;
 
+        /// <summary>Slower than this, m/s, the seat stands still.</summary>
+        private const float RestSpeed = 0.01f;
+
         /// <summary>How quickly the measured speed follows the seat's moves, per second.</summary>
         private const float Smoothing = 20f;
 
@@ -48,8 +52,11 @@ namespace SS3D.Systems.Furniture
             _seat = seat;
         }
 
-        /// <summary>How fast the seat moves on the deck, m/s, as measured (smoothed).</summary>
+        /// <summary>How fast the seat moves on the deck, m/s, as measured (smoothed). A flying shuttle's seats stand still on theirs.</summary>
         public Vector3 Velocity { get; private set; }
+
+        /// <summary>It stands still, so <see cref="Step"/> can wait until it is moved.</summary>
+        public bool AtRest => _hasLast && Velocity.sqrMagnitude < RestSpeed * RestSpeed;
 
         /// <summary>Once a frame, after the seat has moved.</summary>
         public void Step(float deltaTime)
@@ -59,17 +66,20 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
+            // Measured on its own deck, not in the world: between two moves nothing measures it, and a shuttle may fly meanwhile.
             Vector3 place = _seat.Turns.position;
+            MapFrame deck = TileMaps.FrameHolding(_seat.Turns);
+            Vector3 onDeck = deck.ToMap(place);
             if (!_hasLast)
             {
                 _hasLast = true;
-                _last = place;
+                _last = onDeck;
                 return;
             }
 
-            Vector3 moved = place - _last;
+            Vector3 moved = deck.Matrix.MultiplyVector(onDeck - _last);
             moved.y = 0f;
-            _last = place;
+            _last = onDeck;
             Vector3 velocity = moved / deltaTime;
             if (velocity.sqrMagnitude > MaxSpeed * MaxSpeed)
             {

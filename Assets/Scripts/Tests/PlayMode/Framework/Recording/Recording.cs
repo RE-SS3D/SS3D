@@ -62,6 +62,9 @@ namespace SS3D.Tests.Recording
         /// <summary>The angles a scenario is filmed from unless it names its own.</summary>
         protected virtual Shot[] Shots => new[] { Shot.Side, Shot.Front, Shot.GameView };
 
+        /// <summary>What the close angles stay on: the body, unless a scene names a still point for one that jumps or falls.</summary>
+        protected virtual Transform Subject => Body.transform;
+
         /// <summary>A light of the studio's own over the body. Off for a feature that is about light.</summary>
         protected virtual bool StudioLight => true;
 
@@ -175,7 +178,7 @@ namespace SS3D.Tests.Recording
                     yield return stage();
                 }
 
-                _camera.Film(shot, Body.transform, Forward, StudioLight);
+                _camera.Film(shot, Subject, Forward, StudioLight);
                 SubSystems.Get<VisionSubSystem>().SetSuppressed(!shot.IsGameView);
                 yield return Hold(0.8f);
                 UnityEngine.Random.InitState(Seed);

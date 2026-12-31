@@ -11,11 +11,10 @@
         "Unity.Addressables.Editor",
         "Unity.Addressables",
         "Unity.ResourceManager",
-        "Unity.Localization",
-        "Unity.Localization.Editor",
         "SS3D.Interactions",
         "Coimbra",
-        "GUID:0f067f83ff4f9534dbcfbb008079314a"
+        "GUID:0f067f83ff4f9534dbcfbb008079314a",
+        "SS3D.Localization"
     ],
     "includePlatforms": [
         "Editor"

@@ -7,6 +7,7 @@ using SS3D.Systems.Electricity;
 using SS3D.Systems.Evacuation;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.UI.MachineInterface
@@ -16,7 +17,7 @@ namespace SS3D.UI.MachineInterface
     /// ID calls or recalls the shuttle. <see cref="EvacuationSubSystem"/> owns the rules; this checks who asks. It closes when
     /// its viewer can no longer work it.
     /// </summary>
-    public sealed class CommsConsoleController : MachineInterfaceBehaviour
+    public sealed class CommsConsoleController : MachineInterfaceBehaviour, IEvacConsole
     {
         public const string NeedsCommand = "Command access is needed for that";
 
@@ -39,6 +40,8 @@ namespace SS3D.UI.MachineInterface
 
         public bool IsPowered => PowerGate.IsPowered(_powerConsumer, NullConsumerPolicy.Allow);
 
+        public bool IsOnStation => TryGetComponent(out PlacedTileObject placed) && placed.MapId == TileMapRegistry.StationId;
+
         /// <summary>A dark screen makes no terminal sounds.</summary>
         protected override bool IsConsole => IsPowered;
 
@@ -46,6 +49,24 @@ namespace SS3D.UI.MachineInterface
         {
             base.OnAwake();
             _powerConsumer = GetComponent<BasicPowerConsumer>();
+        }
+
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            SceneRegistry<IEvacConsole>.Register(this);
+        }
+
+        public override void OnStopServer()
+        {
+            SceneRegistry<IEvacConsole>.Unregister(this);
+            base.OnStopServer();
+        }
+
+        protected override void OnDestroyed()
+        {
+            SceneRegistry<IEvacConsole>.Unregister(this);
+            base.OnDestroyed();
         }
 
         protected override bool ApplyControl(byte controlId, bool value) => false;

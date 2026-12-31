@@ -13,12 +13,15 @@ namespace SS3D.Systems.Entities.Humanoid
     /// </summary>
     public static class BodyMover
     {
-        /// <summary>Server: puts <paramref name="body"/> at <paramref name="position"/>, turned to <paramref name="rotation"/>.</summary>
-        public static void ServerTeleport(GameObject body, Vector3 position, Quaternion rotation)
+        /// <summary>
+        /// Server: puts <paramref name="body"/> at <paramref name="position"/>, turned to <paramref name="rotation"/>, where it
+        /// stands for <paramref name="hold"/> seconds whatever keys arrive (<see cref="BodyMoveState.Hold"/>).
+        /// </summary>
+        public static void ServerTeleport(GameObject body, Vector3 position, Quaternion rotation, float hold = 0f)
         {
             if (body.TryGetComponent(out HumanoidLivingController living))
             {
-                living.ServerTeleport(position, rotation);
+                living.ServerTeleport(position, rotation, hold);
                 return;
             }
 
@@ -50,6 +53,7 @@ namespace SS3D.Systems.Entities.Humanoid
             Vector3 from = controller.transform.position;
             using (CharacterControllerOwnership.On(controller))
             {
+                ClimbStep.LimitStepUp(controller);
                 controller.Move(motion);
             }
 

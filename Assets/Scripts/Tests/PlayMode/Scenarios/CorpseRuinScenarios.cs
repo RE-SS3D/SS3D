@@ -78,7 +78,7 @@ namespace SS3D.Tests
             yield return WaitFor(() => body.DebugDetail.GetZone(BodyZone.LeftLeg).Burn > 0f, "hot air burns it", 3f);
         }
 
-        // A dead player's body loses its HumanInventory (Human.RpcDestroyComponents), which a dummy's keeps.
+        // A dead player's body loses its Hands and controllers (Human.RpcDestroyComponents), which a dummy's keeps.
         [UnityTest]
         public IEnumerator ADeadPlayersSuit_StillKeepsOutFireAndBlasts()
         {
@@ -93,8 +93,8 @@ namespace SS3D.Tests
             yield return WaitFor(() => body.Snapshot.Environment.IsSealed, "the suit seals");
 
             body.ForceBrainDeath();
-            yield return WaitFor(() => HostEntity != null && HostEntity.IsGhost && body.GetComponent<HumanInventory>() == null,
-                "the player is a ghost, and the body has lost its inventory");
+            yield return WaitFor(() => HostEntity != null && HostEntity.IsGhost && body.GetComponent<Hands>() == null,
+                "the player is a ghost, and the body has lost its hands");
             TileCoord tile = Tiles.QueryService.WorldToTile(body.transform.position, Tiles.CurrentMap.MapId);
             float until = Time.time + 2.5f;
             while (Time.time < until)

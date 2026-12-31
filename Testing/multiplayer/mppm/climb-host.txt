@@ -1,0 +1,18 @@
+# Guards: a second client sees a climb in its pose and on time, a shove floor the climber, and someone standing on a table after it joins; a client climbing at a 150 ms round trip with a move key held gets up and walks on without rubber-banding, or stops cleanly when it walks away · Not cheaper because: replicated phases, a watcher's interpolation, the spawn copy and prediction only meet between a real server and a separate client process over a delayed transport
+# Main editor (host) side. Player2 runs climb-client.txt.
+wait_timeout 120
+wait_connected
+wait_clients 1
+use_station testroom Extended
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+climb_watched
+climb_for_late_join
+walking_latency 75
+place_climber W
+place_climber S
+wait_seconds 2

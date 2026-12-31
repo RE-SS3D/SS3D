@@ -23,6 +23,7 @@
         "Coimbra.Editor",
         "Coimbra.Services",
         "Coimbra.Services.Events",
+        "Coimbra.Services.PlayerLoopEvents",
         "SS3D.Tests.Common",
         "Unity.InputSystem",
         "Unity.InputSystem.TestFramework",

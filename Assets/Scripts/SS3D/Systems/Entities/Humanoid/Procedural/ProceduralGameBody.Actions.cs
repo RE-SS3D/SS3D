@@ -148,6 +148,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     _flinchSequence++;
                     _flinchStrength = (byte)(variant & 0x3);
                     _flinchHolds = windup == MeleeSwingAnimation.StruckFlinchCode;
+                    ThrownHit.ShowInView(_state, windup, _flinchStrength);
                     _hitDirection = _state != null ? _state.HitDirection : HitDirectionCode.Unknown;
                     break;
                 case AnimationTriggerId.Emote:

@@ -82,10 +82,19 @@ namespace SS3D.Tests
             ServerHelpers.ChangeRoundState(true);
             yield return RoundLifecycleTestHelpers.WaitForRoundState(RoundState.Ongoing, 20f);
 
+            // Nobody is ever in a dummy, so no player's leaving puts it on the list of bodies to clear (playtest 2026-12).
+            EntitySubSystem entities = SubSystems.Get<EntitySubSystem>();
+            Entity standing = entities.ServerSpawnCombatDummy(Vector3.zero, Quaternion.identity);
+            Entity dead = entities.ServerSpawnCombatDummy(Vector3.right * 2f, Quaternion.identity);
+            dead.Kill();
+
             SubSystems.Get<GamemodeSubSystem>().EndRound();
 
             yield return RoundLifecycleTestHelpers.WaitUntilStopped(20f);
             Assert.AreEqual(RoundState.Stopped, RoundLifecycleTestHelpers.CurrentState);
+            yield return null;
+            Assert.IsTrue(standing == null, "A standing dummy is gone with the round");
+            Assert.IsTrue(dead == null, "A dead dummy is gone with the round");
         }
     }
 }

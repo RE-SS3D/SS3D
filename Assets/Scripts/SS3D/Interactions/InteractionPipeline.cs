@@ -342,12 +342,34 @@ namespace SS3D.Interactions
                     continue;
                 }
 
+                if (IsListed(viable, entry.Interaction))
+                {
+                    continue;
+                }
+
                 viable.Add(entry);
             }
 
             viable.Sort((a, b) => b.Interaction.Priority.CompareTo(a.Interaction.Priority));
 
             return viable;
+        }
+
+        /// <summary>
+        /// A hand's or tool's verb is one object, offered for each target component on what is pointed at: a worn PDA has three,
+        /// so CPR showed three times (playtest, 2026-12-30). The first viable one stands for them all.
+        /// </summary>
+        private static bool IsListed(List<InteractionEntry> viable, IInteraction interaction)
+        {
+            foreach (InteractionEntry entry in viable)
+            {
+                if (ReferenceEquals(entry.Interaction, interaction))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
