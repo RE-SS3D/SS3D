@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using SS3D.Systems.Botany;
 using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Health;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Substances;
 
@@ -331,6 +332,11 @@ namespace SS3D.Systems.ActionMessages
             { PillLines.StomachFull, "There's no room for it in the stomach." },
             { PillLines.Dissolved, "The pill dissolves in the {2}." },
             { PillLines.NoRoom, "The {2} has no room for it." },
+            { QuickEquipLines.Nothing, "You aren't holding anything to put on." },
+            { QuickEquipLines.Nowhere, "There's nowhere to put the {2}." },
+            { QuickEquipLines.NoRoom, "The {2} has no room for it." },
+            { QuickEquipLines.NoBelt, "You have no belt to take anything from." },
+            { QuickEquipLines.NoBag, "You have no bag to take anything from." },
             { ThrowsUp, "{0} throws up!" },
             { Pees, "{0} pees on the floor." },
             { Poops, "{0} poops on the floor." },

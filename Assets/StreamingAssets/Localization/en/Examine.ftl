@@ -3574,6 +3574,16 @@ action-climb_no_room = There's no room to stand up there.
 
 action-shatters_under = The { $arg1 } shatters under { $arg0 }!
 
+action-equip_nothing = You aren't holding anything to put on.
+
+action-equip_nowhere = There's nowhere to put the { $arg2 }.
+
+action-equip_no_room = The { $arg2 } has no room for it.
+
+action-equip_no_belt = You have no belt to take anything from.
+
+action-equip_no_bag = You have no bag to take anything from.
+
 items-smoking-cigar_butt-name = Cigar Butt
 
 items-smoking-cigar_butt-desc = The stub of a smoked cigar.

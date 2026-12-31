@@ -115,7 +115,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | | Part | What it means for a player | |
 |---|---|---|---|
 | 🟡 | **Moving** | Walk, run, crawl, sit, climb onto tables, and push off and drift in zero-g | ✅✅✅✅🟡🟡 |
-| ✅ | **Hands and storage** | Pick up, use, throw, wear and stow things in bags, lockers and crates | ✅✅✅✅✅✅✅✅✅✅ |
+| ✅ | **Hands and storage** | Pick up, use, throw, wear and stow things in bags, lockers and crates | ✅✅✅✅✅✅✅✅✅✅✅ |
 | 🟡 | **Dragging and shoving** | Pull bodies, crates and furniture, and shove people into walls (breaking free is by walking off) | ✅✅✅✅✅🟡🟡🟡 |
 | 🟡 | **Fighting** | Shoot, swing and stun, with armor and limbs that matter (no spare magazines yet) | ✅✅✅🟡🟡🟡⬜⬜⬜⬜⬜ |
 | ✅ | **Wounds and dying** | Bleed, break bones, go into shock and die, unless someone treats you in time | ✅✅✅✅✅✅✅✅✅✅ |
@@ -144,6 +144,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Hands and storage | Crates: open, close, drag |
 | ✅ | Hands and storage | Radial verb menu for extra actions |
 | ✅ | Hands and storage | Catch a thrown item: throw mode on, active hand empty |
+| ✅ | Hands and storage | Quick equip key; belt and backpack keys |
 | ✅ | Hands and storage | Split a stack |
 | ✅ | Dragging and shoving | Pull and drag a body or object |
 | 🟡 | Dragging and shoving | Shove: right-click in combat mode to push, knock down against a wall, make someone drop a held item |
