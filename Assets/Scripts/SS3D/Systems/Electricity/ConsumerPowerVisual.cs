@@ -72,6 +72,8 @@ namespace SS3D.Systems.Electricity
             }
 
             CacheVisuals();
+            // A cut-out set before now (a synced one, on a client that has just joined) found no materials to darken.
+            _hasAppliedPowered = false;
             TryBindElectricityReady();
             RefreshVisuals();
         }

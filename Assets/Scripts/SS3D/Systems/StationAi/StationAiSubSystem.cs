@@ -200,13 +200,14 @@ namespace SS3D.Systems.StationAi
             StationAiCharacter character = StationAiCharacter.Meridian;
             StationAiSurvey survey = new(areas, roles, character.Name);
             StationAiDoors doors = new(survey.Doors);
-            StationAiBrief brief = new(Resources.Load<TextAsset>(BriefResource).text, survey.Rooms, survey.Doors);
+            StationAiCameras cameras = new(new StationAiEyes(survey), survey.Rooms);
+            StationAiBrief brief = new(Resources.Load<TextAsset>(BriefResource).text, survey.Rooms, survey.Doors, cameras.Rooms);
             _record = new StationAiRecord(SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.RoundId : 0);
             _roundStarted = Time.unscaledTimeAsDouble;
             Mind = new StationAiMind(new ChatApiModel(_config), this, brief, new StationAiWords(BlockedWords()), _config.Prices,
                 character, _channelNames.Values.ToArray(), settings.StationAiModel, settings.StationAiCapCents / 100d,
-                new IStationSense[] { doors, new StationAiAlarms(survey.ReadAlarms) }, doors);
-            _record.Write($"{Mind.Character.Name} joins, on {settings.StationAiModel} at {_config.Service}, with {survey.Rooms.Count} rooms and {survey.Doors.Count} doors");
+                new IStationSense[] { doors, new StationAiAlarms(survey.ReadAlarms), cameras }, doors, cameras);
+            _record.Write($"{Mind.Character.Name} joins, on {settings.StationAiModel} at {_config.Service}, with {survey.Rooms.Count} rooms, {survey.Doors.Count} doors and cameras in {cameras.Rooms.Count} rooms");
             Log.Information(this, "Station AI {name} joins the round on {model} at {service}", Logs.ServerOnly,
                 Mind.Character.Name, settings.StationAiModel, _config.Service);
         }

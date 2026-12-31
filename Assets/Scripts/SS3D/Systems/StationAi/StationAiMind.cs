@@ -55,8 +55,13 @@ namespace SS3D.Systems.StationAi
         public const int MaxSummaryLength = 3000;
         /// <summary>Doors one answer may work; a room's worth, not the station's.</summary>
         public const int MaxDoors = 8;
-        /// <summary>Times it is asked again after a door didn't do as it said, so that it never claims what didn't happen.</summary>
+        /// <summary>
+        /// Times it is asked again within one turn: after a door didn't do as it said, so that it never claims what didn't
+        /// happen, and after it looked through the cameras.
+        /// </summary>
         public const int MaxSecondThoughts = 2;
+        /// <summary>Rooms or people it may look at in one go.</summary>
+        public const int MaxLooks = 2;
         private const double SenseSeconds = 1;
 
         private const string SummaryBrief =
@@ -75,6 +80,7 @@ namespace SS3D.Systems.StationAi
         private readonly IReadOnlyList<string> _channels;
         private readonly IReadOnlyList<IStationSense> _senses;
         private readonly IStationAction _doors;
+        private readonly StationAiCameras _cameras;
         private readonly StationAiAttention _attention;
         private readonly StationAiLog _log = new();
         private readonly Queue<double> _warnings = new();
@@ -91,8 +97,9 @@ namespace SS3D.Systems.StationAi
 
         public StationAiMind(IStationAiModel model, IStationAiBody body, StationAiBrief brief, StationAiWords words,
             StationAiPrices prices, StationAiCharacter character, IReadOnlyList<string> channels, string modelName, double cap,
-            IReadOnlyList<IStationSense> senses, IStationAction doors)
+            IReadOnlyList<IStationSense> senses, IStationAction doors, StationAiCameras cameras)
         {
+            _cameras = cameras;
             _senses = senses;
             _doors = doors;
             _model = model;
@@ -134,7 +141,8 @@ namespace SS3D.Systems.StationAi
             if (_disposed) return;
             bool isMachine = string.IsNullOrEmpty(account);
             string shown = isMachine ? StationAiText.OneLine(name, 64) : StationAiText.PublicName(name, account);
-            _log.Heard(_now, channel, $"{shown} ({(isMachine ? "a machine" : JobOf(shown))})", text);
+            string place = isMachine ? null : _cameras.Whereabouts(account, shown);
+            _log.Heard(_now, channel, $"{shown} ({(isMachine ? "a machine" : JobOf(shown))}{(place == null ? "" : "; " + place)})", text);
             _body.Record("heard " + _log.Last);
             if (isMachine || IsMuted || State != StationAiState.Working) return;
             _attention.Hear(new StationAiCaller(account, shown, channel), text, _now);
@@ -224,6 +232,7 @@ namespace SS3D.Systems.StationAi
             }
 
             string situation = "# Log\n" + _log.Write() + "\n# Now\n" + Situation(callers)
+                + (secondThoughts >= MaxSecondThoughts ? "\nYou can't look again before you answer." : "")
                 + "\nDecide what to do about the newest entries. Answer with the JSON object.";
             StationAiRequest request = new(ModelName, brief, situation, AnswerSeconds);
             Call call = new(callers, _now, request.Characters) { HasAlarm = hasAlarm, SecondThoughts = secondThoughts };
@@ -275,6 +284,14 @@ namespace SS3D.Systems.StationAi
 
             // An admin may have muted it while it thought.
             if (IsMuted || call.Callers == null) return;
+            if (answer.Looks.Count > 0 && call.SecondThoughts < MaxSecondThoughts)
+            {
+                // It decides once it has seen; what it wrote before that doesn't count.
+                for (int i = 0; i < Math.Min(answer.Looks.Count, MaxLooks); i++) Note("Cameras", _cameras.Look(answer.Looks[i]));
+                Ask(call.Callers, call.HasAlarm, call.SecondThoughts + 1);
+                return;
+            }
+
             if (!WorkDoors(answer.Doors))
             {
                 // What it meant to say was about doors that didn't do it, so it thinks again with the outcome before it.

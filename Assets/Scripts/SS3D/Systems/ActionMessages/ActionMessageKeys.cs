@@ -136,6 +136,8 @@ namespace SS3D.Systems.ActionMessages
         public const string PipeBurst = "action.pipe_burst";
         public const string PipeWrenchDown = "action.pipe_wrench_down";
         public const string CableCut = "action.cable_cut";
+        public const string CameraCut = "action.camera_cut";
+        public const string CameraMended = "action.camera_mended";
         public const string CableRead = "action.cable_read";
         public const string PipeNoPlating = "action.pipe_no_plating";
         public const string PipeInWall = "action.pipe_in_wall";
@@ -401,6 +403,8 @@ namespace SS3D.Systems.ActionMessages
             { PipeBurst, "The pipe bursts open in your hands!" },
             { PipeWrenchDown, "{0} starts wrenching the {1} down." },
             { CableCut, "{0} starts cutting the {1}." },
+            { CameraCut, "{0} cuts the wire of the {1}!" },
+            { CameraMended, "{0} mends the wire of the {1}." },
             { CableRead, "{0}" },
             { PipeNoPlating, "There's no plating here to fasten the pipe to." },
             { PipeInWall, "A pipe can't go in a wall or under a door." },

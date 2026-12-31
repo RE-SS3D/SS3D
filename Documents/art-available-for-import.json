@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-12-29T12:01:20.003801+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1936,
+  "count": 1935,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -11828,15 +11828,6 @@
       "ss3d_art_path": "Assets/Models/Structures/WallMounts/PeppersprayDispenser.blend",
       "import_target_path": "Assets/Art/Models/Structures/WallMounts/PeppersprayDispenser.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/PeppersprayDispenser.blend"
-    },
-    {
-      "name": "SecurityCamera.blend",
-      "stem": "securitycamera",
-      "extension": "blend",
-      "category": "Models/Structures/WallMounts",
-      "ss3d_art_path": "Assets/Models/Structures/WallMounts/SecurityCamera.blend",
-      "import_target_path": "Assets/Art/Models/Structures/WallMounts/SecurityCamera.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/SecurityCamera.blend"
     },
     {
       "name": "SecurityCameraBorg.blend",

@@ -2585,6 +2585,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9cc9d5f7d8e85011bd287c09ae293a3b
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/SecurityCamera.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9cdf15c03c5be96bd9cad80217e28dbb
     m_Address: Assets/Content/WorldObjects/Structures/Doors/GeneticsAirlock.prefab
     m_ReadOnly: 0

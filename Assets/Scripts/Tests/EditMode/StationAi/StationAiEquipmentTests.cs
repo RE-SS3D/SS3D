@@ -133,6 +133,56 @@ namespace EditorTests.StationAi
             foreach (Match room in Regex.Matches(json, "\"displayName\":\"([^\"]*Syndicate[^\"]*)\"")) Assert.AreEqual("2", marks[room.Groups[1].Value], room.Groups[1].Value);
         }
 
+        [Test]
+        public void WhatNoCameraSeesIsUnseen_NotAbsent()
+        {
+            FakeEyes eyes = new();
+            StationAiCameras cameras = new(eyes, new[] { "Kitchen", "Medbay", "Storage" });
+            Assert.IsEmpty(cameras.Standing);
+            Assert.AreEqual("Medbay. You see nobody there, but a camera doesn't cover every corner.", cameras.Look("medbay"));
+            Assert.AreEqual("Kitchen has no camera. You cannot see who is there.", cameras.Look("Kitchen"));
+
+            eyes.People.Add(new StationAiSighting(null, "Ana Reyes", "Kitchen", "Hallway to Kitchen", "Doctor"));
+            eyes.People.Add(new StationAiSighting(null, "Milo Finch (as Ana Reyes)", "Medbay", null, ""));
+            Assert.AreEqual("Kitchen has no camera. You see: Ana Reyes (by Hallway to Kitchen, Doctor).", cameras.Look("Kitchen"), "seen from across the way");
+            Assert.AreEqual("You see: Ana Reyes (by Hallway to Kitchen, Doctor), in Kitchen; Milo Finch (as Ana Reyes) (away from the doors), in Medbay.", cameras.Look("Ana Reyes"));
+
+            eyes.Hung[0] = new StationAiCameraReading("Medbay", true, false);
+            eyes.People.Clear();
+            Assert.AreEqual("Medbay: its cameras are out. You cannot see who is there.", cameras.Look("Medbay"));
+            CollectionAssert.AreEqual(new[] { "Rooms whose cameras are all out: Medbay." }, cameras.Standing);
+        }
+
+        [Test]
+        public void ADeadCameraIsNews_ALostPowerIsNot()
+        {
+            FakeEyes eyes = new();
+            eyes.Hung.Add(new StationAiCameraReading("Medbay", true, true));
+            StationAiCameras cameras = new(eyes, new[] { "Medbay", "Storage" });
+            Assert.IsEmpty(cameras.Sense(0));
+            eyes.Hung[1] = new StationAiCameraReading("Storage", true, false);
+            Assert.IsEmpty(cameras.Sense(1), "the power alarm tells of that");
+
+            eyes.Hung[0] = new StationAiCameraReading("Medbay", false, false);
+            StationAiReport report = cameras.Sense(2).Single();
+            Assert.AreEqual("A camera in Medbay went dead. 1 of 2 there are whole.", report.Text);
+            Assert.IsFalse(report.IsDanger, "it doesn't wake it");
+            eyes.Hung[0] = new StationAiCameraReading("Medbay", true, true);
+            Assert.IsEmpty(cameras.Sense(3), "cut and mended over and over is told of now and then");
+            Assert.AreEqual("A camera in Medbay is back. 2 of 2 there are whole.", cameras.Sense(30).Single().Text);
+        }
+
+        [Test]
+        public void WithoutCamerasItSaysNothingOfThem()
+        {
+            FakeEyes eyes = new();
+            eyes.Hung.Clear();
+            StationAiCameras cameras = new(eyes, new[] { "Medbay" });
+            Assert.IsNull(cameras.Whereabouts("acc", "Ana Reyes"));
+            Assert.IsEmpty(cameras.Rooms);
+            Assert.IsEmpty(cameras.Standing);
+        }
+
         private static void AssertRefused(string deed, string why, System.Action<FakeDoor> breakIt)
         {
             FakeDoor door = new();

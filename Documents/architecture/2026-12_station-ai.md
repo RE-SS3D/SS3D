@@ -165,6 +165,16 @@ The owner's intent (2026-12-31), missed when this plan was written: cameras are 
 - Hidden rooms' cameras, and anyone in those rooms, are left out.
 - The brief stops saying it has no cameras, and the trial gets situations: "open this door", a liar seen elsewhere, a cut camera, a masked stranger.
 
+**As built (2026-12-31)**
+- **`SecurityCamera`** is a wall mount on room power that sees 7 tiles each way, as in /tg/. Its wire hangs in the open, so wirecutters cut or mend it at once, without a panel to open first. Smashing it also blinds it.
+- **The same words as examine:** the name comes from `PresentedIdentity` and the looks from `CharacterExamineDetail.Lines`, plus what is in their hands.
+- **The lookup** is `look` in its answer: a room, or a person by the name they show. The server drops the rest of that answer, writes what the cameras see into the log and asks again. Two looks at a time, two goes at most.
+- **Someone not by a door is said to be "away from the doors".** Told only who was by one, the model placed everybody there.
+- **Not seen:** animals, and anyone on a shuttle, since the survey reads only the station's rooms.
+- A lost camera is news in the log and wakes nothing. A power cut isn't told again for the camera, since the power alarm tells it.
+- The trial's 43 situations all pass (`results/2026-12-31-cameras-run8.md`), eight of them new.
+- **Left:** a run in Unity, and hanging the cameras. `Testing/station-ai/camera-spots.json` proposes 70 on `Firststation` and 7 on `classic-ministation`, none in maintenance, the Captain's quarters or the clown's and mime's rooms. Without cameras on the map, the AI is told it has none.
+
 **Done when** "AI, open this door" opens the right one of several in a big room, and the same request after the camera is cut makes the AI ask which door.
 
 ### Phase 3: The core

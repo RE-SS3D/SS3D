@@ -70,6 +70,16 @@ namespace EditorTests.StationAi
         public void LogUse() => Uses++;
     }
 
+    /// <summary>Cameras a test points where it likes; one in each of Medbay and Storage.</summary>
+    internal sealed class FakeEyes : IStationAiEyes
+    {
+        public List<StationAiCameraReading> Hung { get; } = new() { new("Medbay", true, true), new("Storage", true, true) };
+        public List<StationAiSighting> People { get; } = new();
+
+        public IEnumerable<StationAiCameraReading> Cameras => Hung;
+        public IEnumerable<StationAiSighting> Seen => People;
+    }
+
     /// <summary>Equipment that reports what the test puts in it.</summary>
     internal sealed class ScriptedSense : IStationSense
     {

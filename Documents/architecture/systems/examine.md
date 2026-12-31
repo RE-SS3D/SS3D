@@ -40,7 +40,7 @@ Paths are under `Assets/Scripts/SS3D/Systems/` unless they start with `UI/` (`As
 - `Examine/ExamineKeywordFormatter.cs` — `<k=…>` → colour spans; `ExamineText.cs` — table lookup with formatted English fallback
 - `UI/StoragePanel/SlotExamineHover.cs` — inventory slots: HUD wells and storage cells tell `ExamineSubSystem` the pointer is on them (`EnterInventorySlot`), and `InventoryItem` then takes the place of the world selection, which is empty over the interface. The overlay skips the field-of-view check, counts it as close, and shows nothing until the examine key is held
 - `Examine/ItemFallbackExaminable.cs` / `ItemExamineLines.cs` — bare items; `ExamineSubSystem.GetCurrentExaminable` makes the fallback
-- `Examine/PresentedIdentity.cs` / `CharacterExamineDetail.cs` — identity resolver, character panel body
+- `Examine/PresentedIdentity.cs` / `CharacterExamineDetail.cs` — identity resolver, character panel body (`Lines` is the same text for the station AI)
 - `Examine/CharacterExamineHealthBuilder.cs` / `ExamineHealthKeys.cs` — Tier 0/1 health lines from `HealthSnapshot` + `HealthDebugDetail`
 - `UI/Examine/ExamineOverlaySubSystem.cs` — surfaces + take wiring + self fallback
 - `UI/Examine/ExamineHoverTarget.cs` — what the hover is over, for the overlay: a character's inventory, and whether the FOV hides the point under the cursor

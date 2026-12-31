@@ -80876,11 +80876,11 @@
       "stem": "securitycamera",
       "extension": "blend",
       "category": "Models/Structures/WallMounts",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Structures/WallMounts/SecurityCamera.fbx",
       "ss3d_art_path": "Assets/Models/Structures/WallMounts/SecurityCamera.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/SecurityCamera.blend",
       "import_target_path": "Assets/Art/Models/Structures/WallMounts/SecurityCamera.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "SecurityCameraBorg.blend",

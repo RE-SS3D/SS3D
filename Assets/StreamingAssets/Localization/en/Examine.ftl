@@ -2600,6 +2600,12 @@ structures-wall_mounts-gas_sensor-name = Gas Sensor
 
 structures-wall_mounts-gas_sensor-desc = It reads the air in front of it for the air alarm of the same room, wherever that alarm hangs.
 
+structures-wall_mounts-security_camera-name = Security Camera
+
+structures-wall_mounts-security_camera-desc = It shows the station's AI who is here. The light is on while it watches.
+
+examine-security_camera-wire_cut = Its wire is <k=warn>cut</k>.
+
 items-storage-beaker-name = Beaker
 
 items-storage-beaker-desc = A glass beaker, marked up to 50 mL.
@@ -3039,6 +3045,10 @@ action-assembly_parts_listed = It contains { $arg0 }. Open its panel to swap par
 action-assembly_no_better_parts = The RPED holds nothing better for it.
 
 action-assembly_no_parts_to_install = The RPED holds none of the parts it still needs.
+
+action-camera_cut = { $arg0 } cuts the wire of the { $arg1 }!
+
+action-camera_mended = { $arg0 } mends the wire of the { $arg1 }.
 
 action-poster_rip = { $arg0 } rips down a poster in a single, decisive motion!
 

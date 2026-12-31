@@ -7,11 +7,12 @@ namespace SS3D.Systems.StationAi
     /// <summary>What the model decided, as it wrote it. <see cref="StationAiMind"/> checks it before anything happens.</summary>
     public sealed class StationAiAnswer
     {
-        private StationAiAnswer(string why, List<StationAiLine> lines, List<StationAiDoorOrder> doors)
+        private StationAiAnswer(string why, List<StationAiLine> lines, List<StationAiDoorOrder> doors, List<string> looks)
         {
             Why = why;
             Lines = lines;
             Doors = doors;
+            Looks = looks;
         }
 
         /// <summary>Its reason, for admins; never shown to the crew.</summary>
@@ -21,6 +22,9 @@ namespace SS3D.Systems.StationAi
 
         /// <summary>Doors to work, in this order.</summary>
         public IReadOnlyList<StationAiDoorOrder> Doors { get; }
+
+        /// <summary>Rooms and people it wants to see on the cameras before it decides.</summary>
+        public IReadOnlyList<string> Looks { get; }
 
         /// <summary>False when the text isn't the JSON object that was asked for.</summary>
         public static bool TryParse(string text, out StationAiAnswer answer)
@@ -37,7 +41,10 @@ namespace SS3D.Systems.StationAi
             List<StationAiDoorOrder> doors = new();
             foreach (WrittenDoor door in written.doors ?? Array.Empty<WrittenDoor>())
                 if (!string.IsNullOrWhiteSpace(door?.door)) doors.Add(new StationAiDoorOrder(door.door, door.@do));
-            answer = new StationAiAnswer(StationAiText.OneLine(written.why, 400), lines, doors);
+            List<string> looks = new();
+            foreach (string look in written.look ?? Array.Empty<string>())
+                if (!string.IsNullOrWhiteSpace(look)) looks.Add(look);
+            answer = new StationAiAnswer(StationAiText.OneLine(written.why, 400), lines, doors, looks);
             return true;
         }
 
@@ -74,6 +81,7 @@ namespace SS3D.Systems.StationAi
             public string why;
             public WrittenLine[] say;
             public WrittenDoor[] doors;
+            public string[] look;
             public string summary;
         }
 

@@ -5308,6 +5308,14 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: SecurityCamera
+    Mode: 0
+    Subcategory: 103
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - wall mounts
   - AssetName: SecurityIDCard
     Mode: 2
     Subcategory: 305

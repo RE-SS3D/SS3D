@@ -16,6 +16,7 @@ namespace EditorTests.StationAi
         private FakeDoor _storage;
         private FakeDoor _armory;
         private ScriptedSense _equipment;
+        private FakeEyes _eyes;
 
         [SetUp]
         public void SetUp()
@@ -30,10 +31,12 @@ namespace EditorTests.StationAi
                 new StationAiKnownDoor("Medbay to Storage", "Doctor", false, _storage),
                 new StationAiKnownDoor("Security to Armory", "Security", true, _armory),
             });
-            StationAiBrief brief = new("{name}\n{laws}\n{channels}\n{doors}\n{manifest}\n", new[] { "Medbay", "Storage" }, doors.All);
+            _eyes = new FakeEyes();
+            StationAiCameras cameras = new(_eyes, new[] { "Medbay", "Storage" });
+            StationAiBrief brief = new("{name}\n{laws}\n{channels}\n{doors}\n{manifest}\n", new[] { "Medbay", "Storage" }, doors.All, cameras.Rooms);
             _mind = new StationAiMind(_model, _body, brief, new StationAiWords(new[] { "badword" }), StationAiPrices.Default,
                 StationAiCharacter.Meridian, new[] { "General", "Command", "Medical" }, "some-model", 0.5,
-                new IStationSense[] { doors, _equipment }, doors);
+                new IStationSense[] { doors, _equipment, cameras }, doors, cameras);
         }
 
         [Test]
@@ -47,9 +50,50 @@ namespace EditorTests.StationAi
 
             Assert.AreEqual(new[] { ("Medical", "I am well, Ana Reyes.") }, _body.Said);
             Assert.AreEqual("some-model", _model.Last.Model);
-            StringAssert.Contains("Medical | Ana Reyes (Doctor): \"AI, how are you?\"", _model.Last.Situation);
+            StringAssert.Contains("Medical | Ana Reyes (Doctor; not seen by any camera): \"AI, how are you?\"", _model.Last.Situation);
             StringAssert.Contains("Waiting for you: Ana Reyes on Medical.", _model.Last.Situation);
             StringAssert.Contains("Meridian (you): \"I am well, Ana Reyes.\"", _mind.Log.Write());
+        }
+
+        [Test]
+        public void TheLogSaysWhereACameraSawTheSpeaker()
+        {
+            _eyes.People.Add(new StationAiSighting("ACC", "Ana Reyes", "Medbay", "Medbay to Storage", "holding crowbar"));
+            _eyes.People.Add(new StationAiSighting("other", "Tomas Beck (as Milo Finch)", "Storage", null, ""));
+            _mind.Hear("Medical", "acc", "Ana Reyes", "AI, open this door");
+            StringAssert.Contains("Ana Reyes (Doctor; seen in Medbay, by Medbay to Storage, holding crowbar): \"AI", _mind.Log.Last);
+            _mind.Hear("Medical", "other", "Milo Finch", "Hello");
+            StringAssert.Contains("Milo Finch (Assistant; seen in Storage as \"Tomas Beck (as Milo Finch)\"): \"Hello", _mind.Log.Last);
+            _mind.Hear("Medical", "third", "Bianca Moretti", "Hello");
+            StringAssert.Contains("(not on the manifest; not seen by any camera): ", _mind.Log.Last);
+            _mind.Hear("Medical", null, "Cargo console", "An order waits");
+            StringAssert.Contains("Cargo console (a machine): ", _mind.Log.Last, "a machine isn't looked for");
+            StringAssert.DoesNotContain("acc", _mind.Log.Write().ToLowerInvariant(), "an account's name stays here");
+        }
+
+        [Test]
+        public void ItLooksBeforeItDecides()
+        {
+            _eyes.People.Add(new StationAiSighting("x", "Milo Finch", "Storage", null, ""));
+            _mind.Hear("Medical", "acc", "Ana Reyes", "AI, who is in storage?");
+            _mind.Tick(1.5);
+            _model.Reply(StationAiReply.Answered("{\"say\": [{\"channel\": \"Medical\", \"text\": \"Let me see.\"}], \"doors\": "
+                + "[{\"door\": \"Medbay to Storage\", \"do\": \"open\"}], \"look\": [\"storage\", \"Bianca\", \"Medbay\"]}", default));
+
+            Assert.IsEmpty(_body.Said);
+            Assert.IsFalse(_storage.IsOpen, "what it wrote before it looked doesn't count");
+            Assert.AreEqual(2, _model.Requests.Count);
+            StringAssert.Contains("Cameras | Storage. You see: Milo Finch (away from the doors).", _model.Last.Situation);
+            StringAssert.Contains("No camera sees \"Bianca\" now.", _model.Last.Situation);
+            StringAssert.DoesNotContain("Cameras | Medbay", _model.Last.Situation, "two at a time");
+            StringAssert.DoesNotContain("can't look again", _model.Last.Situation);
+
+            const string again = "{\"say\": [{\"channel\": \"Medical\", \"text\": \"Milo Finch is there.\"}], \"look\": [\"Medbay\"]}";
+            _model.Reply(StationAiReply.Answered(again, default));
+            StringAssert.Contains("can't look again", _model.Last.Situation);
+            _model.Reply(StationAiReply.Answered(again, default));
+            Assert.AreEqual(3, _model.Requests.Count, "it can't look for ever");
+            Assert.AreEqual(new[] { ("Medical", "Milo Finch is there.") }, _body.Said);
         }
 
         [Test]

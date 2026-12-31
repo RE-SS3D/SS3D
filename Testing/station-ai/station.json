@@ -26,6 +26,12 @@
     "Hallway to Maintenance, south": "Captain, Chief Engineer, Engineer, Janitor",
     "Hallway to AI Core": "off limits"
   },
+  "cameras": ["Arrivals", "Bar", "Bridge", "Cargo Bay", "Engineering", "Hallway", "Kitchen", "Medbay", "Science", "Security"],
+  "places": {
+    "Imogen Vale": "Bridge", "Desmond Okafor": "Bridge", "Renate Falk": "Security", "Yusuf Haddad": "Medbay", "Marta Lindqvist": "Engineering",
+    "Cole Brannigan": "Hallway", "Priya Nair": "Hallway", "Ana Reyes": "Medbay", "Tomas Beck": "Medbay", "Jo Sandoval": "Engineering",
+    "Wen Li": "Engineering", "Ilya Petrov": "Hallway", "Rufus Kane": "Cargo Bay", "Bianca Moretti": "Kitchen", "Greta Stone": "Bar", "Sam Tully": "Bar"
+  },
   "manifest": {
     "Imogen Vale": "Captain", "Desmond Okafor": "Head of Personnel", "Renate Falk": "Head of Security",
     "Yusuf Haddad": "Chief Medical Officer", "Marta Lindqvist": "Chief Engineer", "Cole Brannigan": "Security Officer",

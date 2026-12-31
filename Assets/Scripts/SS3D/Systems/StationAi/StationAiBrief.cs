@@ -13,18 +13,25 @@ namespace SS3D.Systems.StationAi
         /// <summary>A part between <c>[[doors]]</c> and <c>[[/doors]]</c> is for an AI that works the doors, <c>[[no doors]]</c> for one that can't.</summary>
         private const string DoorsPart = "doors";
         private const string NoDoorsPart = "no doors";
+        /// <summary>The same for an AI on a station with cameras, and on one without.</summary>
+        private const string CamerasPart = "cameras";
+        private const string NoCamerasPart = "no cameras";
 
         private readonly string _template;
 
         /// <param name="rooms">The rooms it knows of.</param>
         /// <param name="doors">The doors it knows of; with none, it is told that it only hears and speaks.</param>
-        public StationAiBrief(string template, IReadOnlyList<string> rooms, IReadOnlyList<StationAiKnownDoor> doors)
+        /// <param name="watched">The rooms with a camera; with none, it is told that it sees nothing.</param>
+        public StationAiBrief(string template, IReadOnlyList<string> rooms, IReadOnlyList<StationAiKnownDoor> doors, IReadOnlyList<string> watched)
         {
             bool hasDoors = doors.Count > 0;
+            bool hasCameras = watched.Count > 0;
             StringBuilder doorText = new();
             foreach (StationAiKnownDoor door in doors)
                 doorText.Append(doorText.Length == 0 ? "" : "\n").Append("- ").Append(door.Name).Append(": ").Append(door.IsOffLimits ? "off limits" : door.OpenedBy);
-            _template = Part(Part(template.Replace("\r", string.Empty), DoorsPart, hasDoors), NoDoorsPart, !hasDoors)
+            string text = Part(Part(template.Replace("\r", string.Empty), DoorsPart, hasDoors), NoDoorsPart, !hasDoors);
+            _template = Part(Part(text, CamerasPart, hasCameras), NoCamerasPart, !hasCameras)
+                .Replace("{cameras}", string.Join(", ", watched))
                 .Replace("{rooms}", string.Join(", ", rooms))
                 .Replace("{doors}", doorText.ToString());
         }

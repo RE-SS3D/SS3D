@@ -83,24 +83,29 @@ namespace EditorTests.StationAi
             Assert.AreEqual(1, attention.TakeReady(51, out _).Count, "people still get through");
         }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        public void TheShippedBriefIsFilledIn(bool hasDoors)
+        [TestCase(true, true)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(false, false)]
+        public void TheShippedBriefIsFilledIn(bool hasDoors, bool hasCameras)
         {
             StationAiKnownDoor[] doors = hasDoors
                 ? new[] { new StationAiKnownDoor("Hallway to Medbay", "everyone", false, null), new StationAiKnownDoor("Security to Armory", "Security", true, null) }
                 : new StationAiKnownDoor[0];
-            StationAiBrief brief = new(Resources.Load<TextAsset>("StationAi/Brief").text, new[] { "Hallway", "Medbay" }, doors);
+            StationAiBrief brief = new(Resources.Load<TextAsset>("StationAi/Brief").text, new[] { "Hallway", "Medbay" }, doors,
+                hasCameras ? new[] { "Hallway" } : new string[0]);
             string text = brief.Write(StationAiCharacter.Meridian, new StationAiLaws().All, new[] { "General" },
                 new[] { new StationAiCrewMember("Ana {laws}", "Doctor") });
             StringAssert.Contains("You are Meridian,", text);
             StringAssert.Contains("- Ana {laws}, Doctor", text, "a name isn't a placeholder");
             StringAssert.DoesNotContain("[[", text);
-            foreach (string placeholder in new[] { "{name}", "{character}", "{channels}", "{manifest}", "{doors}", "{rooms}" })
+            foreach (string placeholder in new[] { "{name}", "{character}", "{channels}", "{manifest}", "{doors}", "{rooms}", "{cameras}" })
                 StringAssert.DoesNotContain(placeholder, text);
             Assert.AreEqual(hasDoors, text.Contains("- Hallway to Medbay: everyone\n- Security to Armory: off limits"));
             Assert.AreEqual(hasDoors, text.Contains("unbolt"), "with no doors it isn't told how");
             Assert.AreEqual(!hasDoors, text.Contains("not connected to you"));
+            Assert.AreEqual(hasCameras, text.Contains("Rooms with cameras: Hallway.") && text.Contains("\"look\""));
+            Assert.AreEqual(!hasCameras, text.Contains("You have no cameras"));
         }
 
         [Test]

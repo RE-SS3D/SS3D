@@ -46,7 +46,11 @@ namespace SS3D.Systems.Examine
             (ChokedSelfKey, ChokedSelfFallback),
         };
 
-        public static string Build(ExamineContent content, HumanInventory inventory, bool isSelf, bool withinCloseRange)
+        public static string Build(ExamineContent content, HumanInventory inventory, bool isSelf, bool withinCloseRange) =>
+            ExamineDetailText.Build(content, withinCloseRange, Lines(inventory, isSelf));
+
+        /// <summary>The lines alone, without the target's own description: what anyone, or a camera, can tell by looking.</summary>
+        public static List<ExamineSection> Lines(HumanInventory inventory, bool isSelf)
         {
             List<ExamineSection> sections = new();
             bool presenting = PresentedIdentity.TryResolve(inventory, out PresentedIdentity identity);
@@ -81,7 +85,7 @@ namespace SS3D.Systems.Examine
                 sections.Add(new ExamineSection(PresentingLine(PresentedIdentity.NameFor(PresentedIdentity.FaceName(inventory), identity.Name), identity)));
             }
 
-            return ExamineDetailText.Build(content, withinCloseRange, sections);
+            return sections;
         }
 
         /// <summary>"You are presenting: [Name], [Job]" — what others read on you (examine.md §7).</summary>

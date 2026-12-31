@@ -20,9 +20,13 @@ namespace SS3D.Systems.StationAi
     /// </summary>
     public sealed class StationAiSurvey
     {
+        /// <summary>How many tiles from a door someone still stands by it.</summary>
+        private const float DoorReach = 2f;
+
         private readonly Dictionary<ushort, AreaRecord> _known = new();
         private readonly HashSet<ushort> _hidden = new();
         private readonly Dictionary<string, HashSet<string>> _dangers = new();
+        private readonly List<DoorSpot> _spots = new();
         private readonly AreaSubSystem _areas;
 
         public StationAiSurvey(AreaSubSystem areas, RoleSubSystem roles, string aiName)
@@ -41,6 +45,35 @@ namespace SS3D.Systems.StationAi
         public IReadOnlyList<string> Rooms { get; }
 
         public IReadOnlyList<StationAiKnownDoor> Doors { get; }
+
+        /// <summary>The room a machine serves; null for one it doesn't know, or on a shuttle.</summary>
+        public string RoomOf(PlacedTileObject placed) =>
+            placed != null && placed.MapId == TileMapRegistry.StationId && _areas.TryGetAreaForDevice(placed, out AreaRecord found)
+            && _known.TryGetValue(found.Id.Value, out AreaRecord room) ? NameOf(room) : null;
+
+        /// <summary>The room something loose is in; null for one it doesn't know, for outside, or on a shuttle.</summary>
+        public string RoomAt(Transform loose)
+        {
+            TileCoord tile = TileMaps.TileOf(loose);
+            return tile.MapId == TileMapRegistry.StationId && _known.TryGetValue(RoomAt(tile.MapId, tile.Grid), out AreaRecord room) ? NameOf(room) : null;
+        }
+
+        /// <summary>The nearest door out of <paramref name="room"/> that someone at <paramref name="feet"/> stands by; null for none.</summary>
+        public string DoorBy(Vector3 feet, string room)
+        {
+            string nearest = null;
+            float best = DoorReach * DoorReach;
+            foreach (DoorSpot spot in _spots)
+            {
+                Vector3 way = spot.Position - feet;
+                float distance = (way.x * way.x) + (way.z * way.z);
+                if (distance > best || (spot.Room != room && spot.Other != room)) continue;
+                best = distance;
+                nearest = spot.Name;
+            }
+
+            return nearest;
+        }
 
         /// <summary>What the alarms of every room it knows show now. Rooms of one name read as one.</summary>
         public IEnumerable<StationAiRoomReading> ReadAlarms()
@@ -102,6 +135,8 @@ namespace SS3D.Systems.StationAi
             }
 
             string[] names = StationAiDoorNames.For(places);
+            for (int i = 0; i < names.Length; i++)
+                _spots.Add(new DoorSpot(names[i], places[i].Room, places[i].Other, found[i].Door.transform.position));
             return found.Select((door, i) => new StationAiKnownDoor(names[i], OpenedBy(door.Door, roles), door.IsOffLimits, new StationAiAirlock(door.Door, aiName)))
                 .OrderBy(door => door.Name, StringComparer.Ordinal).ToList();
         }
@@ -138,5 +173,22 @@ namespace SS3D.Systems.StationAi
         }
 
         private static string NameOf(AreaRecord room) => StationAiText.OneLine(room.DisplayName, 60);
+
+        /// <summary>Where a known door stands, and the rooms it joins.</summary>
+        private readonly struct DoorSpot
+        {
+            public DoorSpot(string name, string room, string other, Vector3 position)
+            {
+                Name = name;
+                Room = room;
+                Other = other;
+                Position = position;
+            }
+
+            public string Name { get; }
+            public string Room { get; }
+            public string Other { get; }
+            public Vector3 Position { get; }
+        }
     }
 }

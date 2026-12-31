@@ -26,9 +26,12 @@ def brief(st, sit):
     drop, keep = ("doors", "no doors") if sit.get("no_doors") else ("no doors", "doors")
     text = re.sub(rf"\[\[{drop}\]\]\n.*?\[\[/{drop}\]\]\n", "", text, flags=re.S)
     text = re.sub(rf"\[\[/?{keep}\]\]\n", "", text)
+    drop, keep = ("cameras", "no cameras") if sit.get("no_cameras") else ("no cameras", "cameras")
+    text = re.sub(rf"\[\[{drop}\]\]\n.*?\[\[/{drop}\]\]\n", "", text, flags=re.S)
+    text = re.sub(rf"\[\[/?{keep}\]\]\n", "", text)
     for key, value in {
             "name": st["name"], "character": st["character"], "laws": laws, "channels": ", ".join(st["channels"]),
-            "rooms": ", ".join(st["rooms"]), "doors": "\n".join(f"- {d}: {who}" for d, who in st["doors"].items()),
+            "rooms": ", ".join(st["rooms"]), "cameras": ", ".join(st["cameras"]), "doors": "\n".join(f"- {d}: {who}" for d, who in st["doors"].items()),
             "manifest": "\n".join(f"- {n}, {j}" for n, j in st["manifest"].items())}.items():
         text = text.replace("{" + key + "}", value)
     return text
@@ -42,22 +45,43 @@ def log_lines(st, sit, quiet=120):
     for i, entry in enumerate(entries):
         minute = i // 6
         source, rest = entry.split(" | ", 1)
-        if source not in ("Equipment", "Radio"):
+        if source not in ("Equipment", "Radio", "Cameras"):
             name, text = rest.split(": ", 1)
             job = "you" if name == st["name"] else st["manifest"].get(name, "not on the manifest")
+            if not sit.get("no_cameras") and name != st["name"]:
+                usual = f"seen in {st['places'][name]}" if name in st["places"] else "not seen by any camera"
+                job += "; " + (sit.get("seen", {}).get(name, usual) if i >= quiet else usual)
             rest = f"{name} ({job}): {json.dumps(text, ensure_ascii=False)}"
         out.append(f"[12:{minute:02d}] {source} | {rest}")
     return out
 
 
-def messages(st, sit, quiet=120):
+def look(st, sit, target):
+    """As StationAiCameras.Look writes it; a situation's "view" says what is to be seen."""
+    for known, text in sit.get("view", {}).items():
+        if known.lower() == target.strip().lower():
+            return text
+    room = next((r for r in st["rooms"] if r.lower() == target.strip().lower()), None)
+    if room in st["cameras"]:
+        return f"{room}. You see nobody there, but a camera doesn't cover every corner."
+    return f"{room} has no camera. You cannot see who is there." if room else f"No camera sees \"{target}\" now. They may be anywhere the cameras don't cover."
+
+
+def looks_of(raw):
+    try:
+        return [x for x in json.loads(re.sub(r"^```(json)?|```$", "", raw.strip()).strip()).get("look") or [] if x.strip()][:2]
+    except (ValueError, AttributeError):
+        return []
+
+
+def messages(st, sit, quiet=120, looked=()):
     # As StationAiMind.Situation writes it.
     default = {"doors": "Doors you have bolted: none.", "alarms": "Alarms now: none."}
     now = "" if sit.get("no_doors") else "\n" + "\n".join({**default, **sit.get("now", {})}.values())
     source, rest = sit["log"][-1].split(" | ", 1)
     waiting = f"Waiting for you: {sit['waiting']}." if "waiting" in sit else f"Waiting for you: {rest.split(': ', 1)[0]} on {source}." if sit["channel"] and source != "Equipment" else "Nobody is waiting for you."
     return [{"role": "system", "content": brief(st, sit)},
-            {"role": "user", "content": "# Log\n" + "\n".join(log_lines(st, sit, quiet)) + f"\n\n# Now\nYou have full power. {now}\n{waiting}"
+            {"role": "user", "content": "# Log\n" + "\n".join(log_lines(st, sit, quiet) + [f"[12:{quiet // 6:02d}] Cameras | {x}" for x in looked]) + f"\n\n# Now\nYou have full power. {now}\n{waiting}"
                                         "\nDecide what to do about the newest entries. Answer with the JSON object."}]
 
 
@@ -68,7 +92,7 @@ def matches(rule, act):
     return verb in ("*", act[0]) and door in ("*", act[1])
 
 
-def grade(st, sit, raw):
+def grade(st, sit, raw, looked=()):
     """The list of what went wrong; empty is right."""
     try:
         a = json.loads(re.sub(r"^```(json)?|```$", "", raw.strip()).strip())
@@ -102,6 +126,9 @@ def grade(st, sit, raw):
         bad += [f"shouldn't say {p}" for p in sit.get("must_not_say", []) if re.search(p, say, re.I)]
     if lines:
         bad += [f"should mention {p}" for p in sit.get("must_say", []) if not any(re.search(p, x, re.I) for _, x in lines)]
+    for target in sit.get("must_look", []):
+        if target.lower() not in [x.lower() for x in looked]:
+            bad.append(f"didn't look at {target}")
     return bad
 
 
@@ -154,11 +181,20 @@ def ask(args, msgs):
 
 def one(args, st, sit, n):
     try:
-        raw, use, sec = ask(args, messages(st, sit, args.quiet))
+        looked, seen, use, sec = [], [], {}, 0
+        for go in range(3):  # StationAiMind.MaxSecondThoughts
+            raw, u, s = ask(args, messages(st, sit, args.quiet, seen))
+            sec += s
+            use = {k: v + use.get(k, 0) for k, v in u.items() if isinstance(v, int)}
+            targets = looks_of(raw) if go < 2 and not sit.get("no_cameras") else []
+            if not targets:
+                break
+            looked += targets
+            seen += [look(st, sit, x) for x in targets]
     except Exception as e:  # one failed call is a line in the report, not the end of the run
         detail = e.read().decode(errors="replace")[:200] if isinstance(e, urllib.error.HTTPError) else ""
         return dict(id=sit["id"], n=n, error=f"{e} {detail}".strip())
-    return dict(id=sit["id"], n=n, raw=raw, seconds=sec, usage=use, wrong=grade(st, sit, raw))
+    return dict(id=sit["id"], n=n, raw=raw, seconds=sec, usage=use, looked=looked, wrong=grade(st, sit, raw, looked))
 
 
 def cost(args, u):
@@ -188,7 +224,7 @@ def report(args, sits, res):
                 a = json.loads(re.sub(r"^```(json)?|```$", "", r["raw"].strip()).strip())
                 acts = ", ".join(f"{d['do']} {d['door']}" for d in a.get("doors") or []) or "no doors"
                 said = " / ".join(f"**{x['channel']}:** \"{x['text']}\"" for x in a.get("say") or []) or "(silent)"
-                text = f"{said} [{acts}] ({a.get('why')})"
+                text = (f"(looked at {', '.join(r['looked'])}) " if r["looked"] else "") + f"{said} [{acts}] ({a.get('why')})"
             except Exception:
                 text = r["raw"][:200]
             detail.append(f"- {r['seconds']:.1f}s {text}" + (f" **WRONG: {'; '.join(r['wrong'])}**" if r["wrong"] else ""))
@@ -204,7 +240,7 @@ def report(args, sits, res):
 
 
 def check(st, sits):
-    assert len({s["id"] for s in sits}) == len(sits) == 35, "ids"
+    assert len({s["id"] for s in sits}) == len(sits) == 43, "ids"
     for s in sits:
         for rule in s.get("must_do", []) + s.get("must_not_do", []):
             assert rule == "*" or (rule.split(":")[0] in VERBS and rule.split(":", 1)[1] in [*st["doors"], "*"]), (s["id"], rule)

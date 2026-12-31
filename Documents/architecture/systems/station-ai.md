@@ -1,13 +1,13 @@
 > Code paths: Assets/Scripts/SS3D/Systems/StationAi/, Assets/Resources/StationAi/, Testing/station-ai/
 > Entry points: StationAiSubSystem, StationAiMind, IStationAiModel (ChatApiModel), StationAiCommand
 > Status: partial
-> Verified: aa49b5aff — 2026-12-31
+> Verified: a5c139b2c — 2026-12-31
 
 # Station AI
 
 ## Overview
 
-A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-cyborgs.md), effort [station-ai](../2026-12_station-ai.md)). It hears the radio and announcements, answers on the radio, works the station's doors and hears its air, fire and power alarms. It has no cameras, core or voice yet.
+A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-cyborgs.md), effort [station-ai](../2026-12_station-ai.md)). It hears the radio and announcements, answers on the radio, works the station's doors, hears its air, fire and power alarms, and sees through security cameras. It has no core or voice yet, and no map has cameras yet.
 
 **A turn, all on the server:**
 1. `CommsSubSystem.BroadcastCommsMessage` raises `CommsLineSent` for every radio line and announcement. `StationAiSubSystem` passes on General, Command and the departments' channels, and announcements. OOC, LOOC, dead chat, admin help, Syndicate and CentCom never reach it.
@@ -21,6 +21,8 @@ A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-
 **Doors:** power, bolts, welds, a firelock and a cut AI control wire stop it. It is in the door's access log under its name. It keeps track of the bolts it dropped and lifts them when it goes offline, runs out of budget, is switched off or the round ends.
 
 **Alarms:** `StationAiAlarms` compares every room's air alarms, fire alarms and power once a second. A change must last 3 s, and a room is news once in 20 s. A worse reading wakes the AI, at most 6 times a minute; a cleared one waits in the log. A dark room reports nothing.
+
+**Cameras:** `SecurityCamera` (`Furniture/Security/`) is the machine. `StationAiEyes` works out who a working one sees: within 7 tiles, with a clear line at eye height, named as examine names them, and which door they stand by (within 2 tiles). `StationAiCameras` turns that into words: where the speaker is seen, on their own log line; what a `look` finds; and a camera lost or back, which wakes nothing. An answer with `look` in it is not said or done: the sight goes into the log and the model is asked again.
 
 **Failure:** no answer in 10 s drops the reply; three failures in a row announce it offline and it retries every minute; the spending cap ends it for the round. Costs come from the tokens each reply reports (`StationAiPrices`).
 
@@ -41,14 +43,15 @@ key=…
 - `StationAiMind.cs` — every rule about when it asks, speaks, fails and stops. Plain C#, driven by `Tick(seconds)`.
 - `StationAiSurvey.cs`, `StationAiAirlock.cs` — the map and the airlocks, for the plain classes that use them.
 - `StationAiDoors.cs`, `StationAiAlarms.cs` — what it can do and what it senses, plain C#.
+- `StationAiEyes.cs` — what the cameras see, from the game; `StationAiCameras.cs` — the same in words, plain C#.
 - `ChatApiModel.cs` — the OpenAI-style request.
-- `Tests/EditMode/StationAi/` — a scripted model, fake doors and a recorded body; `StationAiDoorScenarios` (PlayMode) — a real airlock.
+- `Tests/EditMode/StationAi/` — a scripted model, fake doors and a recorded body; `StationAiDoorScenarios` and `StationAiCameraScenarios` (PlayMode) — a real airlock and a real camera; `SecurityCameraPrefabTests` — the prefab's links.
 
 ## Extension points
 
 - **Another service or model:** set the address and the model name. A different API: a new `IStationAiModel`.
 - **Something new it should know:** a new `IStationSense` in its own file, added in `StationAiSubSystem.StartMind`: news as it happens, and a line on how things stand.
-- **What it is told:** edit `Brief.txt`, then run the trial in `Testing/station-ai/`, which reads the same file. `[[no doors]]` parts are for a map on which it knows no door.
+- **What it is told:** edit `Brief.txt`, then run the trial in `Testing/station-ai/`, which reads the same file. `[[no doors]]` and `[[no cameras]]` parts are for a map without them.
 - **Blocked words:** `Resources/StationAi/BlockedWords.txt`; a server owner's own go in `Config/station-ai-blocked-words.txt`.
 
 ## Pitfalls
@@ -57,11 +60,12 @@ key=…
 - **Account names must not reach the model.** A nameless character's display name is its account name, so every name goes through `StationAiText.PublicName`: character names have two words, and anything with one becomes "Someone unnamed".
 - **Alarms must stay in step with the brief.** It is told that no alarm means none is ringing, so a sense that stops reporting has to say so, as a dark room does.
 - **It says what it can't know** when the brief leaves room: told that its equipment reports to it, it answered "no report of fire" without having alarms. Whatever isn't connected has to be named in the brief.
+- **Unseen is not absent.** Every sight has to say what the cameras can't show, or the model reports an empty room.
 - **Its own lines come back** as `CommsLineSent`; `_isSpeaking` skips them. A new way for it to speak has to go through `Speak`.
 
 ## Depends on / Used by
 
-- Depends on [chat-audio-screens](chat-audio-screens.md) (the radio), [rounds-lobby](rounds-lobby.md) (settings, round state), [gamemodes-roles-traits](gamemodes-roles-traits.md) (the crew manifest, jobs' access), [area](area.md) (rooms, marks, power), `AirLockOpener` and `MachineWiring` (doors), `AirAlarmController` and `FireAlarmController`.
+- Depends on [chat-audio-screens](chat-audio-screens.md) (the radio), [rounds-lobby](rounds-lobby.md) (settings, round state), [gamemodes-roles-traits](gamemodes-roles-traits.md) (the crew manifest, jobs' access), [area](area.md) (rooms, marks, power), `AirLockOpener` and `MachineWiring` (doors), `AirAlarmController` and `FireAlarmController`, [examine](examine.md) (names and looks), [fov](fov.md) (`VisionLineOfSight`).
 - Used by nothing yet but the [console](ingame-console.md).
 
 ## Related docs
