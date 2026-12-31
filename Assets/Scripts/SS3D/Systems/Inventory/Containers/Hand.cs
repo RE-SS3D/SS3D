@@ -174,7 +174,11 @@ namespace SS3D.Systems.Inventory.Containers
         public delegate void HandEventHandler(Hand hand);
         public event HandEventHandler OnHandDisabled;
 
-        private void Update() => UpdateInteractions();
+        private void Update()
+        {
+            UpdateInteractions();
+            TickOffer();
+        }
 
         protected override void OnDisabled()
         {

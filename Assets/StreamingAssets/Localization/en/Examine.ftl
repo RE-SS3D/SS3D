@@ -3562,6 +3562,10 @@ examine-substance-broken-description = A bottle with a sharp broken bottom.
 
 action-hug = { $arg0 } gives { $arg1 } a hug.
 
+action-offers_item = { $arg0 } offers { $arg1 } the { $arg2 }.
+
+action-takes_offered = { $arg0 } takes the { $arg2 } from { $arg1 }.
+
 action-pat_head = { $arg0 } gives { $arg1 } a pat on the head.
 
 action-medipen_self = { $arg0 } injects themselves with the { $arg2 }.
