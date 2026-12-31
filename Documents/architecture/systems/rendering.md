@@ -31,7 +31,7 @@ Client FOV / fog of war (`VisionRendererFeature` and its mask and composite pass
 - `Assets/Scripts/SS3D/Rendering/URP/AtmosRenderContext.cs` — shared GPU snapshot for atmos shaders
 - `Assets/Scripts/SS3D/Rendering/URP/VisionRendererFeature.cs` — FOV mask and composite; see [fov](fov.md)
 - `Assets/Scripts/SS3D/Rendering/URP/TripRendererFeature.cs` / `TripRenderPass.cs` — the trip ([screen-effects](screen-effects.md), chemistry.md §8b): `Trip.shader` warps and recolours the finished view under the UI, with trails from a kept copy of the last frame. Not enqueued while `TripVolume` is 0
-- `Assets/Scripts/SS3D/Rendering/URP/UiBackdropBlurRendererFeature.cs` — Dual Kawase world blur behind the lobby menu and for health effects
+- `Assets/Scripts/SS3D/Rendering/URP/UiBackdropBlurRendererFeature.cs` — Dual Kawase world blur behind the lobby menu and for health effects; `EdgeBlurVolume` has the same pass blur only the view's edges, its middle left sharp ([screen-effects](screen-effects.md), a medipen's rush)
 - `Assets/Scripts/SS3D/Rendering/URP/CortaoAmbientOcclusionFeature.cs` — CORTAO AO passes + bilateral blur; publishes `_SS3DOcclusionTexture` (shader IDs in `CortaoShaderIds.cs`)
 - `Assets/Scripts/SS3D/Rendering/URP/StationShading.cs` — volume override for the station look: ambient, light strength/wrap/rolloff, AO strengths
 - `Assets/Scripts/SS3D/Rendering/URP/StationShadingFeature.cs` — publishes the `StationShading` globals before each camera renders

@@ -242,6 +242,29 @@ namespace EditorTests
         }
 
         /// <summary>
+        /// Someone's head: its look shows, and its one collider is on an inactive object, whose nearest point is the point asked
+        /// from. The click landed at the camera, and whoever fed or injected them turned to the player.
+        /// </summary>
+        [Test]
+        public void TryResolveInteractionPointIgnoresACollider_OnAnInactiveObject()
+        {
+            GameObject head = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.DestroyImmediate(head.GetComponent<Collider>());
+            Selectable selectable = head.AddComponent<Selectable>();
+            GameObject severed = new("Severed head", typeof(BoxCollider));
+            severed.transform.SetParent(head.transform, false);
+            severed.SetActive(false);
+
+            Vector3 camera = new(0f, 6f, -6f);
+            bool resolved = SelectionTargetUtility.TryResolveInteractionPoint(new Ray(camera, -camera.normalized), selectable, out Vector3 point, out _);
+
+            Assert.IsTrue(resolved);
+            Assert.Less(point.magnitude, 1f, "on the head, not at the camera");
+
+            Object.DestroyImmediate(head);
+        }
+
+        /// <summary>
         /// Non-convex MeshColliders must not call ClosestPoint (Unity warns every hover frame).
         /// </summary>
         [Test]

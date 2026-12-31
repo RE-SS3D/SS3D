@@ -72,6 +72,14 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>A reach started while another plays carries on from where it was over this long, seconds.</summary>
         private const float HandOverSeconds = 0.15f;
 
+        /// <summary>A reach that is to stay takes this long to be kept, and to be let go of, seconds.</summary>
+        private const float KeepSeconds = 0.25f;
+
+        // What Guide asked of this reach, and how far it is kept on its point, 0 to 1.
+        private bool _stays;
+        private float _give = 1f;
+        private float _kept;
+
         private struct ReachPose
         {
             public float Weight;
@@ -85,16 +93,19 @@ namespace SS3D.Systems.Entities.Humanoid
         public float PosedWeight => IsReaching ? _posed.Weight : 0f;
 
         /// <summary>True while a reach is playing (client presentation).</summary>
-        public bool IsReaching => _active && Time.time - _start < _duration;
+        public bool IsReaching => _active && (Time.time - _start < _duration || _kept > 0f);
 
         /// <summary>The reach's weight now: 0 at rest, 1 with the hand at the target.</summary>
-        public float Weight => _active ? WeightAt((Time.time - _start) / _duration) : 0f;
+        public float Weight => _active ? Mathf.Max(WeightAt((Time.time - _start) / _duration), Mathf.SmoothStep(0f, 1f, _kept)) : 0f;
 
         /// <summary>The point being reached for (a storage spot moves with the body).</summary>
         public Vector3 Target => _spot.HasValue ? SpotPoint(_spot.Value, _rightHand) : _point;
 
         /// <summary>The storage spot on the body being reached for, if the reach is to one.</summary>
         public StorageSpot? Spot => _active ? _spot : null;
+
+        /// <summary>The body was posed for the reach this frame.</summary>
+        internal event System.Action Posed;
 
         /// <summary>True when the reach is with the right hand.</summary>
         public bool ReachesWithRightHand => _rightHand;
@@ -166,8 +177,22 @@ namespace SS3D.Systems.Entities.Humanoid
             return true;
         }
 
+        /// <summary>
+        /// Every frame of a reach out into the world, by whoever has it do more than touch its spot: where the hand goes now, whether it
+        /// stays there, and how much further than for a pickup the hips give to it (<see cref="ReachLunge"/>).
+        /// </summary>
+        internal void Guide(Vector3 point, bool stays, float give)
+        {
+            _point = point;
+            _stays = stays;
+            _give = give;
+        }
+
         private void Begin(bool rightHand, float arriveSeconds)
         {
+            _stays = false;
+            _give = 1f;
+            _kept = 0f;
             _rightHand = rightHand;
             _start = Time.time;
             _duration = Mathf.Max(0.2f, arriveSeconds / Peak);
@@ -191,6 +216,11 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public bool ReachFor(int clip, Vector3 point, bool rightHand)
         {
+            if (clip == InteractionAnimation.IntoThigh)
+            {
+                return ReachForStorage(StorageSpot.Thigh, rightHand, InteractionAnimation.ContactSeconds(clip));
+            }
+
             if (PlaysClipInstead != null && PlaysClipInstead(clip, point))
             {
                 // The body plays its own clip for this reach (the procedural body's saved action clip), its hand pulled onto the point.
@@ -245,7 +275,11 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            if (Time.time - _start >= _duration || _animator == null || !_animator.enabled)
+            // Kept on its point, the reach waits where it is on its clock.
+            bool keeps = _stays && Time.time - _start >= _duration * Peak;
+            _start += keeps ? Time.deltaTime : 0f;
+            _kept = Mathf.MoveTowards(_kept, keeps ? 1f : 0f, Time.deltaTime / KeepSeconds);
+            if (!IsReaching || _animator == null || !_animator.enabled)
             {
                 _active = false;
                 return;
@@ -311,7 +345,7 @@ namespace SS3D.Systems.Entities.Humanoid
             Vector3 point = taken < 1f ? Vector3.Lerp(transform.TransformPoint(_from.Point), Target, taken) : Target;
             if (!_spot.HasValue)
             {
-                _lunge.Apply(transform, arm[0], arm[1], arm[2], point, low, w);
+                _lunge.Apply(transform, arm[0], arm[1], arm[2], point, low, w, _give);
             }
 
             Vector3 target = Vector3.Lerp(arm[2].position, point, w);
@@ -343,6 +377,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 Twist = twist,
                 Elbow = Quaternion.Inverse(transform.rotation) * (arm[1].position - arm[0].position),
             };
+            Posed?.Invoke();
         }
 
         /// <summary>

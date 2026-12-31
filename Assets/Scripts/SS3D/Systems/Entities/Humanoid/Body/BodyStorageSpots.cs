@@ -24,6 +24,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         Hip = 7,
         /// <summary>The same by the left hand, across the front of the body.</summary>
         HipAcross = 8,
+        /// <summary>Beside the reaching arm's thigh, no storage: where the hand stops to press an injector into it.</summary>
+        Thigh = 9,
     }
 
     /// <summary>
@@ -80,6 +82,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             new(HumanBodyBones.Hips, new Vector3(0.23f, 0.04f, -0.04f), new Vector3(0.6f, 0.1f, -0.8f), 3f, -6f, 0.2f),
             // Across to the right hip, which is away from the left arm's side: elbow forward, round the body
             new(HumanBodyBones.Hips, new Vector3(-0.16f, 0.05f, 0.12f), new Vector3(0.3f, -0.3f, 0.9f), 14f, 35f, 0.2f),
+            // Thigh: an injector's length out from it, the elbow up and back for a jab down into it
+            new(HumanBodyBones.Hips, new Vector3(0.27f, -0.05f, 0.17f), new Vector3(0.8f, 0.2f, -0.5f), 10f, 4f, 0.25f),
         };
 
         public static Spot Of(StorageSpot spot) => Table[(int)spot];

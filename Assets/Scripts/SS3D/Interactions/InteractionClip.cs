@@ -69,5 +69,8 @@ namespace SS3D.Interactions
 
         /// <summary>Hold what is in the hand out to someone, upright and level (a light); down to them on the floor.</summary>
         HoldOut = 21,
+
+        /// <summary>Drive the held injector into your own thigh.</summary>
+        IntoThigh = 23,
     }
 }
