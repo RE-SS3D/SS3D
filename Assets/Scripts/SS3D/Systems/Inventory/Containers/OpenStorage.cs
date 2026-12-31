@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Inventory.Interactions;
@@ -57,23 +58,29 @@ namespace SS3D.Systems.Inventory.Containers
             || (TryGet(item, out AttachedContainer container) && container.IsAccessibleBy(taker.GetComponentInParent<HumanInventory>()));
 
         /// <summary>
-        /// What a hand can do with an item: pick it up, add it to the matching stack it holds, or drag it
+        /// What a hand can do with an item: pick it up, add it to the matching stack it holds, take some of a stack, or drag it
         /// (<paramref name="drag"/>, null when it can't be). An item in an open container also stands for the container: what
         /// the hand holds goes in with it, for a full locker shows little else to click, or where it goes when that is full
         /// (<see cref="IOpenStorage.WhenFull"/>).
         /// </summary>
         public static IInteraction[] InteractionsOn(Item item, IInteraction drag, InteractionEvent interactionEvent)
         {
-            IInteraction pickup = new PickupInteraction { Icon = null };
-            IInteraction stack = new StackPickupInteraction();
+            List<IInteraction> verbs = new() { new PickupInteraction { Icon = null }, new StackPickupInteraction() };
+            verbs.AddRange(SplitStackInteraction.For(item));
             if (TryGet(item, out AttachedContainer container))
             {
-                IInteraction store = StoreInteraction.For(container, interactionEvent);
-                IInteraction whenFull = container.TryGetComponent(out IOpenStorage open) ? open.WhenFull : null;
-                return whenFull == null ? new[] { pickup, stack, store } : new[] { pickup, stack, store, whenFull };
+                verbs.Add(StoreInteraction.For(container, interactionEvent));
+                if (container.TryGetComponent(out IOpenStorage open) && open.WhenFull is { } whenFull)
+                {
+                    verbs.Add(whenFull);
+                }
+            }
+            else if (drag != null)
+            {
+                verbs.Add(drag);
             }
 
-            return drag == null ? new[] { pickup, stack } : new[] { pickup, stack, drag };
+            return verbs.ToArray();
         }
     }
 }
