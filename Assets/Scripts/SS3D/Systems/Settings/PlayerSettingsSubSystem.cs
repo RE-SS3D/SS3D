@@ -154,7 +154,9 @@ namespace SS3D.Systems.Settings
 
         public void SetVoiceSendOnRelease(bool on) => ChangeVoice(v => v.SendOnRelease = on);
 
-        /// <summary>Nothing to apply: VoiceTypingSubSystem reads these when the key goes down.</summary>
+        public void SetStationVoice(bool on) => ChangeVoice(v => v.StationVoice = on);
+
+        /// <summary>Nothing to apply: VoiceTypingSubSystem reads these when the key goes down, and StationVoiceSubSystem at each line.</summary>
         private void ChangeVoice(Action<PlayerVoiceSettings> change)
         {
             change(Settings.Voice);

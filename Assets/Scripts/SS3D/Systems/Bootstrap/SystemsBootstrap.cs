@@ -148,6 +148,7 @@ namespace SS3D.Systems.Bootstrap
             // Menu music outlives scenes: it plays on from the main menu into the lobby (lobby effort Decision 15).
             EnsureSubSystem<MenuMusicSubSystem>();
             EnsureSubSystem<SS3D.Systems.Comms.Voice.VoiceTypingSubSystem>();
+            EnsureSubSystem<SS3D.Systems.Comms.StationVoice.StationVoiceSubSystem>();
             // The round's sky and the starlight on what is open to space (rendering-lighting.md §9).
             EnsureSubSystem<SS3D.Systems.SpaceSky.SpaceSkySubSystem>();
             EnsureSubSystemType(MainMenuTypeName);

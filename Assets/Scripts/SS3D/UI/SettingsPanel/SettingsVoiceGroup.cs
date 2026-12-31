@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using SS3D.Core;
+using SS3D.Systems.Comms.StationVoice;
 using SS3D.Systems.Comms.Voice;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Settings;
@@ -14,7 +15,7 @@ using static SS3D.UI.SettingsPanel.SettingsUi;
 
 namespace SS3D.UI.SettingsPanel
 {
-    /// <summary>The Audio tab's voice typing group: on or off, which microphone, a test for it, and what letting go does.</summary>
+    /// <summary>The Audio tab's speech: the station AI's voice, on or off; and voice typing, on or off, which microphone, a test for it, and what letting go does.</summary>
     internal sealed class SettingsVoiceGroup
     {
         private const string SystemDefaultMicrophone = "System default";
@@ -44,6 +45,10 @@ namespace SS3D.UI.SettingsPanel
 
         public void Build()
         {
+            VisualElement station = _panel.Group("Station AI");
+            _panel.Segmented(station, "stationVoice", "Speaks out loud", OffOn, () => Voice.StationVoice ? 1 : 0, 1,
+                i => _settings.SetStationVoice(i == 1), StationVoiceState);
+
             VisualElement group = _panel.Group("Voice typing");
             _panel.Segmented(group, "voiceTyping", "Voice typing", OffOn, () => Voice.Enabled ? 1 : 0, 0,
                 i =>
@@ -66,6 +71,11 @@ namespace SS3D.UI.SettingsPanel
                     : "Your words go in the chat box, so you can fix them before you send."));
             _panel.OnRefresh(() => details.style.display = Voice.Enabled && !NeedsModel ? DisplayStyle.Flex : DisplayStyle.None);
         }
+
+        private static RowState StationVoiceState() =>
+            SubSystems.TryGet(out StationVoiceSubSystem station) && station.IsModelInstalled
+                ? new RowState("A computer-generated voice, made on your own computer.")
+                : new RowState("Its voice isn’t on this computer, so you read what it says.", locked: true);
 
         private RowState VoiceTypingState()
         {

@@ -26,5 +26,9 @@ namespace SS3D.Systems.Comms
 
         /// <summary>/tg/'s announcer: the emergency shuttle has been recalled.</summary>
         public const string ShuttleRecalled = "1a2bcfcba1a14c5392a5250fe8159ad5";
+
+        /// <summary>Whether a clip is the recorded announcer talking, which the station voice replaces, rather than an alarm.</summary>
+        public static bool IsRecordedAnnouncer(string soundId) =>
+            soundId is StationWelcome or ShuttleCalled or ShuttleDocked or ShuttleRecalled;
     }
 }

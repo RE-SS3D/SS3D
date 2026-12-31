@@ -231,7 +231,10 @@ namespace SS3D.Systems.Settings
         }
     }
 
-    /// <summary>Voice typing (comms.md §5): hold a key and speak instead of typing in chat. On the Audio tab.</summary>
+    /// <summary>
+    /// Voice typing (comms.md §5): hold a key and speak instead of typing in chat; and the station's own voice (§8). On
+    /// the Audio tab.
+    /// </summary>
     [Serializable]
     public sealed class PlayerVoiceSettings
     {
@@ -241,6 +244,8 @@ namespace SS3D.Systems.Settings
         public string Microphone = string.Empty;
         /// <summary>Sends the line when the key is let go, instead of leaving it in the compose box to check.</summary>
         public bool SendOnRelease;
+        /// <summary>The station AI reads announcements out loud, on a machine that has its voice.</summary>
+        public bool StationVoice = true;
 
         internal void Sanitize() => Microphone ??= string.Empty;
     }
