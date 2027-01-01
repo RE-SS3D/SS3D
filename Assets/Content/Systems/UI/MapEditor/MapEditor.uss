@@ -3229,7 +3229,7 @@
 
 .map-editor-object-contents__preset-mark {
     margin: 0 5px 0 0;
-    font-size: 10px;
+    font-size: var(--ui-type-note);
     color: var(--ui-text-faint);
 }
 
