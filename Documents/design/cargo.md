@@ -19,7 +19,7 @@ Two rules fall out of this:
 
 ## 2. The ordering console
 
-A station computer (`pda.md` §2) in the cargo bay that opens on the **Supply** app. Whoever is at it can do everything on it, with no ID card at all, as in /tg/: the bay's door is what keeps others out. Only buying privately takes a card.
+A station computer (`pda.md` §2) in the cargo bay that opens on the **Supply** app. Whoever is at it can do everything on it, with no ID card at all, as in /tg/ (owner, 2027-01-01): the bay's door is what keeps others out. Only buying privately takes a card.
 
 - **The shop:** one category of packs at a time, a search that also looks inside the crates, and what is in a pack when its line is opened.
 - **Buy privately:** one switch under the categories, off until it is turned on, as in /tg/. On, every order is paid from the account behind the ID card: the prices turn yellow and show what the buyer pays, and every button says **Buy**. Off, nothing can be bought by mistake: goodies show "Private only" in place of a price, and can't be ordered. It turns itself off when the app is closed or the card changes, so the next person at the console doesn't pay without knowing (/tg/'s stays on). The PDA has the same switch.

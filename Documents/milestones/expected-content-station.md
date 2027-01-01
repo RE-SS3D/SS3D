@@ -520,7 +520,7 @@ Decisions 5–15 came out of writing the job sections. The owner agreed with the
 
 Decisions 16–20 came out of the /tg/ re-check; the owner agreed on 2026-12-01.
 
-16. ~~**Cargo approval (CAP4, CGO4, QM1, AST7).**~~ **Decided: follow /tg/.** No approval threshold and no Command sign-off: whoever is at the ordering console approves, so do heads of staff on their own budget, and the crew file requests (`cargo.md` §3). The Captain's jobs are evac, the comms console and the ID console instead.
+16. ~~**Cargo approval (CAP4, CGO4, QM1, AST7).**~~ **Decided: follow /tg/.** No approval threshold and no Command sign-off: whoever is at the ordering console approves, with no ID (owner, 2027-01-01; it took Cargo access before), so do heads of staff on their own budget, and the crew file requests (`cargo.md` §3). The Captain's jobs are evac, the comms console and the ID console instead.
 17. ~~**Security kit (SEC1, SEC11, C5).**~~ **Decided: the /tg/ kit.** Officers spawn with a disabler, handcuffs and a flash, with the baton on the security belt in their locker. It replaces the pistol kit, which was tuned for Nuke Ops, once the disabler and the cuffs exist.
 18. ~~**Cloning (DOC13).**~~ **Decided: dropped, as /tg/ did.** Revival is the defibrillator, then revival surgery and cyborg conversion; surgery (DOC14) is accepted. `death-cloning-respawn.md` §5 is marked superseded.
 19. ~~**New rows.**~~ **Accepted: CAP13, ENG15, ENG16, JAN16, JAN17, and CGO11 moved up to come with exports.** The Nuke Ops catalog takes U32 and U36. The other proposed rows stay proposals.
