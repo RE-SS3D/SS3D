@@ -36,6 +36,9 @@ namespace SS3D.Rendering.URP
         private static Vector4 Falloff = StationShading.DefaultFalloffParams;
         private static bool RestoreHooked;
 
+        /// <summary>True for a camera drawn flat, whose shading reads no ambient occlusion.</summary>
+        public static bool IsUnlit(Camera camera) => UnlitCameras.Contains(camera);
+
         /// <summary>Draws the station shaders flat (albedo only) for <paramref name="camera"/> alone, or stops.</summary>
         public static void SetUnlit(Camera camera, bool unlit)
         {

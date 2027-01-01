@@ -43,6 +43,7 @@ Shader "SS3D/Space Sky"
 
         _MoonDir ("Moon: direction xyz, angular radius (0 = none)", Vector) = (0, -1, 0, 0)
         _MoonColor ("Moon colour", Vector) = (0.45, 0.43, 0.42, 0)
+        _SkyPlain ("Plain space, no detail (0 or 1)", Float) = 0
         _Hyperspace ("Hyperspace: heading xyz, how much (0-1)", Vector) = (0, 0, 1, 0)
     }
 
@@ -102,6 +103,7 @@ Shader "SS3D/Space Sky"
                 float4 _MoonDir;
                 float4 _MoonColor;
                 float4 _Hyperspace;
+                float _SkyPlain;
             CBUFFER_END
 
             struct Attributes
@@ -580,6 +582,13 @@ Shader "SS3D/Space Sky"
 
             half4 Frag(Varyings input) : SV_Target
             {
+                // No station loaded: the whole screen is sky, blurred behind the lobby, so skip the costly detail.
+                UNITY_BRANCH
+                if (_SkyPlain > 0.5)
+                {
+                    return half4(_SpaceColor.rgb * _SkyExposure, 1.0);
+                }
+
                 float3 dir = normalize(input.direction);
                 float pixelAngle = max(length(fwidth(dir)), 1e-5);
 
