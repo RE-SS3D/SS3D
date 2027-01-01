@@ -44,16 +44,16 @@ A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-
 
 **Failure:** no answer in 10 s drops the reply; three failures in a row announce it offline and it retries every minute; the spending cap ends it for the round. Costs come from the tokens each reply reports (`StationAiPrices`).
 
-**Turning it on:** Server Settings → Station AI (off by default, kept across restarts; model and cap beside it), and a key in `Config/station-ai.txt` on the server:
+**Turning it on:** Server Settings → Station AI (off by default, kept across restarts; the spending cap beside it), and a key in `Config/station-ai.txt` on the server:
 
 ```
 key=…
-# optional: address=https://…  service=Name shown to players  price-cached=0.006  price-input=0.30  price-output=1.20
+# optional: address=https://…  model=deepseek-flash  service=Name shown to players  price-cached=0.006  price-input=0.30  price-output=1.20
 ```
 
 **Automated rounds never call the service:** they run on the developer's own settings and key, and did spend money until 2027-01-01. `AutomatedRun.IsActive` (`SS3D.Application`) is true while a test script plays (smoke, load and performance runs, multiplayer clones) or `SS3D_AUTOMATED_RUN` is set, which the PlayMode assembly (`MarkAutomatedRun`) and the editor pilots (`AutomatedPlay.Mark`) do; a new way to start an unattended round has to do the same. `StationAiConfig.Load` then refuses, and announcements make no sound: no chime, recording or spoken voice. `SS3D_STATION_AI=on` allows the service on purpose, and "off" forbids it in any run; `record.py` sets "off", since a film wants the sound but not the bill.
 
-`SS3D_STATION_AI_KEY`, `_ADDRESS` and `_SERVICE` win over the file. It is read again whenever the round returns to the lobby and when the setting is switched on, so a key added while it is on needs the setting off and on again. `LobbyAiNotice` covers the lobby until a player agrees that a model plays the AI and which service gets their chat (`ServerSettingsService.ChatService`), so an AI only joins when a round starts. A round that starts meanwhile leaves it up, as the Escape menu. Each player's `PlayerSettings.AiServices` remembers the services they agreed to, so another server with the same one doesn't ask; `LobbyUiSubSystem.RefreshAiNotice` holds the rule. A player who starts straight into a round (Quickplay) sees it when they open the Escape menu.
+`SS3D_STATION_AI_KEY`, `_ADDRESS`, `_MODEL` and `_SERVICE` win over the file. The model isn't a lobby setting: another one goes with another address and other prices, and only DeepSeek Flash passed the trial. It is read again whenever the round returns to the lobby and when the setting is switched on, so a key added while it is on needs the setting off and on again. `LobbyAiNotice` covers the lobby until a player agrees that a model plays the AI and which service gets their chat (`ServerSettingsService.ChatService`), so an AI only joins when a round starts. A round that starts meanwhile leaves it up, as the Escape menu. Each player's `PlayerSettings.AiServices` remembers the services they agreed to, so another server with the same one doesn't ask; `LobbyUiSubSystem.RefreshAiNotice` holds the rule. A player who starts straight into a round (Quickplay) sees it when they open the Escape menu.
 
 **Record:** `Logs/StationAi.txt` on the server holds the brief, everything heard and said, refusals, lines left unanswered, reasons, times and costs, and each round's totals. **Every call to the model** is a line of JSON in `Logs/StationAiCalls/<time>-R<round>.jsonl` (`StationAiCallRecord`, newest 20 rounds): its cause, result, prompt sizes, tokens (cached, new, output, thinking), time, cost, and the whole question and answer, so it can be replayed against another model or brief. `StationAiMeter` adds them up. `python3 Testing/station-ai/usage.py <folder>` reports what caused the calls and what the money went to. **A new reason to call the model needs its own `StationAiCause`.** **Console:** `stationai status | usage | off | mute | unmute | laws | addlaw | removelaw | resetlaws | malf`.
 
@@ -71,7 +71,7 @@ key=…
 
 ## Extension points
 
-- **Another service or model:** set the address and the model name. A different API: a new `IStationAiModel`.
+- **Another service or model:** set the address, the model and its prices in `station-ai.txt`, and run the trial on it (`Testing/station-ai/`). A different API: a new `IStationAiModel`.
 - **Something new it should know:** a new `IStationSense` in its own file, added in `StationAiSubSystem.StartMind`: news as it happens, and a line on how things stand.
 - **What it is told:** edit `Brief.txt`, then run the trial in `Testing/station-ai/`, which reads the same file. `[[no doors]]` and `[[no cameras]]` parts are for a map without them, `[[core]]` for one with a core.
 - **Blocked words:** `Resources/StationAi/BlockedWords.txt`; a server owner's own go in `Config/station-ai-blocked-words.txt`.

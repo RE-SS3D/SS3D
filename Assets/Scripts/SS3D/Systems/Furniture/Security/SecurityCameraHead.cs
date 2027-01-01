@@ -22,6 +22,9 @@ namespace SS3D.Systems.Furniture.Security
 
         [SerializeField] private SecurityCamera _camera;
 
+        /// <summary>Its rotation under the arm, which hangs it upside down; <paramref name="yaw"/> is degrees to the camera's right.</summary>
+        public static Quaternion Aim(float yaw) => Quaternion.Euler(-Tilt, -yaw, 0f);
+
         private float _phase;
         private float _yaw;
         private Vector3? _toward;
@@ -66,7 +69,7 @@ namespace SS3D.Systems.Furniture.Security
             float yaw = Mathf.Lerp(_yaw, wanted, 1f - Mathf.Exp(-TurnSpeed * Time.deltaTime));
             if (Mathf.Abs(yaw - _yaw) < 0.01f) return;
             _yaw = yaw;
-            transform.localRotation = Quaternion.Euler(Tilt, yaw, 0f);
+            transform.localRotation = Aim(yaw);
         }
     }
 }

@@ -28,6 +28,10 @@ namespace SS3D.Systems.Construction
     /// (<see cref="TurfObserver"/>): on a remote client a wall only reaches the map once its <see cref="PlacedTileObject"/>
     /// registers, which can be after the mount spawned, and not every dual-grid wall has <see cref="WallPanels"/> to refresh it.
     /// </para>
+    /// <para>
+    /// The dual-grid walls also carry a trim along their top, deeper than the face. A mount that high, which would hang
+    /// inside it, sits on the trim instead (<see cref="_onTopTrim"/>, the security camera).
+    /// </para>
     /// </summary>
     public sealed class WallMountStandoff : MonoBehaviour
     {
@@ -36,6 +40,13 @@ namespace SS3D.Systems.Construction
 
         /// <summary>How far the classic wall's face stands from the tile's centre: what mounts are modelled against.</summary>
         public const float ClassicFaceDepth = 0.221f;
+
+        /// <summary>How far the trim along the top of every dual-grid wall stands from the tile's centre; it starts at 1.86 m.</summary>
+        public const float TopTrimDepth = 0.375f;
+
+        [Tooltip("Hangs on the trim along the top of a dual-grid wall rather than on the face below it.")]
+        [SerializeField]
+        private bool _onTopTrim;
 
         [RoundScoped]
         private static readonly CellMap<List<WallMountStandoff>> ByCell = new();
@@ -101,7 +112,9 @@ namespace SS3D.Systems.Construction
             DualGridWallConnector dualGrid = DualGridWallAt(map, cell);
             float depth = dualGrid != null ? dualGrid.FaceDepthToward((Direction)(2 * Side(facing))) : 0f;
             float inset = depth > 0f ? ClassicFaceDepth - depth : 0f;
-            Standoff = (WallPanels.IsPanelledAt(cell, Side(facing)) ? PanelDepth : 0f) - inset;
+            Standoff = _onTopTrim && depth > 0f
+                ? Mathf.Max(TopTrimDepth, depth) - ClassicFaceDepth
+                : (WallPanels.IsPanelledAt(cell, Side(facing)) ? PanelDepth : 0f) - inset;
             if (TryGetComponent(out ClassicWallHeight height))
             {
                 height.SetOnShortWall(dualGrid != null);

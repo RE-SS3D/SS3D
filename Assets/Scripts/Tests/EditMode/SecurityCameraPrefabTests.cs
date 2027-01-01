@@ -2,6 +2,7 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Systems.Construction;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Furniture.Security;
@@ -61,6 +62,39 @@ namespace EditorTests
             finally
             {
                 typeof(ClassicWallHeight).GetMethod("OnDisable", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(camera.GetComponent<ClassicWallHeight>(), null);
+                Object.DestroyImmediate(camera);
+            }
+        }
+
+        // The trim along the top of the dual-grid walls starts at 1.86 m; the camera stands at its depth (WallMountStandoff).
+        [Test]
+        public void OnALowWall_ItHangsFromTheTrim_ClearOfIt_AndOfAnAirAlarmBelow()
+        {
+            GameObject camera = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Prefab));
+            try
+            {
+                Assert.IsTrue(new SerializedObject(camera.GetComponent<WallMountStandoff>()).FindProperty("_onTopTrim").boolValue);
+                SerializedObject height = new(camera.GetComponent<ClassicWallHeight>());
+                ((Transform)height.FindProperty("_root").objectReferenceValue).localPosition = height.FindProperty("_shortWallLocalPosition").vector3Value;
+                float outward = WallMountStandoff.TopTrimDepth - WallMountStandoff.ClassicFaceDepth;
+                SecurityCameraHead head = camera.GetComponentInChildren<SecurityCameraHead>();
+                Mesh mesh = head.GetComponent<MeshFilter>().sharedMesh;
+                foreach (float yaw in new[] { 0f, 60f, -60f })
+                {
+                    head.transform.localRotation = SecurityCameraHead.Aim(yaw);
+                    Vector3[] points = mesh.vertices.Select(head.transform.TransformPoint).ToArray();
+                    float back = points.Min(point => point.z) + outward;
+                    Assert.Greater(back, WallMountStandoff.TopTrimDepth, "in front of the trim");
+                    Assert.Greater(back, 0.409f - (WallMountStandoff.ClassicFaceDepth - 0.1636f), "and of an air alarm on a steel wall");
+                }
+
+                head.transform.localRotation = SecurityCameraHead.Aim(40f);
+                Vector3 looks = head.transform.forward;
+                Assert.Greater(looks.x, 0.3f, "to its right");
+                Assert.Less(looks.y, -0.2f, "and down into the room");
+            }
+            finally
+            {
                 Object.DestroyImmediate(camera);
             }
         }

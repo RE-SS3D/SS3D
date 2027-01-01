@@ -143,6 +143,7 @@ namespace EditorTests.StationAi
             StationAiConfig config = StationAiConfig.Parse(new[] { "key = abc" }, NoVariables);
             Assert.IsTrue(config.IsUsable, config.Problem);
             Assert.AreEqual("DeepSeek", config.Service);
+            Assert.AreEqual(StationAiConfig.DefaultModel, config.Model);
             Assert.AreEqual("https://api.deepseek.com/chat/completions", new Uri(config.Address, "chat/completions").ToString());
         }
 
@@ -153,10 +154,11 @@ namespace EditorTests.StationAi
             {
                 [StationAiConfig.KeyVariable] = "abc", [StationAiConfig.AddressVariable] = "https://models.example.org/v1",
             };
-            StationAiConfig config = StationAiConfig.Parse(new[] { "key=other", "price-output=2.5" }, name => variables.GetValueOrDefault(name));
+            StationAiConfig config = StationAiConfig.Parse(new[] { "key=other", "model=big-one", "price-output=2.5" }, name => variables.GetValueOrDefault(name));
             Assert.AreEqual("models.example.org", config.Service);
             Assert.AreEqual("https://models.example.org/v1/chat/completions", new Uri(config.Address, "chat/completions").ToString());
             Assert.AreEqual(2.5, config.Prices.Output);
+            Assert.AreEqual("big-one", config.Model);
         }
 
         [TestCase("http://models.example.org", false)]
@@ -233,7 +235,6 @@ namespace EditorTests.StationAi
             Assert.IsFalse(ServerSettings.Default.StationAi, "it costs money and sends chat to an outside service");
             ServerSettings old = ServerSettings.Default.WithStationAiOf(new ServerSettings { StationAi = true });
             Assert.IsTrue(old.StationAi);
-            Assert.AreEqual(ServerSettings.DefaultStationAiModel, old.StationAiModel);
             Assert.AreEqual(ServerSettings.DefaultStationAiCapCents, old.StationAiCapCents);
             Assert.AreEqual(ServerSettings.MaxStationAiCapCents,
                 ServerSettings.Default.WithStationAiOf(new ServerSettings { StationAiCapCents = int.MaxValue }).StationAiCapCents);

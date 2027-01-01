@@ -166,8 +166,6 @@ namespace SS3D.UI.Lobby
                 "From the next round. Needs a key file on the server. Radio chat goes to the service, and the lobby tells players so.");
             stationAi.RegisterValueChangedCallback(e => { _settings.StationAi = e.newValue; Save(ServerSetting.StationAi); });
             _form.Add(stationAi);
-            AddServerText("Model", "server-station-ai-model", ServerSetting.StationAiModel, ServerSettings.MaxStationAiModelLength, false,
-                value => _settings.StationAiModel = value);
             VisualElement stationAiNumbers = LobbyUi.Box("lobby-admin__numbers");
             AddNumber(stationAiNumbers, "Spending Cap (US cents a round)", "server-station-ai-cap", ServerSetting.StationAiCapCents,
                 v => _settings.StationAiCapCents = v);
@@ -280,7 +278,6 @@ namespace SS3D.UI.Lobby
             field switch
             {
                 ServerSetting.ServerName => settings.ServerName,
-                ServerSetting.StationAiModel => settings.StationAiModel,
                 _ => settings.Motd,
             };
 
@@ -296,7 +293,6 @@ namespace SS3D.UI.Lobby
                 string sanitized = field switch
                 {
                     ServerSetting.ServerName => ServerInfoText.SanitizeName(value),
-                    ServerSetting.StationAiModel => new ServerSettings().WithStationAiOf(new ServerSettings { StationAiModel = value }).StationAiModel,
                     _ => ServerInfoText.SanitizeMotd(value),
                 };
                 if (TextValue(_settings, field) == sanitized || Time.unscaledTime > expires)
@@ -306,7 +302,6 @@ namespace SS3D.UI.Lobby
                 }
 
                 if (field == ServerSetting.ServerName) _settings.ServerName = value;
-                else if (field == ServerSetting.StationAiModel) _settings.StationAiModel = value;
                 else _settings.Motd = value;
             }
         }
@@ -416,7 +411,7 @@ namespace SS3D.UI.Lobby
             stationAi.SetEnabled(_hasSettings);
             SetNumber("server-station-ai-cap", _settings.StationAiCapCents, _hasSettings);
             foreach ((string name, string value) in new (string, string)[]
-                     { ("server-name", _settings.ServerName), ("server-motd", _settings.Motd), ("server-station-ai-model", _settings.StationAiModel) })
+                     { ("server-name", _settings.ServerName), ("server-motd", _settings.Motd) })
             {
                 TextField text = _form.Q<TextField>(name);
                 // Same rule as the number fields: never replace text the admin is editing.

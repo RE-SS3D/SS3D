@@ -115,7 +115,6 @@ namespace SS3D.Systems.StationAi
 
             ReportProblem();
             if (Mind == null) return;
-            Mind.ModelName = settings.StationAiModel;
             Mind.Cap = settings.StationAiCapCents / 100d;
             Mind.Tick(Time.unscaledTimeAsDouble - _roundStarted);
         }
@@ -252,12 +251,12 @@ namespace SS3D.Systems.StationAi
             _roundStarted = Time.unscaledTimeAsDouble;
             if (_core != null) _core.ServerSetFace(AiCoreFace.Calm);
             Mind = new StationAiMind(new ChatApiModel(_config), this, brief, new StationAiWords(BlockedWords()), _config.Prices,
-                character, _channelNames.Values.ToArray(), settings.StationAiModel, settings.StationAiCapCents / 100d,
+                character, _channelNames.Values.ToArray(), _config.Model, settings.StationAiCapCents / 100d,
                 new IStationSense[] { core, alarms, apcs, air, doors, power, new StationAiMachines(survey.MachinesIn), announcements, cameras }.Where(sense => sense != null).ToArray(),
                 doors, air, cameras, announcements, new StationAiCompany(_eyes), core);
-            _record.Write($"{Mind.Character.Name} joins, on {settings.StationAiModel} at {_config.Service}, with {survey.Rooms.Count} rooms, {survey.Doors.Count} doors and cameras in {cameras.Rooms.Count} rooms; its core: {core?.Room ?? "none on this map"}");
+            _record.Write($"{Mind.Character.Name} joins, on {_config.Model} at {_config.Service}, with {survey.Rooms.Count} rooms, {survey.Doors.Count} doors and cameras in {cameras.Rooms.Count} rooms; its core: {core?.Room ?? "none on this map"}");
             Log.Information(this, "Station AI {name} joins the round on {model} at {service}", Logs.ServerOnly,
-                Mind.Character.Name, settings.StationAiModel, _config.Service);
+                Mind.Character.Name, _config.Model, _config.Service);
         }
 
         /// <summary>A core that is gone from the map is as good as smashed.</summary>

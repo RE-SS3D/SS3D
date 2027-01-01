@@ -157,7 +157,7 @@ namespace SS3D.Systems.StationAi
         public StationAiState State { get; private set; }
 
         /// <summary>The model to ask; an admin may change it during a round.</summary>
-        public string ModelName { get; set; }
+        public string ModelName { get; }
 
         /// <summary>US dollars this round may cost.</summary>
         public double Cap { get; set; }

@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Linq;
+using SS3D.Systems.Construction;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Furniture.Security;
@@ -24,8 +25,12 @@ namespace SS3D.Systems.StructuralDamage.Editor
         // As the gas sensor: a couple of blows.
         private const float MaxIntegrity = 8f;
 
-        // The dual-grid walls end about 0.5 m under the wall it was modelled on; this keeps it under their top edge and off the alarms and switches below.
-        private static readonly Vector3 ShortWallPosition = new(0f, -0.43f, 0f);
+        // It was modelled standing on its arm. Turned over it hangs from it: on the dual-grid walls the arm is on the trim along
+        // their top, which the head would stick into, and the head is in front of the alarms and switches below. Turned over,
+        // a height y of the model ends up at the position's y minus it.
+        private static readonly Quaternion UpsideDown = Quaternion.Euler(0f, 0f, 180f);
+        private static readonly Vector3 TallWallPosition = new(0f, 4.385f, 0f);
+        private static readonly Vector3 ShortWallPosition = new(0f, 3.97f, 0f);
 
         public static void Run()
         {
@@ -47,6 +52,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
 
             GameObject mount = new("Root");
             mount.transform.SetParent(root.transform, false);
+            mount.transform.SetLocalPositionAndRotation(TallWallPosition, UpsideDown);
             GameObject model = FireSafetySetup.AddModel(mount, CameraFbx);
             MeshRenderer[] parts = model.GetComponentsInChildren<MeshRenderer>(true);
             foreach (MeshRenderer part in parts)
@@ -58,7 +64,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
             MeshRenderer body = parts.Single(part => part.name == "SecurityCamera");
             MeshRenderer head = parts.Single(part => part.name == "SecurityCameraHead");
             head.name = "Head";
-            head.transform.localRotation = Quaternion.Euler(SecurityCameraHead.Tilt, 0f, 0f);
+            head.transform.localRotation = SecurityCameraHead.Aim(0f);
             GameObject wire = parts.Single(part => part.name == "SecurityCameraWire").gameObject;
             GameObject cutWire = parts.Single(part => part.name == "SecurityCameraWireCut").gameObject;
             wire.name = "Wire";
@@ -67,8 +73,13 @@ namespace SS3D.Systems.StructuralDamage.Editor
             // Not on the root child: ClassicWallHeight holds a collider's own object in place.
             Bounds whole = body.bounds;
             whole.Encapsulate(head.bounds);
+            // The collider is in the model's own space, which is upside down and raised.
+            whole.center = model.transform.InverseTransformPoint(whole.center);
             FireSafetySetup.FitCollider(model, whole);
             FireSafetySetup.Ensure<ClassicWallHeight>(root).EditorSet(ClassicWallMode.Lower, mount.transform, ShortWallPosition);
+            SerializedObject standoff = new(FireSafetySetup.Ensure<WallMountStandoff>(root));
+            standoff.FindProperty("_onTopTrim").boolValue = true;
+            standoff.ApplyModifiedPropertiesWithoutUndo();
             FireSafetySetup.Set(root.GetComponent<SimpleExaminable>(), ("key", examine));
 
             BasicPowerConsumer consumer = FireSafetySetup.Ensure<BasicPowerConsumer>(root);

@@ -132,7 +132,7 @@ namespace SS3D.Systems.Rounds
             _settings.OocMuted = saved != null && saved.oocMuted;
             _settings = _settings.WithStationAiOf(new ServerSettings
             {
-                StationAi = saved != null && saved.stationAi, StationAiModel = saved?.stationAiModel, StationAiCapCents = saved?.stationAiCapCents ?? 0,
+                StationAi = saved != null && saved.stationAi, StationAiCapCents = saved?.stationAiCapCents ?? 0,
             });
             if (ScriptableSettings.GetOrFind<NetworkSettings>().NetworkType == NetworkType.DedicatedServer)
                 _settings = ServerSettings.ForDedicatedServer(_settings);
@@ -289,12 +289,11 @@ namespace SS3D.Systems.Rounds
                 SendServerSettings(sender, value.OocMuted ? "OOC is muted." : "OOC is on.");
                 return;
             }
-            if (field is ServerSetting.StationAi or ServerSetting.StationAiModel or ServerSetting.StationAiCapCents)
+            if (field is ServerSetting.StationAi or ServerSetting.StationAiCapCents)
             {
                 // A server rule as well; only the edited field is taken from the form.
                 ServerSettings edited = _settings;
                 if (field == ServerSetting.StationAi) edited.StationAi = value.StationAi;
-                else if (field == ServerSetting.StationAiModel) edited.StationAiModel = value.StationAiModel;
                 else edited.StationAiCapCents = value.StationAiCapCents;
                 _settings = _settings.WithStationAiOf(edited);
                 _pushPending = true;
@@ -362,7 +361,7 @@ namespace SS3D.Systems.Rounds
                 new SavedServerInfo
                 {
                     serverName = _settings.ServerName, motd = _settings.Motd, oocMuted = _settings.OocMuted,
-                    stationAi = _settings.StationAi, stationAiModel = _settings.StationAiModel, stationAiCapCents = _settings.StationAiCapCents,
+                    stationAi = _settings.StationAi, stationAiCapCents = _settings.StationAiCapCents,
                 },
                 overwrite: true);
             if (!saved) Debug.LogWarning("[Rounds] Could not save server info; the change applies to this session only.");

@@ -8,7 +8,7 @@ using SS3D.Data;
 namespace SS3D.Systems.StationAi
 {
     /// <summary>
-    /// Server: where the model's service is and the key for it. Read from <c>Config/station-ai.txt</c> beside the server
+    /// Server: where the model's service is, which model to ask for and the key for it. Read from <c>Config/station-ai.txt</c> beside the server
     /// (<c>name=value</c> lines) and from environment variables, which win. The key is never logged, sent to a client or
     /// put in <c>ServerSettings</c>. The address stays with it, because whoever can change the address can collect the key.
     /// </summary>
@@ -18,6 +18,7 @@ namespace SS3D.Systems.StationAi
         public const string KeyVariable = "SS3D_STATION_AI_KEY";
         public const string AddressVariable = "SS3D_STATION_AI_ADDRESS";
         public const string ServiceVariable = "SS3D_STATION_AI_SERVICE";
+        public const string ModelVariable = "SS3D_STATION_AI_MODEL";
 
         /// <summary>
         /// "on" lets an <see cref="AutomatedRun"/> call the service, which costs money; anything else forbids every run to.
@@ -27,12 +28,14 @@ namespace SS3D.Systems.StationAi
 
         public const string DefaultAddress = "https://api.deepseek.com";
         public const string DefaultService = "DeepSeek";
+        public const string DefaultModel = "deepseek-flash";
 
-        private StationAiConfig(string key, Uri address, string service, StationAiPrices prices, string problem)
+        private StationAiConfig(string key, Uri address, string service, string model, StationAiPrices prices, string problem)
         {
             Key = key;
             Address = address;
             Service = service;
+            Model = model;
             Prices = prices;
             Problem = problem;
         }
@@ -46,6 +49,9 @@ namespace SS3D.Systems.StationAi
 
         /// <summary>The service's name as players read it in the lobby.</summary>
         public string Service { get; }
+
+        /// <summary>The model to ask for, by the service's name for it. Here and not in the lobby: it goes with the address and the prices.</summary>
+        public string Model { get; }
 
         public StationAiPrices Prices { get; }
 
@@ -100,13 +106,14 @@ namespace SS3D.Systems.StationAi
             // Another address without a name shows its host: the lobby must never name a service the chat doesn't go to.
             string service = Pick(variable(ServiceVariable), values, "service")
                 ?? (addressText.TrimEnd('/') == DefaultAddress ? DefaultService : address.Host);
+            string model = Pick(variable(ModelVariable), values, "model") ?? DefaultModel;
             StationAiPrices usual = StationAiPrices.Default;
             StationAiPrices prices = new(Price(values, "price-cached", usual.Cached), Price(values, "price-input", usual.Input),
                 Price(values, "price-output", usual.Output));
-            return new StationAiConfig(key, address, StationAiText.OneLine(service, 40), prices, null);
+            return new StationAiConfig(key, address, StationAiText.OneLine(service, 40), model, prices, null);
         }
 
-        private static StationAiConfig Refused(string problem) => new(null, null, null, StationAiPrices.Default, problem);
+        private static StationAiConfig Refused(string problem) => new(null, null, null, null, StationAiPrices.Default, problem);
 
         private static string Pick(string variable, Dictionary<string, string> values, string name)
         {
