@@ -30,16 +30,24 @@ namespace SS3D.Systems.Director
         private readonly HashSet<string> _unpowered = new();
         private HashSet<PlacedTileObject> _oldPipes;
 
+        /// <summary>
+        /// From the round's first second, also while the director is off: what stands now came with the station, and what comes
+        /// later somebody laid.
+        /// </summary>
+        public void NoteOldPipes()
+        {
+            if (_oldPipes == null && SubSystems.TryGet(out AtmosSubSystem atmos))
+            {
+                _oldPipes = atmos.PipeFaultSync?.Faults.AllPipes();
+            }
+        }
+
         /// <param name="now">Seconds into the round.</param>
         /// <param name="secondsLeft">Of the round timer; infinite while something holds it.</param>
         public StationReading Read(float now, float secondsLeft)
         {
             GatherCrew();
             NoteDeaths(now);
-            if (_oldPipes == null && SubSystems.TryGet(out AtmosSubSystem atmos))
-            {
-                _oldPipes = atmos.PipeFaultSync?.Faults.AllPipes();
-            }
 
             StationReading reading = new()
             {

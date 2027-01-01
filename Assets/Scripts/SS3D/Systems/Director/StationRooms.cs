@@ -21,8 +21,6 @@ namespace SS3D.Systems.Director
         /// <summary>Tiles round the engine whose rooms, pipes and power it needs: a small event must not end the round.</summary>
         private const int EngineReach = 15;
 
-        private static readonly Vector2Int[] Sides = { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
-
         public static string NameAt(TileCoord tile) => TryRoom(tile, out AreaRecord room) ? room.DisplayName : "no room";
 
         public static bool TryRoom(TileCoord tile, out AreaRecord room)
@@ -31,38 +29,8 @@ namespace SS3D.Systems.Director
             return SubSystems.TryGet(out AreaSubSystem areas) && areas.TryGetAreaForTile(tile, out room);
         }
 
-        /// <summary>How many tiles the room <paramref name="tile"/> is in has round it, counted up to <paramref name="most"/>; 0 in no room.</summary>
-        public static int CountTiles(TileCoord tile, int most)
-        {
-            if (!TryRoom(tile, out AreaRecord room))
-            {
-                return 0;
-            }
-
-            HashSet<TileCoord> counted = new() { tile };
-            Queue<TileCoord> open = new();
-            open.Enqueue(tile);
-            while (open.Count > 0 && counted.Count < most)
-            {
-                TileCoord at = open.Dequeue();
-                foreach (Vector2Int side in Sides)
-                {
-                    TileCoord next = at.Offset(side);
-                    if (!counted.Contains(next) && counted.Count < most && TryRoom(next, out AreaRecord its) && its == room)
-                    {
-                        counted.Add(next);
-                        open.Enqueue(next);
-                    }
-                }
-            }
-
-            return counted.Count;
-        }
-
         /// <summary>A room people work in: not a hallway or maintenance.</summary>
         public static bool IsWorkplace(AreaRecord room) => room != null && room.ParentTag is not ("Maintenance" or "Hallways");
-
-        public static bool IsMaintenance(AreaRecord room) => room != null && room.ParentTag == "Maintenance";
 
         /// <summary>Near the main engine, or in a gravity generator's room.</summary>
         public static bool IsCritical(TileCoord tile) => IsNearEngine(tile) || (TryRoom(tile, out AreaRecord room) && HasGravityGenerator(room));

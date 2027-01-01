@@ -127,6 +127,20 @@ namespace SS3D.Systems.StructuralDamage
             }
         }
 
+        /// <summary>
+        /// The most force a blast can have left <paramref name="apart"/> tiles from where it goes off, with nothing in its way: for
+        /// one who must know beforehand what it would break.
+        /// </summary>
+        public static float MostForceAt(float yield, float falloff, Vector2Int apart)
+        {
+            int x = Mathf.Abs(apart.x);
+            int y = Mathf.Abs(apart.y);
+            int diagonals = Mathf.Min(x, y);
+            float hops = (diagonals * DiagonalCost) + Mathf.Max(x, y) - diagonals;
+            bool isSmooth = ((Vector2)apart).sqrMagnitude <= SmoothRadius * SmoothRadius;
+            return yield - (falloff * hops * (isSmooth ? 1f : 1f - GameRoughness));
+        }
+
         public static bool IsInCone(Vector2 offset, Vector2 forward) => offset.sqrMagnitude < 0.001f
             || Vector2.Dot(offset.normalized, forward.normalized) >= 0.707f;
 

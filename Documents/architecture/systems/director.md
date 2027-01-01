@@ -47,8 +47,10 @@ The folder is a leaf: only the console, the lobby and `SystemsBootstrap` use it,
 - **`StationReading` must never hold an antagonist or the mode.** Crew are the players on the public manifest (by ckey, not by a name that can change), so nobody can read secrets from what the director does.
 - **Events that share a `StationSystem` block each other.** Rats and carp are `Vents` and `Space`: as one system, the frequent rats kept the large school away for good.
 - **The main job alone is served when an event starts.** A side job's wait ends when `StationReading` shows it has work (`JobDemand.Step`): patients for the Doctor, hostile creatures for Security.
-- **An APC's cell socket is on its `ApcCover`**, not on `AreaRecord.Apc`. An APC breaks at 20 force and can't be repaired, so a blast beside one stays under that.
+- **An APC's cell socket is on its `ApcCover`**, not on `AreaRecord.Apc`. An APC breaks at 20 force and can't be repaired, so a blast beside one stays under that, and `StationHull` passes over hull spots where a meteor would break one.
 - **The supply line sits near room pressure**, so a tear in it does nothing. `BurstPipeEvent` only bursts a line at least 50 kPa off the room, in practice the waste line.
+- **The old pipes are noted in the round's first second, also while the director is off** (`StationSense.NoteOldPipes`). Noted later, pipes players laid would count as old.
+- **What must stop on time can't rely on an event's `Step`**, which stands still while the director is paused. A hammered pipe asks for itself whether its pump still runs (`PipeFaults.Hammer`).
 - **An error stops the director for the round**, logged once, so that it can't stop the others on its clock. `director status` says so.
 
 ## Tests

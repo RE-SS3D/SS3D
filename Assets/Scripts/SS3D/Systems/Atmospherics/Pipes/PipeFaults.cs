@@ -38,6 +38,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
             /// <summary>Seconds from sound to burst while a pump gone wild hammers it, whatever its line's pressure; 0 when none does.</summary>
             internal float HammerSeconds { get; set; }
 
+            /// <summary>Whether what hammers it still runs.</summary>
+            internal Func<bool> HammerRuns { get; set; }
+
             /// <summary>The pipe itself, so one laid in its place doesn't inherit the damage.</summary>
             internal PlacedTileObject Pipe { get; set; }
 
@@ -76,6 +79,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
             for (int i = _entries.Count - 1; i >= 0; i--)
             {
                 Entry entry = _entries[i];
+                if (entry.HammerSeconds > 0f && !entry.HammerRuns())
+                    entry.HammerSeconds = 0f;
+
                 if (entry.Ruptured)
                 {
                     Vent(entry, deltaTime);
@@ -121,9 +127,10 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         /// <summary>
         /// The pipe strains as if its line were over the rating, and bursts after <paramref name="seconds"/> unless
-        /// <see cref="StopHammer"/> comes first; then it recovers like any other. False when there is no such pipe, or it has burst.
+        /// <paramref name="isRunning"/> says no first; then it recovers like any other. It is asked every tick here, so stopping
+        /// it saves the pipe whatever the one who started it is doing. False when there is no such pipe, or it has burst.
         /// </summary>
-        public bool Hammer(GasPipeSegmentKey key, float seconds)
+        public bool Hammer(GasPipeSegmentKey key, float seconds, Func<bool> isRunning)
         {
             Entry entry = Find(key);
             if (entry == null)
@@ -138,14 +145,11 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 return false;
 
             entry.HammerSeconds = seconds;
+            entry.HammerRuns = isRunning;
             return true;
         }
 
-        public void StopHammer(GasPipeSegmentKey key)
-        {
-            if (Find(key) is { } entry)
-                entry.HammerSeconds = 0f;
-        }
+        public bool IsHammered(GasPipeSegmentKey key) => Find(key) is { HammerSeconds: > 0f } entry && entry.HammerRuns();
 
         /// <summary>The line's pipes that can burst within <paramref name="tiles"/> of <paramref name="from"/>, added to <paramref name="pipes"/>.</summary>
         public void CollectIntact(GasPipeNetworkId line, TileCoord from, int tiles, List<GasPipeSegmentKey> pipes)

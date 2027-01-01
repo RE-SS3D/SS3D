@@ -34,6 +34,9 @@ namespace SS3D.Tests
         private const int Draws = 10;
         private const int Rounds = 12;
 
+        /// <summary>A round draws a given large event about one time in seven, so a dozen rounds may well miss one.</summary>
+        private const int MostRounds = 60;
+
         protected override string StationFixture => "Builds/Game/Data/StationTemplates/Firststation.json";
 
         protected override bool ChecksRoomAir => false;
@@ -75,7 +78,8 @@ namespace SS3D.Tests
             HashSet<string> picked = new();
             EventDirectorSettings shadow = EventDirectorSettings.Default;
             shadow.Mode = DirectorMode.Shadow;
-            for (int seed = 1; seed <= Rounds; seed++)
+            string[] common = StationEvents.All.Where(stationEvent => stationEvent.RoundChance >= 1f).Select(stationEvent => stationEvent.Id).ToArray();
+            for (int seed = 1; seed <= Rounds || (seed <= MostRounds && !picked.IsSupersetOf(common)); seed++)
             {
                 DirectorRun run = new(StationEvents.All, shadow, seed, 0f);
                 for (int second = 0; second < 45 * 60; second++)
@@ -90,8 +94,7 @@ namespace SS3D.Tests
                 yield return null;
             }
 
-            CollectionAssert.IsSubsetOf(StationEvents.All.Where(stationEvent => stationEvent.RoundChance >= 1f).Select(stationEvent => stationEvent.Id), picked,
-                "an event that never comes");
+            CollectionAssert.IsSubsetOf(common, picked, "an event that never comes");
             Assert.AreEqual(creatures, SceneRegistry<NpcActor>.All.Count);
             Assert.IsEmpty(SubSystems.Get<AtmosSubSystem>().PipeFaultSync.Faults.Entries);
         }
@@ -193,13 +196,15 @@ namespace SS3D.Tests
 
             Assert.IsTrue(hasGravityPower, "the gravity generator keeps its power");
             Assert.IsTrue(check.IsOver(plan));
-            failed[0].ServerFailPower(1f);
-            yield return WaitFor(() => !failed[0].MainBreakerOn, "it cuts out", 3f);
+
+            // Long enough that a slow frame, which runs several electricity ticks, can't hide it.
+            failed[0].ServerFailPower(3f);
+            yield return WaitFor(() => !failed[0].MainBreakerOn, "it cuts out", 10f);
             SystemsViewSimulationControl pause = SubSystems.Get<MapEditorSubSystem>().SimulationPause;
             try
             {
                 pause.Apply(0, true, SystemsViewSimulationAction.Pause);
-                yield return Hold(2f);
+                yield return Hold(4f);
                 Assert.IsFalse(failed[0].MainBreakerOn, "a paused round holds the failure too");
             }
             finally
@@ -216,11 +221,14 @@ namespace SS3D.Tests
             ((ApcController)failed[0]).ServerSetMainBreaker(true);
         }
 
-        // Guards: rocks that miss, hit one hole twice or come from another side than was announced.
+        // Guards: rocks that miss, hit one hole twice, come from another side than was announced, or break an APC for good.
         [UnityTest]
         public IEnumerator MeteorShower_OpensTheSideItNamed()
         {
             yield return null;
+            ApcController[] apcs = SubSystems.Get<AreaSubSystem>().GetAllAreas().Select(area => area.Apc).OfType<ApcController>()
+                .Where(apc => !apc.IsBroken).ToArray();
+            Assert.IsNotEmpty(apcs);
             foreach (string id in new[] { "meteor-shower", "meteor-shower-large" })
             {
                 HazardSubSystem hazards = SubSystems.Get<HazardSubSystem>();
@@ -249,6 +257,7 @@ namespace SS3D.Tests
 
                 Debug.Log($"[Scenario] {id}: {plan}, longest frame {worst * 1000f:0} ms");
                 Assert.IsFalse(shower.IsOver(plan), "the hull is open");
+                Assert.IsEmpty(apcs.Where(apc => apc == null || apc.IsBroken), "nobody can repair one");
             }
         }
 
@@ -282,10 +291,12 @@ namespace SS3D.Tests
             yield return WaitFor(() => sync.Faults.Entries.Any(entry => entry.Over), "a pipe creaks");
             surge.Step(plan, 5f);
             Assert.IsFalse(surge.IsOver(plan));
+
+            // The director may be paused, so the pipe has to see it without a step of the event.
             pump.ServerSetEnabled(false);
+            yield return WaitFor(() => sync.Faults.Entries.Count == 0, "the pipe recovers", 45f);
             surge.Step(plan, 10f);
             Assert.IsTrue(surge.IsOver(plan), "switched off in time");
-            yield return WaitFor(() => sync.Faults.Entries.Count == 0, "the pipe recovers", 45f);
         }
 
         // Guards: a blast that takes the APC with it, which nobody can repair.

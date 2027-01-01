@@ -57,7 +57,8 @@ namespace SS3D.Systems.Director.Events
         public string Start(EventPlan plan)
         {
             PumpPlan surge = (PumpPlan)plan;
-            if (surge.Pump == null || surge.Pump.IsBroken || !surge.Pump.IsPowered() || Faults?.Hammer(surge.Pipe, SecondsToBurst) != true)
+            if (surge.Pump == null || surge.Pump.IsBroken || !surge.Pump.IsPowered()
+                || Faults?.Hammer(surge.Pipe, SecondsToBurst, () => Runs(surge.Pump)) != true)
             {
                 return "the pump or its pipe is gone";
             }
@@ -76,11 +77,9 @@ namespace SS3D.Systems.Director.Events
                 return;
             }
 
-            // Off, out of power, smashed or taken away: whichever way they stop it, it stays an ordinary pump after that.
-            bool stopped = surge.Pump == null || !surge.Pump.IsEnabled || !surge.Pump.IsPowered() || surge.Pump.IsBroken;
-            if (stopped || Faults == null || Faults.IsRuptured(surge.Pipe))
+            // Stopped, or its pipe burst: it stays an ordinary pump after that.
+            if (Faults?.IsHammered(surge.Pipe) != true)
             {
-                Faults?.StopHammer(surge.Pipe);
                 surge.IsWild = false;
                 return;
             }
@@ -95,6 +94,9 @@ namespace SS3D.Systems.Director.Events
         public bool IsOver(EventPlan plan) => !((PumpPlan)plan).IsWild && Faults?.IsRuptured(((PumpPlan)plan).Pipe) != true;
 
         private static PipeFaults Faults => SubSystems.TryGet(out AtmosSubSystem atmos) ? atmos.PipeFaultSync?.Faults : null;
+
+        // Off, out of power, smashed or taken away: any of them stops it.
+        private static bool Runs(AtmosPumpController pump) => pump != null && pump.IsEnabled && pump.IsPowered() && !pump.IsBroken;
 
         private static void Spark(PumpPlan surge, float seconds)
         {

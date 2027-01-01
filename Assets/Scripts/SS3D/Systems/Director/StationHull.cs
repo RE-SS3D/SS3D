@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SS3D.Core;
+using SS3D.Systems.Area;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using SS3D.Utils;
@@ -44,6 +45,7 @@ namespace SS3D.Systems.Director
         private readonly List<(Vector2Int From, Vector2Int Way)> _lines = new();
         private readonly List<StructuralHitTarget> _pieces = new();
         private readonly List<TileCoord> _protected = StationRooms.Protected();
+        private readonly List<(TileCoord Tile, float Integrity)> _apcs = WorkingApcs();
 
         private StationHull(ITileQueryService query, TileMap station)
         {
@@ -77,13 +79,16 @@ namespace SS3D.Systems.Director
         /// <summary>Nothing built there, or beyond the map.</summary>
         public bool IsSpace(TileCoord tile) => TileAt(tile.Grid) == HullTile.Space;
 
-        /// <summary>The first spot met by a line that goes <paramref name="inward"/>, lines taken in a random order.</summary>
-        public bool TryFind(System.Random random, Vector2Int inward, out HullSpot spot)
+        /// <summary>
+        /// The first spot met by a line that goes <paramref name="inward"/>, lines taken in a random order, where a blast of
+        /// <paramref name="yield"/> behind the hull breaks no APC: nobody can repair one yet (event-director.md §10).
+        /// </summary>
+        public bool TryFind(System.Random random, Vector2Int inward, float yield, float falloff, out HullSpot spot)
         {
             _lines.Shuffle(random);
             foreach ((Vector2Int from, Vector2Int way) in _lines)
             {
-                if (way == inward && TryLine(from, way, out spot))
+                if (way == inward && TryLine(from, way, out spot) && SparesApcs(spot, yield, falloff))
                 {
                     return true;
                 }
@@ -93,13 +98,13 @@ namespace SS3D.Systems.Director
             return false;
         }
 
-        /// <summary>The ways in that meet at least <paramref name="fewest"/> spots.</summary>
-        public List<Vector2Int> WaysIn(int fewest)
+        /// <summary>The ways in with at least <paramref name="fewest"/> spots that <see cref="TryFind"/> could give.</summary>
+        public List<Vector2Int> WaysIn(int fewest, float yield, float falloff)
         {
             Dictionary<Vector2Int, int> spots = new();
             foreach ((Vector2Int from, Vector2Int way) in _lines)
             {
-                if (TryLine(from, way, out _))
+                if (TryLine(from, way, out HullSpot spot) && SparesApcs(spot, yield, falloff))
                 {
                     spots[way] = spots.GetValueOrDefault(way) + 1;
                 }
@@ -130,6 +135,37 @@ namespace SS3D.Systems.Director
             }
 
             return windows;
+        }
+
+        private static List<(TileCoord Tile, float Integrity)> WorkingApcs()
+        {
+            List<(TileCoord Tile, float Integrity)> apcs = new();
+            if (SubSystems.TryGet(out AreaSubSystem areas))
+            {
+                foreach (AreaRecord room in areas.GetAllAreas())
+                {
+                    if (room.Apc is Component apc && apc != null && apc.TryGetComponent(out BreakableDevice casing) && !casing.IsBroken)
+                    {
+                        apcs.Add((room.Apc.OriginTile, casing.Integrity));
+                    }
+                }
+            }
+
+            return apcs;
+        }
+
+        private bool SparesApcs(in HullSpot spot, float yield, float falloff)
+        {
+            foreach ((TileCoord tile, float integrity) in _apcs)
+            {
+                if (tile.MapId == spot.Behind.MapId
+                    && BlastResolutionService.MostForceAt(yield, falloff, tile.Grid - spot.Behind.Grid) >= integrity)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private bool TryLine(Vector2Int from, Vector2Int way, out HullSpot spot)

@@ -284,6 +284,25 @@ namespace EditorTests
             Assert.AreEqual(shaken, hits);
         }
 
+        // Guards: a meteor sent where it would break an APC, because the force was guessed too low.
+        [Test]
+        public void MostForceAt_IsNeverLessThanWhatABlastLeaves()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            for (int x = -6; x <= 6; x++)
+                for (int z = -6; z <= 6; z++) PlaceFloor(context, x, z);
+            TileCoord epicenter = context.Query.WorldToTile(Vector3.zero);
+            Dictionary<TileCoord, float> forces = new();
+            StructuralDamageService structural = new(context.Query, context.Construction);
+            new BlastResolutionService(context.Query, structural, (tile, force) => forces[tile] = force, roughness: BlastResolutionService.GameRoughness)
+                .Resolve(epicenter, 120f, 25f);
+
+            Assert.That(forces.Count, Is.GreaterThan(30));
+            foreach (KeyValuePair<TileCoord, float> tile in forces)
+                Assert.GreaterOrEqual(BlastResolutionService.MostForceAt(120f, 25f, tile.Key.Grid - epicenter.Grid) + 0.01f, tile.Value, tile.Key.ToString());
+            Assert.AreEqual(95f, BlastResolutionService.MostForceAt(120f, 25f, Vector2Int.up), 0.01f);
+        }
+
         private static void PlaceFloor(TileMapTestUtilities.MapContext context, int x, int z)
         {
             Vector3 position = new Vector3(x, 0, z);

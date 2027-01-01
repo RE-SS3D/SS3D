@@ -50,7 +50,7 @@ namespace SS3D.Systems.Director.Events
 
         public override bool TryPlan(in StationReading reading, Random random, out EventPlan plan, out string whyNot)
         {
-            List<Vector2Int> ways = StationHull.Read()?.WaysIn(Rocks);
+            List<Vector2Int> ways = StationHull.Read()?.WaysIn(Rocks, Yield, Falloff);
             if (ways == null || ways.Count == 0)
             {
                 return Refuse("no side with enough walls or windows that have space outside and a room behind", out plan, out whyNot);
@@ -85,7 +85,7 @@ namespace SS3D.Systems.Director.Events
         {
             shower.Launched++;
             if (!SubSystems.TryGet(out HazardSubSystem hazards) || StationHull.Read() is not { } hull
-                || !hull.TryFind(shower.Random, shower.Inward, out HullSpot spot))
+                || !hull.TryFind(shower.Random, shower.Inward, Yield, Falloff, out HullSpot spot))
             {
                 return false;
             }

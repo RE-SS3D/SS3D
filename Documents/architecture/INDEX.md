@@ -97,7 +97,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [crafting](systems/crafting.md) | stub | No system of its own; hand recipes live in [assembly](systems/assembly.md) |
 | [data-codegen](systems/data-codegen.md) | partial | Asset databases, generated refs, Addressables |
 | [cargo](systems/cargo.md) | partial | Supply ordering console, Cargo budget ledger, approval gating, supply crates, cargo pad |
-| [director](systems/director.md) | partial | The event director: reads the station once a second, paces waves by tension and starts station events (breaker trip, blown lights, pipes, dust, gravity, grid check, rats, carp) |
+| [director](systems/director.md) | partial | The event director: reads the station once a second, paces waves by tension and starts station events (meteors, electrical storm, grid check, gravity, carp, rats, and rarely a tripped breaker or an old pipe) |
 | [disposal](systems/disposal.md) | partial | Disposal units, delivery chutes, pipes and their building, outlets, parcels, and the trash room (conveyors, recycler, stacker, mass driver) |
 | [economy](systems/economy.md) | partial | Accounts, department budgets, salaries, vendor prices |
 | [dragging](systems/dragging.md) | partial | Dragging anyone or furniture on a rope, breaking free, reserved hand, the grip on a dragged body, holding, choking, throwing and slamming someone on a table; furniture has no drag pose |

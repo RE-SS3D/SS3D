@@ -243,22 +243,27 @@ namespace EditorTests.Atmospherics
 
         // The electrical storm's pump gone wild (event-director.md §5): no pressure needed, and stopping it in time saves the pipe.
         [Test]
-        public void AHammeredPipe_BurstsInItsTime_UnlessItIsStopped()
+        public void AHammeredPipe_BurstsInItsTime_UnlessItsPumpStops()
         {
+            bool runs = true;
             PipeFaults faults = BuildLine(4);
             GasPipeSegmentKey pipe = KeyAt(2);
-            Assert.IsTrue(faults.Hammer(pipe, 60f));
+            Assert.IsTrue(faults.Hammer(pipe, 60f, () => runs));
             Run(faults, 30f);
             Assert.IsTrue(faults.Entries.Single().Over, "it creaks");
             Assert.That(faults.Entries.Single().Strain, Is.EqualTo(0.5f).Within(0.02f));
-            faults.StopHammer(pipe);
+            runs = false;
             Run(faults, 25f);
             Assert.IsEmpty(faults.Entries, "as good as new");
 
-            Assert.IsTrue(faults.Hammer(pipe, 60f));
+            runs = true;
+            Run(faults, 5f);
+            Assert.IsEmpty(faults.Entries, "switched on again, it is an ordinary pump");
+
+            Assert.IsTrue(faults.Hammer(pipe, 60f, () => runs));
             Run(faults, 61f);
             Assert.IsTrue(faults.IsRuptured(pipe));
-            Assert.IsFalse(faults.Hammer(pipe, 60f), "it has burst already");
+            Assert.IsFalse(faults.Hammer(pipe, 60f, () => runs), "it has burst already");
             Assert.IsTrue(faults.Repair(pipe.Coord, pipe.Layer));
             Run(faults, 5f);
             Assert.IsEmpty(faults.Entries, "welded, it holds");

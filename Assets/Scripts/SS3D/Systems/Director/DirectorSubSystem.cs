@@ -192,13 +192,15 @@ namespace SS3D.Systems.Director
         private void Step()
         {
             if (!SubSystems.TryGet(out RoundSubSystem rounds) || rounds.CurrentRoundState != RoundState.Ongoing
-                || !SubSystems.TryGet(out ServerSettingsService service) || (_run == null && service.Current.EventDirector.Mode == DirectorMode.Off))
+                || !SubSystems.TryGet(out ServerSettingsService service))
             {
                 EndRun();
                 return;
             }
 
-            if (rounds.Holds.ClockHeld)
+            _sense ??= new StationSense();
+            _sense.NoteOldPipes();
+            if (rounds.Holds.ClockHeld || (_run == null && service.Current.EventDirector.Mode == DirectorMode.Off))
             {
                 return;
             }
@@ -211,7 +213,6 @@ namespace SS3D.Systems.Director
                 _run = new DirectorRun(StationEvents.All, _applied, Environment.TickCount, clock);
                 _run.Journal.Announced += TellWatchers;
                 _run.StationTold += TellStation;
-                _sense = new StationSense();
                 _clock = clock;
             }
             else if (!_applied.Equals(settings.EventDirector))
@@ -228,6 +229,7 @@ namespace SS3D.Systems.Director
 
         private void EndRun()
         {
+            _sense = null;
             if (_run == null)
             {
                 return;
@@ -237,7 +239,6 @@ namespace SS3D.Systems.Director
             _run.StationTold -= TellStation;
             _run.End();
             _run = null;
-            _sense = null;
         }
 
         private static void TellStation(StationNews news)
