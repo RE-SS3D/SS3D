@@ -82,7 +82,7 @@ namespace SS3D.Systems.Settings
             if (IsHeadless) return;
 
             _active = true;
-            _store = new PlayerSettingsStore(PlayerSettingsStore.DefaultPath, PlayerDisplayApplier.MachineDefaults);
+            _store = new PlayerSettingsStore(PlayerSettingsStore.DefaultPath, PlayerDisplayApplier.MachineDefaults, PlayerDisplayApplier.IsWeakCard);
             Settings = _store.Load();
             _focused = UnityEngine.Application.isFocused;
             UnityEngine.Application.focusChanged += HandleFocusChanged;
@@ -231,8 +231,7 @@ namespace SS3D.Systems.Settings
 
         public void SetQuality(PlayerQualityTier tier) => ChangeQuality(d => PlayerDisplayPlan.ChangeTier(d, tier, PlayerDisplayApplier.IsWeakCard));
 
-        public void SetRenderScale(float scale) => ChangeQuality(d =>
-            PlayerDisplayPlan.ChangeRenderScale(d, scale, PlayerDisplayApplier.IsWeakCard));
+        public void SetRenderScale(float scale) => ChangeQuality(d => d.RenderScale = scale);
 
         /// <summary>What the rows beside the quality preset start at, on this computer and the current tier.</summary>
         public TierDefaults TierDefaults => PlayerDisplayPlan.DefaultsFor(Settings.Display.Quality, PlayerDisplayApplier.IsWeakCard);

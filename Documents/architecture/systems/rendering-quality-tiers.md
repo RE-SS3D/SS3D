@@ -1,7 +1,7 @@
 > Parent map: [rendering.md](rendering.md)
 > Code paths: Assets/Scripts/SS3D/Rendering/URP/CortaoAmbientOcclusionFeature.cs, Assets/Settings/URP/, Assets/Content/Resources/CORTAO/
 > Status: shipped
-> Verified: 10db04bb3 — 2026-12-23
+> Verified: bf1658b82 — 2027-01-01
 
 # Rendering quality tiers
 
@@ -66,7 +66,8 @@ build, 1080p, Firststation arrivals hallway, standing still; repeat runs agree w
 
 - **Medium runs no AO.** With it, Medium cost the same as High.
 - **A card that starts on Low upscales with FSR 1 by default** (`PlayerDisplayPlan.DefaultsFor`): STP at 77 % gave back
-  almost all it saved. STP saved at 100 %, where it never ran, becomes FSR 1 once the scale or tier changes.
+  almost all it saved. Settings files from before version 2 that hold STP at
+  100 %, where it never ran, get FSR 1 once, on load (`PlayerDisplayPlan.Migrate`); STP the player picks stays.
 - Setting a tier without `PlayerDisplayApplier.ApplyQuality` leaves the URP asset's own STP on at 100 %, about 22 ms here.
 
 ### Noise tile and blur (2026-12-23)

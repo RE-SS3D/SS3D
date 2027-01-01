@@ -11,7 +11,7 @@ namespace SS3D.Systems.Settings
     [Serializable]
     public sealed class PlayerSettings
     {
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
         /// <summary>File format version (Decision 2). Bump with a migration when a field changes meaning.</summary>
         public int Version = CurrentVersion;

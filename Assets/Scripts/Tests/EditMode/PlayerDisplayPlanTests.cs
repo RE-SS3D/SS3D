@@ -79,36 +79,31 @@ namespace EditorTests
             Assert.That(PlayerDisplayPlan.DefaultsFor(tier, weakCard: true).Upscaler, Is.EqualTo(PlayerUpscaler.Fsr1));
         }
 
-        [TestCase(true, PlayerUpscaler.Fsr1)]
-        [TestCase(false, PlayerUpscaler.Stp)]
-        public void LoweringTheScaleReplacesAnUnusedStpOnlyOnAWeakCard(bool weakCard, PlayerUpscaler upscaler)
-        {
-            PlayerDisplaySettings display = new() { RenderScale = 1f, Upscaler = PlayerUpscaler.Stp };
-
-            PlayerDisplayPlan.ChangeRenderScale(display, 0.77f, weakCard);
-
-            Assert.That((display.RenderScale, display.Upscaler), Is.EqualTo((0.77f, upscaler)));
-        }
-
         [Test]
-        public void StpPickedBelowFullScaleStaysOnAWeakCard()
+        public void StpPickedOnAWeakCardSurvivesFullScaleAndATierChange()
         {
-            PlayerDisplaySettings display = new() { RenderScale = 0.77f, Upscaler = PlayerUpscaler.Stp };
+            PlayerDisplaySettings display = PlayerDisplayPlan.FirstLaunch("Intel(R) Graphics", 8078);
+            display.Upscaler = PlayerUpscaler.Stp;
+            display.RenderScale = 1f;
 
-            PlayerDisplayPlan.ChangeRenderScale(display, 0.67f, weakCard: true);
             PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.Medium, weakCard: true);
-
-            Assert.That(display.Upscaler, Is.EqualTo(PlayerUpscaler.Stp));
-        }
-
-        [Test]
-        public void PickingLowOnAWeakCardTakesFsr1FromSettingsSavedWithStp()
-        {
-            PlayerDisplaySettings display = new() { Upscaler = PlayerUpscaler.Stp };
-
+            display.RenderScale = 0.77f;
             PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.Low, weakCard: true);
 
-            Assert.That((display.RenderScale, display.Upscaler), Is.EqualTo((0.67f, PlayerUpscaler.Fsr1)));
+            Assert.That((display.RenderScale, display.Upscaler), Is.EqualTo((0.77f, PlayerUpscaler.Stp)));
+        }
+
+        [TestCase(1, true, 1f, PlayerUpscaler.Fsr1, TestName = "An old file's unused STP on a weak card")]
+        [TestCase(1, true, 0.77f, PlayerUpscaler.Stp, TestName = "An old file's STP that ran")]
+        [TestCase(1, false, 1f, PlayerUpscaler.Stp, TestName = "An old file on a strong card")]
+        [TestCase(2, true, 1f, PlayerUpscaler.Stp, TestName = "STP picked at full scale since")]
+        public void OnlyAnUnusedStpFromAnOldFileIsReplaced(int version, bool weakCard, float scale, PlayerUpscaler upscaler)
+        {
+            PlayerDisplaySettings display = new() { RenderScale = scale, Upscaler = PlayerUpscaler.Stp };
+
+            PlayerDisplayPlan.Migrate(display, version, weakCard);
+
+            Assert.That((display.RenderScale, display.Upscaler), Is.EqualTo((scale, upscaler)));
         }
 
         [Test]

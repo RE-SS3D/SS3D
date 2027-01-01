@@ -23,12 +23,15 @@ namespace SS3D.Systems.Settings
 
         private readonly string _path;
         private readonly Func<PlayerDisplaySettings> _displayDefaults;
+        private readonly bool _weakCard;
 
         /// <param name="displayDefaults">Display values when there is no readable file; the plain defaults if left out.</param>
-        public PlayerSettingsStore(string path, Func<PlayerDisplaySettings> displayDefaults = null)
+        /// <param name="weakCard">Whether this machine's graphics card is weak, which a file from before version 2 needs.</param>
+        public PlayerSettingsStore(string path, Func<PlayerDisplaySettings> displayDefaults = null, bool weakCard = false)
         {
             _path = path;
             _displayDefaults = displayDefaults ?? (() => new PlayerDisplaySettings());
+            _weakCard = weakCard;
         }
 
         /// <summary>
@@ -43,9 +46,12 @@ namespace SS3D.Systems.Settings
                 string json = File.ReadAllText(_path);
                 if (!json.TrimStart().StartsWith("{", StringComparison.Ordinal))
                     throw new ArgumentException("not a JSON object");
-                PlayerSettings settings = new();
+                // A file without a version is from before they changed.
+                PlayerSettings settings = new() { Version = 1 };
                 JsonUtility.FromJsonOverwrite(json, settings);
                 settings.Sanitize();
+                PlayerDisplayPlan.Migrate(settings.Display, settings.Version, _weakCard);
+                settings.Version = PlayerSettings.CurrentVersion;
                 return settings;
             }
             catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException)

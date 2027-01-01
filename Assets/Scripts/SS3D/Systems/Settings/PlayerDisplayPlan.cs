@@ -98,7 +98,6 @@ namespace SS3D.Systems.Settings
         /// </summary>
         public static void ChangeTier(PlayerDisplaySettings display, PlayerQualityTier tier, bool weakCard)
         {
-            DropUnusedStp(display, weakCard);
             TierDefaults from = DefaultsFor(display.Quality, weakCard);
             TierDefaults to = DefaultsFor(tier, weakCard);
             display.Quality = tier;
@@ -107,20 +106,14 @@ namespace SS3D.Systems.Settings
             if (display.AntiAliasing == from.AntiAliasing) display.AntiAliasing = to.AntiAliasing;
         }
 
-        /// <summary>Picks a render scale, which turns the upscaler on below 100 %.</summary>
-        public static void ChangeRenderScale(PlayerDisplaySettings display, float scale, bool weakCard)
-        {
-            if (scale < 1f) DropUnusedStp(display, weakCard);
-            display.RenderScale = scale;
-        }
-
         /// <summary>
-        /// Settings saved on a weak card before FSR 1 was its default hold STP without the player having picked it. At 100 %
-        /// it never ran, so nothing they have seen changes.
+        /// Brings display settings saved in an older file format up to date, once, as they load. Before version 2, STP was the
+        /// default upscaler on a weak card too, so files there hold it without the player having picked it. At 100 % it never
+        /// ran, so nothing they have seen changes. STP picked since then is their own choice, and stays.
         /// </summary>
-        private static void DropUnusedStp(PlayerDisplaySettings display, bool weakCard)
+        public static void Migrate(PlayerDisplaySettings display, int savedVersion, bool weakCard)
         {
-            if (weakCard && display.RenderScale >= 1f && display.Upscaler == PlayerUpscaler.Stp) display.Upscaler = PlayerUpscaler.Fsr1;
+            if (savedVersion < 2 && weakCard && display.RenderScale >= 1f && display.Upscaler == PlayerUpscaler.Stp) display.Upscaler = PlayerUpscaler.Fsr1;
         }
 
         /// <summary>The glow around bright things; Low goes without.</summary>
