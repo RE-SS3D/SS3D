@@ -38,6 +38,6 @@ namespace SS3D.Tests.EditMode
 
         [Test]
         public void Splitting_IsMenuOnly_SoAClickStillTakesTheWholeStack() =>
-            Assert.That(typeof(SplitStackInteraction), Is.AssignableTo<IMenuOnlyInteraction>());
+            Assert.IsTrue(typeof(IMenuOnlyInteraction).IsAssignableFrom(typeof(SplitStackInteraction)));
     }
 }
