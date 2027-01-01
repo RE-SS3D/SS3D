@@ -223,6 +223,10 @@ namespace SS3D.Systems.ActionMessages
         public const string EatBite = "action.eat_bite";
         public const string EatLastBite = "action.eat_last_bite";
         public const string TooFull = "action.too_full";
+        public const string FeedTrying = "action.feed_trying";
+        public const string FeedBite = "action.feed_bite";
+        public const string FeedLastBite = "action.feed_last_bite";
+        public const string FeedTooFull = "action.feed_too_full";
         public const string HungerSlight = "action.hunger_slight";
         public const string HungerModerate = "action.hunger_moderate";
         public const string HungerVery = "action.hunger_very";
@@ -234,6 +238,10 @@ namespace SS3D.Systems.ActionMessages
             { EatBite, "{0} takes a bite of the {2}." },
             { EatLastBite, "{0} finishes eating." },
             { TooFull, "You're too full to eat." },
+            { FeedTrying, "{0} is trying to feed {1} the {2}." },
+            { FeedBite, "{0} feeds {1} a bite of the {2}." },
+            { FeedLastBite, "{0} feeds {1} the last bite." },
+            { FeedTooFull, "They're too full to eat." },
             { HungerSlight, "You feel a little hungry." },
             { HungerModerate, "You are hungry. Your legs feel heavy." },
             { HungerVery, "You are starving. You can barely keep up." },
@@ -324,6 +332,9 @@ namespace SS3D.Systems.ActionMessages
             { PourLines.IsSealed, "The {2} is sealed." },
             { PourLines.IsFrozen, "It's frozen solid." },
             { PourLines.StomachFull, "You can't drink any more." },
+            { GiveDrinkInteraction.Trying, "{0} is trying to give {1} a drink from the {2}." },
+            { GiveDrinkInteraction.Given, "{0} gives {1} a drink from the {2}." },
+            { GiveDrinkInteraction.NoRoom, "They can't drink any more." },
             { MedipenLines.IntoYourself, "{0} injects themselves with the {2}." },
             { MedipenLines.IntoOther, "{0} injects {1} with the {2}." },
             { PillLines.Trying, "{0} is trying to give you a pill." },
@@ -566,6 +577,7 @@ namespace SS3D.Systems.ActionMessages
         /// <summary>Lines where a target that is the viewer reads "you" instead of their name.</summary>
         public static bool NamesViewerAsYou(string key) =>
             key is PointAtPerson or Hug or PatHead or Shake or HelpedUp
+                or FeedTrying or FeedBite or FeedLastBite or GiveDrinkInteraction.Trying or GiveDrinkInteraction.Given
                 or CuffInteraction.Trying or CuffInteraction.Done or UncuffInteraction.Trying or UncuffInteraction.Done
                 or GrabLines.Held or GrabLines.Tightening or GrabLines.Choked or GrabLines.Eased or GrabLines.Loosened
                 or LockerPutStart or LockerPut or LockerShoved
@@ -587,6 +599,7 @@ namespace SS3D.Systems.ActionMessages
         public static bool IsRefusal(string key) =>
             key is PourLines.IsFull or PourLines.IsEmpty or PourLines.IsSealed or PourLines.IsFrozen or PourLines.StomachFull
                 or PillLines.StomachFull or PillLines.NoRoom or InjectInteraction.BloodFull or TooFull
+                or FeedTooFull or GiveDrinkInteraction.NoRoom
                 or SmokingLines.PackEmpty or OtherHandBusy or BotanyLines.TrayFull or BotanyLines.HopperFull;
 
         public static string EnglishFor(string key) => key != null && English.TryGetValue(key, out string text) ? text : null;

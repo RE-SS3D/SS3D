@@ -7,8 +7,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// The step a hug or a pat on the head takes (<see cref="InteractionAnimation.TouchesSomeone"/>). Its clip reaches someone right
     /// in front (<see cref="ProceduralBodySettings.HugDistance"/>, <see cref="ProceduralBodySettings.PatDistance"/>), so the hips and
     /// both feet step in to them as the arms go out, sinking for someone seated, and back as the clip blends out. The root stays
-    /// where it stands, and a walking body keeps to its walk. So it goes for what is held to someone at arm's length, a needle
-    /// (<see cref="ProceduralCombatState.StepsIn"/>), but without sinking, and for someone on the floor it bends down to
+    /// where it stands, and a walking body keeps to its walk. So it goes for what is held to someone at arm's length, a needle or
+    /// food (<see cref="ProceduralCombatState.StepsIn"/>), but without sinking, and for someone on the floor it bends down to
     /// (<see cref="ProceduralCombatState.BendsTo"/>).
     /// </summary>
     internal sealed class TouchStep
@@ -26,7 +26,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private const float BlockHeight = 0.6f;
         private const float BlockRadius = 0.15f;
 
-        /// <summary>From here a fist gets to someone's chest without straining, metres; what it holds comes on top.</summary>
+        /// <summary>From here a fist gets to someone's mouth or chest without straining, metres; what it holds comes on top.</summary>
         private const float ArmsLength = 0.52f;
 
         /// <summary>From here a body bent right over gets a hand to someone on the floor, metres.</summary>

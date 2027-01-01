@@ -13,6 +13,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     {
         private const int MaxTimedMarks = 8;
 
+        /// <summary>A reach that is to stay takes this long to be held, and to be let go of, seconds.</summary>
+        private const float HoldEaseSeconds = 0.25f;
+
         // When the action passed each of its marks (Time.time; negative infinity before it has).
         private readonly float[] _markTimes = new float[MaxTimedMarks];
         private HumanoidAction _markedAction;
@@ -20,6 +23,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         // A reach blends in longer, eased.
         private bool _reaches;
         private bool _swings;
+        private bool _interacts;
+        private float _held;
         // The swing has its contact ahead; there it holds if it strikes something, and what is left of that hold.
         private bool _contactAhead;
         private float _pauseLeft;
@@ -74,6 +79,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>What the playing (or last) swing met at its contact; nothing before it.</summary>
         public SwingContact Contact { get; private set; }
 
+        /// <summary>How far the hand is kept on the target (<see cref="ProceduralCombatState.HoldsReach"/>), 0 to 1.</summary>
+        public float HeldReach => ProceduralMath.SmoothStep(0f, 1f, _held);
+
         /// <summary>The action has blended out.</summary>
         public bool IsOver => _blendOutLeft <= 0f;
 
@@ -91,6 +99,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _passedMark = false;
             bool swing = kind == ProceduralAction.Swing;
             _swings = swing;
+            _interacts = kind == ProceduralAction.Interact;
+            _held = 0f;
             _contactAhead = swing && prepared.HasMark;
             Contact = default;
             _pauseLeft = 0f;
@@ -106,14 +116,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 ? PunchVariation.For(frame.Combat.ActionSequence ^ frame.Root.GetInstanceID(), frame.Body.PunchVariety)
                 : PunchVariation.None;
             PunchDrawShare = IsPunch ? frame.Body.PunchDrawShare : 0f;
-            bool interacts = kind == ProceduralAction.Interact;
             // A swing's windup stretches to the weapon's and a reach's to when the server lands it; a throw plays at clip speed, as
             // the game's do.
             WindupRate = !prepared.HasMark ? 1f
                 : swing ? ActionClock.WindupRate(prepared.Mark - Time, frame.Combat.ActionWindup)
-                : interacts ? ActionClock.ReachRate(prepared.Mark, frame.Combat.ActionVariant, frame.Combat.ActionWindup)
+                : _interacts ? ActionClock.ReachRate(prepared.Mark, frame.Combat.ActionVariant, frame.Combat.ActionWindup)
                 : 1f;
-            _reaches = prepared.HasMark && interacts && InteractionAnimation.UsesReachIk(frame.Combat.ActionVariant);
+            _reaches = prepared.HasMark && _interacts && InteractionAnimation.UsesReachIk(frame.Combat.ActionVariant);
             // Both snap back quicker than their takes do, each punch a little differently.
             _followRate = IsPunch ? Mathf.Max(0.1f, frame.Body.PunchFollowThroughRate * Punch.FollowThroughScale)
                 : swing ? Mathf.Max(0.1f, frame.Body.SwingFollowThroughRate) : 1f;
@@ -151,6 +160,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 Landings++;
             }
 
+            // Kept on the target, the clip waits at its contact, or as far past it as word of that took to get here.
+            bool holds = _interacts && action.HasMark && frame.Combat.HoldsReach && time >= action.Mark;
+            time = holds ? Mathf.Max(Time, action.Mark) : time;
+            _held = Mathf.MoveTowards(_held, holds ? 1f : 0f, dt / HoldEaseSeconds);
             Time = Mathf.Min(time, source.Length);
             PassMarks(action);
 

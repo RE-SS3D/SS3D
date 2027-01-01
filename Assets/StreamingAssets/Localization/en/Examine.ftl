@@ -3314,6 +3314,20 @@ furniture-machines-general-station_computer-name = Computer
 
 furniture-machines-general-station_computer-desc = A computer anyone can use. It has slots for an ID card and a data disk, and gets apps from the Software Hub.
 
+action-feed_trying = { $arg0 } is trying to feed { $arg1 } the { $arg2 }.
+
+action-feed_bite = { $arg0 } feeds { $arg1 } a bite of the { $arg2 }.
+
+action-feed_last_bite = { $arg0 } feeds { $arg1 } the last bite.
+
+action-feed_too_full = They're too full to eat.
+
+action-give_drink_trying = { $arg0 } is trying to give { $arg1 } a drink from the { $arg2 }.
+
+action-give_drink = { $arg0 } gives { $arg1 } a drink from the { $arg2 }.
+
+action-give_drink_no_room = They can't drink any more.
+
 examine-food-bitten = Someone has taken a bite out of it.
 
 items-medical-pill-name = Pill

@@ -31,6 +31,7 @@ namespace EditorTests
             Texture[] texturesBefore = System.Array.ConvertAll(textures, Shader.GetGlobalTexture);
             string[] vectors = { "_VisionTileOrigin", "_ScreenSize", "_ScaledScreenParams", "_RTHandleScale" };
             Vector4[] vectorsBefore = System.Array.ConvertAll(vectors, Shader.GetGlobalVector);
+            Matrix4x4 worldToTilesBefore = Shader.GetGlobalMatrix("_VisionWorldToTiles");
 
             GameObject pane = GameObject.CreatePrimitive(PrimitiveType.Quad);
             GameObject holder = new("Vision glass test camera");
@@ -53,6 +54,8 @@ namespace EditorTests
                 Shader.SetGlobalFloat("_VisionRooms", 1f);
                 Shader.SetGlobalFloat("_VisionWallMinY", 0f);
                 Shader.SetGlobalVector("_VisionTileOrigin", new Vector4(-16f, -16f, 33f, 0f));
+                // Play Mode leaves the offset of the map it was played on.
+                Shader.SetGlobalMatrix("_VisionWorldToTiles", Matrix4x4.identity);
                 // An earlier test's camera leaves its own screen size behind.
                 Shader.SetGlobalVector("_ScreenSize", new Vector4(Size, Size, 1f / Size, 1f / Size));
                 Shader.SetGlobalVector("_ScaledScreenParams", new Vector4(Size, Size, 1f + (1f / Size), 1f + (1f / Size)));
@@ -87,6 +90,7 @@ namespace EditorTests
                     Shader.SetGlobalTexture(textures[i], texturesBefore[i]);
                 for (int i = 0; i < vectors.Length; i++)
                     Shader.SetGlobalVector(vectors[i], vectorsBefore[i]);
+                Shader.SetGlobalMatrix("_VisionWorldToTiles", worldToTilesBefore);
                 commands.Dispose();
                 Object.DestroyImmediate(pane);
                 Object.DestroyImmediate(holder);

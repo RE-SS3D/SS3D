@@ -85,6 +85,20 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
+        public void CollectIntact_ListsPipesThatCanTear_OnTheTilesAsked()
+        {
+            PipeFaults faults = BuildLine(4, deviceAt: 2);
+            var pipes = new List<GasPipeSegmentKey>();
+            faults.CollectIntact(_ => true, pipes);
+            CollectionAssert.AreEquivalent(new[] { 1, 3, 4 }, pipes.Select(pipe => pipe.Coord.Grid.x), "a device can't tear");
+
+            Assert.IsTrue(faults.Rupture(pipes.First(pipe => pipe.Coord.Grid.x == 3)));
+            pipes.Clear();
+            faults.CollectIntact(tile => tile.Grid.x > 1, pipes);
+            CollectionAssert.AreEquivalent(new[] { 4 }, pipes.Select(pipe => pipe.Coord.Grid.x));
+        }
+
+        [Test]
         public void PressureGone_TheStrainDrains_AndIsForgotten()
         {
             PipeFaults faults = BuildLine(4);
@@ -225,6 +239,34 @@ namespace EditorTests.Atmospherics
             float before = Line().GetTotalMoles(AtmosConstants.DefaultGasCount);
             Run(faults, 10f);
             Assert.That(Line().GetTotalMoles(AtmosConstants.DefaultGasCount), Is.EqualTo(before).Within(0.01f));
+        }
+
+        // The electrical storm's pump gone wild (event-director.md §5): no pressure needed, and stopping it in time saves the pipe.
+        [Test]
+        public void AHammeredPipe_BurstsInItsTime_UnlessItsPumpStops()
+        {
+            bool runs = true;
+            PipeFaults faults = BuildLine(4);
+            GasPipeSegmentKey pipe = KeyAt(2);
+            Assert.IsTrue(faults.Hammer(pipe, 60f, () => runs));
+            Run(faults, 30f);
+            Assert.IsTrue(faults.Entries.Single().Over, "it creaks");
+            Assert.That(faults.Entries.Single().Strain, Is.EqualTo(0.5f).Within(0.02f));
+            runs = false;
+            Run(faults, 25f);
+            Assert.IsEmpty(faults.Entries, "as good as new");
+
+            runs = true;
+            Run(faults, 5f);
+            Assert.IsEmpty(faults.Entries, "switched on again, it is an ordinary pump");
+
+            Assert.IsTrue(faults.Hammer(pipe, 60f, () => runs));
+            Run(faults, 61f);
+            Assert.IsTrue(faults.IsRuptured(pipe));
+            Assert.IsFalse(faults.Hammer(pipe, 60f, () => runs), "it has burst already");
+            Assert.IsTrue(faults.Repair(pipe.Coord, pipe.Layer));
+            Run(faults, 5f);
+            Assert.IsEmpty(faults.Entries, "welded, it holds");
         }
 
         private static float SecondsToBurst(float kpa)

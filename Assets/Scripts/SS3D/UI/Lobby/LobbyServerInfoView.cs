@@ -23,6 +23,7 @@ namespace SS3D.UI.Lobby
         private readonly Label _motd;
         private readonly Label _map;
         private readonly Label _mode;
+        private readonly Label _storyteller;
         private readonly Label _build;
         private readonly Label _uptime;
         private DateTimeOffset? _started;
@@ -66,6 +67,7 @@ namespace SS3D.UI.Lobby
             right.Add(LobbyUi.SectionHead("Server", "server"));
             _map = AddRow(right, "Map", "server-info-map", false);
             _mode = AddRow(right, "Mode", "server-info-mode", false);
+            _storyteller = AddRow(right, "Storyteller", "server-info-storyteller", false);
             _build = AddRow(right, "Build", "server-info-build", true);
             _uptime = AddRow(right, "Uptime", "server-info-uptime", true);
             right.Add(BuildChangelog());
@@ -83,10 +85,13 @@ namespace SS3D.UI.Lobby
             return value;
         }
 
-        public void SetServer(string motd, string mode, string build, DateTimeOffset? started)
+        /// <param name="storyteller">Empty hides its row: no station events can happen.</param>
+        public void SetServer(string motd, string mode, string storyteller, string build, DateTimeOffset? started)
         {
             _motd.text = motd ?? "";
             _mode.text = string.IsNullOrEmpty(mode) ? "—" : mode;
+            _storyteller.text = storyteller ?? "";
+            _storyteller.parent.style.display = string.IsNullOrEmpty(storyteller) ? DisplayStyle.None : DisplayStyle.Flex;
             _build.text = string.IsNullOrEmpty(build) ? "—" : build;
             _started = started;
             RefreshUptime();

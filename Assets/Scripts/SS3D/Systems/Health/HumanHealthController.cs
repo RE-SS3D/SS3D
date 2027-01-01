@@ -287,11 +287,11 @@ namespace SS3D.Systems.Health
             _modifiers.Remove(modifier);
         }
 
-        /// <summary>Where the hit about to land this frame comes from (the attacker's hand or muzzle): its reaction pushes away from it.</summary>
-        public void ServerNoteHitFrom(Vector3 origin, Vector3? struckAt = null)
+        /// <summary>Where the hit about to land this frame comes from (the attacker's hand or muzzle): its reaction pushes away from it. A <paramref name="thrown"/> item's only hurts.</summary>
+        public void ServerNoteHitFrom(Vector3 origin, Vector3? struckAt = null, bool thrown = false)
         {
             if (this.RefuseOnClient()) return;
-            _notedHit.NoteFrom(origin, struckAt);
+            _notedHit.NoteFrom(origin, struckAt, thrown);
         }
 
         private readonly NotedHit _notedHit = new();
@@ -385,7 +385,7 @@ namespace SS3D.Systems.Health
                 RpcHitFlash(Owner, HitReaction.ViewKickAmplitude(preArmor));
             }
 
-            if (preArmor > 0f)
+            if (preArmor > 0f && !_notedHit.Thrown)
             {
                 ApplyHitReaction(zone, before, preArmor);
             }

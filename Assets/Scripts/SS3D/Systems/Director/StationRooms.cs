@@ -1,0 +1,126 @@
+using System;
+using System.Collections.Generic;
+using SS3D.Core;
+using SS3D.Systems.Area;
+using SS3D.Systems.Furniture;
+using SS3D.Systems.Gravity;
+using SS3D.Systems.Health;
+using SS3D.Systems.Supermatter;
+using SS3D.Systems.Tile;
+using SS3D.Systems.Tile.SpawnPoints;
+using UnityEngine;
+
+namespace SS3D.Systems.Director
+{
+    /// <summary>Server: the station as events see it when they look for something to hit.</summary>
+    public static class StationRooms
+    {
+        /// <summary>Tiles an event keeps away from the main engine, the nuke and the evacuation dock.</summary>
+        private const int KeepAway = 8;
+
+        /// <summary>Tiles round the engine whose rooms, pipes and power it needs: a small event must not end the round.</summary>
+        private const int EngineReach = 15;
+
+        public static string NameAt(TileCoord tile) => TryRoom(tile, out AreaRecord room) ? room.DisplayName : "no room";
+
+        public static bool TryRoom(TileCoord tile, out AreaRecord room)
+        {
+            room = null;
+            return SubSystems.TryGet(out AreaSubSystem areas) && areas.TryGetAreaForTile(tile, out room);
+        }
+
+        /// <summary>A room people work in: not a hallway or maintenance.</summary>
+        public static bool IsWorkplace(AreaRecord room) => room != null && room.ParentTag is not ("Maintenance" or "Hallways");
+
+        /// <summary>Near the main engine, or in a gravity generator's room.</summary>
+        public static bool IsCritical(TileCoord tile) => IsNearEngine(tile) || (TryRoom(tile, out AreaRecord room) && HasGravityGenerator(room));
+
+        /// <summary>A room whose power the main engine or gravity needs. Asked by room: the wall its APC hangs on may belong to another.</summary>
+        public static bool NeedsItsPower(AreaRecord room) => HasGravityGenerator(room) || (room.Apc != null && IsNearEngine(room.Apc.OriginTile));
+
+        private static bool IsNearEngine(TileCoord tile)
+        {
+            foreach (SupermatterCrystal crystal in SceneRegistry<SupermatterCrystal>.All)
+            {
+                if (IsWithin(tile, TileMaps.TileOf(crystal.transform), EngineReach))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool HasGravityGenerator(AreaRecord room)
+        {
+            foreach (GravityGenerator generator in SceneRegistry<GravityGenerator>.All)
+            {
+                if (TryRoom(TileMaps.TileOf(generator.transform), out AreaRecord its) && room == its)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Tiles nothing from outside may land near.</summary>
+        public static List<TileCoord> Protected()
+        {
+            List<TileCoord> tiles = new();
+            foreach (SupermatterCrystal crystal in SceneRegistry<SupermatterCrystal>.All)
+            {
+                tiles.Add(TileMaps.TileOf(crystal.transform));
+            }
+
+            foreach (Nuke nuke in SceneRegistry<Nuke>.All)
+            {
+                tiles.Add(TileMaps.TileUnder(nuke.transform.position));
+            }
+
+            if (SubSystems.TryGet(out TileSubSystem station) && station.SpawnPoints != null)
+            {
+                foreach (SpawnPointRecord spawn in station.SpawnPoints.Records)
+                {
+                    if (spawn.Kind == SpawnPointKind.EvacDock)
+                    {
+                        tiles.Add(TileCoord.At(spawn.Position, TileMapRegistry.StationId));
+                    }
+                }
+            }
+
+            return tiles;
+        }
+
+        public static bool IsProtected(TileCoord tile, List<TileCoord> protectedTiles)
+        {
+            foreach (TileCoord each in protectedTiles)
+            {
+                if (IsWithin(tile, each, KeepAway))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Where the living are.</summary>
+        public static List<Vector3> People()
+        {
+            List<Vector3> people = new();
+            foreach (HumanHealthController body in HumanHealthController.ServerInstances)
+            {
+                if (body != null && body.IsSpawned && body.Snapshot.State != HealthState.Dead)
+                {
+                    people.Add(body.transform.position);
+                }
+            }
+
+            return people;
+        }
+
+        private static bool IsWithin(TileCoord a, TileCoord b, int tiles) =>
+            a.MapId == b.MapId && Math.Max(Math.Abs(a.Grid.x - b.Grid.x), Math.Abs(a.Grid.y - b.Grid.y)) <= tiles;
+    }
+}

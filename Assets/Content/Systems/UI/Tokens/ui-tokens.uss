@@ -170,6 +170,12 @@
     --ui-dept-service: rgb(104, 224, 136);
     --ui-dept-civilian: rgb(226, 218, 198);
 
+    /* The event director's storytellers: coloured by how the shift feels (blue is quiet). Only the picked one shows its colour. */
+    --ui-teller-command: rgb(240, 158, 90);
+    --ui-teller-ian: rgb(112, 160, 255);
+    --ui-teller-honk: rgb(240, 92, 84);
+    --ui-teller-random: rgb(188, 140, 240);
+
     /* Type sizes; fonts are set per rule with -unity-font-definition (Disket Mono Bold labels, Kode Mono text) */
     --ui-type-label: 11px;
     --ui-type-body: 12px;

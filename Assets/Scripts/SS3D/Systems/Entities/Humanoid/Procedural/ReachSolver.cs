@@ -42,7 +42,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             PreparedAction action = actions.Current;
             return action == null || !_hasReachHand || !frame.Combat.HasActionTarget ? 0f
-                : ReachWeight(actions.Clock, action.Mark, frame.Body.ReachRecoverySeconds) * actions.Ownership;
+                : Mathf.Max(ReachWeight(actions.Clock, action.Mark, frame.Body.ReachRecoverySeconds), actions.HeldReach) * actions.Ownership;
         }
 
         /// <summary>The playing action reaches for nothing.</summary>
@@ -192,11 +192,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
         }
 
-        /// <summary>Where the hand goes this frame: the target, and from contact on the same place on the body.</summary>
+        /// <summary>Where the hand goes this frame: the target, and from contact on the same place on the body, unless it is kept on the target.</summary>
         private Vector3 Aim(ProceduralFrame frame, ActionPlayer actions, TwoBoneChain arm)
         {
-            if (actions.Clock < actions.Current.Mark)
+            if (actions.Clock < actions.Current.Mark || frame.Combat.HoldsReach)
             {
+                _landed = false;
                 return Target(frame, arm);
             }
 

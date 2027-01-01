@@ -35,6 +35,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private int _guides;
         private bool _arrived;
         private Vector3 _point;
+        /// <summary>Whose mouth the held food goes to; null for a needle.</summary>
+        private HumanoidRigReferences _fed;
         private float _standoff;
         private float _room;
         private float _leavesAt;
@@ -48,18 +50,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>Where the held needle points now; null when none is held to someone on the floor.</summary>
-        internal Vector3? Needle => IsGuiding ? _point : null;
+        internal Vector3? Needle => IsGuiding && _fed == null ? _point : null;
 
         private bool IsGuiding => _active && _reach.Started == _guides && _reach.IsReaching;
 
-        /// <summary>The hand goes to <paramref name="point"/> with the reach about to start, stopping <paramref name="standoff"/> metres short.</summary>
-        internal void Begin(Vector3 point, float standoff)
+        /// <summary>
+        /// The hand goes to <paramref name="point"/>, or to the mouth of <paramref name="fed"/>, with the reach about to start, stopping
+        /// <paramref name="standoff"/> metres short.
+        /// </summary>
+        internal void Begin(Vector3 point, HumanoidRigReferences fed, float standoff)
         {
             _active = true;
             _guides = _reach.Started + 1;
             _arrived = false;
             _wrist = Vector3.zero;
             _point = point;
+            _fed = fed;
             _standoff = standoff;
             _room = Room(Vector3.ProjectOnPlane(point - _root.position, Vector3.up));
             _leavesAt = Time.time + InteractionAnimation.ContactSeconds(InteractionAnimation.JabOnFloor) + NeedleSeconds;
@@ -67,8 +73,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         internal void End() => _active = false;
 
-        /// <summary>Every frame, before the body is posed.</summary>
-        internal void Fill(ref ProceduralCombatState state)
+        /// <summary>Every frame, before the body is posed. <paramref name="feeding"/>: the hand is still giving them something.</summary>
+        internal void Fill(ref ProceduralCombatState state, bool feeding)
         {
             _active = IsGuiding;
             if (!_active)
@@ -76,11 +82,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return;
             }
 
-            Vector3 aside = Vector3.ProjectOnPlane(_root.position - _point, Vector3.up).normalized * Slant;
-            _reach.Guide(_point + ((Vector3.up + aside).normalized * _standoff) + _wrist, Time.time < _leavesAt, Give);
+            Vector3 spot = _fed != null ? Mouth.Of(_fed) : _point;
+            Vector3 aside = Vector3.ProjectOnPlane(_root.position - spot, Vector3.up).normalized * Slant;
+            _reach.Guide(spot + ((Vector3.up + aside).normalized * _standoff) + _wrist, _fed != null ? feeding : Time.time < _leavesAt, Give);
             _arrived |= _reach.Weight > 0.99f;
             state.BendsTo = !_arrived || _reach.Weight > 0.9f;
-            state.BendPoint = _point;
+            state.BendPoint = spot;
             state.BendRoom = _room;
         }
 
