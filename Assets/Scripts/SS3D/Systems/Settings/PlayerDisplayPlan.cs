@@ -54,28 +54,30 @@ namespace SS3D.Systems.Settings
 
         /// <summary>
         /// Low is for weak graphics cards and may look softer (owner, 2026-12-23): it renders fewer pixels and takes the cheap
-        /// upscaler and anti-aliasing. Every other tier starts at the first-launch values.
+        /// upscaler and anti-aliasing. Every other tier starts at full resolution, with STP as its upscaler except on a weak
+        /// card (<see cref="IsWeakCard"/>): there STP costs about what the lower resolution saves, so it gets FSR 1.
         /// </summary>
-        public static TierDefaults DefaultsFor(PlayerQualityTier tier) => tier == PlayerQualityTier.Low
+        public static TierDefaults DefaultsFor(PlayerQualityTier tier, bool weakCard) => tier == PlayerQualityTier.Low
             ? new TierDefaults(0.67f, PlayerUpscaler.Fsr1, PlayerAntiAliasing.Fxaa)
-            : new TierDefaults(1f, PlayerUpscaler.Stp, PlayerAntiAliasing.Smaa);
+            : new TierDefaults(1f, weakCard ? PlayerUpscaler.Fsr1 : PlayerUpscaler.Stp, PlayerAntiAliasing.Smaa);
 
         /// <summary>A graphics card with less memory than this starts on Low: 2 GB cards and older integrated graphics.</summary>
         public const int LowTierBelowVramMb = 2560;
 
-        /// <summary>
-        /// The Display defaults for a graphics card: Low on a weak one, else the first-launch values as they are. Intel's
-        /// (U)HD Graphics count as weak by name, because they may report shared system memory as their own.
-        /// The same goes for <see cref="IsIntegrated"/>.
-        /// </summary>
+        /// <summary>The Display defaults for a graphics card: Low on a weak one, else the first-launch values as they are.</summary>
         public static PlayerDisplaySettings FirstLaunch(string gpu, int vramMb)
         {
             PlayerDisplaySettings display = new();
-            bool weak = vramMb is > 0 and < LowTierBelowVramMb
-                || (gpu != null && (gpu.Contains("HD Graphics", StringComparison.OrdinalIgnoreCase) || IsIntegrated(gpu)));
-            if (weak) ChangeTier(display, PlayerQualityTier.Low);
+            if (IsWeakCard(gpu, vramMb)) ChangeTier(display, PlayerQualityTier.Low, weakCard: true);
             return display;
         }
+
+        /// <summary>
+        /// Little memory of its own, or integrated. Intel's (U)HD Graphics count by name, because they may report shared
+        /// system memory as their own. The same goes for <see cref="IsIntegrated"/>.
+        /// </summary>
+        public static bool IsWeakCard(string gpu, int vramMb) => vramMb is > 0 and < LowTierBelowVramMb
+            || (gpu != null && (gpu.Contains("HD Graphics", StringComparison.OrdinalIgnoreCase) || IsIntegrated(gpu)));
 
         /// <summary>
         /// Integrated graphics that go by a bare name: "Intel(R) Graphics" (N-series), "AMD Radeon(TM) Graphics" and
@@ -94,14 +96,24 @@ namespace SS3D.Systems.Settings
         /// Picks <paramref name="tier"/>. A row still at the old tier's default moves to the new one's; a value the player
         /// chose stays.
         /// </summary>
-        public static void ChangeTier(PlayerDisplaySettings display, PlayerQualityTier tier)
+        public static void ChangeTier(PlayerDisplaySettings display, PlayerQualityTier tier, bool weakCard)
         {
-            TierDefaults from = DefaultsFor(display.Quality);
-            TierDefaults to = DefaultsFor(tier);
+            TierDefaults from = DefaultsFor(display.Quality, weakCard);
+            TierDefaults to = DefaultsFor(tier, weakCard);
             display.Quality = tier;
             if (display.RenderScale == from.RenderScale) display.RenderScale = to.RenderScale;
             if (display.Upscaler == from.Upscaler) display.Upscaler = to.Upscaler;
             if (display.AntiAliasing == from.AntiAliasing) display.AntiAliasing = to.AntiAliasing;
+        }
+
+        /// <summary>
+        /// Brings display settings saved in an older file format up to date, once, as they load. Before version 2, STP was the
+        /// default upscaler on a weak card too, so files there hold it without the player having picked it. At 100 % it never
+        /// ran, so nothing they have seen changes. STP picked since then is their own choice, and stays.
+        /// </summary>
+        public static void Migrate(PlayerDisplaySettings display, int savedVersion, bool weakCard)
+        {
+            if (savedVersion < 2 && weakCard && display.RenderScale >= 1f && display.Upscaler == PlayerUpscaler.Stp) display.Upscaler = PlayerUpscaler.Fsr1;
         }
 
         /// <summary>The glow around bright things; Low goes without.</summary>

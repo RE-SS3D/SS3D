@@ -267,7 +267,7 @@ MonoBehaviour:
     HalfResolution: 1
     BlurRadius: 6
   - Level: Medium
-    Enabled: 1
+    Enabled: 0
     Samples: 1
     HalfResolution: 1
     BlurRadius: 8
