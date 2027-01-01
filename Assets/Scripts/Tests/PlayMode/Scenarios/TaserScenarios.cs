@@ -4,6 +4,7 @@ using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
@@ -15,7 +16,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a taser hit floors a combat dummy for a knockdown (combat.md §5), the dummy stands up again still frozen, a second hit keeps it down without stacking, and an intact hardsuit (not a broken one) stops the knockdown · Not cheaper because: the unowned ragdoll, its server-side physics authority and the get-up clip only run on a spawned body
+    // Guards: a taser hit floors a combat dummy for a knockdown and makes it stutter (combat.md §5), the dummy stands up again still frozen, a second hit keeps it down without stacking, and an intact hardsuit (not a broken one) stops the knockdown and the stutter · Not cheaper because: the unowned ragdoll, its server-side physics authority and the get-up clip only run on a spawned body
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Combat)]
     public class TaserScenarios : ScenarioFixture
@@ -60,6 +61,7 @@ namespace SS3D.Tests
 
             RangedHitEffects.ServerApplyLivingHit(taser, health, BodyZone.Chest);
             Assert.IsTrue(ragdoll.IsKnockedDown, "The taser floors the dummy");
+            Assert.IsTrue(dummy.GetComponent<LocalSpeechEmitter>().IsStuttering, "And makes it stutter");
             Assert.That(dummy.GetComponent<StaminaController>().CurrentStamina, Is.EqualTo(0.35f).Within(0.05f),
                 "An unarmored hit drains 65% of a full bar");
 
@@ -90,6 +92,7 @@ namespace SS3D.Tests
             yield return Hold(0.2f);
 
             Assert.IsFalse(dummy.GetComponent<Ragdoll>().IsKnockedDown, "The hardsuit stops the prongs");
+            Assert.IsFalse(dummy.GetComponent<LocalSpeechEmitter>().IsStuttering, "And with them the stutter");
             // CurrentStamina is a 0..1 share of the bar; the drain is in absolute points of StaminaFactory.DefaultMax.
             float expected = RangedWeaponProfile.Taser.StaminaDamage * RangedWeaponProfile.StunBlockedStaminaFactor
                 / StaminaFactory.DefaultMax;

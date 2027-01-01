@@ -156,11 +156,11 @@ namespace SS3D.Systems.Engineering
             Ragdoll ragdoll = entity.GetComponentInChildren<Ragdoll>();
             if (ragdoll != null)
             {
-                ragdoll.ServerShock(KnockdownSeconds, StiffSeconds, JitterSeconds);
+                ragdoll.ServerShock(KnockdownSeconds, StiffSeconds, JitterSeconds, StutterSeconds);
             }
-
-            if (entity.TryGetComponent(out LocalSpeechEmitter speech))
+            else if (entity.TryGetComponent(out LocalSpeechEmitter speech))
             {
+                // A cyborg talks but has no body to floor.
                 speech.ServerStutterFor(StutterSeconds);
             }
 
