@@ -36,6 +36,8 @@ namespace SS3D.UI.SettingsPanel
 
         private static VoiceTypingSubSystem VoiceTyping => SubSystems.TryGet(out VoiceTypingSubSystem voice) ? voice : null;
 
+        private static StationVoiceSubSystem StationVoice => SubSystems.TryGet(out StationVoiceSubSystem station) ? station : null;
+
         private static bool NeedsModel => VoiceTyping is { IsModelInstalled: false };
 
         public static void StopMicrophoneTest()
@@ -47,7 +49,13 @@ namespace SS3D.UI.SettingsPanel
         {
             VisualElement station = _panel.Group("Station AI");
             _panel.Segmented(station, "stationVoice", "Speaks out loud", OffOn, () => Voice.StationVoice ? 1 : 0, 1,
-                i => _settings.SetStationVoice(i == 1), StationVoiceState);
+                i => _settings.SetStationVoice(i == 1), () => new RowState("A computer-generated voice, made on your own computer."));
+            SettingRow voiceRow = ModelRow(station, "stationVoiceModel", "Its voice", () => StationVoice is { } speaker ? speaker.ModelDownload : null,
+                () => Voice.StationVoice && StationVoice is { IsModelInstalled: false },
+                $"Until you download it ({StationVoiceSubSystem.ModelMegabytes} MB, once), you read what it says. By downloading you agree to its rules: "
+                + "never use it to harm, deceive or pose as anyone.");
+            ActionButton(voiceRow.Control, "settings-stationVoiceRules", "RULES",
+                () => Application.OpenURL(new Uri(StationVoiceSubSystem.LicencePath).AbsoluteUri));
 
             VisualElement group = _panel.Group("Voice typing");
             _panel.Segmented(group, "voiceTyping", "Voice typing", OffOn, () => Voice.Enabled ? 1 : 0, 0,
@@ -57,7 +65,8 @@ namespace SS3D.UI.SettingsPanel
                     _settings.SetVoiceTyping(i == 1);
                 }, VoiceTypingState);
 
-            ModelRow(group);
+            ModelRow(group, "voiceModel", "Speech model", () => VoiceTyping is { } typing ? typing.ModelDownload : null, () => Voice.Enabled && NeedsModel,
+                $"Voice typing needs this once: a {VoiceModelDownload.Megabytes} MB download.");
 
             // The rest only matters while it's on and has its model.
             VisualElement details = new();
@@ -72,11 +81,6 @@ namespace SS3D.UI.SettingsPanel
             _panel.OnRefresh(() => details.style.display = Voice.Enabled && !NeedsModel ? DisplayStyle.Flex : DisplayStyle.None);
         }
 
-        private static RowState StationVoiceState() =>
-            SubSystems.TryGet(out StationVoiceSubSystem station) && station.IsModelInstalled
-                ? new RowState("A computer-generated voice, made on your own computer.")
-                : new RowState("Its voice isn’t on this computer, so you read what it says.", locked: true);
-
         private RowState VoiceTypingState()
         {
             if (Voice.Enabled && !NeedsModel && VoiceTyping is { Problem: { } problem }) return new RowState(problem, NoteTone.Warning);
@@ -86,28 +90,27 @@ namespace SS3D.UI.SettingsPanel
                 + " and speak instead of typing; Tab meanwhile picks the channel. What you say never leaves your computer.");
         }
 
-        /// <summary>Only there while voice typing is on and its speech model isn't: how far the download is, and its button.</summary>
-        private void ModelRow(VisualElement group)
+        /// <summary>Only there while something is on and its model isn't: how far the download is, and its button.</summary>
+        private SettingRow ModelRow(VisualElement group, string id, string title, Func<VoiceModelDownload> find, Func<bool> isNeeded, string offer)
         {
-            SettingRow row = _panel.Row(group, "voiceModel", "Speech model");
+            SettingRow row = _panel.Row(group, id, title);
             row.SetChanged(false);
             VisualElement meter = Element(row.Control, "settings-panel__meter");
             VisualElement level = Element(meter, "settings-panel__meter-level");
-            Button button = ActionButton(row.Control, "settings-voiceModel", "DOWNLOAD", () =>
+            Button button = ActionButton(row.Control, "settings-" + id, "DOWNLOAD", () =>
             {
-                if (VoiceTyping is not { } voice) return;
+                if (find() is not { } download) return;
 
-                if (voice.ModelDownload.IsRunning) voice.ModelDownload.Cancel();
-                else voice.ModelDownload.Start();
+                if (download.IsRunning) download.Cancel();
+                else download.Start();
             });
 
-            bool needed = NeedsModel;
+            bool needed = isNeeded();
             void Show()
             {
-                row.Root.style.display = Voice.Enabled && NeedsModel ? DisplayStyle.Flex : DisplayStyle.None;
-                if (VoiceTyping is not { } voice) return;
+                row.Root.style.display = isNeeded() ? DisplayStyle.Flex : DisplayStyle.None;
+                if (find() is not { } download) return;
 
-                VoiceModelDownload download = voice.ModelDownload;
                 button.text = download.State switch
                 {
                     VoiceModelDownload.Stage.Downloading or VoiceModelDownload.Stage.Unpacking => "CANCEL",
@@ -122,7 +125,7 @@ namespace SS3D.UI.SettingsPanel
                     VoiceModelDownload.Stage.Downloading => $"Downloading, {Mathf.FloorToInt(download.Progress * 100f)} %.",
                     VoiceModelDownload.Stage.Unpacking => "Almost done.",
                     VoiceModelDownload.Stage.Failed => download.Problem,
-                    _ => $"Voice typing needs this once: a {VoiceModelDownload.Megabytes} MB download.",
+                    _ => offer,
                 }, download.State == VoiceModelDownload.Stage.Failed ? NoteTone.Warning : NoteTone.Secondary, false);
             }
 
@@ -130,12 +133,13 @@ namespace SS3D.UI.SettingsPanel
             meter.schedule.Execute(() =>
             {
                 Show();
-                if (needed == NeedsModel) return;
+                if (needed == isNeeded()) return;
 
                 // It just arrived (or went): the other rows come or go with it.
-                needed = NeedsModel;
+                needed = isNeeded();
                 _panel.Refresh();
             }).Every(MeterMilliseconds);
+            return row;
         }
 
         private void MicrophoneRow(VisualElement group)

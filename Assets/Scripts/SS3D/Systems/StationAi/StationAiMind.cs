@@ -284,7 +284,7 @@ namespace SS3D.Systems.StationAi
 
         private string Situation(List<StationAiCaller> callers, StationAiSighting? company)
         {
-            StringBuilder text = new($"The shift is at {StationAiLog.Clock(_now)}. You have full power. ");
+            StringBuilder text = new($"The shift is {StationAiLog.Clock(_now)} old. You have full power. ");
             foreach (IStationSense sense in _senses)
                 foreach (string standing in sense.Standing) text.Append('\n').Append(standing);
             text.Append('\n');

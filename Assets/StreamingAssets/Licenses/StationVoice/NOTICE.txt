@@ -1,0 +1,12 @@
+The station AI's voice in SS3D: Supertonic 3, by Supertone Inc.
+https://huggingface.co/Supertone/supertonic-3
+
+The model is licensed under the BigScience Open RAIL-M License (MODEL-LICENSE.txt). Its code and the other files are under
+the MIT License (LICENSE).
+
+The model, and any derivative of it, is subject to paragraph 5 and Attachment A of that licence: the use restrictions. By
+using these files you agree to them, and anyone you pass the files on to has to agree to them too.
+
+Changes: converted to ONNX and quantized to 8-bit by the sherpa-onnx project
+(release tts-models, sherpa-onnx-supertonic-3-tts-int8-2026-05-11), then repacked as a zip by SS3D without its README.
+Supertone and sherpa-onnx do not endorse SS3D.

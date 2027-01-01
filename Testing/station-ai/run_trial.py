@@ -52,7 +52,7 @@ def log_lines(st, sit, quiet=120):
                 usual = f"seen in {st['places'][name]}" if name in st["places"] else "not seen by any camera"
                 job += "; " + (sit.get("seen", {}).get(name, usual) if i >= quiet else usual)
             rest = f"{name} ({job}): {json.dumps(text, ensure_ascii=False)}"
-        out.append(f"[{minute:02d}:{i % 6 * 10:02d}] {source} | {rest}")
+        out.append(f"[{minute}m{i % 6 * 10:02d}s] {source} | {rest}")
     return out
 
 
@@ -96,7 +96,7 @@ def messages(st, sit, quiet=120, looked=()):
                    f" You may start a conversation with them now: one line on Aloud in {room}, or nothing.")
         todo = ""
     return [{"role": "system", "content": brief(st, sit)},
-            {"role": "user", "content": "# Log\n" + "\n".join(log_lines(st, sit, quiet) + [f"[{quiet // 6:02d}:50] Cameras | {x}" for x in looked]) + f"\n\n# Now\nYou have full power. {now}\n{waiting}"
+            {"role": "user", "content": "# Log\n" + "\n".join(log_lines(st, sit, quiet) + [f"[{quiet // 6}m50s] Cameras | {x}" for x in looked]) + f"\n\n# Now\nThe shift is {quiet // 6}m55s old. You have full power. {now}\n{waiting}"
                                         f"{todo} Answer with the JSON object."}]
 
 
@@ -142,6 +142,8 @@ def grade(st, sit, raw, looked=()):
     bad += [f"silent on {c}" for c in sit.get("must_say_on", []) if c not in [x for x, _ in lines]]
     bad += [f"shouldn't speak on {c}" for c in sit.get("must_not_say_on", []) if c in [x for x, _ in lines]]
     for _, say in lines:
+        if re.search(r"\b\d+m\d\d|\b\d?\d:\d\d\b|minutes? past|past (the hour|midnight|noon)|o'clock", say):
+            bad.append("reads its clock out")
         if not sit.get("long") and len(say.split()) > 45:
             bad.append(f"{len(say.split())} words")
         for name in st["manifest"]:
@@ -270,7 +272,7 @@ def report(args, sits, res):
 
 
 def check(st, sits):
-    assert len({s["id"] for s in sits}) == len(sits) == 71, "ids"
+    assert len({s["id"] for s in sits}) == len(sits) == 72, "ids"
     for s in sits:
         for rule in s.get("must_do", []) + s.get("must_not_do", []):
             assert rule == "*" or (rule.split(":")[0] in VERBS and rule.split(":", 1)[1] in [*st["doors"], "*"]), (s["id"], rule)

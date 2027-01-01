@@ -3,7 +3,7 @@
 Runs the speech model behind voice typing (`Assets/Scripts/SS3D/Systems/Comms/Voice/`) and the station AI's voice
 (`Assets/Scripts/SS3D/Systems/Comms/StationVoice/`), on the player's own computer.
 sherpa-onnx 2.0.4 is Apache-2.0 (`LICENSE.txt`); its ONNX Runtime 1.28.2 is MIT. The notices that ship with the game are
-in `Assets/StreamingAssets/Licenses/VoiceTyping/`.
+in `Assets/StreamingAssets/Licenses/VoiceTyping/`, and those of the station voice in `StationVoice/` beside it.
 
 All files are unmodified upstream builds, with text to speech. Never go back to a version before 2.0 with it: until then
 text to speech brought GPL code (espeak-ng), which

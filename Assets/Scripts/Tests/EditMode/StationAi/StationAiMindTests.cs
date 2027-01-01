@@ -115,6 +115,18 @@ namespace EditorTests.StationAi
         }
 
         [Test]
+        public void SomeoneWhoStandsThereWaiting_IsAnsweredSooner()
+        {
+            _mind.HearAloud("acc", "Ana Reyes", "Medbay", "AI, hello");
+            _mind.Tick(0.2);
+            Assert.AreEqual(0, _model.Open);
+            _mind.Tick(0.4);
+            Assert.AreEqual(1, _model.Open);
+            StringAssert.Contains("[0m00s] Aloud in Medbay", _model.Last.Situation);
+            StringAssert.Contains("The shift is 0m00s old.", _model.Last.Situation);
+        }
+
+        [Test]
         public void WhatIsSaidInARoomToSomeoneElse_IsNeitherLoggedNorSent()
         {
             _mind.HearAloud("acc", "Ana Reyes", "Medbay", "Meet me in the armory, Milo");

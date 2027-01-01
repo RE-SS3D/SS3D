@@ -2,6 +2,7 @@ using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
+using SS3D.Systems.Comms.Voice;
 using SS3D.Systems.Settings;
 using System;
 using System.IO;
@@ -12,33 +13,55 @@ namespace SS3D.Systems.Comms.StationVoice
 {
     /// <summary>
     /// Client: the station AI's voice, which reads announcements out loud (comms.md §8). Only the text crosses the
-    /// network; each player's own machine speaks it, with the model in <c>persistentDataPath/StationVoiceModel</c>.
+    /// network; each player's own machine speaks it, on threads of its own, with the model in
+    /// <c>persistentDataPath/StationVoiceModel</c>, which the player fetches once in the settings (<see cref="ModelDownload"/>).
     /// Without that model, or with the setting off, announcements sound as they always did.
     /// </summary>
     [ProcessScoped("text-to-speech service, process-wide")]
     public sealed class StationVoiceSubSystem : SubSystem
     {
+        public const int ModelMegabytes = 126;
+        private const string ModelUrl = "https://github.com/RE-SS3D/SS3D/releases/download/station-voice-1/ss3d-station-voice-1.zip";
+        private const string ModelSha256 = "938645f173f7a792d1d99253992d0154bea799436378330ee3469930939b3a0b";
+
         private StationVoiceSynthesizer _synthesizer;
+        private Exception _loggedDownloadError;
+        private bool _wasDownloading;
         private PlayerSettingsSubSystem _settings;
         private bool _loading;
 
         /// <summary>Whether the voice's model is on this machine; without it the station doesn't speak.</summary>
         public bool IsModelInstalled { get; private set; }
 
+        /// <summary>Gets the voice; the settings start it and show how far it is.</summary>
+        public VoiceModelDownload ModelDownload { get; private set; }
+
+        /// <summary>The voice's licence, with the rules its users agree to.</summary>
+        public static string LicencePath => Path.Combine(UnityEngine.Application.streamingAssetsPath, "Licenses/StationVoice/MODEL-LICENSE.txt");
+
         private bool IsOn => IsModelInstalled && _settings != null && _settings.Settings.Voice.StationVoice;
 
         /// <summary>Starts speaking a line in the background, or returns null when the voice is off. Never throws; a failed line is empty.</summary>
         public Task<(float[] Samples, int Rate)> Prepare(string text) => IsOn && !string.IsNullOrWhiteSpace(text) ? Speak(text) : null;
 
+        /// <summary>The same, sentence by sentence, for a line that should begin as soon as it can.</summary>
+        public StationVoiceLine PrepareInParts(string text) => IsOn && !string.IsNullOrWhiteSpace(text) ? _synthesizer.SpeakInParts(text) : null;
+
+        /// <summary>For a line that came out without all of its sound.</summary>
+        public void Report(Exception error) => Log.Error(this, error, "Station voice: a line failed", Logs.ClientOnly);
+
         protected override void OnAwake()
         {
             base.OnAwake();
-            _synthesizer = new StationVoiceSynthesizer(Path.Combine(UnityEngine.Application.persistentDataPath, "StationVoiceModel"));
+            string folder = Path.Combine(UnityEngine.Application.persistentDataPath, "StationVoiceModel");
+            _synthesizer = new StationVoiceSynthesizer(folder);
+            ModelDownload = new VoiceModelDownload(folder, ModelUrl, ModelSha256);
             IsModelInstalled = _synthesizer.IsInstalled;
         }
 
         protected override void OnDestroyed()
         {
+            ModelDownload.Dispose();
             // Off the main thread: it waits for a line that is still being spoken.
             StationVoiceSynthesizer synthesizer = _synthesizer;
             Task.Run(synthesizer.Dispose);
@@ -47,11 +70,21 @@ namespace SS3D.Systems.Comms.StationVoice
 
         private void Update()
         {
+            FollowDownload();
             if (_settings == null && !SubSystems.TryGet(out _settings)) return;
             if (_loading || !IsOn) return;
 
             _loading = true;
             Load();
+        }
+
+        private void FollowDownload()
+        {
+            if (_wasDownloading && !ModelDownload.IsRunning) IsModelInstalled = _synthesizer.IsInstalled;
+            _wasDownloading = ModelDownload.IsRunning;
+            if (ModelDownload.Error == _loggedDownloadError) return;
+            _loggedDownloadError = ModelDownload.Error;
+            if (_loggedDownloadError != null) Log.Warning(this, _loggedDownloadError, "Station voice: the voice didn't download", Logs.ClientOnly);
         }
 
         private async void Load()

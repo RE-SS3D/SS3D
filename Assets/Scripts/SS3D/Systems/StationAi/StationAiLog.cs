@@ -72,10 +72,11 @@ namespace SS3D.Systems.StationAi
         /// <summary>For when no summary can be had: the oldest <paramref name="count"/> entries go.</summary>
         public void DropOldest(int count) => ReplaceOldest(count, _summary);
 
+        /// <summary>"5m07s" into the shift. Written as 05:07, the model read it as a time of day.</summary>
         public static string Clock(double seconds)
         {
             int whole = (int)Math.Max(0, seconds);
-            return $"{whole / 60:00}:{whole % 60:00}";
+            return $"{whole / 60}m{whole % 60:00}s";
         }
 
         private void Add(double seconds, string text)

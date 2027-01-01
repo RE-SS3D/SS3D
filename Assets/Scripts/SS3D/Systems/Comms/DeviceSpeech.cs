@@ -1,6 +1,4 @@
-using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using Coimbra;
 using SS3D.Core;
 using SS3D.Systems.Audio;
@@ -45,7 +43,10 @@ namespace SS3D.Systems.Comms
             _voiceParent = voiceParent;
         }
 
-        internal bool IsSpeaking => _voice != null && _voice.Source.isPlaying;
+        /// <summary>From a line's first sentence to its last, also while the next one is still being made.</summary>
+        internal bool IsSpeaking => IsSounding || _lines.Exists(line => line.HasBegun && line.Voice != null);
+
+        private bool IsSounding => _voice != null && _voice.Source.isPlaying;
 
         internal void Hear(DeviceSpeechMessage message, Entity viewer, float now)
         {
@@ -60,7 +61,7 @@ namespace SS3D.Systems.Comms
                 Heard = tier,
                 Start = now,
                 Seed = message.Text.GetHashCode(),
-                Voice = voice != null ? voice.Prepare(message.Text) : null,
+                Voice = voice != null ? voice.PrepareInParts(message.Text) : null,
             });
         }
 
@@ -69,19 +70,31 @@ namespace SS3D.Systems.Comms
             bool isSpeaking = IsSpeaking;
             foreach (Line line in _lines)
                 if (IsTextDue(line.Voice != null, isSpeaking, now - line.Start)) Show(line, now);
-            _lines.RemoveAll(line => line.IsShown && now >= line.Expiry && (line.Voice == null || now - line.Start > LatestStart));
-            if (isSpeaking) return;
+            _lines.RemoveAll(line => line.IsShown && now >= line.Expiry && (line.Voice == null || (!line.HasBegun && now - line.Start > LatestStart)));
+            if (IsSounding) return;
             DropClip();
             foreach (Line line in _lines)
             {
                 if (line.Voice == null) continue;
-                bool isLate = now - line.Start > LatestStart;
+                if (!line.HasBegun && now - line.Start > LatestStart)
+                {
+                    line.Hush();
+                    Show(line, now);
+                    continue;
+                }
+
                 // In the order they were said: a later line waits for this one to be ready.
-                if (!line.Voice.IsCompleted && !isLate) return;
-                (float[] samples, int rate) = isLate ? (Array.Empty<float>(), 0) : line.Voice.Result;
-                line.Voice = null;
+                StationVoiceLine voice = line.Voice;
+                if (!voice.TryTake(out float[] samples, out int rate)) return;
+                if (voice.IsDone)
+                {
+                    line.Voice = null;
+                    if (voice.Error != null && SubSystems.TryGet(out StationVoiceSubSystem station)) station.Report(voice.Error);
+                }
+
                 Show(line, now);
-                if (samples.Length == 0) continue;
+                if (samples.Length == 0) return;
+                line.HasBegun = true;
                 Play(line, samples, rate, now);
                 return;
             }
@@ -132,7 +145,7 @@ namespace SS3D.Systems.Comms
         {
             if (_voice != null && _voice.Source != null) _voice.Source.Stop();
             DropClip();
-            foreach (Line line in _lines) line.Voice = null;
+            foreach (Line line in _lines) line.Hush();
         }
 
         private void Show(Line line, float now)
@@ -186,8 +199,16 @@ namespace SS3D.Systems.Comms
             public float Expiry;
             public int Seed;
 
-            /// <summary>The spoken line in the making; null once it was played, or when it stays text.</summary>
-            public Task<(float[] Samples, int Rate)> Voice;
+            /// <summary>The spoken line in the making; null once its last sentence plays, or when it stays text.</summary>
+            public StationVoiceLine Voice;
+            /// <summary>Its first sentence has been heard.</summary>
+            public bool HasBegun;
+
+            public void Hush()
+            {
+                Voice?.Stop();
+                Voice = null;
+            }
         }
     }
 }

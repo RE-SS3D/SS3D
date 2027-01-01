@@ -11,7 +11,7 @@ A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-
 
 **A turn, all on the server:**
 1. `CommsSubSystem.BroadcastCommsMessage` raises `CommsLineSent` for every radio line and announcement. `StationAiSubSystem` passes on General, Command and the departments' channels, and announcements. OOC, LOOC, dead chat, admin help, Syndicate and CentCom never reach it.
-2. `StationAiMind.Hear` writes the line to `StationAiLog`. `StationAiAttention` decides whether it wakes the AI: "AI" or its name, or the same person on the same channel within 20 s of its reply. It waits 1 s for others, then one call runs at a time.
+2. `StationAiMind.Hear` writes the line to `StationAiLog`. `StationAiAttention` decides whether it wakes the AI: "AI" or its name, or the same person on the same channel within 20 s of its reply. It waits 1 s for others (0.3 s in a room), then one call runs at a time.
 3. The request is the brief (`Resources/StationAi/Brief.txt`, stable, so the service's cache covers it), the log, and what is happening now. Past 24,000 characters the log's oldest half is summarised by a second call.
 4. The JSON answer is checked line by line (`StationAiMind.RefusalOf`): a channel it hears, where it was asked or one warning beside the answer, not too long, no blocked word. A refusal goes into the log, so the AI knows.
 5. Doors come before words (`WorkDoors`): each order runs through `StationAiDoors.Do`, which checks the door as it is at that moment. If one fails, nothing is said; the model is asked again (twice at most) with the outcome in the log.

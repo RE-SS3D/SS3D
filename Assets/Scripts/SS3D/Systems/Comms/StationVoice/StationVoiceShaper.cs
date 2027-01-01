@@ -19,6 +19,9 @@ namespace SS3D.Systems.Comms.StationVoice
         private const float HighestPitch = 220f;
         private const float FrameSeconds = 0.01f;
         private const float SilenceLevel = 0.006f;
+        /// <summary>What <see cref="Trim"/> leaves of the silence before and after.</summary>
+        private const float StartSeconds = 1f / 30f;
+        private const float EndSeconds = 1f / 12f;
         private const float Loudness = 0.12f;
         /// <summary>Shorter silences are the closed lips of a "p" or "b", not a pause.</summary>
         private const int ShortestPauseFrames = 12;
@@ -40,10 +43,35 @@ namespace SS3D.Systems.Comms.StationVoice
             string line = text.Trim();
             for (int i = 0; i < line.Length - 1; i++)
             {
-                if (line[i] is '.' or '!' or '?' && char.IsWhiteSpace(line[i + 1])) ends.Add((i + 1f) / line.Length);
+                if (line[i] is '.' or '!' or '?' && char.IsWhiteSpace(line[i + 1]) && !IsAbbreviation(line, i)) ends.Add((i + 1f) / line.Length);
             }
 
             return ends;
+        }
+
+        /// <summary>Its sentences, each to be spoken on its own.</summary>
+        public static List<string> Sentences(string text)
+        {
+            string line = text.Trim();
+            List<string> sentences = new();
+            int from = 0;
+            foreach (float end in SentenceEnds(line))
+            {
+                int to = (int)Math.Round(end * line.Length);
+                sentences.Add(line.Substring(from, to - from).Trim());
+                from = to;
+            }
+
+            sentences.Add(line.Substring(from).Trim());
+            return sentences;
+        }
+
+        /// <summary>A shaped sentence with the pause after it, for when another one follows.</summary>
+        public static float[] WithPause(float[] samples, int rate)
+        {
+            float[] output = new float[samples.Length + (int)((PauseSeconds - EndSeconds - StartSeconds) * rate)];
+            Array.Copy(samples, output, samples.Length);
+            return output;
         }
 
         /// <summary>
@@ -283,6 +311,15 @@ namespace SS3D.Systems.Comms.StationVoice
             return smooth;
         }
 
+        /// <summary>The full stop of "Dr. Reyes" or of an initial.</summary>
+        private static bool IsAbbreviation(string line, int stop)
+        {
+            if (line[stop] != '.') return false;
+            int from = stop;
+            while (from > 0 && char.IsLetter(line[from - 1])) from--;
+            return line.Substring(from, stop - from) is "Dr" or "Mr" or "Mrs" or "Ms" or "St" or { Length: 1 };
+        }
+
         private static float Median(float[] pitch)
         {
             List<float> voiced = new();
@@ -302,8 +339,8 @@ namespace SS3D.Systems.Comms.StationVoice
             while (first < last && Math.Abs(samples[first]) < SilenceLevel) first++;
             while (last > first && Math.Abs(samples[last]) < SilenceLevel) last--;
 
-            first = Math.Max(0, first - rate / 30);
-            last = Math.Min(samples.Length, last + rate / 12);
+            first = Math.Max(0, first - (int)(rate * StartSeconds));
+            last = Math.Min(samples.Length, last + (int)(rate * EndSeconds));
             float[] trimmed = new float[last - first];
             Array.Copy(samples, first, trimmed, 0, trimmed.Length);
             return trimmed;

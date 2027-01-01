@@ -1,5 +1,6 @@
 using SherpaOnnx;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -12,6 +13,8 @@ namespace SS3D.Systems.Comms.StationVoice
         /// <summary>Voice 9 of Supertonic 3 (owner, 2026-12-31).</summary>
         private const int Speaker = 9;
         private const float Speed = 0.9f;
+        /// <summary>A sentence on its own comes out faster than inside a line; this gives it the same pace (measured).</summary>
+        private const float SentenceSpeed = 0.84f;
         private const int Threads = 2;
 
         private static readonly string[] Files =
@@ -44,27 +47,36 @@ namespace SS3D.Systems.Comms.StationVoice
         /// <summary>The spoken line, mono; empty when there is nothing to say.</summary>
         public Task<(float[] Samples, int Rate)> SpeakAsync(string text) => Task.Run(() =>
         {
-            lock (_gate)
-            {
-                if (!EnsureLoaded()) return (Array.Empty<float>(), 0);
-
-                OfflineTtsGenerationConfig config = new() { Sid = Speaker, Speed = Speed, NumSteps = _steps };
-                config.Extra["lang"] = "en";
-                // The whole line at once: a sentence on its own comes out faster.
-                OfflineTtsGeneratedAudio audio = _tts.GenerateWithConfig(text, config, null);
-                try
-                {
-                    float[] samples = audio.Samples;
-                    return samples.Length == 0
-                        ? (Array.Empty<float>(), 0)
-                        : (StationVoiceShaper.Shape(samples, audio.SampleRate, text), audio.SampleRate);
-                }
-                finally
-                {
-                    audio.Dispose();
-                }
-            }
+            lock (_gate) return Make(text, Speed);
         });
+
+        /// <summary>The line sentence by sentence, in order, so that it can begin while the rest is still being made.</summary>
+        public StationVoiceLine SpeakInParts(string text)
+        {
+            List<string> sentences = StationVoiceShaper.Sentences(text);
+            StationVoiceLine line = new(sentences.Count);
+            Task.Run(() =>
+            {
+                for (int i = 0; i < sentences.Count; i++)
+                {
+                    try
+                    {
+                        // The gate is let go between sentences, so that an urgent line doesn't wait for a whole one.
+                        lock (_gate)
+                        {
+                            (float[] samples, int rate) = line.IsStopped ? (Array.Empty<float>(), 0) : Make(sentences[i], SentenceSpeed);
+                            bool isLast = i == sentences.Count - 1;
+                            line.Finish(i, isLast || samples.Length == 0 ? samples : StationVoiceShaper.WithPause(samples, rate), rate);
+                        }
+                    }
+                    catch (Exception exception)
+                    {
+                        line.Fail(i, exception);
+                    }
+                }
+            });
+            return line;
+        }
 
         public void Dispose()
         {
@@ -73,6 +85,26 @@ namespace SS3D.Systems.Comms.StationVoice
                 _disposed = true;
                 _tts?.Dispose();
                 _tts = null;
+            }
+        }
+
+        private (float[] Samples, int Rate) Make(string text, float speed)
+        {
+            if (!EnsureLoaded()) return (Array.Empty<float>(), 0);
+
+            OfflineTtsGenerationConfig config = new() { Sid = Speaker, Speed = speed, NumSteps = _steps };
+            config.Extra["lang"] = "en";
+            OfflineTtsGeneratedAudio audio = _tts.GenerateWithConfig(text, config, null);
+            try
+            {
+                float[] samples = audio.Samples;
+                return samples.Length == 0
+                    ? (Array.Empty<float>(), 0)
+                    : (StationVoiceShaper.Shape(samples, audio.SampleRate, text), audio.SampleRate);
+            }
+            finally
+            {
+                audio.Dispose();
             }
         }
 

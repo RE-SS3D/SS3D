@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using SS3D.Systems.Comms;
+using SS3D.Systems.Comms.StationVoice;
 using UnityEngine;
 
 namespace EditorTests
@@ -21,6 +22,26 @@ namespace EditorTests
         [TestCase(false, false, 0f, true, Description = "no voice: at once")]
         public void TheWordsShowAsTheVoiceBegins(bool hasVoiceComing, bool isSpeaking, float waited, bool isDue) =>
             Assert.AreEqual(isDue, DeviceSpeech.IsTextDue(hasVoiceComing, isSpeaking, waited));
+
+        [Test]
+        public void ALineBeginsBeforeItsEndIsMade_AndAFailedSentenceIsSkipped()
+        {
+            StationVoiceLine line = new(3);
+            Assert.IsFalse(line.TryTake(out _, out _));
+            line.Finish(0, new[] { 1f }, 100);
+            Assert.IsTrue(line.TryTake(out float[] samples, out int rate));
+            Assert.AreEqual((1, 100), (samples.Length, rate));
+            Assert.IsFalse(line.TryTake(out _, out _), "the second isn't ready");
+            line.Finish(2, new[] { 1f, 2f }, 100);
+            Assert.IsFalse(line.TryTake(out _, out _), "in order");
+            line.Fail(1, new System.InvalidOperationException("no sound"));
+            Assert.IsTrue(line.TryTake(out samples, out _));
+            Assert.IsEmpty(samples);
+            Assert.AreEqual("no sound", line.Error.Message);
+            Assert.IsTrue(line.TryTake(out samples, out _));
+            Assert.AreEqual(2, samples.Length);
+            Assert.IsTrue(line.IsDone);
+        }
 
         [Test]
         public void SomeoneNearSeveral_HearsTheNearest_AndNobodyOutOfReach()

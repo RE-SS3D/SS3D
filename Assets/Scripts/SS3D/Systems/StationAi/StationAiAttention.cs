@@ -14,6 +14,8 @@ namespace SS3D.Systems.StationAi
         public const double ConversationSeconds = 20;
         /// <summary>Seconds it waits after the first line that wakes it, for others to join.</summary>
         public const double GatherSeconds = 1;
+        /// <summary>The same for someone who speaks to it in a room: they stand there waiting.</summary>
+        public const double GatherAloudSeconds = 0.3;
         public const int AnswersPerPersonPerMinute = 6;
         public const int CallsPerMinute = 20;
         /// <summary>Times a minute the station's alarms alone may wake it; the rest wait together.</summary>
@@ -27,7 +29,7 @@ namespace SS3D.Systems.StationAi
         private readonly Queue<double> _calls = new();
         private readonly List<StationAiCaller> _waiting = new();
         private readonly Queue<double> _alarms = new();
-        private double _since;
+        private double _readyAt;
         private bool _hasAlarm;
 
         public StationAiAttention(string name)
@@ -53,7 +55,8 @@ namespace SS3D.Systems.StationAi
             bool waiting = _waiting.Exists(other => other.Account == caller.Account);
             if (!waiting && times.Count >= AnswersPerPersonPerMinute) return false;
             if (!waiting) times.Enqueue(now);
-            if (_waiting.Count == 0 && !_hasAlarm) _since = now;
+            double readyAt = now + (Conversation(caller.Channel) == StationAiMind.Aloud ? GatherAloudSeconds : GatherSeconds);
+            _readyAt = _waiting.Count == 0 && !_hasAlarm ? readyAt : Math.Min(_readyAt, readyAt);
             if (!_waiting.Exists(other => other.Account == caller.Account && other.Channel == caller.Channel)) _waiting.Add(caller);
             return true;
         }
@@ -61,14 +64,14 @@ namespace SS3D.Systems.StationAi
         /// <summary>The station's equipment reported a danger: it wakes at once, though nobody spoke to it.</summary>
         public void Alarm(double now)
         {
-            _since = now - GatherSeconds;
+            _readyAt = now;
             _hasAlarm = true;
         }
 
         /// <summary>Its warning failed: it wakes again, after a moment for the service to recover.</summary>
         public void AlarmAgain(double now)
         {
-            if (_waiting.Count == 0 && !_hasAlarm) _since = now;
+            if (_waiting.Count == 0 && !_hasAlarm) _readyAt = now + GatherSeconds;
             _hasAlarm = true;
         }
 
@@ -76,7 +79,7 @@ namespace SS3D.Systems.StationAi
         public List<StationAiCaller> TakeReady(double now, out bool hasAlarm)
         {
             hasAlarm = false;
-            if ((_waiting.Count == 0 && !_hasAlarm) || now - _since < GatherSeconds) return null;
+            if ((_waiting.Count == 0 && !_hasAlarm) || now < _readyAt) return null;
             Forget(_alarms, now);
             if (_waiting.Count == 0 && _alarms.Count >= AlarmsPerMinute) return null;
             Forget(_calls, now);
