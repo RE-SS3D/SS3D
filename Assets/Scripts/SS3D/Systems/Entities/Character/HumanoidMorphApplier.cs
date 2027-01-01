@@ -27,6 +27,9 @@ namespace SS3D.Systems.Entities.Character
                 ["muscle"] = Muscle,
             };
 
+        private static readonly IReadOnlyList<string> SliderShapes =
+            new[] { Female, Breasts, Fat, Muscle, Jaw, JawWide, JawThin };
+
         /// <summary>
         /// Applies body morphs. Values are 0–1. Jaw is bipolar (0 = thin, 0.5 = neutral, 1 = wide).
         /// Height scales <paramref name="heightTarget"/> (default: the root) uniformly; there is no
@@ -74,18 +77,20 @@ namespace SS3D.Systems.Entities.Character
         }
 
         /// <summary>
-        /// Gives <paramref name="style"/>, hair or a beard just spawned on <paramref name="root"/>, the shape-key weights
-        /// the body under <paramref name="root"/> already has.
+        /// Gives <paramref name="style"/>, hair or a beard just spawned on <paramref name="root"/>, the slider weights
+        /// the body under <paramref name="root"/> already has. A style's other shapes (<c>Hat</c>, <c>Mask</c>) stay as its
+        /// prefab has them, whatever the hair built into <c>Human.prefab</c> or a worn mesh has.
         /// </summary>
         public static void CopyWeights(GameObject root, GameObject style)
         {
             SkinnedMeshRenderer[] body = root.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             foreach (SkinnedMeshRenderer renderer in style.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
-                Mesh mesh = renderer.sharedMesh;
-                for (int i = 0; mesh != null && i < mesh.blendShapeCount; i++)
+                if (renderer.sharedMesh == null) continue;
+                foreach (string shapeName in SliderShapes)
                 {
-                    renderer.SetBlendShapeWeight(i, BodyWeight(body, mesh.GetBlendShapeName(i)));
+                    int index = renderer.sharedMesh.GetBlendShapeIndex(shapeName);
+                    if (index >= 0) renderer.SetBlendShapeWeight(index, BodyWeight(body, shapeName));
                 }
             }
         }
