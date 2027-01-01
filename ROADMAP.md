@@ -19,7 +19,7 @@ runs side by side, and regular public playtests try out whatever is new.
 | [Bodies and senses](#bodies-and-senses) | Move, fight, carry and get hurt as a physical body, and know only what you can see and hear | 3 of 10 done, 7 partial |
 | [Crew life](#crew-life) | Hold a job other people rely on, get paid, eat, drink, trade and keep the place running | 2 of 11 done, 9 partial |
 | [The story of a round](#the-story-of-a-round) | Traitors and operatives, arrests, disasters, and an evacuation that ends it | 3 of 9 done, 5 partial |
-| [Playing together](#playing-together) | Download a release, join a server that's always up, and build your own station | 3 of 8 done, 4 partial |
+| [Playing together](#playing-together) | Download a release, join a server that's always up, and build your own station | 3 of 8 done, 5 partial |
 
 What already works, system by system, is in the
 [coverage table](Documents/architecture/INDEX.md#coverage-table).
@@ -380,7 +380,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Admin tools** | Admins can see what's going on and unstick a round |
 | 🟡 | **Map editor** | Build your own station inside the game and play on it right away |
 | 🟡 | **Maps from testers** | Hand in your station, and it can become one of the maps everyone plays |
-| ⬜ | **Server list** | Find a server in the game instead of on Discord |
+| 🟡 | **Server list** | Find a server in the game instead of on Discord |
 
 ## Jobs
 

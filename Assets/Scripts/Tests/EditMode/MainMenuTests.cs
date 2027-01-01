@@ -182,6 +182,57 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual("My box", MainMenuServers.Present(server, Reply(9, 2, 16), false, 9).Name);
         }
 
+        // Guards: builds ship these addresses, so a typo or a bare IP address can't be fixed for players who have the build.
+        [Test]
+        public void OfficialServers_AreJoinableHostNames_WithTheirOwnLabels()
+        {
+            RecentServer[] official = MainMenuServers.Official();
+            Assert.IsNotEmpty(official);
+            CollectionAssert.AllItemsAreUnique(System.Array.ConvertAll(official, server => server.Id));
+            foreach (RecentServer server in official)
+            {
+                Assert.IsNotEmpty(server.Name);
+                Assert.IsTrue(MainMenuAddress.TryParse(server.Address, 1, out string host, out ushort port, out string error), error);
+                Assert.AreEqual(server.Host, host);
+                Assert.AreEqual(server.Port, port);
+                Assert.IsFalse(IPAddress.TryParse(server.Host, out _), $"{server.Host} is an address, not a name");
+            }
+        }
+
+        [Test]
+        public void OfficialServer_IsListedOnce_AndTheRememberedRowKeepsItsToken()
+        {
+            MainMenuState state = new();
+            RecentServer official = MainMenuServers.Official()[0];
+            Assert.IsNotNull(MainMenuServers.Find(state, official.Id), "listed before the first join");
+            Assert.IsNull(MainMenuServers.Find(state, "nowhere.example:1151"));
+
+            state.Remember(official.Host, (ushort)official.Port, "Reported").AdminToken = "secret";
+            Assert.AreEqual(1, MainMenuServers.Listed(state).FindAll(server => server.Id == official.Id).Count);
+            Assert.AreEqual("secret", MainMenuServers.Find(state, official.Id).AdminToken);
+
+            state.Recent.Clear();
+            Assert.AreEqual("", MainMenuServers.Find(state, official.Id).AdminToken, "removing the row forgets the token, not the server");
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ServerList_OnAFirstLaunch_PutsThePublicServerFirst(bool firstLaunch)
+        {
+            MainMenuServerPresentation server = new() { Id = "official", Name = "Official", State = MainMenuServerState.Compatible };
+            MainMenuView view = new(Resources.Load<MainMenuAssetCatalog>(MainMenuAssetPaths.ResourcesCatalogName));
+            view.Present(new MainMenuPresentation
+            {
+                Screen = MainMenuScreen.Servers, PlayerName = "tester", FirstLaunch = firstLaunch,
+                PublicList = MainMenuPublicListState.Populated, Public = new[] { server },
+            });
+            VisualElement content = view.Root.Q("server-content");
+            VisualElement card = content.Q("server-official");
+            Assert.IsNotNull(card);
+            Assert.AreEqual(firstLaunch ? 0 : content.childCount - 1, content.IndexOf(card.parent));
+            Assert.AreEqual(firstLaunch, card.Q(className: "main-menu__button--accent") != null, "the first join is the default action");
+        }
+
         [TestCase("sandbox.example", "sandbox.example", 1151)]
         [TestCase(" 10.0.0.5:7777 ", "10.0.0.5", 7777)]
         [TestCase("[::1]:7000", "::1", 7000)]
@@ -244,6 +295,27 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual("typed", server.AdminToken, "written once the login is accepted");
             Assert.AreEqual("Reported", server.Name);
             Assert.AreSame(server, state.Recent[0]);
+        }
+
+        [Test]
+        public void JoinAttempt_RefusedByAnOfficialServer_ShowsTheReasonOnItsPublicRow_AndSavesNothing()
+        {
+            MainMenuState state = new();
+            RecentServer[] official = MainMenuServers.Official();
+            System.Collections.Generic.Dictionary<string, ServerStatusResult> results = new();
+            MainMenuJoinAttempt join = new(official[0].Host, (ushort)official[0].Port, official[0].Name, "");
+
+            Assert.IsFalse(join.RecordRefusal(state, "The server is full.", "21:00"));
+            MainMenuServerPresentation[] rows = MainMenuServers.PresentOfficial(results, 1, join);
+            Assert.AreEqual("The server is full.", rows[0].Refusal);
+            Assert.AreEqual("21:00", rows[0].RefusalTime);
+            Assert.AreEqual("", rows[1].Refusal, "only on the server that refused");
+            Assert.IsNotNull(MainMenuServers.Find(state, join.Id), "so the address field does not show it");
+            Assert.IsEmpty(state.Recent, "a refused join saves nothing");
+
+            join.Complete(state, "");
+            Assert.AreEqual("", MainMenuServers.PresentOfficial(results, 1, join)[0].Refusal, "cleared once a join works");
+            Assert.AreEqual("", MainMenuServers.PresentOfficial(results, 1, null)[0].Refusal, "nothing joined yet");
         }
 
         [Test]
