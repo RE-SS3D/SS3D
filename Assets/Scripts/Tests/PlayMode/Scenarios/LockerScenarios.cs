@@ -369,6 +369,36 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator ASkeleton_IsShutInLikeACorpse_AndSomeoneDustedInThere_LeavesAsh()
+        {
+            yield return PlaceLocker();
+            yield return Open();
+            EntitySubSystem entities = SubSystems.Get<EntitySubSystem>();
+            Vector3 before = OnDeck(_locker.transform.position + (Front * 0.9f));
+            Entity first = entities.ServerSpawnCombatDummy(before, Quaternion.LookRotation(-Front));
+            yield return Hold(0.5f);
+            Assert.IsTrue(first.TryServerDust(out string refusal), refusal);
+            HumanSkeleton skeleton = Object.FindObjectsByType<HumanSkeleton>(FindObjectsSortMode.None).Single();
+            yield return WaitFor(() => !skeleton.IsStanding, "it drops", 3f);
+            yield return Hold(1f);
+            Assert.IsTrue(_locker.People.ServerTryShutIn(skeleton.gameObject), "It is put in");
+            yield return WaitFor(() => _door.IsShut && StowRegistry.IsHidden(skeleton.gameObject), "the door shuts on it", 5f);
+            _locker.ServerSetOpen(true);
+            yield return WaitFor(() => !StowRegistry.IsStowed(skeleton.gameObject), "whoever opens it finds it");
+            skeleton.NetworkObject.Despawn();
+
+            Entity second = entities.ServerSpawnCombatDummy(before, Quaternion.LookRotation(-Front));
+            yield return Hold(0.5f);
+            Assert.IsTrue(_locker.People.ServerTryShutIn(second.gameObject), "Someone else is put in");
+            yield return WaitFor(() => StowRegistry.IsHidden(second.gameObject), "out of sight", 5f);
+            Assert.IsTrue(second.TryServerDust(out refusal), refusal);
+            yield return Hold(0.5f);
+            Assert.IsEmpty(Object.FindObjectsByType<HumanSkeleton>(FindObjectsSortMode.None), "No skeleton stands through the locker");
+            Assert.IsTrue(Object.FindObjectsByType<Item>(FindObjectsSortMode.None).Any(item => item.name.StartsWith("AshPile")),
+                "Ash is left");
+        }
+
+        [UnityTest]
         public IEnumerator WalkingIntoTheOpenDoor_ShutsIt()
         {
             yield return PlaceLocker(Items.Medkit);

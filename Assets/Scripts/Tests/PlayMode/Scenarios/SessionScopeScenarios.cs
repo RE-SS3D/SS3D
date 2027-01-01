@@ -39,6 +39,13 @@ namespace SS3D.Tests
         [Order(1)]
         public IEnumerator StoppingTheRound_LeavesNoWorldStateBehind()
         {
+            // A skeleton is a body no list of people has, so nothing took it away with them.
+            Entity dusted = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(Body.transform.position + (Vector3.back * 1.5f), Quaternion.identity);
+            yield return Hold(0.5f);
+            Assert.IsTrue(dusted.TryServerDust(out string refusal), refusal);
+            yield return Hold(2f);
+            Assert.AreEqual(1, Object.FindObjectsByType<HumanSkeleton>(FindObjectsSortMode.None).Length, "A skeleton lies there");
+
             IReadOnlyList<ResetCount> before = SessionScope.LastRoundReset;
             yield return ServerHelpers.StopRound();
             RoundSubSystem rounds = SubSystems.Get<RoundSubSystem>();
@@ -48,6 +55,9 @@ namespace SS3D.Tests
                 "the round reset runs after the unload settles", 10f);
 
             List<string> failures = new();
+            if (Object.FindObjectsByType<HumanSkeleton>(FindObjectsSortMode.None).Length > 0)
+                failures.Add("The stopped round's skeleton is still there");
+
             List<string> leaks = Leaks(SessionScope.LastRoundReset);
             if (leaks.Count > 0)
                 failures.Add("Round resets found state that should already have gone:\n  " + string.Join("\n  ", leaks));

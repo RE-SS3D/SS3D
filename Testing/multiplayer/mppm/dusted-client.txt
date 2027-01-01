@@ -1,0 +1,16 @@
+# Client side of mppm:dusted: joins the running round, watches the host dusted lying down and then itself dusted standing, leaves, rejoins and finds both skeletons on the floor.
+wait_timeout 60
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+assert_dusting host
+assert_dusting own
+disconnect
+wait_seconds 5
+reconnect
+wait_connected
+assert_skeletons_lie
+disconnect

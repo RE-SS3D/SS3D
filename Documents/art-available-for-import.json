@@ -1,7 +1,7 @@
 {
-  "generated_at": "2027-01-01T15:02:20.270344+00:00",
+  "generated_at": "2027-01-01T23:14:36.172385+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1916,
+  "count": 1918,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -7123,15 +7123,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Humanoids/Reptillian/Reptillian.blend"
     },
     {
-      "name": "Skeleton.blend",
-      "stem": "skeleton",
-      "extension": "blend",
-      "category": "Models/Entities/Humanoids/Skeleton",
-      "ss3d_art_path": "Assets/Models/Entities/Humanoids/Skeleton/Skeleton.blend",
-      "import_target_path": "Assets/Art/Models/Entities/Humanoids/Skeleton/Skeleton.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Humanoids/Skeleton/Skeleton.blend"
-    },
-    {
       "name": "EngineeringCyborg.blend",
       "stem": "engineeringcyborg",
       "extension": "blend",
@@ -9868,6 +9859,15 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Botany/Cultivator.blend"
     },
     {
+      "name": "Broom.blend",
+      "stem": "broom",
+      "extension": "blend",
+      "category": "Models/Items/Functional/Tools/Custodial",
+      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/Broom.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/Broom.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/Broom.blend"
+    },
+    {
       "name": "HolographicSignProjector.blend",
       "stem": "holographicsignprojector",
       "extension": "blend",
@@ -9875,6 +9875,15 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/HolographicSignProjector.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/HolographicSignProjector.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/HolographicSignProjector.blend"
+    },
+    {
+      "name": "LightReplacer.blend",
+      "stem": "lightreplacer",
+      "extension": "blend",
+      "category": "Models/Items/Functional/Tools/Custodial",
+      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/LightReplacer.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/LightReplacer.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/LightReplacer.blend"
     },
     {
       "name": "MouseTrap.blend",
@@ -10217,6 +10226,15 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Security/Flash.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Security/Flash.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Security/Flash.blend"
+    },
+    {
+      "name": "BoxCutter.blend",
+      "stem": "boxcutter",
+      "extension": "blend",
+      "category": "Models/Items/Functional/Tools/Supply",
+      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Supply/BoxCutter.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Supply/BoxCutter.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Supply/BoxCutter.blend"
     },
     {
       "name": "Chainsaw.blend",

@@ -155,7 +155,7 @@ namespace SS3D.Systems.Health
         }
 
         // The body goes at once on every machine; what it carried stays to be thrown, and the server despawns it soon.
-        private static void Hide(GameObject body)
+        internal static void Hide(GameObject body)
         {
             foreach (Renderer renderer in body.GetComponentsInChildren<Renderer>())
             {

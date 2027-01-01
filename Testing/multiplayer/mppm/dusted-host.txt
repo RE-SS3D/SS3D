@@ -1,0 +1,15 @@
+# Guards: a remote client sees someone dusted lying down, and then itself standing, leave a skeleton in the body's own pose from the first frame drawn, hands and feet too, inside the ash; sees each drop, and finds both lying there after it rejoins (health.md §4) · Not cheaper because: the skeleton's spawn, its ragdoll state, its pose and the dust message each reach a client by a way of their own, and a host has them all at once
+# Main editor (host) side. Player2 runs dusted-client.txt.
+wait_timeout 120
+wait_connected
+wait_clients 1
+use_station testroom Extended
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 4
+dust_host_lying
+dust_client

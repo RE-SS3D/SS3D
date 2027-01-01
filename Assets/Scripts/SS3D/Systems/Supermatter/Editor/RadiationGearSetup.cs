@@ -108,7 +108,7 @@ namespace SS3D.Systems.Supermatter.Editor
             ImportedItemPrefab.Register(reference, GeigerPath, GeigerName, MapItems + "Functional/Tools");
         }
 
-        /// <summary>What a body leaves when the crystal dusts it (health.md §4); <c>HumanDusting.AshItemId</c> is its generated id.</summary>
+        /// <summary>What a burnt corpse or a dusted creature leaves (health.md §4); <c>HumanDusting.AshItemId</c> is its generated id.</summary>
         private static void BuildAsh()
         {
             Mesh mesh = ImportedItemPrefab.BakeMesh(AshArt + AshName + ".fbx", AshName, AshArt + AshName + "Mesh.asset", true,

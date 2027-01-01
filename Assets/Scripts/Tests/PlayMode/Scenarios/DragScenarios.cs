@@ -31,7 +31,7 @@ namespace SS3D.Tests
 {
     // Guards: dragging on a rope (Documents/archive/plans/drag-and-zero-g.plan.md, M15): a standing body nobody drives (SSD) trails
     // on its controller and walks out of it when its player moves, a Downed body trails and holds still with the hand
-    // reserved and can't break free, a corpse slides whole, a locker trails and slides round a wall in its way without snagging, a loose item trails and goes back to physics when let go, and a dragged corpse holds an
+    // reserved and can't break free, a corpse slides whole and a skeleton too, a locker trails and slides round a wall in its way without snagging, a loose item trails and goes back to physics when let go, and a dragged corpse holds an
     // airlock open; a hold keeps someone before the holder until it is shoved loose or struggled out of, a choke stops their breath, and a throw floors them and whoever they hit (main-hud.md §7) · Not cheaper because: the interaction's server path, the movers on the body's physics authority, the
     // furniture sweep against tile colliders and the airlock's doorway check only meet on spawned, networked objects
     [Category(TestCategories.Scenarios)]
@@ -90,6 +90,38 @@ namespace SS3D.Tests
             Assert.IsTrue(hand.Container.CanContainItem(wrench), "The hand is free again");
             yield return WaitFor(() => !dummy.GetComponent<HumanoidBodyStateMachine>().Snapshot.IsBeingDragged, "the body is let go");
             wrench.Delete();
+        }
+
+        [UnityTest]
+        public IEnumerator ASkeleton_LacksTheArmItsPersonHadLost_AndIsDraggedLikeACorpse()
+        {
+            Entity dummy = SpawnDummy(new Vector3(0f, Body.transform.position.y, -2f));
+            yield return Hold(0.5f);
+            Assert.IsTrue(dummy.GetComponent<HumanHealthController>().TrySeverZone(BodyZone.LeftArm, force: true));
+            yield return null;
+            Assert.IsTrue(dummy.TryServerDust(out string refusal), refusal);
+            HumanSkeleton skeleton = Object.FindObjectsByType<HumanSkeleton>(FindObjectsSortMode.None).Single();
+            HumanoidRigReferences bones = skeleton.GetComponent<HumanoidRigReferences>();
+            Assert.Less(bones.UpperArmLeft.lossyScale.magnitude, 0.05f, "The arm they had lost is not there");
+            Assert.Greater(bones.UpperArmRight.lossyScale.magnitude, 1f, "The other is");
+            foreach (Collider part in bones.UpperArmLeft.GetComponentsInChildren<Collider>(true))
+            {
+                Assert.IsFalse(part.enabled, $"{part.name} is not felt either");
+            }
+
+            BodyDraggable drag = skeleton.GetComponent<BodyDraggable>();
+            yield return WaitFor(() => !skeleton.IsStanding, "it drops", 3f);
+            yield return Hold(1.5f);
+            StandBeside(drag, 1f);
+            yield return Hold(0.2f);
+            Assert.IsNull(Run(skeleton.gameObject, "DragInteraction"), "An empty hand drags it");
+            yield return WaitFor(() => drag.Dragged, "the drag starts");
+            Vector3 start = drag.BodyPosition;
+            yield return WalkTo(Body.transform.position + Away(drag) * 1.6f);
+            yield return Hold(1f);
+            Assert.That(Planar(drag.BodyPosition - start), Is.GreaterThan(0.8f), "It follows on the rope");
+            Body.GetComponent<HumanoidLivingController>().CmdReleaseDrag();
+            yield return WaitFor(() => !drag.Dragged, "and is let go");
         }
 
         [UnityTest]
@@ -726,6 +758,28 @@ namespace SS3D.Tests
             yield return WalkTo(new Vector3(doorway.x + east * 3.3f, 0f, doorway.z));
             yield return WaitFor(() => !door.IsOpen, "pulled clear of the doorway, the door closes", 4f);
             Body.GetComponent<HumanoidLivingController>().CmdReleaseDrag();
+        }
+
+        [UnityTest]
+        public IEnumerator ASkeleton_InTheDoorway_HoldsTheAirlockOpen()
+        {
+            AirLockOpener door = Object.FindObjectsByType<AirLockOpener>(FindObjectsSortMode.None).Single();
+            yield return WaitFor(() => door.IsPowered, "the door's APC powers it");
+            Assert.IsTrue(door.ServerDebugHoldOpen(), "The door opens");
+            Vector3 doorway = door.transform.position;
+            Entity dummy = SpawnDummy(new Vector3(doorway.x, Body.transform.position.y, doorway.z));
+            yield return Hold(1f);
+            Assert.IsTrue(dummy.TryServerDust(out string refusal), refusal);
+            HumanSkeleton skeleton = Object.FindObjectsByType<HumanSkeleton>(FindObjectsSortMode.None).Single();
+            yield return WaitFor(() => !skeleton.IsStanding, "it drops", 3f);
+            yield return Hold(1.5f);
+            Assert.That(Mathf.Abs(skeleton.Hips.position.x - doorway.x), Is.LessThan(0.65f), "It lies in the doorway");
+
+            door.ServerCloseFromInteraction();
+            yield return Hold(1f);
+            Assert.IsTrue(door.IsOpen, "The door does not close on it");
+            skeleton.NetworkObject.Despawn();
+            yield return WaitFor(() => !door.IsOpen, "with it gone, the door closes", 4f);
         }
 
         private Entity SpawnDummy(Vector3 at) => SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(at, Quaternion.identity);

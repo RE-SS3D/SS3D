@@ -366,6 +366,9 @@ namespace SS3D.Tests
                 // A creature left alive would hunt the next scenario's body (npcs.md). With the host in it, they get a ghost.
                 else if (networkObject.TryGetComponent(out NpcActor npc))
                     NpcSubSystem.ServerDespawn(npc);
+                // Of someone the scenario dusted.
+                else if (networkObject.TryGetComponent(out HumanSkeleton _))
+                    InstanceFinder.ServerManager.Despawn(networkObject);
             }
 
             if (Body != null && Body != current && Body.IsSpawned)

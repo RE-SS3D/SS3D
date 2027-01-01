@@ -48,7 +48,7 @@ What still holds is how crew records behave, because other docs build on it: the
 
 ## 6. Permanent death & respawn
 
-**The one canonical unrecoverable state**, symmetric to health's single death trigger: the brain is gone. A corpse keeps its brain, so do a severed head and a gibbed body's remains (`health.md` §4), and any of them leaves something to work from. A body turned to ash leaves nothing. The state is physical and inspectable, the same "let the world carry the information" rule already governing everything else in this project. There's no ambiguity to roll against.
+**The one canonical unrecoverable state**, symmetric to health's single death trigger: the brain is gone. A corpse keeps its brain, so do a severed head and a gibbed body's remains (`health.md` §4), and any of them leaves something to work from. A body dusted or burnt to ash leaves nothing to work from: bare bones hold no brain. The state is physical and inspectable, the same "let the world carry the information" rule already governing everything else in this project. There's no ambiguity to roll against.
 
 **Respawn is a session mechanic, not a physical one, and this doc says so plainly** — the same honesty the comms doc already applies to OOC (§7): it's not happening in-fiction. **It's a server setting** (`round-config.md` §2), **off by default** as in SS13: a dead player watches the rest of the round as a ghost. A test server turns it on. When it's on, a ghost may, after a cooldown, **latejoin as a new character** through the lobby's ordinary latejoin (`lobby.md` §7).
 
@@ -91,7 +91,7 @@ What still holds is how crew records behave, because other docs build on it: the
 
 | Step | What happens | State |
 |---|---|---|
-| 1 | A character touches the supermatter and turns to ash | No body and no brain: the state in §6 |
+| 1 | A character touches the supermatter and is dusted | No body and no brain: the state in §6 |
 | 2 | The player watches as a ghost | On a server with respawn off, for the rest of the round |
 | 3 | On a server with respawn on, the cooldown passes | They may latejoin as a new character, a session mechanic, not an in-fiction event (§6) |
 

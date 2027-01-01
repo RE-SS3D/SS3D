@@ -50,7 +50,7 @@ An admin entering stealth observation *is* a ghost (`observer.md` §2, §3) — 
 
 ## 5. World intervention
 
-Teleport (to a player or a coordinate), spawn an item, a person, a creature or a one-off piece of furniture such as a janicart (beside the admin, never behind a wall), take control of a body, turn a player into another kind of body, heal or damage a character, kill, gib or dust any body, a person's, a creature's or a bot's (`health.md` §4; each leaves its own remains: a person's limbs and organs, a creature's blood, a machine's parts, or ash), explode one (a gib, and a blast that breaks the walls on the tiles beside it, so one by the hull opens the room to space), freeze/unfreeze — gated at Administrator (§2), a deliberate, logged escape hatch above the normal simulation.
+Teleport (to a player or a coordinate), spawn an item, a person, a creature or a one-off piece of furniture such as a janicart (beside the admin, never behind a wall), take control of a body, turn a player into another kind of body, heal or damage a character, kill, gib or dust any body, a person's, a creature's or a bot's (`health.md` §4; each leaves its own remains: a person's limbs and organs, a creature's blood, a machine's parts; dusted, a person's bones, anything else's ash), explode one (a gib, and a blast that breaks the walls on the tiles beside it, so one by the hull opens the room to space), freeze/unfreeze — gated at Administrator (§2), a deliberate, logged escape hatch above the normal simulation.
 
 **Playtest tools.** A few narrow interventions earn their place because they unstick a round without ending it: **reassign a player's job**, and **teleport a key object** (the nuke disk back to its vault, say). Same gate, same log line.
 

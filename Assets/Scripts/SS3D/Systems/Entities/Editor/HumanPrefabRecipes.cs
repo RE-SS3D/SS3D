@@ -62,6 +62,7 @@ namespace SS3D.Systems.Entities.Editor
             bool mouthAdded = MouthPresenterPrefabSetup.Wire();
             bool hairShapesCleared = BuiltInHairPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
+            bool skeletonBuilt = HumanSkeletonPrefabSetup.Wire();
 
             EditorUtility.DisplayDialog(
                 "Human Prefab Recipes",
@@ -94,6 +95,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"Handcuffs (BodyRestraint): {(restraintWired ? "wired" : "already wired")}.\n" +
                 $"Smokes between the lips (MouthPresenter): {(mouthAdded ? "added" : "already present")}.\n" +
                 $"Built-in hair's shapes: {(hairShapesCleared ? "turned off" : "already off")}.\n" +
+                $"HumanSkeleton.prefab: {(skeletonBuilt ? "built from Human.prefab" : "NOT built")}.\n" +
                 "Resynced Human.prefab against its body-part prefabs.",
                 "OK");
         }
@@ -134,6 +136,7 @@ namespace SS3D.Systems.Entities.Editor
             bool mouthAdded = MouthPresenterPrefabSetup.Wire();
             bool hairShapesCleared = BuiltInHairPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
+            bool skeletonBuilt = HumanSkeletonPrefabSetup.Wire();
 
             UnityEngine.Debug.Log(
                 $"[HumanPrefabRecipes] Removed {devHacksRemoved} dev-only component(s); " +
@@ -164,6 +167,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"fall down by choice {(fallDownWired ? "wired" : "already wired")}; " +
                 $"smokes between the lips {(mouthAdded ? "added" : "already present")}; " +
                 $"built-in hair's shapes {(hairShapesCleared ? "turned off" : "already off")}; " +
+                $"HumanSkeleton.prefab {(skeletonBuilt ? "built from Human.prefab" : "NOT built")}; " +
                 "resynced Human.prefab against its body-part prefabs.");
 
             if (UnityEngine.Application.isBatchMode)

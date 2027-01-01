@@ -11,6 +11,7 @@ using SS3D.Systems.Combat;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Systems.IngameConsoleSystem.Commands;
 using SS3D.Systems.IngameConsoleSystem.Commands.ItemCommands;
@@ -27,7 +28,7 @@ namespace SS3D.Tests
     // Guards: a player in a creature drives and bites with it, and its death leaves them a ghost; transform and control from
     // the console and the admin inspector carry the player's mind along, drop what the old body held and take it away; spawn
     // makes people and creatures; a beheaded player is a ghost; any body is gibbed or dusted into its own remains, a creature's
-    // blood, a bot's parts, ash; the engineering borg is a body a player walks and talks with and that breaks into its arms (observer.md §5,
+    // blood, a bot's parts, ash, a person's skeleton in the pose they stood in; the engineering borg is a body a player walks and talks with and that breaks into its arms (observer.md §5,
     // admin-tools.md §5, npcs.md §6, bots.md) · Not cheaper because: the mind, ownership, the creature's mover and bite, the
     // bots' falling apart and the despawns only meet on a running host with spawned bodies
     [Category(TestCategories.Scenarios)]
@@ -240,15 +241,48 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator APersonDusted_IsAGhost_AndLeavesAsh()
+        public IEnumerator APersonDusted_IsAGhost_AndTheirSkeletonStandsInTheirPose_ThenDrops()
         {
             Mind mind = Body.Mind;
-            Vector3 where = Body.transform.position;
-            yield return Console.Expect("dust me", "Dusted");
+            Entity body = Body;
+            Vector3 theirHead = body.GetComponent<HumanoidRigReferences>().Head.position;
+            Vector3 theirHand = body.GetComponent<HumanoidRigReferences>().HandRight.position;
+            Assert.IsTrue(HumanDusting.TryServerDust(body.GetComponent<HumanHealthController>(), out string refusal), refusal);
+            HumanSkeleton skeleton = Object.FindObjectsByType<HumanSkeleton>(FindObjectsSortMode.None).Single();
+            HumanoidRigReferences bones = skeleton.GetComponent<HumanoidRigReferences>();
+            Vector3 head = bones.Head.position;
+            Assert.Less(Vector3.Distance(theirHead, head), 0.02f, "its skull is where their head was");
+            Assert.Less(Vector3.Distance(theirHand, bones.HandRight.position), 0.02f, "and its hand where their hand was");
+            Assert.IsFalse(HumanDusting.TryServerDust(body.GetComponent<HumanHealthController>(), out refusal), "They can't be dusted twice");
+
             yield return WaitFor(() => HostEntity != null && HostEntity.IsGhost, "the player becomes a ghost");
             Assert.AreSame(mind, HostEntity.Mind);
-            Assert.IsTrue(LiesNear("AshPile", where), "a pile of ash lies where they stood");
+            yield return WaitFor(() => body == null, "the body is taken away", 1f);
+            Assert.IsTrue(skeleton.IsStanding, "The skeleton still stands");
+            Assert.Less(Vector3.Distance(head, bones.Head.position), 0.05f, "as they stood");
+            yield return WaitFor(() => bones.Head.position.y < head.y - 1f, "it drops to the floor", 5f);
+            Assert.Less(Planar(bones.Head.position - head), 2.2f, "where they stood");
+            Assert.IsFalse(LiesNear("AshPile", head), "and no ash lies there");
             yield return Console.Expect("dust me", "no body to dust");
+        }
+
+        [UnityTest]
+        public IEnumerator SomeoneDustedLyingDown_LeavesTheirSkeletonLyingAsTheyLay()
+        {
+            Entity dummy = SpawnBareDummy(Corner(0, 0) + (Vector3.right * 2f));
+            yield return Hold(0.5f);
+            dummy.GetComponent<HumanHealthController>().ForceBrainDeath();
+            yield return Hold(3f);
+            Vector3 theirHead = dummy.GetComponent<HumanoidRigReferences>().Head.position;
+            Vector3 theirFoot = dummy.GetComponent<HumanoidRigReferences>().FootLeft.position;
+            Assert.IsTrue(dummy.TryServerDust(out string refusal), refusal);
+            HumanoidRigReferences bones = Object.FindObjectsByType<HumanSkeleton>(FindObjectsSortMode.None).Single().GetComponent<HumanoidRigReferences>();
+            for (float until = Time.time + 1f; Time.time < until;)
+            {
+                Assert.Less(Vector3.Distance(theirHead, bones.Head.position), 0.05f, "its skull stays where their head lay");
+                Assert.Less(Vector3.Distance(theirFoot, bones.FootLeft.position), 0.05f, "and its foot where their foot lay");
+                yield return null;
+            }
         }
 
         [UnityTest]
@@ -348,6 +382,8 @@ namespace SS3D.Tests
                 && new Vector2(item.transform.position.x - where.x, item.transform.position.z - where.z).magnitude < 1.5f);
 
         private static bool LiesNear(string prefab, Vector3 where) => CountNear(prefab, where) > 0;
+
+        private static float Planar(Vector3 offset) => new Vector2(offset.x, offset.z).magnitude;
 
         private static TileCoord TileCoordAt(Vector3 position) =>
             TileCoord.At(position, SubSystems.Get<TileSubSystem>().CurrentMap.MapId);

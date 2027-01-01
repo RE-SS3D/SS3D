@@ -409,6 +409,21 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator ASkeletonOnTheDriver_IsLaunched()
+        {
+            ChangesRoom = true;
+            yield return WaitFor(() => Only<StackingMachine>().IsPowered, "there is power", 20f);
+            Entity dummy = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(At(0, 0) + (Vector3.up * ConveyorBelt.Top), Quaternion.identity);
+            yield return Hold(0.5f);
+            Assert.IsTrue(dummy.TryServerDust(out string refusal), refusal);
+            HumanSkeleton skeleton = Only<HumanSkeleton>();
+            yield return WaitFor(() => !skeleton.IsStanding, "it drops", 3f);
+            yield return Hold(1f);
+            Press(Only<LaunchConsole>(), "Launch");
+            yield return WaitFor(() => skeleton.Hips.position.x < At(-2, 0).x, $"it is out in space, not at {skeleton.Hips.position - At(0, 0)}", 10f);
+        }
+
+        [UnityTest]
         public IEnumerator APieceBoltedDownAsItRollsOffABelt_StaysThere()
         {
             ChangesRoom = true;

@@ -85,17 +85,22 @@ namespace SS3D.Systems.Furniture
         private const float SampleHeight = 0.5f;
 
         private readonly List<Entity> _bodies = new();
+        private readonly List<BodyDraggable> _remains = new();
 
         /// <summary>The bodies found by the last <see cref="Scan"/>.</summary>
         public IReadOnlyList<Entity> Bodies => _bodies;
 
-        /// <summary>Furniture lay in the doorway at the last <see cref="Scan"/>.</summary>
+        /// <summary>The skeletons found by the last <see cref="Scan"/>: bodies that are nobody, so never crushed.</summary>
+        public IReadOnlyList<BodyDraggable> Remains => _remains;
+
+        /// <summary>Furniture or a skeleton lay in the doorway at the last <see cref="Scan"/>.</summary>
         public bool HasObject { get; private set; }
 
         /// <summary>Finds what lies in <paramref name="volume"/>'s doorway and decides what a close does about it.</summary>
         public DoorwayClose Scan(Collider volume, bool safetiesOn)
         {
             _bodies.Clear();
+            _remains.Clear();
             HasObject = false;
             if (volume == null)
             {
@@ -119,9 +124,20 @@ namespace SS3D.Systems.Furniture
             for (int i = 0; i < bodies.Count; i++)
             {
                 BodyDraggable body = bodies[i];
-                if (body != null && Contains(volume, body.FootprintPosition))
+                if (body == null || !Contains(volume, body.FootprintPosition))
                 {
-                    AddBody(body.GetComponentInParent<Entity>());
+                    continue;
+                }
+
+                // A skeleton is nobody to crush: it lies in the way as an object does.
+                if (body.TryGetComponent(out Entity entity))
+                {
+                    AddBody(entity);
+                }
+                else if (!StowRegistry.IsHidden(body.gameObject))
+                {
+                    _remains.Add(body);
+                    HasObject = true;
                 }
             }
 

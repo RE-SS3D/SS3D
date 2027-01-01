@@ -21,8 +21,33 @@ items, but a `GibBroadcast` whose `Share` is its collider box over a person's (0
 root) scales the drops, chunks (count and size), spatter reach and the burst sound; `GibPools` pours the share itself.
 A person's broadcast carries 1, and 0 reads as 1. A bot or the borg doesn't burst: it falls apart into its parts.
 
-**Dust** (`HumanDusting`) is not a gib: brain death, carried items destroyed (station-bound ones moved), a pile of ash.
-`DestroyCarried` and `LeaveAsh` are shared with `CreatureGibbing`.
+**Dust** (`HumanDusting`) is not a gib: brain death, carried items destroyed (station-bound ones moved), and the
+body swapped for its skeleton while it turns to ash. A pile of ash instead for a burnt corpse and for someone hidden in a
+locker or pipe. `DestroyCarried` and `LeaveAsh` are shared with `CreatureGibbing`. In order, all in one server call:
+
+1. The body dies. If its player can't leave it, the dusting is refused.
+2. `HumanSkeleton.ServerStandIn` makes the skeleton in the body's place, with its height, its pose bone by bone and without
+   its lost limbs, and spawns it.
+3. The skeleton holds that pose (`BodyPhysics.SetStanding`) and drops after `DustCatalog.StandSeconds`. Keep that under the
+   1.5 s after which a still ragdoll is put to rest.
+4. `DustBroadcast` goes out **before** the carried items are destroyed, or the clothes would vanish first. Each client copies
+   everything drawn of the body (`DustAway`), covers it in flakes (`DustFlakes`) and hides it. A host does this directly.
+5. The items are destroyed, and the body is despawned a few ticks later.
+
+**The skeleton** (`HumanSkeleton`) is a body of its own, not the human with its meshes swapped: the human's ragdoll, pose
+stream and drag, and no `Entity`, health, inventory or reagents, so nothing has to treat one body as flesh and as bone.
+Code that looks for bodies through `HumanHealthController` or `Entity` doesn't see it; use `SceneRegistry<BodyDraggable>`
+where a skeleton should count, as lockers, airlock doorways, the mass driver (`MachineSpot.Remains`) and round end
+(`EmptyBodies`) do. Its Animator is off from `OnAwake` on every peer (`BodyAnimator.Suppression.Skeleton`): left on, a
+remote client showed someone dusted lying down in a pose over a metre off until it dropped. It has no `HumanoidController`, so
+the procedural body stays off it (`HumanoidBodyStateMachine.OnStartServer`); with it on, a skeleton stands up in an idle pose.
+
+`HumanSkeleton.prefab` is built from `Human.prefab` by `HumanSkeletonPrefabSetup` ([recipes](entities-prefab-recipes.md));
+never edit it by hand. Its mesh is exported from
+SS3D-Art's skeleton onto the human's own bones by `Tools/human/export_skeleton.py`.
+
+**The look** is tuned on `DustCatalog.asset`, which `GibVfxCatalog.asset` points to (timings, flakes, drift) and `DustAway.mat` (colours,
+raggedness; shader `SS3D/Station Dust Away`).
 
 ## Start here
 
@@ -32,6 +57,8 @@ A person's broadcast carries 1, and 0 reads as 1. A bot or the borg doesn't burs
 - `GibBroadcast.cs` / `GibRunner.cs`: the broadcast (body, centre, extents, seed, share); the runner object made at scene load that registers it, draws the falling blood, chunks and splats each frame and despawns the body later
 - `GibRemains.cs`: the client burst: falling blood, hide the body, drops, chunks
 - `BloodFall.cs` + `StationBloodFall.shader`: copies the body's skinned meshes as they stand (`BakeMesh`, which works in a player build though the meshes aren't readable) and draws them in blood for about a second; the vertex shader does the falling, so nothing is simulated. Six bodies at most
+- `DustAway.cs`, `DustFlakes.cs` + `StationDustAway.shader`: the dusted person, copied the same way with clothes and hair, and the flakes they come off in; about 2.7 s, two draws for each thing worn. Each one is an object that takes itself away
+- `HumanSkeleton.cs`: the skeleton they leave. `HumanDusting.cs` runs the dusting, `DustCatalog.cs` holds its settings
 - `GibChunks.cs`: the chunks, 352 at most, in a ring. No objects or physics: a short ray a frame for each one in the air, one instanced draw a shape. A stuck one is flattened on a splat of its own, and drops off when what it stuck to moves or goes (a door opening, a wall broken). Mopping a tile (`FloorLiquidSubSystem.Mopped`: mop, spray, foam, cleanbot) takes the stuck ones over it, by the splats' rule (`BloodSplats.IsOver`). It flies through loose items and people, which move all the time. Shapes: `Human/GibChunks.fbx`, exported from the human blend's Gore collection ([the model](health-anatomy-map.md#the-model-humanfbx))
 - `GibSpatter.cs`: blood on what is round the burst; fixed things by rendering layer and world-space list, moving things by property block, people through `CharacterSoot`
 - `GutRope.cs` / `GibLink.cs` / `GibTube.cs`: an intestine item as a rope. In `Awake` (before the item gathers its colliders) it hangs a chain of capsule links off each end of the item's own body, joined by `ConfigurableJoint`s and on the item's layer; each machine swings them itself. The first gut of each kind builds its links as a switched-off template, and every gut copies that. Every fourth link smears blood once where it first hits hard; one tube mesh in the item's space is rebuilt along the links only while they move. Sizes and colour are on each intestine prefab, set by `Health/Editor/IntestineRopeRecipe.Apply` (tier B, rerunnable), which also swapped the organ mesh for the middle capsule and a centred grip
@@ -87,7 +114,7 @@ A person's broadcast carries 1, and 0 reads as 1. A bot or the borg doesn't burs
 
 ## Tests
 
-`FloorLiquidTests` covers the floor liquid ([liquids](liquids.md)). PlayMode `GibScenarios`: a gibbed player becomes a ghost and the body goes; a body its player can't leave isn't burst. Look-dev: start a round with `StationLookDev.Start()`, `spawndummy`, then `gib` it.
+`FloorLiquidTests` covers the floor liquid ([liquids](liquids.md)). PlayMode `GibScenarios`: a gibbed player becomes a ghost and the body goes; a body its player can't leave isn't burst. PlayMode `EntityControlScenarios` (dusted standing and lying), `DragScenarios`, `LockerScenarios` and `TrashRoomScenarios` (`ASkeleton…`), `SupermatterScenarios` and `SessionScopeScenarios` (round end) cover the skeleton on a host. `mppm:dusted` covers a remote client, which sees one person dusted lying and one standing, and both skeletons after a rejoin. Look-dev: start a round with `StationLookDev.Start()`, `spawndummy`, then `gib` it.
 
 Performance, in a player build: `Testing/performance/gib_perf.py` ([runbook](../../../Testing/performance/README.md), Gibbing) runs `GibPerfAutomation` on a host. It measures one gib's hitch with people standing by, the remains of up to 16 gibs lying about, leaks over gib-and-clear cycles, and explode against the hull. The times come from the `GibProfiling` markers.
 

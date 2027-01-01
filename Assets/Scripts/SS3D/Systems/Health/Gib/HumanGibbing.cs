@@ -249,7 +249,7 @@ namespace SS3D.Systems.Health
             // The body parts, each from where its bone was and bent as the body stood: the head and torso, a limb whole
             // or in two by chance.
             GameObject body = health.gameObject;
-            Dictionary<string, Transform> skeleton = Skeleton(health);
+            Dictionary<string, Transform> skeleton = Skeleton(body);
             float wholeChance = catalog != null ? catalog.WholeLimbChance : 0.5f;
             List<(string Id, string Bone)> parts = new() { (Items.HumanTorso, "hips") };
             if (hasHead)
@@ -292,10 +292,10 @@ namespace SS3D.Systems.Health
         }
 
         // The body's own bones by name: only the armature's, not the switched-off bones of the parts nested in it.
-        private static Dictionary<string, Transform> Skeleton(HumanHealthController health)
+        internal static Dictionary<string, Transform> Skeleton(GameObject body)
         {
-            HumanoidRigReferences rig = health.GetComponent<HumanoidRigReferences>();
-            Transform armature = rig != null && rig.ArmatureRoot != null ? rig.ArmatureRoot : health.transform.Find("HumanArmature");
+            HumanoidRigReferences rig = body.GetComponent<HumanoidRigReferences>();
+            Transform armature = rig != null && rig.ArmatureRoot != null ? rig.ArmatureRoot : body.transform.Find("HumanArmature");
             Dictionary<string, Transform> bones = new();
             if (armature == null)
             {

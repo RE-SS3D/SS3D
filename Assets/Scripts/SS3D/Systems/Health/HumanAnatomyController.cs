@@ -81,7 +81,7 @@ namespace SS3D.Systems.Health
             }
 
             SeverZoneColliders(zone, physics);
-            CollapseZoneBone(zone);
+            CollapseZoneBone(FindChildTransform(_health.transform, "HumanArmature"), zone);
         }
 
         public void ExecuteServerSeverance(BodyZone zone)
@@ -160,12 +160,12 @@ namespace SS3D.Systems.Health
 
         // Searched under the armature only: the parts nested in the body name their own bones "Bone <name>", but a held
         // item or a garment could still be called "head".
-        private void CollapseZoneBone(BodyZone zone)
+        /// <summary>Collapses the bone <paramref name="zone"/> hangs from under <paramref name="armature"/>, and returns it; null for none.</summary>
+        internal static Transform CollapseZoneBone(Transform armature, BodyZone zone)
         {
-            Transform armature = FindChildTransform(_health.transform, "HumanArmature");
             if (armature == null || !ZoneBoneNames.TryGetValue(zone, out string boneName))
             {
-                return;
+                return null;
             }
 
             Transform bone = FindChildTransform(armature, boneName);
@@ -173,6 +173,8 @@ namespace SS3D.Systems.Health
             {
                 bone.localScale = Vector3.one * CollapsedBoneScale;
             }
+
+            return bone;
         }
 
         private void SeverZoneColliders(BodyZone zone, BodyPhysics physics)
