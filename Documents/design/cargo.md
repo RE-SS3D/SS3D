@@ -62,6 +62,7 @@ The shuttle stays the console's.
 - **Whoever has the department's access orders,** by the ID card in the computer, or the one they have on them when there is none in it (`pda.md` §2).
 - **The price is a wait.** After an order the department waits before its next one, longer for a dearer pack: about 7 minutes for a 300-credit pack and 14 for a 2000-credit one. The department's radio channel hears when it is over.
 - **It needs no approval.** It goes straight in the cart. The Supply channel hears of it, and the console lists it as free, with the department's name.
+- **The screen says who pays and how far each order is:** the department's free orders and those out of its budget, each waiting for approval, approved, denied, on the shuttle or arrived.
 - **A head of staff with the department's access can cancel it** until it ships, which also ends the wait. So far that is only the Captain.
 - **The crate's electronic delivery lock opens nowhere but in that department** (§5), and opening it there pays Cargo: 468 credits for a 300-credit pack, 720 for a 2000-credit one. This is what Cargo has to do when its own budget is dry.
 

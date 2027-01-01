@@ -10,10 +10,12 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Electricity;
+using SS3D.Systems.Economy;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Inventory.Items.Generic;
 using UnityEngine;
 
 namespace SS3D.Systems.Computers
@@ -120,9 +122,13 @@ namespace SS3D.Systems.Computers
             return false;
         }
 
-        /// <summary>Whether <paramref name="item"/> would go in: a card, a pen or a disk always, a small power cell into an empty slot.</summary>
+        /// <summary>Whether <paramref name="item"/> is money, and there is a card in here for it to go to.</summary>
+        public bool TakesCash(Item item) =>
+            item != null && item.TryGetComponent(out ICash _) && ItemIn(DeviceSlotKind.Card) is IDCard;
+
+        /// <summary>Whether <paramref name="item"/> would go in: money with a card in here, a card, a pen or a disk always, a small power cell into an empty slot.</summary>
         public bool TakesDrop(Item item) =>
-            TryGetKind(item, out DeviceSlotKind kind) && (kind != DeviceSlotKind.Cell || CellRefusal(item) == null);
+            TakesCash(item) || (TryGetKind(item, out DeviceSlotKind kind) && (kind != DeviceSlotKind.Cell || CellRefusal(item) == null));
 
         public void ClientDrop(Item item)
         {
@@ -152,12 +158,24 @@ namespace SS3D.Systems.Computers
 
         /// <summary>
         /// Server: puts <paramref name="item"/> in the slot it goes with. A card, pen or disk already there comes back to where the
-        /// new one was. False, and <paramref name="hand"/>'s owner is told why, when it won't go in.
+        /// new one was. Money goes to the account of the card in here. False, and <paramref name="hand"/>'s owner is told why, when it won't go in.
         /// </summary>
         public bool ServerInsert(Item item, Hand hand)
         {
             if (!CanWriteState || item == null)
             {
+                return false;
+            }
+
+            if (item.TryGetComponent(out ICash cash))
+            {
+                IDCard card = ItemIn(DeviceSlotKind.Card) as IDCard;
+                if (card != null && cash.ServerDeposit(card))
+                {
+                    return true;
+                }
+
+                Warn(card != null ? ActionMessageKeys.CashNoAccount : ActionMessageKeys.CashNoCard, hand, item);
                 return false;
             }
 

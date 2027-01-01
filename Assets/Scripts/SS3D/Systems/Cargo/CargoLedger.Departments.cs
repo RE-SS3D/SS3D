@@ -36,20 +36,6 @@ namespace SS3D.Systems.Cargo
         public bool TryEndDepartmentWait(Department department, int roundSeconds) =>
             _departmentReadyAt.TryGetValue(department, out int readyAt) && readyAt <= roundSeconds && _departmentReadyAt.Remove(department);
 
-        /// <summary>The department's newest order that is in the cart or on its way, or null.</summary>
-        public CargoOrder DepartmentOrderOnItsWay(Department department)
-        {
-            for (int i = _orders.Count - 1; i >= 0; i--)
-            {
-                if (_orders[i].Department == department && _orders[i].State is CargoOrderState.Approved or CargoOrderState.Shipped)
-                {
-                    return _orders[i];
-                }
-            }
-
-            return null;
-        }
-
         /// <summary>
         /// Orders <paramref name="pack"/> for a department, free and straight in the cart, and starts the department's wait. The
         /// caller has checked that <paramref name="orderedByRecord"/>'s card may.

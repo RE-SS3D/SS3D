@@ -193,7 +193,8 @@
 
 /* ── The cargo shuttle on its way ── */
 .pda-fly { flex-direction: row; align-items: center; flex-grow: 1; flex-basis: 0; }
-.pda-fly__track { flex-grow: 1; flex-basis: 0; height: 46px; }
+/* The margin is for the flame behind the ship at CentCom. */
+.pda-fly__track { flex-grow: 1; flex-basis: 0; height: 46px; margin-left: 20px; }
 .pda-fly__line { position: absolute; left: 6px; right: 6px; top: 13px; height: 2px; background-color: var(--pda-line); }
 .pda-fly__point { position: absolute; left: 0; top: 8px; width: 12px; height: 12px; border-width: 2px; border-color: var(--pda-border); background-color: var(--pda-field); }
 .pda-fly__point--bay { left: auto; right: 0; }
@@ -256,6 +257,29 @@
 .pda-side__end { flex-shrink: 0; padding: 7px 12px 8px 12px; border-top-width: 1px; border-top-color: var(--pda-line); }
 .pda .pda-side__clock { font-size: var(--pda-type-sheet); }
 .pda--mouse .pda-side__send { margin: 0 12px 12px 12px; }
+
+/* ── A department's orders ── */
+.pda-orders__words { flex-grow: 1; flex-basis: 0; }
+.pda .pda-orders__words > .pda-side__words { margin-bottom: 0; }
+.pda .pda-orders__ready { flex-shrink: 0; margin-left: 16px; font-size: var(--pda-type-title); }
+.pda .pda-shop Label.is-own { color: var(--pda-own); }
+.pda-orders__cost { flex-direction: row; align-items: center; }
+.pda .pda-orders__tag { flex-shrink: 0; margin-left: 10px; padding: 0 7px; border-width: 1px; border-color: var(--pda-line); font-size: var(--pda-type-now); }
+.pda .pda-orders__tag.is-good { border-color: var(--pda-ok); }
+.pda .pda-orders__tag.is-own { border-color: var(--pda-own); }
+.pda-orders__side { width: 350px; }
+.pda .pda-orders__name { flex-shrink: 1; }
+.pda-orders__bar { flex-direction: row; margin: 6px -2px 4px -2px; }
+.pda-orders__step { flex-grow: 1; flex-basis: 0; height: 6px; margin: 0 2px; background-color: var(--pda-line); }
+.pda-orders__step.is-on { background-color: var(--pda-ink); }
+.pda-orders__step.is-own { background-color: var(--pda-own); }
+.pda-orders__step.is-good { background-color: var(--pda-ok); }
+.pda-orders__step.is-danger { background-color: var(--pda-danger); }
+.pda-orders__step.is-off { background-color: var(--pda-dim); }
+.pda .pda-orders__state { flex-grow: 1; flex-shrink: 1; flex-basis: 0; white-space: normal; font-size: var(--pda-type-now); }
+.pda .pda-orders__state.is-on { color: var(--pda-ink); }
+.pda .pda-orders__state.is-off { color: var(--pda-dim); }
+.pda--mouse .pda-side__row > .pda-orders__cancel { flex-shrink: 0; height: 26px; min-width: 76px; margin-left: 8px; padding: 0 8px; }
 
 /* ── The crew's requests, and the ledger ── */
 .pda-ask { flex-direction: row; align-items: center; flex-shrink: 0; padding: 7px 10px 7px 14px; border-bottom-width: 1px; border-bottom-color: var(--pda-line); }

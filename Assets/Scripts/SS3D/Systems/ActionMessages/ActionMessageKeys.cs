@@ -103,6 +103,7 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalNoteThere = "action.disposal_note_there";
         public const string MailNotYours = "action.mail_not_yours";
         public const string CashNoAccount = "action.cash_no_account";
+        public const string CashNoCard = "action.cash_no_card";
         public const string DisposalTaggerHung = "action.disposal_tagger_hung";
         public const string DisposalTaggerTaken = "action.disposal_tagger_taken";
         public const string DisposalTaggerThere = "action.disposal_tagger_there";
@@ -401,6 +402,7 @@ namespace SS3D.Systems.ActionMessages
             { DisposalNoteThere, "This package already has a note attached." },
             { MailNotYours, "You can't open somebody else's mail! That's illegal!" },
             { CashNoAccount, "There is no bank account behind that card." },
+            { CashNoCard, "There is no ID card in it to pay the money to." },
             { DisposalTaggerHung, "{0} snaps a destination tagger onto the disposal unit." },
             { DisposalTaggerTaken, "{0} unhooks the destination tagger from the disposal unit." },
             { DisposalTaggerThere, "It already has a tagger." },

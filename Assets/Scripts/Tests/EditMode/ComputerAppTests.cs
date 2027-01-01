@@ -230,8 +230,9 @@ namespace EditorTests
             DepartmentOrdersReport sent = new()
             {
                 Department = Department.Medical, Card = "Ana Lima", MayOrder = true, MayCancel = true, Refusal = "No", Wait = 416,
-                OnItsWay = (3, "Trauma response kit", "Ana Lima", 45),
             };
+            sent.Orders.Add(new DepartmentOrdersReport.Line(3, "Trauma response kit", 1, "Ana Lima", "Departmental order", DepartmentOrdersReport.Line.Free, CargoOrderState.Shipped, 45));
+            sent.Orders.Add(new DepartmentOrdersReport.Line(1, "Medical supplies", 2, "Bo Reis", "Hector Duarte", 1400, CargoOrderState.Denied, 0));
             sent.Packs.Add(("trauma", "Trauma response kit", 416, "Patches", "4 patches"));
             using MemoryStream stream = new();
             using BinaryWriter writer = new(stream);
@@ -243,7 +244,7 @@ namespace EditorTests
             Assert.AreEqual(stream.Length, stream.Position);
             Assert.AreEqual((sent.Department, sent.Card, sent.MayOrder, sent.MayCancel, sent.Refusal, sent.Wait),
                 (got.Department, got.Card, got.MayOrder, got.MayCancel, got.Refusal, got.Wait));
-            Assert.AreEqual(sent.OnItsWay, got.OnItsWay);
+            CollectionAssert.AreEqual(sent.Orders, got.Orders);
             CollectionAssert.AreEqual(sent.Packs, got.Packs);
         }
 

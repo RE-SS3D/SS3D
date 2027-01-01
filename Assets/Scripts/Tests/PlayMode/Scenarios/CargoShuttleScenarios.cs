@@ -136,6 +136,14 @@ namespace SS3D.Tests
             Assert.IsTrue(mop == null, "and so is the mop nobody buys");
             Assert.IsNotNull(brought, "What was unloaded stays");
 
+            // Guards: a hull whose parts stayed behind in space once the host lost sight of them, so that only the crates came.
+            PlacedTileObject[] parts = Object.FindObjectsByType<PlacedTileObject>(FindObjectsSortMode.None)
+                .Where(part => part.MapId == Grid.Id && !part.TryGetComponent(out Draggable _)).ToArray();
+            Assert.IsNotEmpty(parts);
+            yield return WaitFor(() => parts.All(part => !part.NetworkObject.Observers.Contains(Body.Owner)), "the hull is out of sight", 30f);
+            yield return Hold(0.3f);
+            Assert.IsTrue(parts.All(part => part.transform.IsChildOf(Grid.transform)), "It is still one hull");
+
             // The same hull comes again, empty this time.
             ShuttleGrid same = Grid;
             Shuttle.ServerMail.Tick(MailRoom.IntervalSeconds, System.DayOfWeek.Monday, () => 3);

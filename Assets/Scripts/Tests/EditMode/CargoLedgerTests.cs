@@ -248,7 +248,7 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(CargoRefusal.NotForDepartment, _ledger.TryOrderForDepartment(_catalog.At(1), Department.None, "Ada", 7, 10, out _));
             Assert.AreEqual(CargoRefusal.None, _ledger.TryOrderForDepartment(_catalog.At(0), Department.Medical, "Ada", 7, 10, out CargoOrder order));
             Assert.AreEqual(1000, _ledger.Balance);
-            Assert.AreSame(order, _ledger.DepartmentOrderOnItsWay(Department.Medical));
+            Assert.AreEqual((Department.Medical, CargoOrderState.Approved), (order.Department, order.State));
             int wait = CargoLedger.DepartmentWaitSeconds(200);
             Assert.AreEqual(wait, _ledger.DepartmentWaitLeft(Department.Medical, 10));
             Assert.AreEqual(0, _ledger.DepartmentWaitLeft(Department.Security, 10), "Each department has its own wait");

@@ -269,7 +269,11 @@ namespace FishNet.Managing.Object
              * when it should be pooled separately or destroyed. */
             void TryUnsetParent()
             {
-                if (!asServer || wasRemovedFromPending)
+                /* SS3D patch: a host that only lost sight of the object keeps its parent. The server has it still, and unparented it
+                 * stayed where it was: the parts of a shuttle that flew out of range were left behind in space for good. */
+                bool isOutOfSightOnly = !asServer && !wasRemovedFromPending && NetworkManager.IsServerStarted
+                    && NetworkManager.ServerManager.Objects.Spawned.ContainsKey(nob.ObjectId);
+                if ((!asServer || wasRemovedFromPending) && !isOutOfSightOnly)
                 {
                     if (nob.RuntimeParentNetworkBehaviour != null)
                     {

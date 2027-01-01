@@ -12,6 +12,7 @@ using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Economy;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Examine;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Inventory.Items.Generic;
 using UnityEngine;
@@ -19,10 +20,10 @@ using UnityEngine;
 namespace SS3D.Systems.Cargo.Mail
 {
     /// <summary>
-    /// A bill (economy.md §2, /tg/ <c>spacecash</c>): used on an ID card, or a PDA with one in it, it is paid into the account
-    /// behind the card. It comes in the mail.
+    /// A bill (economy.md §7, /tg/ <c>spacecash</c>): used on an ID card it is paid into the account behind the card. A PDA or
+    /// computer with a card in it takes it too (<see cref="SS3D.Systems.Computers.DeviceSlots"/>). It comes in the mail.
     /// </summary>
-    public sealed class SpaceCash : NetworkActor, IInteractionSourceExtension, IExamineNameProvider
+    public sealed class SpaceCash : NetworkActor, ICash, IInteractionSourceExtension, IExamineNameProvider
     {
         private const int SmallBill = 50;
 
@@ -104,12 +105,7 @@ namespace SS3D.Systems.Cargo.Mail
 
             public int Priority => 45;
 
-            private IDCard Card => _target switch
-            {
-                IDCard card => card,
-                PDA pda when pda != null => pda.GetInsertedIdCard(),
-                _ => null,
-            };
+            private IDCard Card => _target as IDCard;
 
             public string GetName(InteractionEvent interactionEvent) => "Deposit cash";
 
@@ -117,7 +113,7 @@ namespace SS3D.Systems.Cargo.Mail
                 Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Dispose);
 
             public bool CanInteract(InteractionEvent interactionEvent) =>
-                _cash != null && Card != null && InteractionExtensions.RangeCheck(interactionEvent);
+                _cash != null && Card != null && HeldBy.CanReach(interactionEvent, Card);
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {

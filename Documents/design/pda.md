@@ -233,4 +233,4 @@ These are part of the design, and each waits for something that doesn't exist ye
 - Losing the network when its relay is down: telecommunications
 - Hacking a PDA (§3): the cryptographic sequencer
 - Charging a whole PDA without taking its cell out: the wall recharger (`electricity.md` §11)
-- pAIs, photos kept on a PDA, and tapping cash on it to pay it in: those items
+- pAIs, and photos kept on a PDA: those items
