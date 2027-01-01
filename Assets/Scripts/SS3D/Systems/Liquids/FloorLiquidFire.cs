@@ -281,7 +281,7 @@ namespace SS3D.Systems.Liquids
                 Light light = host.AddComponent<Light>();
                 light.color = new Color(1f, 0.48f, 0.14f);
                 light.shadows = LightShadows.None;
-                light.range = 2.85f;
+                light.range = 3.5f;
                 _lights.Add(light);
             }
 
