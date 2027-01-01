@@ -8,6 +8,7 @@ using SS3D.Data.AssetDatabases;
 using SS3D.Data.Persistence;
 using SS3D.Logging;
 using SS3D.Systems.Area;
+using SS3D.Systems.Cargo.Mail;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Evacuation;
 using SS3D.Systems.Furniture;
@@ -77,6 +78,9 @@ namespace SS3D.Systems.Cargo.Shuttle
         /// <summary>Server: the orders it has on its way to the station, or brought there this time.</summary>
         public IReadOnlyList<CargoOrder> ServerBrings { get; private set; } = System.Array.Empty<CargoOrder>();
 
+        /// <summary>Server: the mail it brings next, and how much of it was opened.</summary>
+        public MailRoom ServerMail { get; } = new();
+
         /// <summary>Server: the shuttle's grid, once it was called.</summary>
         public ShuttleGrid ServerGrid => _shuttle?.Grid;
 
@@ -85,6 +89,7 @@ namespace SS3D.Systems.Cargo.Shuttle
             base.OnStartServer();
             TimeManager.OnTick += ServerTick;
             AddHandle(RoundStateUpdated.AddListener(HandleRoundStateUpdated));
+            AddHandle(RoundTickUpdated.AddListener(HandleRoundTick));
             SubSystems.WhenRegistered<PersistenceSubSystem>(this, WatchMapLoads);
         }
 
@@ -233,6 +238,7 @@ namespace SS3D.Systems.Cargo.Shuttle
             CargoCustomer.TellOf(dispatch);
             ServerBrings = dispatch.Shipped;
             _loader.Add(dispatch.Shipped, ledger.Rules);
+            _loader.AddMail(ServerMail);
         }
 
         private void ServerSell()
@@ -352,6 +358,15 @@ namespace SS3D.Systems.Cargo.Shuttle
             if (e.RoundState is RoundState.Stopped or RoundState.Preparing)
             {
                 ServerReset();
+                ServerMail.Reset();
+            }
+        }
+
+        private void HandleRoundTick(ref EventContext context, in RoundTickUpdated e)
+        {
+            if (SubSystems.TryGet(out RoundSubSystem rounds) && rounds.CurrentRoundState == RoundState.Ongoing)
+            {
+                ServerMail.Tick(e.Seconds, System.DateTime.Now.DayOfWeek, () => MailAddressee.Living().Count);
             }
         }
 

@@ -1600,6 +1600,10 @@ examine-cargo-order_case = goody case - purchased by { $arg0 }
 
 examine-cargo-coupon = coupon - { $arg0 }% off { $arg1 }
 
+examine-cargo-mail = Certified NT mail for <k=info>{ $arg0 }</k>. Distribute by hand, or with a destination tagger and the disposal system.
+
+examine-cargo-cash = { $arg0 } credit bill
+
 examine-smoke-pack_coupon = There's a coupon on the back of the pack! You can tear it off once it's empty.
 
 examine-smoke-torn_pack = Discarded cigarette packet
@@ -2576,6 +2580,10 @@ action-disposal_note_attached = { $arg0 } attaches a note to the parcel.
 
 action-disposal_note_there = This package already has a note attached.
 
+action-mail_not_yours = You can't open somebody else's mail! That's illegal!
+
+action-cash_no_account = There is no bank account behind that card.
+
 action-disposal_tagger_hung = { $arg0 } snaps a destination tagger onto the disposal unit.
 
 action-disposal_tagger_taken = { $arg0 } unhooks the destination tagger from the disposal unit.
@@ -3357,6 +3365,18 @@ examine-device-cell_none = It has <k=warn>no power cell</k>.
 items-functional-generic-cargo_coupon-name = Coupon
 
 items-functional-generic-cargo_coupon-desc = It doesn't matter if you didn't want it before, what matters now is that you've got a coupon for it!
+
+items-functional-generic-mail_letter-name = Mail
+
+items-functional-generic-mail_letter-desc = An officially postmarked, tamper-evident parcel regulated by CentCom and made of high-quality materials.
+
+items-functional-generic-mail_envelope-name = Envelope
+
+items-functional-generic-mail_envelope-desc = An officially postmarked, tamper-evident parcel regulated by CentCom and made of high-quality materials.
+
+items-functional-generic-space_cash-name = Space cash
+
+items-functional-generic-space_cash-desc = It's worth some credits. Use it on an ID card to pay it into the account.
 
 items-functional-storage-order_case-name = Order lockbox
 

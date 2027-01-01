@@ -3,7 +3,9 @@ using System.Linq;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data.AssetDatabases;
+using SS3D.Systems.Cargo.Mail;
 using SS3D.Systems.Evacuation;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor.TileGroups;
 using UnityEngine;
@@ -12,7 +14,7 @@ namespace SS3D.Systems.Cargo.Shuttle
 {
     /// <summary>
     /// Server: stands what was bought aboard the shuttle (cargo.md §2, /tg/ <c>docking_port/mobile/supply/proc/buy</c>): a crate
-    /// for each order, then a case or crate for each buyer's goodies, each on a free tile of the deck picked at random.
+    /// for each order, then a case or crate for each buyer's goodies, then the mail crate, each on a free tile of the deck picked at random.
     /// </summary>
     internal sealed class CargoShuttleLoader
     {
@@ -28,6 +30,11 @@ namespace SS3D.Systems.Cargo.Shuttle
 
         /// <summary>The MULEbots and the crates they come with. Creatures don't ride a shuttle, so they step out once it is docked.</summary>
         private readonly List<(string Creature, SupplyCrate Crate)> _creatures = new();
+
+        /// <summary>Who hasn't had any of this trip's mail yet.</summary>
+        private List<MailAddressee> _addressees = new();
+        private AttachedContainer _mailCrate;
+        private int _letters;
 
         public CargoShuttleLoader(TileMap hull, TileGroup template, ObjectAssetReference crate)
         {
@@ -64,11 +71,27 @@ namespace SS3D.Systems.Cargo.Shuttle
             }
         }
 
+        /// <summary>Takes the mail that is waiting along, once the orders are loaded. Without room for its crate it waits for the next trip.</summary>
+        public void AddMail(MailRoom mail)
+        {
+            if (Room > 0)
+            {
+                _letters = mail.Take(CrateHolds);
+                _mailCrate = null;
+            }
+        }
+
         /// <summary>Loads the next container: one at a time, so a big shipment doesn't stall the server. One there is no room for waits.</summary>
         public void ServerStep(SupplyCatalog catalog)
         {
             if (PeerGuard.RefuseOnClient(this)) return;
-            if (_waiting.Count == 0 || catalog == null)
+            if (_waiting.Count == 0)
+            {
+                ServerStepMail();
+                return;
+            }
+
+            if (catalog == null)
             {
                 return;
             }
@@ -110,6 +133,32 @@ namespace SS3D.Systems.Cargo.Shuttle
             }
 
             _creatures.Clear();
+        }
+
+        /// <summary>The mail crate first, then a letter at a time.</summary>
+        private void ServerStepMail()
+        {
+            if (_letters == 0)
+            {
+                return;
+            }
+
+            if (_mailCrate == null)
+            {
+                List<Vector3> free = FreeTiles();
+                SupplyCrate crate = free.Count > 0 ? SupplyCrateSpawner.ServerStand(_crate, _hull, free[Random.Range(0, free.Count)]) : null;
+                if (crate == null)
+                {
+                    _letters = 0;
+                    return;
+                }
+
+                _mailCrate = crate.ServerMakeMailCrate();
+                _addressees = MailAddressee.Living();
+                return;
+            }
+
+            _letters = MailPost.ServerPost(_mailCrate, _addressees) != null ? _letters - 1 : 0;
         }
 
         private static SupplyPack PackOf(CargoOrder order, SupplyCatalog catalog) => catalog.At(catalog.IndexOf(order.PackId));

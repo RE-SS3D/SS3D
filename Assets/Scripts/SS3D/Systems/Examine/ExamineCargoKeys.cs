@@ -42,6 +42,11 @@ namespace SS3D.Systems.Examine
         public const string Coupon = "examine.cargo.coupon";
         public const string CouponFallback = "coupon - {0}% off {1}";
 
+        public const string Mail = "examine.cargo.mail";
+        public const string MailFallback = "Certified NT mail for <k=info>{0}</k>. Distribute by hand, or with a destination tagger and the disposal system.";
+        public const string Cash = "examine.cargo.cash";
+        public const string CashFallback = "{0} credit bill";
+
         public const string LabelerLeft = "examine.cargo.labeler_left";
         public const string LabelerLeftFallback = "It looks like it could label {0} more things.";
         public const string LabelerEmpty = "examine.cargo.labeler_empty";

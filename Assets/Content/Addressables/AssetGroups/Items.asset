@@ -3085,6 +3085,21 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 240d1893297b5a6789540cc63752e135
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/MailLetter.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cecb3bd39e0fabee5e4488b1b4c9fee2
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/MailEnvelope.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 479f81fc20532b6bf30714188c957a59
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/SpaceCash.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bbdfe91deb4446a3b7935f67b9a52841
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/PowerCellUpgraded.prefab
     m_ReadOnly: 0

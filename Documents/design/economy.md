@@ -104,7 +104,7 @@ Over a short shift the grant gives Cargo far less to spend than a station budget
 
 - **Withdraw** from an ID card in your hand, into a **holochip**: a small object whose value shows on examine, which can be split and merged.
 - **Deposit** by using cash on an ID card: a holochip, space cash or coins go into that card's account.
-- **Space cash** is money found lying in the world. A withdrawal never produces it.
+- **Space cash** is money found lying in the world, or in the mail (`cargo.md` §6a). A withdrawal never produces it. A bill is worth 50 to 1,000 credits.
 - Cash has no owner. Whoever holds it can spend or deposit it.
 
 There is no ATM: the card does both, as on /tg/ (`cards_ids.dm`, `code/game/objects/items/credit_holochip.dm`).

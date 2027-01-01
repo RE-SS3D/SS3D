@@ -5,8 +5,10 @@ using SS3D.Core;
 using SS3D.Data.AssetDatabases;
 using SS3D.Data.Generated;
 using SS3D.Systems.Cargo;
+using SS3D.Systems.Cargo.Mail;
 using SS3D.Systems.Cargo.Shuttle;
 using SS3D.Systems.Economy;
+using SS3D.Systems.Entities;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.IdAccess;
@@ -22,7 +24,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: the cargo shuttle there and back (cargo.md §2, §7): it buys the cart as it leaves CentCom and docks with the crate aboard, it won't leave with somebody aboard and CentCom puts back whoever steps on later, and at CentCom a crate sells with what is packed in it, a parcel's barcode pays its owner, what nobody buys is gone too and CentCom says what it got · Not cheaper because: it needs a flying grid, doors, spawned bodies and containers over the network, in one host
+    // Guards: the cargo shuttle there and back (cargo.md §2, §7): it buys the cart as it leaves CentCom and docks with the crate aboard, it won't leave with somebody aboard and CentCom puts back whoever steps on later, and at CentCom a crate sells with what is packed in it, a parcel's barcode pays its owner, what nobody buys is gone too and CentCom says what it got; waiting mail comes in a crate of its own, a letter opens for whoever it is for and nobody else, and its money goes on their card (cargo.md §6a) · Not cheaper because: it needs a flying grid, doors, spawned bodies and containers over the network, in one host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Access)]
     public class CargoShuttleScenarios : ScenarioFixture
@@ -136,9 +138,38 @@ namespace SS3D.Tests
 
             // The same hull comes again, empty this time.
             ShuttleGrid same = Grid;
+            Shuttle.ServerMail.Tick(MailRoom.IntervalSeconds, System.DayOfWeek.Monday, () => 3);
             yield return CargoShuttleTrip.Fetch(console);
             Assert.AreSame(same, Grid);
             Assert.AreEqual(DockPhase.Docked, Grid.ServerDockPhase);
+
+            // With the mail, which isn't for sale and nobody else's to read.
+            SupplyCrate post = Object.FindObjectsByType<SupplyCrate>(FindObjectsSortMode.None).Single(each => each.IsMail);
+            MailPiece[] mail = post.GetComponentsInChildren<AttachedContainer>(true).SelectMany(container => container.Items)
+                .Select(item => item.GetComponent<MailPiece>()).Where(piece => piece != null).ToArray();
+            Assert.AreEqual(6, mail.Length);
+            Assert.IsTrue(mail.All(piece => piece.Title.Length > 0 && piece.Contents.ItemCount > 0), "Each says who it is for and has something in it");
+            Assert.AreEqual(CargoRefusal.UnsafeCargo, console.ServerSendShuttle(), "CentCom won't have it back");
+
+            Mind mind = Body.GetComponent<Entity>().Mind;
+            int opened = Shuttle.ServerMail.Opened;
+            MailPiece letter = items.SpawnItem(Items.MailLetter, home, Quaternion.identity).GetComponent<MailPiece>();
+            letter.ServerAddress(new MailAddressee(mind, "Ada", "Assistant", Department.Civilian));
+            Assert.AreEqual("mail for Ada (Assistant)", letter.Title);
+            Assert.IsTrue(letter.ServerMayOpen(mind));
+            Assert.IsFalse(letter.ServerMayOpen(null), "It is somebody else's");
+            Item inside = letter.Contents.Items.Single();
+            letter.ServerOpen(Body.NetworkObject);
+            yield return Hold(0.3f);
+            Assert.IsTrue(letter == null && inside != null && inside.Container == null, "The letter is gone and what was in it is out");
+            Assert.AreEqual(opened + 1, Shuttle.ServerMail.Opened);
+
+            SpaceCash cash = items.SpawnItem(Items.SpaceCash, home, Quaternion.identity).GetComponent<SpaceCash>();
+            cash.ServerSetCredits(500);
+            savings = account.Balance;
+            Assert.IsTrue(cash.ServerDeposit(card));
+            Assert.IsFalse(cash.ServerDeposit(card), "once");
+            Assert.AreEqual(savings + 500, account.Balance);
         }
 
         [TearDown]

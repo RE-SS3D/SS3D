@@ -447,6 +447,8 @@ namespace SS3D.Data.Generated
         public const string M4 = "b25f51097d8c9b35ba76f8697fefa2ca";
         public const string MachineFrame = "bdeac5e9a27546348a584caa74f00ec7";
         public const string MagmAle = "1c99ecf4ab50c7d4690c8e9991d2f3c6";
+        public const string MailEnvelope = "cecb3bd39e0fabee5e4488b1b4c9fee2";
+        public const string MailLetter = "240d1893297b5a6789540cc63752e135";
         public const string MaintenanceAirlock = "cbb69e5fd0188c074b6d0729dc2e1c3f";
         public const string MaintenanceAirlockDouble = "bfc3ad2cbb55a257d9d08568cff0e5ba";
         public const string MaintenanceAirlockDoubleGlass = "708471aa7921a34309a36d553f354a84";
@@ -666,6 +668,7 @@ namespace SS3D.Data.Generated
         public const string SolarPanel = "f0eca2b8867709749bc10f61917c4bdf";
         public const string SolarTrackingBeacon = "50405f05821f58c49a8badc89506b019";
         public const string SpaceBeer = "0d7a0370ec2c854449e4a20fa7e601b2";
+        public const string SpaceCash = "479f81fc20532b6bf30714188c957a59";
         public const string SpaceCleaner = "88058088d9cb61c4e81a571fa0a0ec8a";
         public const string SpaceFries = "a7f6c3aab54577e4a87d893e937fc939";
         public const string SpaceFriesBucket = "79e785eefcdf9194b9ed0b8e7a909bc9";

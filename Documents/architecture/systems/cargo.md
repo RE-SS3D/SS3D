@@ -28,7 +28,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md).
 - `CargoShuttleSubSystem.cs`, on the hub: `ServerSend` calls it or sends it away, `ServerPlace` and `ServerSecondsToArrival` say where it is, `ServerMessage` is CentCom's message. It buys at the end of the ignition at CentCom and sells on getting back there. The hull is built on the first call and kept, far out in space between trips, until the round or the map changes.
 - `CargoShuttleClock.cs`: the timetable, pure: 5.5 s of ignition and 60 s on the way, both ways.
 - `CargoDockFinder.cs`: the map's **Cargo Dock** marker, else the nearest airlock Cargo can open with empty space for the hull, out of the emergency shuttle's lane.
-- `CargoShuttleLoader.cs`: stands one container a tick on a random free deck tile, a buyer's goodies together. Creatures step out once it is docked.
+- `CargoShuttleLoader.cs`: stands one container a tick on a random free deck tile, a buyer's goodies together, then the mail crate, and puts one letter a tick in it. Creatures step out once it is docked.
 - `CargoShuttleFreight.cs`: what is aboard: what may be sold, and who and what CentCom won't take, which goes back inside the airlock on arrival (creatures as it leaves: they can't ride).
 
 **Who pays, and why (cargo.md §3, economy.md §6).** `Assets/Scripts/SS3D/Systems/Cargo/`:
@@ -88,6 +88,16 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md).
   - `UniversalScanner.cs`: the hand tool, an `IAimedTool` and `IAimMarker` like the light replacer. Aimed, its scan outranks every other click; carried, it comes last. Its raised hold is the security pistol's, moved onto its handle, in `HeldItemPoses.asset`. Its barcode is `ISaleTagged` ([disposal](disposal.md)) on `Parcel` and `FurnitureParcel`; the cut goes to the account through `EconomySubSystem.ServerCredit` ([economy](economy.md)).
 - Recipes: `Assets/Scripts/SS3D/Systems/Cargo/Editor/CargoContentPrefabRecipes.cs` (**SS3D → Cargo → Run Content Prefab Recipes**, batch `RunAllBatch`). It builds the catalog, export prices, crate, bounty pad, universal scanner and console prefabs, and their Items database and map-editor registration (the crate and the pad are tile objects). Crate art comes from `Tools/export_cargo.py` (Eiko's `crates.blend`, to go to SS3D-Art): every style's body, lid and secure lid in both sizes (only the small ones are used), and the packing chips. The console is Eiko's retro Cargo Computer (`ClassicComputers.fbx`, exported from `ClassicComputers.blend` by `Tools/export_classic_computers.py`). Its screen plays `Art/Videos/Consoles/ConsoleSupply.webm` through [furniture](furniture.md)'s `MachineScreenVideo`.
 
+## Mail
+
+[cargo.md](../../design/cargo.md) §6a, in `Assets/Scripts/SS3D/Systems/Cargo/Mail/`:
+- `MailRoom.cs`: how much is waiting and how much was opened, plain C#. `CargoShuttleSubSystem.ServerMail` is the round's, ticked by the round clock; `RoundEnd` puts its `Summary` in the outcome.
+- `MailPost.cs` writes one piece for the crate (`SupplyCrate.ServerMakeMailCrate`); `MailAddressee.Living` is who may get one.
+- `MailPiece.cs`, on `MailLetter.prefab` and `MailEnvelope.prefab`: the name, the colour and who may open it, by `Mind`. It is an `IDisposalDelivery`, so the tagger and the sorting pipes treat it as a parcel ([disposal](disposal.md)).
+- `MailGoodies.cs`: /tg/'s weighted lists, in code. Add a line when the game gets another of its things. `JunkMail.cs`: the junk.
+- `SpaceCash.cs`: a bill and paying it into an account.
+- The meshes and paper materials in `Assets/Art/Models/Items/Functional/Generic/Mail/` are baked from SS3D-Art's folder and space cash and the small parcel. The paper's colour is the material's tint on the palette's white cell.
+
 ## Extension points
 
 - **New packs or prices:** edit `SupplyCatalog.asset`. Every pack's contents must be real items (`SupplyCatalog.Validate`, checked in `CargoScenarios`). Each pack picks its crate style and whether it ships secure.
@@ -129,6 +139,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md).
   - `CargoConsoleTests`: the Supply app's bytes, and which orders share a line.
   - `CargoShuttleTests`: the timetable, the shipped hull, and that each shipped station has an airlock it fits at.
   - `ExportTests`: falling and recovering prices, boosted goods, quotes, ledger lines and cuts, the shipped price table, and no pack sold back at a profit.
+  - `MailTests`: when mail comes in and how much, what each job may get, a paper colour for every department.
   - `CargoJobsTests`: the two jobs' slots, pay, access and clothes.
 - PlayMode `CargoBayScenarios`: a Cargo Technician starts in `disposaltest`'s powered bay, and their ID opens it, not the office, and gets a crate by the shuttle at the bay's dock. Engineering's computer takes a free order by its card only, and the crate opens in Engineering, where it pays Cargo. A wrapped crate down the bay's chute comes out at each department it is tagged for in turn.
 - PlayMode `CargoShuttleScenarios`: it brings the cart's crate, won't leave with somebody aboard, brings back whoever steps on later, and sells a crate with goods and a barcoded parcel as the scanner quoted, the mop nobody buys being gone too; then it comes again.

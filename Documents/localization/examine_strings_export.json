@@ -1977,6 +1977,27 @@
             "EnDescription": "It doesn't matter if you didn't want it before, what matters now is that you've got a coupon for it!"
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/MailLetter.asset",
+            "NameKey": "items.functional.generic.mail_letter.name",
+            "DescriptionKey": "items.functional.generic.mail_letter.desc",
+            "EnName": "Mail",
+            "EnDescription": "An officially postmarked, tamper-evident parcel regulated by CentCom and made of high-quality materials."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/MailEnvelope.asset",
+            "NameKey": "items.functional.generic.mail_envelope.name",
+            "DescriptionKey": "items.functional.generic.mail_envelope.desc",
+            "EnName": "Envelope",
+            "EnDescription": "An officially postmarked, tamper-evident parcel regulated by CentCom and made of high-quality materials."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/SpaceCash.asset",
+            "NameKey": "items.functional.generic.space_cash.name",
+            "DescriptionKey": "items.functional.generic.space_cash.desc",
+            "EnName": "Space cash",
+            "EnDescription": "It's worth some credits. Use it on an ID card to pay it into the account."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/DataDisk.asset",
             "NameKey": "items.functional.generic.data_disk.name",
             "DescriptionKey": "items.functional.generic.data_disk.desc",

@@ -177,6 +177,9 @@ namespace SS3D.Systems.Cargo
         /// <summary>Server: the furniture still packed inside (a machine, a janitorial cart).</summary>
         public IReadOnlyList<ObjectAssetReference> Furniture => _furniture;
 
+        /// <summary>Server: the mail came in it. CentCom doesn't buy its own crate back.</summary>
+        public bool IsMail { get; private set; }
+
         /// <inheritdoc />
         public bool AllowsStorageAccess => _open.Value;
 
@@ -253,6 +256,15 @@ namespace SS3D.Systems.Cargo
                 // Taped outside, so the slip can be torn off a crate that's closed or locked (PaperMounts).
                 SupplyPacker.AddSlip(items, _packingSlip.Id, _slipMount != null ? _slipMount.Container : _storage, transform, pack, contents, shipment, error);
             }
+        }
+
+        /// <summary>Server: makes it the mail crate, which nobody ordered: no slip and no lock. The mail goes in what this returns.</summary>
+        public AttachedContainer ServerMakeMailCrate()
+        {
+            if (this.RefuseOnClient()) return null;
+            IsMail = true;
+            _packName.Value = "A certified post crate from CentCom";
+            return _storage;
         }
 
         /// <summary>

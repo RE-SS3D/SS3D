@@ -90,6 +90,8 @@ namespace SS3D.Systems.Rounds
         public string AntagonistLabel = "";
         public RoundOutcomePlayer[] Players = Array.Empty<RoundOutcomePlayer>();
         public RoundOutcomeObjective[] Objectives = Array.Empty<RoundOutcomeObjective>();
+        /// <summary>A line on what the crew got done besides, such as the mail it delivered; empty for none.</summary>
+        public string CrewNote = "";
         /// <summary>The server exits after this round (<c>-exit-after-rounds</c>); the summary says so.</summary>
         public bool ServerRestarts;
     }

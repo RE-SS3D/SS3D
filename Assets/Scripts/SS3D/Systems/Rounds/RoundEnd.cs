@@ -7,6 +7,7 @@ using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
+using SS3D.Systems.Cargo.Shuttle;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
@@ -109,6 +110,7 @@ namespace SS3D.Systems.Rounds
             RoundOutcome outcome = RoundOutcomeBuilder.Build(request, _roundId.Value, Settings.Mode, RoundEndSupport.ModeDisplayName(mode),
                 _stationName.Value, RoundSeconds, RoundEndSupport.CollectRoster(), "Operatives", objectives);
             outcome.ServerRestarts = RestartsAfterThisRound;
+            outcome.CrewNote = SubSystems.TryGet(out CargoShuttleSubSystem cargo) ? cargo.ServerMail.Summary : "";
             return outcome;
         }
 

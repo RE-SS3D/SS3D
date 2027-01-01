@@ -124,13 +124,27 @@ It flies, docks and keeps its air as any shuttle does (`shuttles.md`), and plays
 | As it leaves | The cart is paid for (§2). Each crate stands on a free tile of the deck picked at random, and one that finds no room stays in the cart, unpaid | The hatch shuts |
 | As it arrives | The crates are delivered | Everything aboard that isn't bolted down is sold (§7), or is gone |
 
-**Nobody rides it.** It refuses to leave while a person, a creature (alive or dead), a brain, the nuclear disk or a crate with a delivery lock on it (§5) is aboard, wherever it is packed. Whoever steps on in the few seconds before the hatch shuts rides along. At CentCom they, and anything else it won't take, are put straight back in the bay, unharmed, and CentCom complains of it. Creatures don't ride: they are put back as it leaves.
+**Nobody rides it.** It refuses to leave while a person, a creature (alive or dead), a brain, the nuclear disk, mail (§6a) or a crate with a delivery lock on it (§5) is aboard, wherever it is packed. Whoever steps on in the few seconds before the hatch shuts rides along. At CentCom they, and anything else it won't take, are put straight back in the bay, unharmed, and CentCom complains of it. Creatures don't ride: they are put back as it leaves.
 
 **Where it docks.** A mapper marks the cargo bay's airlock with a **cargo dock** (`creative-mode.md`). On a map without that mark it uses the airlock nearest the ordering console, of those Cargo's ID opens with room for the shuttle outside. If there is none the console says so and nothing is sent or paid.
 
 **Its deck holds thirty crates.** Its hatch takes Cargo access.
 
 **Later:** taking its helm, as with any other shuttle (`shuttles.md` §5, §6).
+
+## 6a. Mail
+
+Every ten minutes of the shift mail comes in at CentCom for the crew: two pieces for each of them alive, six at most. None comes on a Sunday. The next cargo shuttle brings all of it in a **mail crate**, as /tg/'s does (`code/game/objects/items/mail.dm`, `SSeconomy`). The crate is free, stands beside the orders and opens by hand. With no free tile on the deck the mail waits for the next trip; more than the crate holds is lost.
+
+**Each piece has a name on it**: "mail for Ada Vance (Doctor)". Seven in ten are letters with one thing inside, the rest thick envelopes with two. The paper has the colour of the department that pays the addressee. Nobody gets a second piece in one crate: what is left over is junk mail, with no name of a crew member, which anybody may open.
+
+**Only whoever it is for can open it**, in their hand, in a second and a half. It goes by the person, not by their ID: anybody else is told "You can't open somebody else's mail! That's illegal!" Mail for somebody who is gone for good opens for anyone.
+
+**Cargo delivers it** by hand, or sets a destination tagger to the department and drops it down a disposal chute, as a parcel. CentCom won't take mail back: the shuttle doesn't leave while any is aboard. Nobody is paid for delivering it; the round's summary says how many pieces the crew opened.
+
+**What is inside** is /tg/'s list, as far as the game has the things: space cash (`economy.md` §7), a drink, a snack or a donk pocket for anybody, and something for the job, such as cleaner grenades for the janitor or a health scanner for a doctor.
+
+**Later:** the mail bag and the mail sorting machine, which need models, and the traitor's counterfeit mail.
 
 ## 7. Exporting & selling
 

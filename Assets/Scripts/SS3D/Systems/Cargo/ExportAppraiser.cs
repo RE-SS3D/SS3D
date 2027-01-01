@@ -116,7 +116,7 @@ namespace SS3D.Systems.Cargo
             switch (row.Measure)
             {
                 case ExportMeasure.Crate:
-                    return thing.TryGetComponent(out SupplyCrate crate) && !crate.NeedsCrowbar;
+                    return thing.TryGetComponent(out SupplyCrate crate) && !crate.NeedsCrowbar && !crate.IsMail;
                 case ExportMeasure.WoodenCrate:
                     return thing.TryGetComponent(out SupplyCrate wooden) && wooden.NeedsCrowbar;
                 case ExportMeasure.Food:

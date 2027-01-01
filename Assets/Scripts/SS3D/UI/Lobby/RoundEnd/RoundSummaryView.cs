@@ -216,6 +216,8 @@ namespace SS3D.UI.Lobby
             foreach (RoundSummaryModel.Row row in model.Crew)
                 roster.Add(PlayerRow(row, look, antagonist: false, departmentOf?.Invoke(row.Job) ?? Department.None));
             crew.Add(roster);
+            if (!string.IsNullOrEmpty(model.Outcome.CrewNote))
+                crew.Add(Text(model.Outcome.CrewNote, "round-end__empty", "round-end__note"));
             return crew;
         }
 

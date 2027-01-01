@@ -14,7 +14,9 @@ The first pass of [economy.md](../../design/economy.md) (§2–§6), on /tg/'s n
 - **Cargo:** the console spends the Cargo budget, another department's for a request charged to it, or the buyer's own account; see [cargo](cargo.md).
 - **Balance:** examining an ID card shows its account's balance and its paying department's budget.
 
-Not built: cash and holochips (so a card that can't cover a price simply buys nothing), the account console (multipliers, advances, purchase log), and any admin correction.
+Cash on a card: `Cargo/Mail/SpaceCash.cs`, the bills that come in the mail ([cargo](cargo.md)), deposits through `ServerCredit`.
+
+Not built: withdrawing and holochips (so a card that can't cover a price simply buys nothing), the account console (multipliers, advances, purchase log), and any admin correction.
 
 ## Start here
 

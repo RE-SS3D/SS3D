@@ -34,7 +34,7 @@ namespace SS3D.Systems.Cargo.Shuttle
         /// <summary>What <see cref="Look"/> found that may be sent.</summary>
         public IReadOnlyList<GameObject> Goods => _goods;
 
-        /// <summary>Somebody, a creature, remains, the nuclear disk or an undelivered department crate is aboard, wherever it is packed.</summary>
+        /// <summary>Somebody, a creature, remains, the nuclear disk, mail or an undelivered department crate is aboard, wherever it is packed.</summary>
         public bool HasContraband => _bannedFurniture.Count > 0 || _bannedThings.Count > 0;
 
         public void Look()

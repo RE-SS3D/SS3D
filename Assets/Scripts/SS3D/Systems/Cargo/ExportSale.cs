@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using FishNet;
 using SS3D.Core;
+using SS3D.Systems.Cargo.Mail;
 using SS3D.Systems.Construction;
 using SS3D.Systems.Economy;
 using SS3D.Systems.Health;
@@ -108,6 +109,7 @@ namespace SS3D.Systems.Cargo
         internal static bool MaySend(GameObject thing)
         {
             if (thing.TryGetComponent(out ICreatureHealth _) || thing.TryGetComponent(out MayHoldMind _) || thing.TryGetComponent(out StationBound _)
+                || thing.TryGetComponent(out MailPiece _)
                 || (thing.TryGetComponent(out CrateDeliveryLock delivery) && delivery.IsLocked))
             {
                 return false;
