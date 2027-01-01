@@ -22,6 +22,7 @@ GameObject:
   - component: {fileID: 1970998814711030603}
   - component: {fileID: 8098374410701718393}
   - component: {fileID: 8734946387633949587}
+  - component: {fileID: 1771335812007067578}
   m_Layer: 0
   m_Name: SteelWindow
   m_TagString: Untagged
@@ -330,3 +331,15 @@ MonoBehaviour:
   _networkObjectCache: {fileID: -2900075557854325373}
   _pieces: {fileID: 11400000, guid: 5f208ec1ad5232b4b9a0f326e62ef9a6, type: 2}
   _window: 1
+--- !u!114 &1771335812007067578
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3591147544166670882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3d6f666c7124d2e8af312a8efb8c3e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.KnockableGlass

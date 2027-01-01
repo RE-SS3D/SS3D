@@ -120,7 +120,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Fighting** | Shoot, swing and stun, with armor and limbs that matter (no spare magazines yet) | ✅✅✅🟡🟡🟡⬜⬜⬜⬜⬜ |
 | ✅ | **Wounds and dying** | Bleed, break bones, go into shock and die, unless someone treats you in time | ✅✅✅✅✅✅✅✅✅✅ |
 | ✅ | **Searching someone** | Take things off a body, or put them on it | ✅✅✅ |
-| 🟡 | **Talking and signs** | Whisper, shout, talk on the radio, wave, salute or cough, point at things, and read who someone is from their ID | ✅✅✅✅✅✅✅ |
+| 🟡 | **Talking and signs** | Whisper, shout, talk on the radio, wave, salute or cough, point at things, and read who someone is from their ID | ✅✅✅✅✅✅✅✅ |
 | 🟡 | **Suits and vacuum** | Seal a suit, breathe from a tank and walk the hull in magboots | ✅✅🟡🟡🟡 |
 | 🟡 | **Fog of war** | You see only what your character sees; the rest is black | — |
 | 🟡 | **Animation and hit feedback** | Bodies hold, aim, drag and fall believably (rough up close) | — |
@@ -183,6 +183,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Talking and signs | Emote by text or menu |
 | ✅ | Talking and signs | Point at something; those nearby see the arm and read what it points at |
 | ✅ | Talking and signs | See that someone is typing before their line appears |
+| ✅ | Talking and signs | Knock on a window |
 | ✅ | Talking and signs | Identify a suspect: examine reads the name on their ID |
 | ✅ | Suits and vacuum | Toggle internals |
 | 🟡 | Suits and vacuum | Jetpack through vacuum |
