@@ -114,8 +114,6 @@ namespace SS3D.Systems.Rounds
             return outcome;
         }
 
-        private void PublishOutcome(RoundOutcome outcome) => RpcRoundOutcome(outcome);
-
         /// <summary>Buffered, so a client that connects later (in the beat or the lobby) still gets the last outcome.</summary>
         [ObserversRpc(BufferLast = true)]
         private void RpcRoundOutcome(RoundOutcome outcome)

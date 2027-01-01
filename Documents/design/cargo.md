@@ -128,7 +128,7 @@ It flies, docks and keeps its air as any shuttle does (`shuttles.md`), and plays
 | As it leaves | The cart is paid for (§2). Each crate stands on a free tile of the deck picked at random, and one that finds no room stays in the cart, unpaid | The hatch shuts |
 | As it arrives | The crates are delivered | Everything aboard that isn't bolted down is sold (§7), or is gone |
 
-**Nobody rides it.** It refuses to leave while a person, a creature (alive or dead), a brain, the nuclear disk, mail (§6a) or a crate with a delivery lock on it (§5) is aboard, wherever it is packed. Whoever steps on in the few seconds before the hatch shuts rides along. At CentCom they, and anything else it won't take, are put straight back in the bay, unharmed, and CentCom complains of it. Creatures don't ride: they are put back as it leaves.
+**Nobody rides it.** It refuses to leave while a person, a creature (alive or dead), a brain, the nuclear disk, mail (§6a) or a crate with a delivery lock on it (§5) is aboard, wherever it is packed, in a locker bolted to the deck too. Whoever steps on in the few seconds before the hatch shuts rides along. At CentCom they, and anything else it won't take, are put straight back in the bay, unharmed, a bolted locker torn off its bolts, and CentCom complains of it. Creatures don't ride: they are put back as it leaves.
 
 **Where it docks.** A mapper marks the cargo bay's airlock with a **cargo dock** (`creative-mode.md`). On a map without that mark it uses the airlock nearest the ordering console, of those Cargo's ID opens with room for the shuttle outside. If there is none the console says so and nothing is sent or paid.
 
@@ -196,7 +196,7 @@ Now and then CentCom asks to borrow the cargo shuttle, as in /tg/'s shuttle loan
 
 Circuit boards, power cells, machine parts and lockers sell for nothing, as in /tg/.
 
-**A good sells for less the more of it goes out,** a twentieth off for each, and its price comes back over ten minutes. Sheets fall slower. Crates, machines, tanks, organs and plasma never fall.
+**A good sells for less the more of it goes out,** a twentieth off for each, and its price comes back over ten minutes. Prices start afresh each round. Sheets fall slower. Crates, machines, tanks, organs and plasma never fall.
 
 **Every five minutes two to four kinds of goods sell for three times their price,** until the next ones are picked, as in /tg/. Nobody is told: the universal scanner shows it. Selling is a steady earner for a department that keeps clearing up, not a way to strip the station for one big payout.
 

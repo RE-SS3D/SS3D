@@ -87,7 +87,7 @@ Devices that run apps ([pda.md](../../design/pda.md) §2–4): the PDA and the s
 - **Losing the network:** `StationNetwork.HasSignalAt` is the one place that decides.
 - **Another item with a screen:** implement `IItemScreen`, and its slot in the HUD gets the open button.
 - **A desktop layout for an app:** `if (OnComputer)` in its `Draw`, and the layout in `<Name>View.Computer.cs`. Without one it works as it is.
-- **A computer that opens on an app:** call `ComputerDevice.ServerDedicate` (`ComputerDedication.cs`) with the app's id: it installs it and sets `StartApp`, so it comes up each time the computer is turned on. `DepartmentConsole`, `BountyTerminal` and `CargoConsole` ([cargo](cargo.md)) do.
+- **A computer that opens on an app:** derive from `AppTerminal` for a plain on or off setting, or call `ComputerDevice.ServerDedicate` (`ComputerDedication.cs`) with the app's id: it installs it and sets `StartApp`, so it comes up each time the computer is turned on. `DepartmentConsole`, `BountyTerminal` and `CargoConsole` ([cargo](cargo.md)) do.
 - **A page that changes in place:** build it once in `Draw`, put each part that changes in a `ComputerPane`, and have `Refresh` call `Show` on each with what it shows now; it is filled again only when that differs. Lists keep their place and fields their text. For a clock use `ComputerParts.Clock` with `Left(seconds)`, so the server half needn't send one every second.
 - **An app for a job:** add it to *Job Apps* on that job's PDA prefab. **A disk with apps:** a variant of the disk items with other *Apps*.
 - **Another kind of device:** a controller from `ComputerInterfaceBehaviour` that says who may use it.

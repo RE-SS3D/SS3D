@@ -77,7 +77,7 @@ namespace SS3D.Systems.Computers
         [Serializable]
         private sealed class TerminalSetup
         {
-            [SetupField("Is its terminal")]
+            [SetupField("Opens on this app")]
             public bool terminal;
         }
     }

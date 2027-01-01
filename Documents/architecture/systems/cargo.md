@@ -45,14 +45,14 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md).
 **Civilian bounties (cargo.md §7a).** `Assets/Scripts/SS3D/Systems/Cargo/Bounties/`:
 - `BountyBoard.cs`, `Bounty.cs`: the rules, plain C#. Who is offered what, the waits, the station's list, what is shipped, a patrol's metres. `BountyCatalog.cs` with `Assets/Content/Data/Cargo/BountyCatalog.asset`: the table, and which job gets which list. A row marked *found only* is drawn only while the round has enough of its goods (`BountySubSystem.IsAboard`).
 - `BountySubSystem.cs`, on the hub: this round's board. It fills the station's list, follows patrols, makes cubes, and adds the bounty to an ID card's examine text. A bounty belongs to the crew record, not to the card.
-- `BountyTerminal.cs`, on `StationComputer.prefab`: the mapper's *Bounty terminal* setting. `BountiesApp.cs`, `BountiesReport.cs` and `UI/Computers/Views/BountiesView.cs`: its app. `BountySheet.cs`: the printout.
+- `BountyTerminal.cs` (an `AppTerminal`, [computers](computers.md)), on `StationComputer.prefab`: the mapper's *Bounties: Opens on this app* setting. `BountiesApp.cs`, `BountiesReport.cs` and `UI/Computers/Views/BountiesView.cs`: its app. `BountySheet.cs`: the printout.
 - `BountyPad.cs`, `BountyShipment.cs`: what stands on the pad and what of it a bounty wants. `BountyCube.cs`: the reward; `ExportAppraiser` asks it for its price and cuts before the price table.
 - The pad and the cube are stand-ins built by `Systems/Cargo/Editor/BountySetup.cs` (`BountySetup.SetupAll`), which also seeds the table once.
 
 **The materials market (cargo.md §7b).** `Assets/Scripts/SS3D/Systems/Cargo/Market/`:
 - `MaterialsMarket.cs`: the rules, plain C#: trends, events, news, and what a purchase or sale does to a price. The station's is `ExportMarket.Shared.Materials`, opened by `ExportMarket.Sync` and ticked by `CargoShuttleSubSystem` once the round runs. What is traded, its first price, stock and lowest price are on the rows of `ExportCatalog.asset` (`ExportRow.IsTraded`); `ExportMarket.PriceOf` gives the price the appraiser uses.
 - `CargoSheetOrders.cs` (in the folder above; `CargoLedger.Sheets`): the one open order of each buyer (`CargoOrder.Sheets`), settled against the market when it ships (`TrySettle`). `SupplyPack.OfSheets` makes the pack the shuttle loads.
-- `MarketTerminal.cs`, on `StationComputer.prefab`: the mapper's *Market terminal* setting, and using sheets on it. `MaterialsMarketApp.cs`, `MaterialsMarketReport.cs` and `UI/Computers/Views/MaterialsMarketView.cs`: its app.
+- `MarketTerminal.cs`, another, on `StationComputer.prefab`: the mapper's *Materials market: Opens on this app* setting, and using sheets on it. `MaterialsMarketApp.cs`, `MaterialsMarketReport.cs` and `UI/Computers/Views/MaterialsMarketView.cs`: its app.
 - `StockBlock.cs`: the item, which `ExportAppraiser` asks for its price. It and the six new sheets are the steel sheet's model in other colours.
 
 **The jobs.** Cargo Technician and Quartermaster ([gamemodes-roles-traits](gamemodes-roles-traits.md)). The `disposaltest` station has a small bay and a Quartermaster's office to try them in, with a photocopier and a hand labeler ([paper](paper.md)). South of the hall is one open room with Security's, Engineering's, Medical's, Science's and Service's computers. Its floor is five rooms without walls between them, so each department's crates open on its own colour only. A delivery chute in the bay sends a wrapped, tagged crate to the outlet beside its department's computer ([disposal](disposal.md)): Security, Engineering, Medbay, Research and Bar are the tags; the rest comes out at the room's east end.
@@ -108,7 +108,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md).
 ## Mail
 
 [cargo.md](../../design/cargo.md) §6a, in `Assets/Scripts/SS3D/Systems/Cargo/Mail/`:
-- `MailRoom.cs`: how much is waiting and how much was opened, plain C#. `CargoShuttleSubSystem.ServerMail` is the round's, ticked by the round clock; `RoundEndSupport.WithCrewNote` puts its `Summary` in the outcome. `mail now` (`MailCommand`) is its `Hurry`.
+- `MailRoom.cs`: how much is waiting and how much was opened, plain C#. `CargoShuttleSubSystem.ServerMail` is the round's, ticked by the round clock; `CargoShuttleSubSystem` puts its `Summary` in the outcome on `RoundOutcomeBuilt`. `mail now` (`MailCommand`) is its `Hurry`.
 - `MailPost.cs` writes one piece for the crate (`SupplyCrate.ServerMakeMailCrate`); `MailAddressee.Living` is who may get one.
 - `MailPiece.cs`, on `MailLetter.prefab` and `MailEnvelope.prefab`: the name, the colour and who may open it, by `Mind`. It is an `IDisposalDelivery`, so the tagger and the sorting pipes treat it as a parcel ([disposal](disposal.md)).
 - `MailGoodies.cs`: /tg/'s weighted lists, in code. Add a line when the game gets another of its things. `JunkMail.cs`: the junk.

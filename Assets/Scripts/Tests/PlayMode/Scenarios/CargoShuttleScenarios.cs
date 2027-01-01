@@ -99,9 +99,21 @@ namespace SS3D.Tests
             Assert.AreEqual(CargoShuttlePlace.Station, Shuttle.ServerPlace);
             Teleport(Body, home);
 
-            // A crate with something to sell and something nobody buys, and the parcel beside it. The other crate goes back full.
+            // Nor what CentCom won't have, in a locker wrenched to the deck. Guards: bolted pieces used to be skipped unseen.
             Assert.IsTrue(Tiles.TryGetMap(Grid.Id, out TileMap hull));
             Vector3 free = Enumerable.Range(1, 5).Select(x => new Vector3(x, 0f, 5f)).First(tile => SupplyCrateSpawner.IsFree(Reference(Items.SupplyCrate), hull, tile));
+            Assert.IsTrue(hull.PlaceTileObject((TileObjectSo)Tiles.GetAsset("Locker"), free, Direction.North, true, false, false, out GameObject locker));
+            FloorBolts bolts = locker.GetComponent<FloorBolts>();
+            Assert.IsTrue(bolts.Anchored || bolts.ServerSetBolted(hull, true));
+            Item smuggled = items.SpawnItem(Items.MailLetter, home, Quaternion.identity);
+            Assert.IsTrue(locker.GetComponentInChildren<AttachedContainer>(true).AddItem(smuggled));
+            yield return Hold(0.3f);
+            Assert.AreEqual(CargoRefusal.UnsafeCargo, console.ServerSendShuttle());
+            smuggled.Delete();
+            hull.ClearTileObject(free, locker.GetComponent<PlacedTileObject>().Layer, Direction.North);
+            yield return Hold(0.3f);
+
+            // A crate with something to sell and something nobody buys, and the parcel beside it. The other crate goes back full.
             SupplyCrate crate = SupplyCrateSpawner.ServerStand(Reference(Items.SupplyCrate), hull, free);
             float errorChance = PackingSlipAudit.ErrorChance;
             PackingSlipAudit.ErrorChance = 0f; // nothing missing from it

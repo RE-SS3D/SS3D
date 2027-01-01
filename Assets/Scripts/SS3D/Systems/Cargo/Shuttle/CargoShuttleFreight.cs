@@ -111,6 +111,12 @@ namespace SS3D.Systems.Cargo.Shuttle
                     if (!taken.Contains(tile) && TileRelocation.CanStandOn(station, placed, tile.Grid)
                         && LooseThings.TryPutFurniture(station, placed, piece, tile.Grid))
                     {
+                        // Its bolts stayed in the deck.
+                        if (piece.TryGetComponent(out FloorBolts bolts))
+                        {
+                            bolts.ServerSetBolted(station, false);
+                        }
+
                         taken.Add(tile);
                         break;
                     }

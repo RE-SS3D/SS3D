@@ -257,7 +257,7 @@ namespace SS3D.Systems.Rounds
                 AnnounceRestartIfLastRound();
 
             AppendRoundHistory(outcome);
-            PublishOutcome(outcome);
+            RpcRoundOutcome(outcome);
             await RunEndBeat(cancellationToken);
         }
 
