@@ -14,9 +14,9 @@ namespace SS3D.Systems.Electricity
         public static bool ActorCanAct(bool armsWork, bool knockedDown, bool gettingUp, bool bodyCanAct) =>
             Hand.CanUse(armsWork, knockedDown, gettingUp) && bodyCanAct;
 
-        /// <summary>A crowbar pries a closed cover; it needs no access (no lock, electricity.md §4).</summary>
-        public static bool CanPryCover(bool coverOpen, bool holdingCrowbar, bool actorCanAct) =>
-            !coverOpen && holdingCrowbar && actorCanAct;
+        /// <summary>A crowbar pries a closed cover while the wire panel is shut; it needs no access (no lock, electricity.md §4).</summary>
+        public static bool CanPryCover(bool coverOpen, bool wirePanelOpen, bool holdingCrowbar, bool actorCanAct) =>
+            !coverOpen && !wirePanelOpen && holdingCrowbar && actorCanAct;
 
         /// <summary>An open cover shuts again, with a crowbar or an empty hand. A broken APC's cover is gone and stays off.</summary>
         public static bool CanCloseCover(bool coverOpen, bool broken, bool crowbarOrEmptyHand, bool actorCanAct) =>

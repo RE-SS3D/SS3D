@@ -22,6 +22,9 @@ namespace SS3D.UI.MachineInterface
         /// <summary>The channels a low cell cuts while they are on Auto, wherever their switches are now.</summary>
         public ApcControlFlags Shed;
 
+        /// <summary>A power wire is cut or was pulsed: nothing is fed, whatever the switches say.</summary>
+        public bool Shorted;
+
         public bool MainBreakerOn;
 
         public bool ChargeModeOn;

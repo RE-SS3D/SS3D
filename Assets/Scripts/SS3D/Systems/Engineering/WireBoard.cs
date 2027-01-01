@@ -24,6 +24,15 @@ namespace SS3D.Systems.Engineering
         /// <summary>A vending machine's feed wire started (true) or stopped (false) flinging its stock.</summary>
         void ThrowingChanged(bool throwing);
 
+        /// <summary>An APC's channel (its equipment, lighting or environment wire) is switched on.</summary>
+        bool ChannelOn(WireJob channel);
+
+        /// <summary>An APC is feeding its room's lights now: not only switched on, but with its breaker closed and charge to spare.</summary>
+        bool LightsFed { get; }
+
+        /// <summary>A channel wire was cut (off), mended (on) or pulsed (flipped).</summary>
+        void SetChannel(WireJob channel, bool on);
+
         /// <summary>The derived flags (power, bolts, electrified) were recomputed.</summary>
         void WiringChanged();
     }
@@ -48,7 +57,7 @@ namespace SS3D.Systems.Engineering
     }
 
     /// <summary>
-    /// The rules behind <see cref="MachineWiring"/>, after /tg/'s airlock and vending wires (code/datums/wires): which
+    /// The rules behind <see cref="MachineWiring"/>, after /tg/'s airlock, vending and APC wires (code/datums/wires): which
     /// wires are cut, the pulses running, and what cutting, mending and pulsing each wire does. Plain C#, so tests can
     /// drive it without a server.
     /// </summary>
@@ -68,6 +77,12 @@ namespace SS3D.Systems.Engineering
 
         public const float AiPulseSeconds = 1.2f;
 
+        /// <summary>/tg/ apc.dm: a pulsed power wire shorts an APC this long (seconds).</summary>
+        public const float ApcShortPulseSeconds = 120f;
+
+        /// <summary>/tg/ apc.dm: a pulsed ID wire holds an APC's controls unlocked this long (seconds).</summary>
+        public const float ApcUnlockPulseSeconds = 30f;
+
         private readonly IWireBoardHost _host;
 
         private int _cutMask;
@@ -75,6 +90,8 @@ namespace SS3D.Systems.Engineering
         private int _backupPulses;
         private int _shockPulses;
         private int _aiBlinks;
+        private int _unlockPulses;
+        private int _unlockEpoch;
 
         public WireBoard(WireKind kind, IWireBoardHost host)
         {
@@ -109,7 +126,10 @@ namespace SS3D.Systems.Engineering
 
         public bool SpeakerMuted { get; private set; }
 
-        /// <summary>An airlock runs on main or backup power; cut (or pulse) both and the door is dead.</summary>
+        /// <summary>An APC's ID wire was pulsed: its controls answer to anyone for a while.</summary>
+        public bool LockHeldOpen => _unlockPulses > 0 && IdScanEnabled;
+
+        /// <summary>An airlock runs on main or backup power; cut (or pulse) both and the door is dead. An APC is dead with either out.</summary>
         public bool HasWirePower => !(MainPowerOff && BackupPowerOff);
 
         public bool OnBackupOnly => MainPowerOff && !BackupPowerOff;
@@ -118,6 +138,21 @@ namespace SS3D.Systems.Engineering
         public bool IsLive => Electrified && _host.Powered;
 
         public int WireCount => WireSets.For(Kind).Count;
+
+        /// <summary>The wire that does <paramref name="job"/> is cut.</summary>
+        public bool IsJobCut(WireJob job)
+        {
+            IReadOnlyList<WireSpec> wires = WireSets.For(Kind);
+            for (int i = 0; i < wires.Count; i++)
+            {
+                if (wires[i].Job == job)
+                {
+                    return IsCut(i);
+                }
+            }
+
+            return false;
+        }
 
         public bool IsCut(int index) => index >= 0 && index < 32 && (_cutMask & (1 << index)) != 0;
 
@@ -178,7 +213,11 @@ namespace SS3D.Systems.Engineering
             }
 
             Recompute();
-            if (verb == WireVerb.Mend && wire.Job == WireJob.Power && !MainPowerOff && _host.Powered)
+            if (verb == WireVerb.Mend && Kind == WireKind.Apc && wire.Job is (WireJob.Power or WireJob.Backup))
+            {
+                said = LightsLit(_host.Powered) ? "The lights come back." : string.Empty;
+            }
+            else if (verb == WireVerb.Mend && wire.Job == WireJob.Power && !MainPowerOff && _host.Powered)
             {
                 said = "The lights steady.";
             }
@@ -215,6 +254,16 @@ namespace SS3D.Systems.Engineering
                 return lamps;
             }
 
+            if (Kind == WireKind.Apc)
+            {
+                lamps[0] = MainPowerOff ? WireLampTone.Danger : WireLampTone.Off;
+                lamps[1] = _host.ChannelOn(WireJob.Equipment) ? WireLampTone.Ok : WireLampTone.Off;
+                lamps[2] = _host.ChannelOn(WireJob.Lighting) ? WireLampTone.Ok : WireLampTone.Off;
+                lamps[3] = _host.ChannelOn(WireJob.Environment) ? WireLampTone.Ok : WireLampTone.Off;
+                lamps[4] = !IdScanEnabled ? WireLampTone.Off : LockHeldOpen ? WireLampTone.Warn : WireLampTone.Ok;
+                return lamps;
+            }
+
             // /tg/'s airlock lights (get_status): test, AI connection, check wiring, timer, speed. The bolts aren't a light:
             // they're mechanical, so the state line says whether they're down, power or not. /tg/'s speed light is on at
             // normal speed; here it reads "Fast close" and lights only in fast mode, like Check wiring for safeties off,
@@ -237,6 +286,13 @@ namespace SS3D.Systems.Engineering
                 if (Bolted)
                 {
                     parts.Add("bolted");
+                }
+            }
+            else if (Kind == WireKind.Apc)
+            {
+                if (MainPowerOff)
+                {
+                    parts.Add("shorted");
                 }
             }
             else
@@ -272,6 +328,11 @@ namespace SS3D.Systems.Engineering
                 case WireJob.Power:
                 case WireJob.Backup:
                     shocksAnyway = true;
+                    if (Kind == WireKind.Apc)
+                    {
+                        return LightsLit(wasPowered) ? "The lights go out." : string.Empty;
+                    }
+
                     return job == WireJob.Power && wasPowered ? "The lights dip." : string.Empty;
                 case WireJob.Bolts:
                     if (Bolted)
@@ -304,7 +365,14 @@ namespace SS3D.Systems.Engineering
                     return string.Empty;
                 case WireJob.IdScan:
                     IdScanEnabled = false;
+                    DropUnlockPulses();
                     return string.Empty;
+                case WireJob.Equipment:
+                case WireJob.Lighting:
+                case WireJob.Environment:
+                    bool dark = job == WireJob.Lighting && LightsLit(wasPowered);
+                    _host.SetChannel(job, false);
+                    return dark ? "The lights go out." : string.Empty;
                 default:
                     return string.Empty;
             }
@@ -335,6 +403,11 @@ namespace SS3D.Systems.Engineering
                 case WireJob.IdScan:
                     IdScanEnabled = true;
                     return string.Empty;
+                case WireJob.Equipment:
+                case WireJob.Lighting:
+                case WireJob.Environment:
+                    _host.SetChannel(job, true);
+                    return string.Empty;
                 default:
                     return string.Empty;
             }
@@ -343,6 +416,11 @@ namespace SS3D.Systems.Engineering
         private string OnPulse(WireJob job, out bool shocksAnyway)
         {
             shocksAnyway = false;
+            if (Kind == WireKind.Apc)
+            {
+                return OnApcPulse(job);
+            }
+
             switch (job)
             {
                 case WireJob.Power:
@@ -417,6 +495,56 @@ namespace SS3D.Systems.Engineering
             }
         }
 
+        /// <summary>/tg/ apc.dm <c>on_pulse</c>: a power wire shorts it for two minutes, the ID wire unlocks it, a channel wire flips its channel.</summary>
+        private string OnApcPulse(WireJob job)
+        {
+            switch (job)
+            {
+                case WireJob.Power:
+                case WireJob.Backup:
+                    if (MainPowerOff)
+                    {
+                        return string.Empty;
+                    }
+
+                    bool lit = LightsLit(_host.Powered);
+                    _mainPulses++;
+                    After(ApcShortPulseSeconds, () => _mainPulses--);
+                    return lit ? "The lights go out." : string.Empty;
+                case WireJob.IdScan:
+                    _unlockPulses++;
+                    int epoch = _unlockEpoch;
+                    After(ApcUnlockPulseSeconds, () => _unlockPulses -= epoch == _unlockEpoch ? 1 : 0);
+                    return "Its lock clicks.";
+                case WireJob.Equipment:
+                case WireJob.Lighting:
+                case WireJob.Environment:
+                    bool on = _host.ChannelOn(job);
+                    bool dark = on && job == WireJob.Lighting && LightsLit(_host.Powered);
+                    _host.SetChannel(job, !on);
+                    return dark ? "The lights go out." : string.Empty;
+                default:
+                    return string.Empty;
+            }
+        }
+
+        /// <summary>An APC is feeding its lights, so stopping it shows.</summary>
+        private bool LightsLit(bool powered) => powered && !MainPowerOff && _host.LightsFed;
+
+        /// <summary>The APC's controls are locked by hand while a pulsed ID wire still holds them open.</summary>
+        public void EndUnlock()
+        {
+            DropUnlockPulses();
+            Recompute();
+        }
+
+        /// <summary>The pulses still running no longer count, nor does their wearing off.</summary>
+        private void DropUnlockPulses()
+        {
+            _unlockPulses = 0;
+            _unlockEpoch++;
+        }
+
         /// <summary>
         /// Drops or raises the bolts with no wire touched, whatever the wires and power say: a map's setup or an admin (the
         /// admin inspector), not a hack. A cut bolt wire stays cut, and the next pulse works on what this left.
@@ -450,6 +578,13 @@ namespace SS3D.Systems.Engineering
             bool hasPowerWires = Kind == WireKind.Airlock;
             MainPowerOff = hasPowerWires && (powerCut || _mainPulses > 0);
             BackupPowerOff = hasPowerWires && (backupCut || _backupPulses > 0);
+            if (Kind == WireKind.Apc)
+            {
+                // /tg/ `shorted`: either power wire cut, or one pulsed, kills the whole APC.
+                MainPowerOff = powerCut || backupCut || _mainPulses > 0;
+                BackupPowerOff = MainPowerOff;
+            }
+
             Electrified = shockCut || _shockPulses > 0;
             _host.WiringChanged();
         }

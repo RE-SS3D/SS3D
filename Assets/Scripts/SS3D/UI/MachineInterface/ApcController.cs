@@ -14,6 +14,7 @@ using SS3D.Systems.Tile.Connections;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Electricity;
+using SS3D.Systems.Engineering;
 using SS3D.Systems.StructuralDamage;
 using UnityEngine;
 
@@ -26,7 +27,8 @@ namespace SS3D.UI.MachineInterface
     /// </summary>
     [RequireComponent(typeof(ElectricDeviceAdjacencyConnector))]
     [RequireComponent(typeof(AuthLogDeviceBehaviour))]
-    public sealed class ApcController : AccessGatedMachineInterfaceBehaviour, IApcChannelSource, IApcLoadShedder, IPowerStorage, IAreaApcOrigin, IAmbientLoopState
+    public sealed class ApcController : AccessGatedMachineInterfaceBehaviour, IApcChannelSource, IApcLoadShedder, IPowerStorage, IAreaApcOrigin, IAmbientLoopState,
+        IWiredApc, IApcWirePanel, IMaintenancePanelBlocker
     {
         private const float ChargePerSecond = 0.01f;
 
@@ -57,6 +59,9 @@ namespace SS3D.UI.MachineInterface
         // For the screen on the wall, on every peer: only the server knows what the grid gives. Missing while the panel is dead.
         private readonly SyncVar<ApcBatteryState> _cellState = new(ApcBatteryState.NotCharging);
 
+        // IsShorted, for the lights on the wall.
+        private readonly SyncVar<bool> _shorted = new();
+
         private bool _cellTookCharge;
 
         private bool _multipleApcsInArea;
@@ -64,6 +69,10 @@ namespace SS3D.UI.MachineInterface
         private BreakableDevice _breakable;
 
         private PowerCellItem _cell;
+
+        private MachineWiring _wiring;
+
+        private ApcCover _cover;
 
         // Set once the APC is going away: a late container event must not refresh a room this APC no longer feeds.
         private bool _tornDown;
@@ -92,11 +101,14 @@ namespace SS3D.UI.MachineInterface
         /// <summary>The panel on the wall is alive, read on every peer: <see cref="ScreenPowered"/> needs the server's grid.</summary>
         public bool PanelLit => CellState != ApcBatteryState.Missing;
 
+        /// <summary>Its channels can be fed: the main breaker is closed and the wiring is whole. Read on every peer.</summary>
+        public bool FeedsChannels => MainBreakerOn && !_shorted.Value;
+
         /// <summary>Switched off, or cut by a low cell. Unlike <see cref="Channels"/> it doesn't look at the cell, which a client may not have yet.</summary>
         public bool IsCut(ApcControlFlags channel) => (_breakers.Value.Feeding(_shed.Value) & channel) == 0;
 
-        /// <summary>What the APC feeds now. Nothing when broken, without a cell or with the main breaker off.</summary>
-        public ApcControlFlags Channels => IsBroken || !CellPresent || !MainBreakerOn
+        /// <summary>What the APC feeds now. Nothing when broken, shorted, without a cell or with the main breaker off.</summary>
+        public ApcControlFlags Channels => IsBroken || IsShorted || !CellPresent || !MainBreakerOn
             ? ApcControlFlags.None
             : _breakers.Value.Feeding(_shed.Value);
 
@@ -104,6 +116,25 @@ namespace SS3D.UI.MachineInterface
 
         public void ServerSetChannel(ApcControlFlags channel, ApcChannelSetting setting) =>
             _breakers.Value = _breakers.Value.With(channel, setting);
+
+        bool IWiredApc.IsSwitchedOn(ApcControlFlags channel) => SettingOf(channel) != ApcChannelSetting.Off;
+
+        bool IWiredApc.FeedsLights => (Channels & ApcControlFlags.Lighting) != 0;
+
+        void IWiredApc.ServerSwitchChannel(ApcControlFlags channel, bool on) =>
+            ServerSetChannel(channel, on ? ApcChannelSetting.Auto : ApcChannelSetting.Off);
+
+        void IWiredApc.ServerOnWiringChanged()
+        {
+            if (!ReaderWorks)
+            {
+                ServerLockControls();
+            }
+
+            ServerNoteHeldLock();
+            _shorted.Value = IsShorted;
+            RefreshAfterChannelsChange();
+        }
 
         public void ServerShedForCellCharge()
         {
@@ -131,7 +162,7 @@ namespace SS3D.UI.MachineInterface
             // The grid only matters to a flat cell, and asking for it adds up the room's machines.
             bool lit = StoredEnergyKwh > 0f ? !IsBroken : ScreenPowered;
             float charge = MaxCapacityKwh > 0f ? StoredEnergyKwh / MaxCapacityKwh : 0f;
-            ApcBatteryState state = ApcStatusDeriver.DeriveCellState(lit, charge, MainBreakerOn && ChargeModeOn, _cellTookCharge);
+            ApcBatteryState state = ApcStatusDeriver.DeriveCellState(lit, charge, MainBreakerOn && ChargeModeOn && !IsShorted, _cellTookCharge);
             if (_cellState.Value != state)
             {
                 _cellState.Value = state;
@@ -151,6 +182,28 @@ namespace SS3D.UI.MachineInterface
                 return ApcStatusDeriver.PanelPowered(IsBroken, CellPresent, StoredEnergyKwh, stats.GridAvailableKw);
             }
         }
+
+        /// <summary>A power wire is cut or was pulsed: it feeds nothing and its cell stops charging (/tg/ <c>shorted</c>).</summary>
+        public bool IsShorted => Wiring != null && !Wiring.HasWirePower;
+
+        /// <summary>The wires behind it carry current while its panel would light up.</summary>
+        bool IWiredMachine.WiringPowered => ScreenPowered;
+
+        bool IApcWirePanel.WirePanelOpen => Wiring != null && Wiring.Panel != null && Wiring.Panel.IsOpen;
+
+        // The cover and the wire panel are never open together (electricity.md §4, /tg/ apc_tool_act.dm).
+        bool IMaintenancePanelBlocker.BlocksPanel => Cover != null && Cover.IsOpen;
+
+        protected override bool ReaderWorks => Wiring == null || Wiring.IdScanEnabled;
+
+        protected override bool LockHeldOpen => Wiring != null && Wiring.LockHeldOpen;
+
+        protected override void ServerReleaseHeldLock() => Wiring.ServerEndUnlock();
+
+        // Looked up on first use: the map spawns placed machines before their Awake has run.
+        private MachineWiring Wiring => _wiring != null ? _wiring : _wiring = GetComponent<MachineWiring>();
+
+        private ApcCover Cover => _cover != null ? _cover : _cover = GetComponent<ApcCover>();
 
         public AttachedContainer CellSlot => _cellSlot;
 
@@ -232,6 +285,7 @@ namespace SS3D.UI.MachineInterface
             _shed.OnChange += OnShedChanged;
             _mainBreaker.OnChange += OnMainBreakerChanged;
             _cellState.OnChange += (_, _, _) => OnPanelChanged?.Invoke();
+            _shorted.OnChange += (_, _, _) => OnPanelChanged?.Invoke();
             if (_cellSlot != null)
             {
                 _cellSlot.OnContentsChanged += HandleCellSlotChanged;
@@ -282,7 +336,7 @@ namespace SS3D.UI.MachineInterface
 
         public float AddPowerKw(float requestedKw, float tickSeconds)
         {
-            if (IsBroken || !MainBreakerOn || !ChargeModeOn)
+            if (IsBroken || IsShorted || !MainBreakerOn || !ChargeModeOn)
                 return 0f;
 
             float takenKw = Cell != null ? Cell.AddPowerKw(Mathf.Min(requestedKw, MaxChargeRateKw), tickSeconds) : 0f;
@@ -352,6 +406,13 @@ namespace SS3D.UI.MachineInterface
                 return false;
             }
 
+            // The switch is dead while its wire is cut; the refresh puts it back.
+            if (Wiring != null && Wiring.IsJobCut(WireFor(channel)))
+            {
+                RefreshAllViewers();
+                return false;
+            }
+
             ServerSetChannel(channel, (ApcChannelSetting)value);
             ConfirmControl();
             return true;
@@ -365,6 +426,13 @@ namespace SS3D.UI.MachineInterface
             MachineInterfaceControlIds.Apc.Environment => ApcControlFlags.Environment,
             MachineInterfaceControlIds.Apc.Equipment => ApcControlFlags.Equipment,
             _ => ApcControlFlags.None,
+        };
+
+        private static WireJob WireFor(ApcControlFlags channel) => channel switch
+        {
+            ApcControlFlags.Lighting => WireJob.Lighting,
+            ApcControlFlags.Environment => WireJob.Environment,
+            _ => WireJob.Equipment,
         };
 
         private void ConfirmControl()
@@ -451,6 +519,7 @@ namespace SS3D.UI.MachineInterface
                 Breakers = _breakers.Value,
                 Powered = Channels,
                 Shed = _shed.Value,
+                Shorted = IsShorted,
                 MainBreakerOn = MainBreakerOn,
                 ChargeModeOn = ChargeModeOn,
                 PowerState = (byte)ApcStatusDeriver.DerivePowerState(stats),
@@ -499,6 +568,12 @@ namespace SS3D.UI.MachineInterface
         {
             if (IsServerInitialized)
             {
+                // The smash knocks the cover off, and the two are never open together.
+                if (broken && Wiring != null && Wiring.Panel != null)
+                {
+                    Wiring.Panel.ServerSetOpen(false);
+                }
+
                 RefreshAfterChannelsChange();
             }
         }

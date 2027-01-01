@@ -9,7 +9,7 @@ namespace SS3D.UI.MachineInterface
     /// What an APC shows on the wall (/tg/ <c>apco3</c>, <c>apco0</c> to <c>apco2</c> and <c>apcox</c> overlays). The screen
     /// plays a green loop with a full cell, blue while it charges and red while it doesn't. Under it, one light a channel,
     /// for equipment, lighting and environment: blue fed on Auto, green switched on, red switched off, yellow cut by a low
-    /// cell; dark with the main breaker off. Beside it the lock, red locked and green open. A dead APC is dark. Each is one
+    /// cell; dark with the main breaker off or the wiring shorted. Beside it the lock, red locked and green open. A dead APC is dark. Each is one
     /// material slot, swapped between shared materials when the APC says something changed: a station has dozens of them.
     /// </summary>
     [RequireComponent(typeof(ApcController))]
@@ -108,7 +108,7 @@ namespace SS3D.UI.MachineInterface
 
         private Material Channel(bool lit, ApcControlFlags channel)
         {
-            if (!lit || !_apc.MainBreakerOn)
+            if (!lit || !_apc.FeedsChannels)
             {
                 return _off;
             }

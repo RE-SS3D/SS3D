@@ -23,7 +23,7 @@ namespace SS3D.UI.MachineInterface
     /// The wire panel behind a machine's maintenance hatch (UI bible card "wire-panel"). With the hatch open, wirecutters
     /// or a multitool on the machine (or a hand, from the menu) open it; it closes when the hatch is screwed shut or the
     /// viewer walks off. The wires themselves live in <see cref="MachineWiring"/>; this shows them to each viewer, with
-    /// the tool in their hand, their gloves, and the wire names if they know this wiring (an Engineer, for airlocks).
+    /// the tool in their hand, their gloves, and the wire names if they know this wiring (an Engineer, for airlocks and APCs).
     /// </summary>
     [RequireComponent(typeof(MachineWiring))]
     public sealed class WirePanelController : MachineInterfaceBehaviour
@@ -34,7 +34,7 @@ namespace SS3D.UI.MachineInterface
         /// </summary>
         public const float ShockCloseSeconds = 0.45f;
 
-        /// <summary>The role that knows airlock wiring by sight (/tg/ TRAIT_KNOW_ENGI_WIRES).</summary>
+        /// <summary>The role that knows airlock and APC wiring by sight (/tg/ TRAIT_KNOW_ENGI_WIRES).</summary>
         public const string EngineerRole = "Engineer";
 
         private struct ViewerNote
@@ -329,10 +329,10 @@ namespace SS3D.UI.MachineInterface
                 && inventory.Hands.SelectedHand != null && inventory.Hands.SelectedHand.CanInteract(gameObject);
         }
 
-        /// <summary>/tg/: engineers know airlock wiring by sight. Nobody knows a vending machine's by trade.</summary>
+        /// <summary>/tg/: engineers know airlock and APC wiring by sight. Nobody knows a vending machine's by trade.</summary>
         private bool KnowsWiring(NetworkConnection conn)
         {
-            if (Wiring.Kind != WireKind.Airlock || conn == null
+            if (Wiring.Kind is not (WireKind.Airlock or WireKind.Apc) || conn == null
                 || !SubSystems.TryGet(out PlayerSubSystem players) || !SubSystems.TryGet(out RoleSubSystem roles))
             {
                 return false;

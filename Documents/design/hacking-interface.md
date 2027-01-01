@@ -90,8 +90,10 @@ Machines have a wire panel, as in /tg/ (`datum/wires`). A screwdriver opens a ma
 
 - **Airlocks** have power, backup power, bolts, shock, safety, timer, AI control and open.
 - **Vending machines** have throw, shock, speaker, contraband and ID scan.
-- Both have duds, which do nothing.
-- **Wire colours are dealt per round** and shared by machines of one department. Working out one Engineering airlock tells you the rest of Engineering's, and nothing about next round's.
+- **APCs** have two power wires, one wire per channel, and ID (`electricity.md` §4).
+- All have duds, which do nothing.
+- **Wire colours are dealt per round** and shared by machines of one department. Working out one Engineering airlock tells you the rest of Engineering's, and nothing about next round's. APCs are the exception: they all share one set, whatever room they feed.
+- **The tool in hand decides the click.** A screwdriver goes to the hatch's screws before the machine's screen, on every machine with a hatch.
 - **It bites.** Working the wires of a powered machine can shock whoever does it without insulated gloves (`electricity.md` §7).
 
 This is the puzzle the diagnostic device leaves out (§7): you find out what a wire does by trying it.

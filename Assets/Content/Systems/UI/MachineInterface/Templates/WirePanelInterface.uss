@@ -33,6 +33,10 @@
     background-image: url("project://database/Assets/Art/Icons/External/delapouite/vending-machine.svg");
 }
 
+.wire-panel--apc .wire-panel__icon {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/electrical-socket.svg");
+}
+
 .wire-panel__who {
     flex-grow: 1;
     flex-shrink: 1;

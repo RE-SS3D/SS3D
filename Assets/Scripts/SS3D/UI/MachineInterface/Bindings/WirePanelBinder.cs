@@ -93,6 +93,7 @@ namespace SS3D.UI.MachineInterface.Bindings
 
             _root.EnableInClassList("is-live", model.Live);
             _root.EnableInClassList("wire-panel--vending", model.Kind == 1);
+            _root.EnableInClassList("wire-panel--apc", model.Kind == 2);
             _bay?.SetWires(model.Wires, model.HeldTool);
             BindLamps(model);
             BindTools(model);

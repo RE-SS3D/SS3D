@@ -99,5 +99,8 @@ namespace SS3D.Tests
 
         /// <summary>The emergency shuttle: called, docked, boarded and gone.</summary>
         public const string Evacuation = "Evacuation";
+
+        /// <summary>The APC: its cell, its wires, and what its room does without it.</summary>
+        public const string Power = "Power";
     }
 }

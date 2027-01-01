@@ -21,6 +21,9 @@ namespace SS3D.UI.MachineInterface
 
         private readonly SyncVar<bool> _accessGranted = new();
 
+        // LockHeldOpen, for the peers that can't see what holds it.
+        private readonly SyncVar<bool> _heldOpen = new();
+
         private readonly SyncVar<bool> _accessScanning = new();
 
         private readonly SyncVar<bool> _accessDenied = new();
@@ -35,10 +38,10 @@ namespace SS3D.UI.MachineInterface
         /// <c>HAS_SILICON_ACCESS</c>; observer.md §3). Read per viewer, so a screen built for an admin ghost shows the
         /// lock open while everyone else's shows it shut.
         /// </summary>
-        protected bool AccessGranted => _accessGranted.Value || ViewerBypassesLocks(ActingViewer);
+        protected bool AccessGranted => (_accessGranted.Value && ReaderWorks) || LockHeldOpen || ViewerBypassesLocks(ActingViewer);
 
         /// <summary>The lock itself, on every peer: what a lamp on the machine shows, whoever looks.</summary>
-        public bool IsUnlocked => _accessGranted.Value;
+        public bool IsUnlocked => _accessGranted.Value || _heldOpen.Value;
 
         protected bool AccessScanning => _accessScanning.Value;
 
@@ -49,6 +52,15 @@ namespace SS3D.UI.MachineInterface
 
         /// <summary>Locking again takes the same access as unlocking, not just anyone at the panel.</summary>
         protected virtual bool LockingNeedsAccess => false;
+
+        /// <summary>The reader takes a card; without it nobody can unlock the controls (an APC's cut ID wire).</summary>
+        protected virtual bool ReaderWorks => true;
+
+        /// <summary>The controls are unlocked for everyone, card or not (an APC's pulsed ID wire).</summary>
+        protected virtual bool LockHeldOpen => false;
+
+        /// <summary>Server: someone locks the controls while <see cref="LockHeldOpen"/>: whatever holds them open lets go.</summary>
+        protected virtual void ServerReleaseHeldLock() { }
 
         protected abstract byte ReadIdControlId { get; }
 
@@ -71,10 +83,12 @@ namespace SS3D.UI.MachineInterface
                 return false;
             }
 
-            bool passed = HasAccess(inventory);
+            bool passed = ReaderWorks && HasAccess(inventory);
             if (passed)
             {
-                _accessGranted.Value = !_accessGranted.Value;
+                bool unlock = !_accessGranted.Value && !LockHeldOpen;
+                ServerCloseLock();
+                _accessGranted.Value = unlock;
             }
             else
             {
@@ -90,6 +104,7 @@ namespace SS3D.UI.MachineInterface
         {
             base.OnAwake();
             _accessGranted.OnChange += OnAccessStateChanged;
+            _heldOpen.OnChange += OnAccessStateChanged;
             _accessScanning.OnChange += OnAccessStateChanged;
             _accessDenied.OnChange += OnAccessStateChanged;
             _authLogDevice = GetComponent<AuthLogDeviceBehaviour>();
@@ -111,6 +126,29 @@ namespace SS3D.UI.MachineInterface
             return true;
         }
 
+        /// <summary>Server: <see cref="LockHeldOpen"/> may have changed.</summary>
+        protected void ServerNoteHeldLock()
+        {
+            if (_heldOpen.Value != LockHeldOpen)
+            {
+                _heldOpen.Value = LockHeldOpen;
+            }
+        }
+
+        /// <summary>Server: locks the controls again, as reading a card on an unlocked machine does. A scan under way is dropped.</summary>
+        protected void ServerLockControls()
+        {
+            if (_scanCoroutine != null)
+            {
+                StopCoroutine(_scanCoroutine);
+                _scanCoroutine = null;
+                _scanConnection = null;
+                _accessScanning.Value = false;
+            }
+
+            _accessGranted.Value = false;
+        }
+
         private void HandleReadIdAction(NetworkConnection conn)
         {
             if (_accessScanning.Value)
@@ -121,23 +159,32 @@ namespace SS3D.UI.MachineInterface
             // An admin ghost has no card: the button locks or unlocks the machine for everyone, as the AI's does.
             if (ViewerBypassesLocks(conn))
             {
-                _accessGranted.Value = !_accessGranted.Value;
-                _accessDenied.Value = false;
+                bool unlock = !_accessGranted.Value && !LockHeldOpen;
+                ServerCloseLock();
+                _accessGranted.Value = unlock;
                 RefreshAllViewers();
                 return;
             }
 
-            if (_accessGranted.Value)
+            if (_accessGranted.Value || LockHeldOpen)
             {
-                if (LockingNeedsAccess)
+                // Whoever locks it while a wire holds it open only ends that; locking what a card opened may take a card.
+                if (LockingNeedsAccess && !LockHeldOpen)
                 {
                     MachineInterfaceOperatorResolver.TryResolveInventory(conn, out HumanInventory swiper);
                     ServerSwipeId(swiper);
                     return;
                 }
 
-                _accessGranted.Value = false;
-                _accessDenied.Value = false;
+                ServerCloseLock();
+                RefreshAllViewers();
+                return;
+            }
+
+            if (!ReaderWorks)
+            {
+                _accessDenied.Value = true;
+                ConsoleAudio.ServerPlay(ConsoleAudio.DeniedBeep, transform.position);
                 RefreshAllViewers();
                 return;
             }
@@ -153,6 +200,16 @@ namespace SS3D.UI.MachineInterface
             }
 
             _scanCoroutine = StartCoroutine(CompleteIdScan());
+        }
+
+        private void ServerCloseLock()
+        {
+            _accessGranted.Value = false;
+            _accessDenied.Value = false;
+            if (LockHeldOpen)
+            {
+                ServerReleaseHeldLock();
+            }
         }
 
         private IEnumerator CompleteIdScan()

@@ -107,7 +107,7 @@ namespace SS3D.UI.MachineInterface.WardTakahashi
         private static void ShowChannel(WtChannel channel, ApcInterfaceViewModel model, ApcChannelSetting setting, bool fed, float loadKw) =>
             channel.Set(setting, fed, IsCut(model, setting, fed), loadKw);
 
-        // Switched on but not fed, with the main breaker closed: that is what a low cell has cut.
+        // Switched on but not fed, with the main breaker closed: a low cell has cut it, or the wiring is shorted.
         private static bool IsCut(ApcInterfaceViewModel model, ApcChannelSetting setting, bool fed) =>
             model.MainBreakerOn && setting != ApcChannelSetting.Off && !fed;
 
@@ -116,6 +116,11 @@ namespace SS3D.UI.MachineInterface.WardTakahashi
             bool cut = IsCut(model, model.EquipmentSetting, model.EquipmentOn)
                 || IsCut(model, model.LightingSetting, model.LightingOn)
                 || IsCut(model, model.EnvironmentSetting, model.EnvironmentOn);
+            if (model.Shorted)
+            {
+                return ("POWER FAILURE", "WIRING SHORTED", StatusTone.Danger);
+            }
+
             if (!model.MainBreakerOn)
             {
                 return ("BREAKER OFF", "ROOM CUT OFF", StatusTone.Warning);

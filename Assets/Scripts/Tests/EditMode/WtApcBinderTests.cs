@@ -108,6 +108,19 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void ShortedWiring_IsNotBlamedOnTheCell()
+        {
+            ApcInterfaceViewModel model = ApcInterfaceViewModel.CreateNominal();
+            model.Shorted = true;
+            model.PredictFed();
+            Assert.IsFalse(model.EquipmentOn || model.LightingOn || model.EnvironmentOn, "no switch feeds anything");
+            _binder.Bind(model);
+
+            Assert.AreEqual("POWER FAILURE", Screen.Q<WtGlowText>(className: "wt-status__text").Text);
+            Assert.AreEqual("WIRING SHORTED", Screen.Q<Label>(className: "wt-status__note").text);
+        }
+
+        [Test]
         public void ALowCellThatCutsTheLastChannel_IsNoEmptyCell()
         {
             ApcInterfaceViewModel model = ApcInterfaceViewModel.CreateNominal();

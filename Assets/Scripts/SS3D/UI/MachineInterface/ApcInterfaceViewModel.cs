@@ -30,6 +30,10 @@ namespace SS3D.UI.MachineInterface
         public ApcChannelSetting LightingSetting { get; set; } = ApcChannelSetting.Auto;
         public ApcChannelSetting EquipmentSetting { get; set; } = ApcChannelSetting.Auto;
         public ApcChannelSetting EnvironmentSetting { get; set; } = ApcChannelSetting.Auto;
+
+        /// <summary>Its power wiring is shorted: nothing is fed, whatever the switches say.</summary>
+        public bool Shorted { get; set; }
+
         public bool MainBreakerOn { get; set; } = true;
         public bool ChargeModeOn { get; set; } = true;
 
@@ -66,7 +70,7 @@ namespace SS3D.UI.MachineInterface
         }
 
         private bool Feeds(ApcChannelSetting setting, ApcControlFlags channel) =>
-            MainBreakerOn && (default(ApcBreakers).With(channel, setting).Feeding(Shed) & channel) != 0;
+            MainBreakerOn && !Shorted && (default(ApcBreakers).With(channel, setting).Feeding(Shed) & channel) != 0;
 
         public static ApcInterfaceViewModel CreateNominal()
         {
