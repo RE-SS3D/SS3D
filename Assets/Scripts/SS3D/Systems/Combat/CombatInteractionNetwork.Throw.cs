@@ -38,7 +38,7 @@ namespace SS3D.Systems.Combat
     public sealed partial class CombatInteractionNetwork
     {
         /// <summary>Extra facing hold after the release, so the follow-through does not swing away.</summary>
-        private const float FacingHoldAfterRelease = 0.15f;
+        internal const float FacingHoldAfterRelease = 0.15f;
         /// <summary>A cursor closer to the feet than this says nothing about the way, metres.</summary>
         private const float AimDeadZone = 0.35f;
         /// <summary>The aim's facing is asked for this long each frame of throw mode, seconds.</summary>
@@ -423,7 +423,7 @@ namespace SS3D.Systems.Combat
                 heading = transform.forward;
             }
 
-            Vector3 origin = ThrowRelease.Clear(transform, DefaultLayerMask, feet, ThrowRules.ReleasePoint(feet, heading, hand.Side == HandSide.Left, underhand));
+            Vector3 origin = ThrowRelease.Clear(transform, DefaultLayerMask, feet, ClimbRules.ThrowRelease(ThrowRules.ReleasePoint(feet, heading, hand.Side == HandSide.Left, underhand), ThrowRules.ReleaseHeight));
             float thrownWeight = ThrowRules.ThrownWeight(item);
             hand.PlaceHeldItemOutOfHand(origin, ItemPlacement.WorldRotation(item, ItemPlacement.YawOf(heading)), NetworkObject);
             ServerPushFloatingThrower(heading, thrownWeight);
@@ -437,10 +437,7 @@ namespace SS3D.Systems.Combat
                     Vector3.Cross(Vector3.up, heading.normalized) * 6f, continuous: true);
             }
 
-            foreach (IThrowReleaseHandler handler in item.GetComponents<IThrowReleaseHandler>())
-            {
-                handler.ServerOnThrown(SS3D.Systems.Gamemodes.GamemodeEventLog.CkeyOf(hand));
-            }
+            ThrownItem.ServerBegin(item, NetworkObject, SS3D.Systems.Gamemodes.GamemodeEventLog.CkeyOf(hand));
         }
 
         /// <summary>

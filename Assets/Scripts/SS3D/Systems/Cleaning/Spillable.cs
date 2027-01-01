@@ -23,7 +23,7 @@ namespace SS3D.Systems.Cleaning
     /// Nothing spills from it while it is sealed (<see cref="SubstanceContainer.IsOpen"/>): a can's tab opens it.
     /// </summary>
     [RequireComponent(typeof(Item), typeof(SubstanceContainer))]
-    public sealed class Spillable : NetworkBehaviour, IThrowReleaseHandler, IInteractionSourceExtension
+    public sealed class Spillable : NetworkBehaviour, IThrowReleaseHandler, IThrownHitHandler, IInteractionSourceExtension
     {
         // Seconds between two spills, so one knock that touches twice spills once.
         private const float Settle = 0.3f;
@@ -37,9 +37,8 @@ namespace SS3D.Systems.Cleaning
         private static readonly float[] ThrowReach = { 0.75f, 1f, 1.2f };
         private static readonly float[] ThrowShare = { 0.3f, 0.45f, 0.25f };
 
-        // Metres a share is pulled back toward the thrower from where its arc met something, so one that hits a wall lies at
-        // its foot rather than in it.
-        private const float OffTheWall = 0.15f;
+        // Metres its liquid starts off what its mouth is pushed into: a vessel that hits a wall may have its mouth in the wall.
+        private const float OffTheWall = 0.05f;
 
         private static readonly ThrowOutInteraction ThrowOut = new();
 
@@ -141,13 +140,11 @@ namespace SS3D.Systems.Cleaning
             }
 
             float total = _container.CurrentVolumeMl;
-            Vector3 back = across.sqrMagnitude > 1e-4f ? -across.normalized * OffTheWall : Vector3.zero;
             for (int i = 0; i < ThrowReach.Length; i++)
             {
                 float shareMl = i == ThrowReach.Length - 1 ? _container.CurrentVolumeMl : total * ThrowShare[i];
                 Vector3 going = new(velocity.x * ThrowReach[i], velocity.y, velocity.z * ThrowReach[i]);
-                if (!LiquidDrops.Land(mouth, going, out Vector3 landed, out _)
-                    || !liquids.Moves.PourOut(landed + back, _container, shareMl))
+                if (!liquids.Moves.TryLand(mouth, going, out Vector3 landed) || !liquids.Moves.PourOut(landed, _container, shareMl))
                 {
                     _container.RemoveVolume(MatterAccount.Space, shareMl);
                 }
@@ -193,14 +190,18 @@ namespace SS3D.Systems.Cleaning
             }
         }
 
-        private void OnCollisionEnter(Collision collision)
+        private void OnCollisionEnter(Collision collision) => Knock(collision.relativeVelocity.magnitude);
+
+        void IThrownHitHandler.ServerOnHitBody(float speed) => Knock(speed);
+
+        // Something hit it, or it hit someone, at this speed (m/s).
+        private void Knock(float impact)
         {
             if (!IsServerInitialized || _item.Container != null || _shattered)
             {
                 return;
             }
 
-            float impact = collision.relativeVelocity.magnitude;
             if (ShatterRules.Shatters(_shatterSpeed, impact, _thrown))
             {
                 Shatter();
@@ -331,15 +332,28 @@ namespace SS3D.Systems.Cleaning
             _calmFrom = Time.time + Settle;
             float spilledMl = _container.CurrentVolumeMl * share;
             Color colour = LiquidDrops.ColourOf(FloorLiquidKinds.Current, _container.Entries);
-            Vector3 mouth = transform.TransformPoint(_mouth);
+            Vector3 mouth = ClearMouth();
             Vector3 moving = _rigidbody != null ? _rigidbody.linearVelocity : Vector3.zero;
             Vector3 velocity = moving * 0.8f + shove + transform.up * 1.2f + Vector3.up * 0.4f;
-            if (!LiquidDrops.Land(mouth, velocity, out Vector3 landed, out _) || !liquids.Moves.PourOut(landed, _container, spilledMl))
+            if (!liquids.Moves.TryLand(mouth, velocity, out Vector3 landed) || !liquids.Moves.PourOut(landed, _container, spilledMl))
             {
                 _container.RemoveVolume(MatterAccount.Space, spilledMl);
             }
 
             ObserversSpill(mouth, velocity, colour, spilledMl * 0.001f, 0.9f, 0f);
+        }
+
+        // Its mouth, or just this side of what stands between its middle and its mouth: from inside a wall, liquid would fly on
+        // through it.
+        private Vector3 ClearMouth()
+        {
+            Vector3 mouth = transform.TransformPoint(_mouth);
+            Vector3 middle = _rigidbody != null ? _rigidbody.worldCenterOfMass : transform.position;
+            Vector3 reach = mouth - middle;
+            float length = reach.magnitude;
+            return length > 1e-4f && FloorLiquidGround.RaycastSolid(middle, reach / length, length, out RaycastHit wall)
+                ? wall.point + (wall.normal * OffTheWall)
+                : mouth;
         }
 
         // Each drop flies the given seconds, or until it lands when none are given, and then it splashes down where it lands

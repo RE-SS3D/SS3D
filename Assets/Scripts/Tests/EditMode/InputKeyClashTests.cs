@@ -23,6 +23,7 @@ namespace EditorTests
             InputSubSystem.MetabolismKey,
             InputSubSystem.FallDownKey,
             InputSubSystem.ResistKey,
+            InputSubSystem.EmotesKey,
         };
 
         [Test]

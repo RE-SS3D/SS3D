@@ -138,10 +138,70 @@ namespace SS3D.Tests.EditMode
             }
         }
 
+        [TestCase(WallPanelKind.Metal, 0.314f)]
+        [TestCase(WallPanelKind.Wood, 0.237f)]
+        public void MountOnAPanelledDualGridWall_StandsOnThePanelDrawnThere(WallPanelKind panel, float surface)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            TileMapTestUtilities.PlacePlenum(context, Cell);
+            DualGridWallKit kit = ScriptableObject.CreateInstance<DualGridWallKit>();
+            _assets.Add(kit);
+            kit.EditorSetFaceDepth(0.164f);
+            kit.EditorSetPanel(DualGridPanelStyle.Steel, DualGridQuarter.EdgeN, null, EastPanel(0.314f));
+            kit.EditorSetPanel(DualGridPanelStyle.Wood, DualGridQuarter.EdgeN, null, EastPanel(0.237f));
+            Assert.IsTrue(context.Map.PlaceTileObject(DualGridWall(kit), Cell, Direction.North, true, false, true, out _));
+            TileSubSystem tiles = RegisterTiles(context.Map);
+            TileCoord cell = new(context.Map.MapId, new Vector2Int((int)Cell.x, (int)Cell.z));
+            GameObject panelled = new("EditModePanels");
+            _objects.Add(panelled);
+            WallPanels panels = panelled.AddComponent<WallPanels>();
+            panels.ServerSetSides(WallPanelSides.With(0, 0b0010, panel));
+            WallPanelSides.Register(cell, panels);
+            try
+            {
+                (Transform mount, _) = Light(Cell, Direction.East);
+
+                Refresh(mount);
+
+                Assert.AreEqual(Cell.x + surface - WallMountStandoff.ClassicFaceDepth, mount.position.x, 1e-3f,
+                    "A poster nearer than the panel's surface is hidden inside it");
+            }
+            finally
+            {
+                WallPanelSides.Unregister(cell, panels);
+                SubSystems.Unregister(tiles);
+            }
+        }
+
+        // Guards: the shipped kit's panels are where mounts are told they are
+        [Test]
+        public void SteelWallKit_KnowsHowFarItsPanelsReach()
+        {
+            DualGridWallKit kit = UnityEditor.AssetDatabase.LoadAssetAtPath<DualGridWallKit>(
+                "Assets/Content/Data/TileMap/DualGridWallKits/DualGridSteelWallKit.asset");
+
+            Assert.AreEqual(0.314f, kit.PanelDepth(DualGridPanelStyle.Steel), 0.002f);
+            Assert.AreEqual(0.237f, kit.PanelDepth(DualGridPanelStyle.Wood), 0.002f);
+            Assert.AreEqual(0f, kit.PanelDepth(DualGridPanelStyle.None));
+        }
+
         // ------------------------------------------------------------------ helpers
 
         private const float VisualHeight = 2.3f;
         private const float ShortWallHeight = 1.7f;
+
+        /// <summary>A panel shell whose east face stands <paramref name="surface"/> from the wall's centre.</summary>
+        private Mesh EastPanel(float surface)
+        {
+            Mesh mesh = new()
+            {
+                vertices = new Vector3[] { new(surface, 0.4f, 0f), new(surface, 1.9f, 0f), new(surface - 0.12f, 0.4f, 0.5f) },
+                triangles = new[] { 0, 1, 2 },
+            };
+            mesh.RecalculateBounds();
+            _assets.Add(mesh);
+            return mesh;
+        }
 
         private static TileObjectSo Wall(string name)
         {

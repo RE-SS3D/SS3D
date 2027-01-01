@@ -10,6 +10,7 @@ using UnityEngine.Rendering;
 using SS3D.Core;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Events;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
 using SS3D.Rendering.URP;
@@ -329,9 +330,10 @@ namespace SS3D.Systems.Vision
 
         /// <summary>
         /// Whether a person, item or wall mount is drawn, or hidden whole because it is out of sight. Always true with no
-        /// mask showing, as for <see cref="IsVisible"/>. For things drawn on top of it, such as the typing dots.
+        /// mask showing, as for <see cref="IsVisible"/>, but never for a body shut away (<see cref="StowRegistry.IsHidden"/>).
+        /// For things drawn on top of it, such as the typing dots.
         /// </summary>
-        public bool IsShown(Component owner) => !_culler.IsHidden(owner);
+        public bool IsShown(Component owner) => !_culler.IsHidden(owner) && !StowRegistry.IsHidden(owner.gameObject);
 
         /// <summary>
         /// CPU side of the wall rule in <c>VisionRayVisible</c> (D1): a point above the floor inside a tile

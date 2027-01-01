@@ -5,8 +5,13 @@ using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Permissions;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Comms;
+using SS3D.Systems.Comms.Emotes;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -16,7 +21,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: the server refuses speak, whisper, shout and radio from a critical or dead body and allows them again after treatment, and such a body has no typing dots (comms §speech gates, §5, LocalSpeechEmitter.CanSpeak; the old critical-speech pilot); radio is sent and heard only through a worn headset for its channel, and by ghosts without one (comms §6); only admins announce, from any body or none, to the same listeners (§8) · Not cheaper because: needs the server speech handlers, the body's health state and the host's receipt of each message together
+    // Guards: the server refuses speak, whisper, shout and radio from a critical or dead body and allows them again after treatment, and such a body has no typing dots (comms §speech gates, §5, LocalSpeechEmitter.CanSpeak; the old critical-speech pilot); radio is sent and heard only through a worn headset for its channel, and by ghosts without one (comms §6); only admins announce, from any body or none, to the same listeners (§8); a starred line is done and never said, a critical body only gasps, and no client can send its own words as an emote (§5a) · Not cheaper because: needs the server speech handlers, the body's health state and the host's receipt of each message together
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Speech)]
     public class SpeechScenarios : ScenarioFixture
@@ -239,6 +244,219 @@ namespace SS3D.Tests
                 InputSystem.RemoveDevice(keyboard);
                 InputSystem.settings.backgroundBehavior = background;
                 InputSystem.settings.editorInputBehaviorInPlayMode = editor;
+            }
+        }
+
+        // *wave typed in chat reaches everyone as an emote and raises the arm; the rest is refused or said plainly (comms.md §5a).
+        [UnityTest]
+        public IEnumerator StarredLine_IsAnEmote_NeverSaid()
+        {
+            CommsSubSystem comms = SubSystems.Get<CommsSubSystem>();
+            LocalSpeechBubbleController bubbles = Object.FindAnyObjectByType<LocalSpeechBubbleController>();
+            LocalSpeechEmitter emitter = Body.GetComponent<LocalSpeechEmitter>();
+            Animator animator = Body.GetComponent<Animator>();
+            List<EmoteId> done = new();
+            List<SpeechMode> said = new();
+            void See(EmoteDefinition emote, EmoteHow how) => done.Add(emote.Id);
+            void Hear(Entity speaker, SpeechEvent speech) => said.Add(speech.Mode);
+
+            emitter.EmoteReceived += See;
+            comms.OnLocalSpeechReceived += Hear;
+            try
+            {
+                bubbles.ComposeWith("*wave", true);
+                yield return WaitFor(() => done.Count == 1, "the wave arrives");
+                Assert.AreEqual(EmoteId.Wave, done[0]);
+                HumanoidEmoteGesture gesture = Body.GetComponent<HumanoidEmoteGesture>();
+                yield return WaitFor(() => gesture.ArmWeight > 0.95f, "the arm is up");
+                yield return null;
+                bool left = gesture.Side == HandSide.Left;
+                float hand = animator.GetBoneTransform(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand).position.y;
+                float shoulder = animator.GetBoneTransform(left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm).position.y;
+                Assert.Greater(hand, shoulder + 0.1f, "the hand waves above the shoulder");
+                yield return WaitFor(() => gesture.Playing == EmoteGesture.None, "the wave is over");
+
+                MakeCritical(Body);
+                emitter.CmdEmote(EmoteId.Nod);
+                emitter.CmdEmote(EmoteId.Gasp);
+                yield return WaitFor(() => done.Count == 2, "a critical body still gasps");
+                Assert.AreEqual(EmoteId.Gasp, done[1], "and does nothing else");
+                Assert.IsEmpty(said, "no emote is said aloud");
+
+                yield return HealFully();
+                emitter.CmdSpeak(Probe + " forged", SpeechMode.Emote);
+                yield return WaitFor(() => said.Count == 1, "words sent as an emote arrive");
+                Assert.AreEqual(SpeechMode.Speak, said[0], "as plain speech");
+            }
+            finally
+            {
+                emitter.EmoteReceived -= See;
+                comms.OnLocalSpeechReceived -= Hear;
+            }
+        }
+
+        // A shrug leaves arms alone that can't do it, and the wheel never takes the click a readied throw waits for (comms.md §5a).
+        [UnityTest]
+        public IEnumerator Shrug_WithBothHandsOnAGun_IsTheShouldersOnly_AndNoWheelOpensOverAThrow()
+        {
+            LocalSpeechBubbleController bubbles = Object.FindAnyObjectByType<LocalSpeechBubbleController>();
+            RadialInteractionSubSystem wheel = SubSystems.Get<RadialInteractionSubSystem>();
+            CombatInteractionNetwork combat = Body.GetComponent<CombatInteractionNetwork>();
+            Hands hands = Body.GetComponent<Hands>();
+            // The wheel opens at the cursor, and a batch run may have no mouse.
+            Mouse added = Mouse.current == null ? InputSystem.AddDevice<Mouse>() : null;
+            HumanoidBodyStateMachine stance = Body.GetComponent<HumanoidBodyStateMachine>();
+            Item gun = null;
+            HandsPushed pushed = null;
+            try
+            {
+                EmptyHands(Body);
+                gun = SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Items.M4, hands.SelectedHand.Container);
+                yield return Hold(0.3f);
+                hands.CmdSetTwoHandGrip(true);
+                yield return WaitFor(() => TwoHandedWeaponRules.TryGetGrippedItem(hands, out _, out _), "both hands are on the gun");
+                // Lowered, the gun is in the one hand and the other hangs free.
+                stance.CmdSetCombatMode(HumanoidCombatMode.Ranged);
+                yield return Hold(2f);
+                Animator body = Body.GetComponent<Animator>();
+                Transform left = body.GetBoneTransform(HumanBodyBones.LeftHand);
+                Transform right = body.GetBoneTransform(HumanBodyBones.RightHand);
+                Vector3 grip = right.InverseTransformPoint(left.position);
+                bubbles.ComposeWith("*shrug", true);
+                yield return WaitFor(() => Body.TryGetComponent(out HumanoidEmoteGesture shrug) && shrug.Weight > 0.9f, "the shoulders lift");
+                HumanoidEmoteGesture gesture = Body.GetComponent<HumanoidEmoteGesture>();
+                Assert.AreEqual(EmoteGesture.Shrug, gesture.Playing);
+                Assert.AreEqual(0f, gesture.ArmWeight, "the arms stay out of it");
+                float parted = 0f;
+                while (gesture.Playing != EmoteGesture.None)
+                {
+                    parted = Mathf.Max(parted, Vector3.Distance(right.TransformPoint(grip), left.position));
+                    yield return null;
+                }
+
+                Assert.That(parted, Is.LessThan(0.01f), "and the other hand stays where it held the gun");
+
+                pushed = Body.gameObject.AddComponent<HandsPushed>();
+                pushed.Watch(left, right);
+                yield return ShrugThenTurnTo(HumanoidCombatMode.Peaceful, "lowered");
+                yield return ShrugThenTurnTo(HumanoidCombatMode.Ranged, "raised");
+
+                combat.SetThrowMode(true);
+                Assert.IsTrue(combat.ThrowModeActive, "a throw is readied");
+                bubbles.ComposeWith("*help", true);
+                yield return Hold(0.2f);
+                Assert.IsFalse(wheel.IsOpen, "the click is the throw's");
+                combat.SetThrowMode(false);
+                bubbles.ComposeWith("*help", true);
+                yield return WaitFor(() => wheel.IsOpen, "without it the wheel opens");
+            }
+            finally
+            {
+                combat.SetThrowMode(false);
+                wheel.Close();
+                stance.CmdSetCombatMode(HumanoidCombatMode.Peaceful);
+                if (pushed != null)
+                {
+                    pushed.Remove();
+                }
+
+                if (gun != null)
+                {
+                    gun.Delete();
+                }
+
+                if (added != null)
+                {
+                    InputSystem.RemoveDevice(added);
+                }
+            }
+
+            IEnumerator ShrugThenTurnTo(HumanoidCombatMode mode, string how)
+            {
+                HumanoidEmoteGesture gesture = Body.GetComponent<HumanoidEmoteGesture>();
+                yield return Hold(1f);
+                pushed.Forget();
+                bubbles.ComposeWith("*shrug", true);
+                yield return WaitFor(() => gesture.Playing == EmoteGesture.Shrug && gesture.Weight > 0.5f, "a shrug starts");
+                stance.CmdSetCombatMode(mode);
+                yield return WaitFor(() => gesture.Playing == EmoteGesture.None, "and ends");
+                Assert.That(pushed.Furthest, Is.GreaterThan(0.03f), $"the shoulders lift the hands of a gun being {how}");
+                Assert.That(pushed.Jump(EmoteCrossOverSeconds), Is.LessThan(0.01f), $"and no hand jumps as it is {how}");
+            }
+        }
+
+        /// <summary>As <c>HumanoidEmoteGesture.LetGoSeconds</c>.</summary>
+        private const float EmoteCrossOverSeconds = 0.2f;
+
+        /// <summary>How far an emote moves the hands from where the rest of the body's pose has them, frame by frame.</summary>
+        [DefaultExecutionOrder(29)]
+        private sealed class HandsPushed : MonoBehaviour
+        {
+            private readonly List<(float Seconds, float Moved)> _frames = new();
+            private readonly Vector3[] _pushed = new Vector3[2];
+            private HandsUnpushed _before;
+            private Transform[] _hands;
+            private bool _hasLast;
+
+            /// <summary>The furthest it moved one, metres.</summary>
+            public float Furthest { get; private set; }
+
+            public void Watch(Transform left, Transform right)
+            {
+                _hands = new[] { left, right };
+                _before = gameObject.AddComponent<HandsUnpushed>();
+                _before.Hands = _hands;
+            }
+
+            public void Forget()
+            {
+                _frames.Clear();
+                Furthest = 0f;
+                _hasLast = false;
+            }
+
+            /// <summary>The most a hand moved in one frame beyond what easing over <paramref name="seconds"/> explains, metres.</summary>
+            public float Jump(float seconds) => _frames.Max(frame => frame.Moved - (3f * Furthest * frame.Seconds / seconds));
+
+            public void Remove()
+            {
+                Destroy(_before);
+                Destroy(this);
+            }
+
+            private void LateUpdate()
+            {
+                float moved = 0f;
+                for (int i = 0; i < _hands.Length; i++)
+                {
+                    Vector3 now = _hands[i].position - _before.At[i];
+                    moved = Mathf.Max(moved, Vector3.Distance(now, _pushed[i]));
+                    Furthest = Mathf.Max(Furthest, now.magnitude);
+                    _pushed[i] = now;
+                }
+
+                if (_hasLast)
+                {
+                    _frames.Add((Time.deltaTime, moved));
+                }
+
+                _hasLast = true;
+            }
+        }
+
+        /// <summary>Where the hands are before an emote poses them.</summary>
+        [DefaultExecutionOrder(27)]
+        private sealed class HandsUnpushed : MonoBehaviour
+        {
+            public readonly Vector3[] At = new Vector3[2];
+            public Transform[] Hands;
+
+            private void LateUpdate()
+            {
+                for (int i = 0; i < At.Length; i++)
+                {
+                    At[i] = Hands[i].position;
+                }
             }
         }
 

@@ -28,7 +28,7 @@ namespace SS3D.Systems.Rounds
     /// An admin asks once (<see cref="CmdReadServerSettings"/>); after that the server pushes every change to every
     /// admin (P6.6), including saved maps that appear on disk.
     /// </summary>
-    public sealed class ServerSettingsService : NetworkSubSystem
+    public sealed partial class ServerSettingsService : NetworkSubSystem
     {
         /// <summary>How often the server looks for a changed saved-map list while an admin is online.</summary>
         private const float MapScanSeconds = 2f;
@@ -311,6 +311,7 @@ namespace SS3D.Systems.Rounds
             // Name/MOTD have their own path and the server rules have no form fields;
             // a whole-form save must not roll them back.
             _settings = settings.WithRulesOf(_settings);
+            _voted.Forget();
             PublishPublicSettings();
             _pushPending = true;
             ServerChanged?.Invoke(previous, _settings);
@@ -390,6 +391,7 @@ namespace SS3D.Systems.Rounds
         {
             if (this.RefuseOnClient()) return;
             _settings = settings;
+            _voted.Forget();
             PublishPublicSettings();
             ApplyServerRules();
             _pushPending = true;

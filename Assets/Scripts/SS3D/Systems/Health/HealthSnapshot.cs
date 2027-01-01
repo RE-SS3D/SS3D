@@ -67,6 +67,12 @@ namespace SS3D.Systems.Health
         /// <summary>The stage of the body's worst withdrawal, 0 for none (<see cref="Addiction"/>). Stamina comes back slower for it.</summary>
         public int Withdrawal;
 
+        /// <summary>Blinded by a flash (<see cref="Senses"/>).</summary>
+        public SenseLoss Flash;
+
+        /// <summary>Deafened by a bang (<see cref="Senses"/>).</summary>
+        public SenseLoss Deafness;
+
         public bool IsDowned => State == HealthState.Downed;
 
         public bool IsZoneDisabled(BodyZone zone) => (DisabledZoneMask & (1 << (int)zone)) != 0;
@@ -164,6 +170,8 @@ namespace SS3D.Systems.Health
             Stimulated = false,
             Shake = 0f,
             Withdrawal = 0,
+            Flash = default,
+            Deafness = default,
         };
 
         // A synced struct: without IEquatable, FishNet's SyncVar compare boxes it and reflects over every field each tick.

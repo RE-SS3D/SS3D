@@ -33,7 +33,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         {
             Mesh mesh = ImportedItemPrefab.BakeMesh(Art + Name + ".fbx", "Locator", Art + Name + "Mesh.asset", true,
                 out _, out Material[] sourceMaterials);
-            // A rebuild keeps the poses set in the Item Pose Editor (held grips, a split left-hand grip, rest and icon);
+            // A rebuild keeps the poses set in the animation viewer (held grips, a split left-hand grip, rest and icon);
             // only the first build takes them from the template.
             bool existed = DB.LoadAssetAtPath<GameObject>(PrefabPath) != null;
             ObjectAssetReference reference = ImportedItemPrefab.EnsurePrefab(Template, PrefabPath, Name);

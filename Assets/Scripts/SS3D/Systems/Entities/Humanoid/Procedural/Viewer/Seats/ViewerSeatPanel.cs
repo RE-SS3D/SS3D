@@ -114,7 +114,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _refreshers.Add(() =>
             {
                 row.EnableInClassList("is-selected", Seats.Selected == seat);
-                dirty.EnableInClassList("is-on", Seats.IsDirty(seat.PoseId));
+                dirty.EnableInClassList("is-on", Seats.Drafts.IsDirty(seat.PoseId));
             });
         }
 

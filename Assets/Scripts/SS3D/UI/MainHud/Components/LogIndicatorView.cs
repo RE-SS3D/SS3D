@@ -31,6 +31,11 @@ namespace SS3D.UI.MainHud.Components
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (StandaloneSceneMarker.IsLoaded)
+            {
+                return;
+            }
+
             if (Bootstrapped || PlayerSettingsSubSystem.IsHeadless)
             {
                 return;

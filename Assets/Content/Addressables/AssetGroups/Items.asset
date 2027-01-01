@@ -2180,6 +2180,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 949dc15165f24ed2a2df2dee62ab01a0
+    m_Address: Flashbang
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 85fa4c9b76b4b23458dcf24a745a1dfe
     m_Address: Assets/Content/WorldObjects/Furniture/Generic/Seats/DinnerBooth.prefab
     m_ReadOnly: 0

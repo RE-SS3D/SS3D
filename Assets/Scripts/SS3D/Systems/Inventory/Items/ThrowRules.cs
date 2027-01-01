@@ -176,4 +176,14 @@ namespace SS3D.Systems.Inventory.Items
 
         void ServerOnThrown(string throwerCkey);
     }
+
+    /// <summary>
+    /// On an item's components: told on the server when it hits someone in flight. Loose items and bodies don't collide in
+    /// physics, so there is no <c>OnCollisionEnter</c> for that hit. The item has bounced off already, and may delete itself.
+    /// </summary>
+    public interface IThrownHitHandler
+    {
+        /// <param name="speed">How fast it was going, m/s.</param>
+        void ServerOnHitBody(float speed);
+    }
 }

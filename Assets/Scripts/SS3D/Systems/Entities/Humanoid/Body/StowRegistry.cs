@@ -27,6 +27,17 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         public static bool IsUnderCover(GameObject body) => TryGet(body, out IBodyStow stow) && stow.UnderCover;
 
+        /// <summary>Shut away where nobody sees it: in a disposal unit or its pipes, or a locker.</summary>
+        public static bool IsHidden(GameObject body) => TryGet(body, out IBodyStow stow) && !stow.InTheOpen;
+
+        /// <summary>Behind a door of its own (a locker), which dulls what goes through it. A disposal unit's mouth is open to the room.</summary>
+        public static bool IsBehindDoor(GameObject body) => TryGet(body, out IBodyStow stow) && stow is IResistStow;
+
+        /// <summary>Whether such a door is between these two: not for two people shut in the same place.</summary>
+        public static bool IsDoorBetween(GameObject one, GameObject other) =>
+            IsBehindDoor(one) != IsBehindDoor(other)
+            || (IsBehindDoor(one) && TryGet(one, out IBodyStow first) && TryGet(other, out IBodyStow second) && first.Position != second.Position);
+
         public static bool TryGet(GameObject body, out IBodyStow stow)
         {
             stow = body != null && Bodies.TryGetValue(body, out Stowed stowed) ? stowed.Stow : null;
@@ -153,7 +164,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             /// </summary>
             public void HideNewcomers(GameObject body)
             {
-                if (Stow.InTheOpen)
+                if (Stow.InTheOpen || Stow.StillDrawn)
                 {
                     return;
                 }

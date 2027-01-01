@@ -1,3 +1,4 @@
+using System;
 using UnityEngine.InputSystem;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
@@ -37,6 +38,59 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 tools.Shown = !tools.Shown;
             }
+        }
+
+        /// <summary>Down and Page Down are 1, Up and Page Up -1, else 0: the step to take in a mode's list.</summary>
+        internal static int ListStep(Keyboard keyboard) =>
+            keyboard.downArrowKey.wasPressedThisFrame || keyboard.pageDownKey.wasPressedThisFrame ? 1
+            : keyboard.upArrowKey.wasPressedThisFrame || keyboard.pageUpKey.wasPressedThisFrame ? -1 : 0;
+
+        /// <summary>
+        /// Everything a mode with one gizmo needs: undo and redo, the tools' keys, F frames the camera, Ctrl+S saves, Space pauses, H
+        /// and G. Nothing but undo and redo while a text box has the keyboard.
+        /// </summary>
+        internal static void Edit(Keyboard keyboard, ViewerWorkbench bench, IViewerUndoable edits, Action save)
+        {
+            if (IsUndoOrRedo(keyboard) && (!bench.IsTyping || bench.IsTypingNumber))
+            {
+                // A number box that has the keyboard hands it back first.
+                bench.Unfocus();
+                if (IsRedo(keyboard))
+                {
+                    edits.Redo();
+                }
+                else
+                {
+                    edits.Undo();
+                }
+
+                return;
+            }
+
+            if (bench.IsTyping)
+            {
+                return;
+            }
+
+            if (!Ctrl(keyboard))
+            {
+                Tools(keyboard, bench.Tools);
+                if (keyboard.fKey.wasPressedThisFrame)
+                {
+                    bench.Framing.Frame();
+                }
+            }
+            else if (keyboard.sKey.wasPressedThisFrame)
+            {
+                save();
+            }
+
+            if (keyboard.spaceKey.wasPressedThisFrame)
+            {
+                bench.Pause.Paused = !bench.Pause.Paused;
+            }
+
+            View(keyboard, bench.Viewer);
         }
 
         /// <summary>H hides the panel, G toggles the debug lines.</summary>

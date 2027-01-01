@@ -7,6 +7,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Grabbing;
@@ -180,10 +181,10 @@ namespace SS3D.Systems.Entities.Humanoid
                 : _freeInteractions ??= new IInteraction[] { _dragInteractions[0], new ShoveInteraction(new BodyShove(this)) };
         }
 
-        /// <summary>The body's only interaction target: its drag's verbs, its hold's, and its handcuffs' whoever drags it.</summary>
+        /// <summary>The body's only interaction target: its drag's verbs, its hold's, its handcuffs' whoever drags it, and rolling out its own fire.</summary>
         public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
-            IInteraction[] drag = Grab.AddInteractions(CreateDragInteractions(interactionEvent), interactionEvent);
+            IInteraction[] drag = FireRollInteraction.AddTo(Grab.AddInteractions(CreateDragInteractions(interactionEvent), interactionEvent), this);
             return _restraint != null || TryGetComponent(out _restraint) ? _restraint.AddInteractions(drag) : drag;
         }
 
@@ -552,6 +553,14 @@ namespace SS3D.Systems.Entities.Humanoid
             _ragdoll.IsDowned ? !_ragdoll.IsFallingDowned : _ragdoll.Presentation == BodyPresentationState.Locomotion;
 
         /// <summary>
+        /// Someone drags the body while it gets up. Its walk is off until it stands, but the rope moves it as it does a standing
+        /// one: the server's step pulls it, and its owner sees that with the reconcile.
+        /// </summary>
+        internal static bool IsPulledUp(Ragdoll ragdoll) =>
+            ragdoll != null && ragdoll.IsGettingUp && ragdoll.Presentation == BodyPresentationState.Locomotion
+            && ragdoll.TryGetComponent(out BodyDraggable draggable) && draggable.Dragged;
+
+        /// <summary>
         /// Owner: what a drag does to its keys this tick. A dragged Downed, cuffed or held body holds still, as the rope moves it (Decision 14):
         /// true. A standing player who moves walks out of the drag (Decision 86); the server ends it.
         /// </summary>
@@ -639,7 +648,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 DraggerCanAct = draggerGone || DragRules.CanDraggerAct(_dragger),
                 Snagged = DragRules.TickBreak(ref _breakOverSeconds, apart.magnitude, seconds),
                 TargetBrokeFree = _breakFreeRequested && !BodyGrab.HandsBound(this) && DragRules.MayBreakFree(_ragdoll.Presentation,
-                    _health != null ? BodyPresentationIntent.FromSnapshot(_health.Snapshot) : _ragdoll.Presentation, true),
+                    _health != null ? BodyPresentationIntent.FromSnapshot(_health.Snapshot) : _ragdoll.Presentation, _ragdoll.IsGettingUp, true),
                 DraggerFloating = !draggerGone && IsFloating(_dragger, dragger),
                 TargetFloating = HumanoidSpaceSupport.IsUnsupportedAt(body),
             };

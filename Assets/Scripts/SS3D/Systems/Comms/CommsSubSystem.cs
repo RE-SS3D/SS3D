@@ -227,8 +227,9 @@ namespace SS3D.Systems.Comms
 
             text = emitter.ServerImpair(text, MaxMessageLength);
 
+            // An emote is never free text: it goes through EmoteServer, by its number.
             if (!Enum.IsDefined(typeof(SpeechMode), mode)
-                || mode is SpeechMode.Radio or SpeechMode.Announcement)
+                || mode is SpeechMode.Radio or SpeechMode.Announcement or SpeechMode.Emote)
             {
                 mode = SpeechMode.Speak;
             }

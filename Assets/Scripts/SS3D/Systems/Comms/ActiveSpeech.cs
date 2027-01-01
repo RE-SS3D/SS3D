@@ -1,3 +1,5 @@
+using SS3D.Systems.Comms.Emotes;
+
 namespace SS3D.Systems.Comms
 {
     /// <summary>One line in a speaker's bubble stack on <see cref="LocalSpeechBubbleController"/>.</summary>
@@ -18,5 +20,17 @@ namespace SS3D.Systems.Comms
 
         /// <summary>The line took the place of its speaker's typing dots, so it pops out of them.</summary>
         public bool FromDots;
+
+        /// <summary>The emote this line is, or null for speech. An emote shows while its body is seen or heard, never garbled.</summary>
+        public EmoteDefinition Emote;
+
+        /// <summary>The emote could be heard, not only seen.</summary>
+        public bool IsVoiced;
+
+        /// <summary>Who an emote's line names, settled when it arrived; null for speech, which looks its speaker up.</summary>
+        public string Name;
+
+        /// <summary>Only heard, through a wall: nothing on the line says whose it is.</summary>
+        public bool IsUnnamed;
     }
 }

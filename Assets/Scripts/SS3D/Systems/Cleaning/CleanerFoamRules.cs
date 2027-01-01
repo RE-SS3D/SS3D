@@ -11,12 +11,6 @@ namespace SS3D.Systems.Cleaning
     /// </summary>
     public static class CleanerFoamRules
     {
-        /// <summary>/tg/ <c>det_time</c>.</summary>
-        public const float FuseSeconds = 5f;
-
-        /// <summary>What a screwdriver sets the fuse to, and back.</summary>
-        public const float ShortFuseSeconds = 3f;
-
         /// <summary>What /tg/'s 40 units of fluorosurfactant and water make: a tile still spreads at this many, so a few more get foam.</summary>
         public const int Tiles = 80;
 

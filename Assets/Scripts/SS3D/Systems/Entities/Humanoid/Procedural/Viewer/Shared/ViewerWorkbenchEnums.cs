@@ -1,6 +1,6 @@
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
-    /// <summary>The viewer's modes: the animation tests, and the workbench's three (<see cref="ViewerWorkbench"/>).</summary>
+    /// <summary>The viewer's modes: the animation tests, and the workbench's (<see cref="ViewerWorkbench"/>).</summary>
     public enum ViewerMode
     {
         /// <summary>Movement, stances, actions, floor states and the combat grips.</summary>
@@ -11,6 +11,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         Objects,
         /// <summary>Actions: the bare hands' actions (punch, shove) on a timeline (<see cref="ViewerActionStage"/>).</summary>
         Actions,
+        /// <summary>Floor: how an item lies when it is put down (<see cref="ViewerFloorEdit"/>).</summary>
+        Floor,
     }
 
     /// <summary>Which hands the Item holds mode shows holding the item.</summary>

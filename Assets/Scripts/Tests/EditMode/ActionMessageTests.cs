@@ -52,6 +52,14 @@ namespace EditorTests
             CollectionAssert.AreEqual(new[] { "actor" }, told, "a line with no actor does reach them: what came of it");
         }
 
+        [TestCase(ActionVisibility.Public)]
+        [TestCase(ActionVisibility.Close)]
+        public void WhatSomeoneShutAwayDoes_IsToldOnlyToWhomTheyDoItTo(ActionVisibility level)
+        {
+            Assert.AreEqual(level, ActionMessageRecipients.LevelFor(level, false));
+            CollectionAssert.AreEqual(new[] { "target" }, Recipients(ActionMessageRecipients.LevelFor(level, true)));
+        }
+
         [Test]
         public void LinesToldToTheActorNameNobodyAsDoingIt()
         {

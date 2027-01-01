@@ -107,7 +107,7 @@ Every smoke leaves some of itself in the air of the room, as a gas (owner, 2026-
 | Those hooked cough half as often in a smoky room. A /tg/ smoker never coughs from a breath of smoke | A room thick with it gets to them too |
 | No mood from a smoke, and no smoker quirk | SS3D has neither system, and the owner wants both left out (2026-12-26) |
 | Lungs lose a tenth to a whole cigarette, never below three quarters. /tg/ takes about a third, and has no floor | A cigarette here can be smoked in seconds, and nothing treats lungs yet but time |
-| Syndicate smoke in the face makes someone cough, as any does. In /tg/ it also blurs and blinds | Nothing blinds anyone here yet |
+| Syndicate smoke in the face makes someone cough, as any does. In /tg/ it also blurs and blinds | Smoke doesn't touch the eyes here; only a flash blinds (`health.md` §5a) |
 | The lighter never burns your fingers. A cheap /tg/ lighter can | This one is a Zippo, which doesn't in /tg/ either |
 
 ## 8. Integration notes

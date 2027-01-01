@@ -63,7 +63,7 @@ namespace SS3D.Systems.Assembly
         public const string TableDeconstructHintFallback = "The top is screwed on, and the frame bolts are visible. Use a screwdriver to remove the top, or a wrench to dismantle it.";
 
         public const string SurfaceClutteredHint = "examine.assembly.surface_cluttered";
-        public const string SurfaceClutteredHintFallback = "Clear the items resting on top before taking it apart.";
+        public const string SurfaceClutteredHintFallback = "Clear what's on top before taking it apart.";
 
         public const string WrenchDismantleHint = "examine.assembly.wrench_dismantle";
         public const string WrenchDismantleHintFallback = "Use a wrench to dismantle it.";

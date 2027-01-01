@@ -1,11 +1,11 @@
-<h3 align="center"><img src="https://raw.githubusercontent.com/RE-SS3D/SS3D-Art/main/Artwork/Banners/BorderedBanners/SS3DBanner1.png" alt="SS3D">Space Station 3D is an open-source resurrection of <a href="https://www.youtube.com/watch?v=VB7ddhayLKA&list=PLTkyYJ6zDmhoiQv5PJYT6oI766G4s60Av">*beep's original SS3D</a>, which was an impressive demo attempting to give the infamous <a href="https://spacestation13.com/"><img src="https://img.shields.io/badge/Space%20Station-13-red?style=flat-square" alt="ss13" align="center"></a> an extra dimension.</h3>
+<h3 align="center"><img src="https://raw.githubusercontent.com/SpaceStation3D/SS3D-Art/main/Artwork/Banners/BorderedBanners/SS3DBanner1.png" alt="SS3D">Space Station 3D is an open-source resurrection of <a href="https://www.youtube.com/watch?v=VB7ddhayLKA&list=PLTkyYJ6zDmhoiQv5PJYT6oI766G4s60Av">*beep's original SS3D</a>, which was an impressive demo attempting to give the infamous <a href="https://spacestation13.com/"><img src="https://img.shields.io/badge/Space%20Station-13-red?style=flat-square" alt="ss13" align="center"></a> an extra dimension.</h3>
 
 <br>
 
 <h1 align="center">INFO</h1>
 
 **[About](https://ss3d.space/about/) - [FAQ](https://ss3d.space/faq/) - [Devblogs](https://ss3d.space/devblog/)**
-[<img src="https://img.shields.io/github/discussions/RE-SS3D/SS3D?color=blueviolet&label=Discussions&style=plastic&logo=github" alt="GitHub Discussions" align="right">](https://github.com/RE-SS3D/SS3D/discussions)
+[<img src="https://img.shields.io/github/discussions/SpaceStation3D/SS3D?color=blueviolet&label=Discussions&style=plastic&logo=github" alt="GitHub Discussions" align="right">](https://github.com/SpaceStation3D/SS3D/discussions)
 
 <br>
 
@@ -33,11 +33,11 @@ Behind the scenes: Playing together, 3 of 8 done, 4 partial.
 
 [<img src="Documents/Images/latestrelease.png" alt="Latest Release" width="150" align="left">](https://ss3d.space/download/)
 
-[<img src="https://img.shields.io/github/v/release/RE-SS3D/SS3D?label=Latest-Release&style=plastic&color=9cf" alt="Latest Release" align="right">](https://github.com/RE-SS3D/SS3D/releases/latest)The latest official build of SS3D, for Windows and Linux.[<img src="https://img.shields.io/github/downloads/RE-SS3D/SS3D/latest/total?label=Downloads%20%28Latest-Release%29&style=plastic&color=blue" alt="Latest Release Downloads" align="right">](https://github.com/RE-SS3D/SS3D/releases/latest)
+[<img src="https://img.shields.io/github/v/release/SpaceStation3D/SS3D?label=Latest-Release&style=plastic&color=9cf" alt="Latest Release" align="right">](https://github.com/SpaceStation3D/SS3D/releases/latest)The latest official build of SS3D, for Windows and Linux.[<img src="https://img.shields.io/github/downloads/SpaceStation3D/SS3D/latest/total?label=Downloads%20%28Latest-Release%29&style=plastic&color=blue" alt="Latest Release Downloads" align="right">](https://github.com/SpaceStation3D/SS3D/releases/latest)
 
-[<img src="Documents/Images/currentproject.png" alt="Current Project" width="150" align="left">](https://github.com/RE-SS3D/SS3D/archive/refs/heads/develop.zip)
+[<img src="Documents/Images/currentproject.png" alt="Current Project" width="150" align="left">](https://github.com/SpaceStation3D/SS3D/archive/refs/heads/develop.zip)
 
-[<img src="https://img.shields.io/github/downloads/RE-SS3D/SS3D/total?label=Downloads%20%28Total%29&style=plastic&color=blue" alt="Total Downloads" align="right">](https://github.com/RE-SS3D/SS3D/releases)The entire SS3D project in a .zip folder (must be built in Unity yourself).[<img src="https://img.shields.io/github/repo-size/RE-SS3D/SS3D?color=gold&label=Repository%20Size&style=plastic" alt="Repo Size" align="right">](https://github.com/RE-SS3D/SS3D)
+[<img src="https://img.shields.io/github/downloads/SpaceStation3D/SS3D/total?label=Downloads%20%28Total%29&style=plastic&color=blue" alt="Total Downloads" align="right">](https://github.com/SpaceStation3D/SS3D/releases)The entire SS3D project in a .zip folder (must be built in Unity yourself).[<img src="https://img.shields.io/github/repo-size/SpaceStation3D/SS3D?color=gold&label=Repository%20Size&style=plastic" alt="Repo Size" align="right">](https://github.com/SpaceStation3D/SS3D)
 
 ***Note:*** *SS3D is still in a 'pre-alpha' phase while we concentrate on core mechanics. So, there isn't much content, systems, or even interactions currently. What you see now is just the beginning to something much, much greater.*
 
@@ -77,13 +77,13 @@ Patreon is our subscription-based donation platform (currently no unique benefit
 
 <h1 align="center">CONTRIBUTING</h1>
 
-[<img src="https://img.shields.io/github/issues-raw/RE-SS3D/SS3D?color=green&label=Issues%20%28Open%29&logo=github&style=plastic" alt="Open Issues" align="right">](https://github.com/RE-SS3D/SS3D/issues)Our [contributing guide](CONTRIBUTING.md) outlines setting up the project and contributing to it; the project documentation lives in [Documents](Documents/architecture/INDEX.md).[<img src="https://img.shields.io/github/issues-closed-raw/RE-SS3D/SS3D?color=red&label=Issues%20%28Closed%29&logo=github&style=plastic" alt="Closed Issues" align="right">](https://github.com/RE-SS3D/SS3D/issues?q=is%3Aissue+is%3Aclosed)
+[<img src="https://img.shields.io/github/issues-raw/SpaceStation3D/SS3D?color=green&label=Issues%20%28Open%29&logo=github&style=plastic" alt="Open Issues" align="right">](https://github.com/SpaceStation3D/SS3D/issues)Our [contributing guide](CONTRIBUTING.md) outlines setting up the project and contributing to it; the project documentation lives in [Documents](Documents/architecture/INDEX.md).[<img src="https://img.shields.io/github/issues-closed-raw/SpaceStation3D/SS3D?color=red&label=Issues%20%28Closed%29&logo=github&style=plastic" alt="Closed Issues" align="right">](https://github.com/SpaceStation3D/SS3D/issues?q=is%3Aissue+is%3Aclosed)
 
-[<img src="https://img.shields.io/github/issues-pr-raw/RE-SS3D/SS3D?color=green&label=Pull%20Requests%20%28Open%29&logo=github&style=plastic" alt="Open Pull Requests" align="right">](https://github.com/RE-SS3D/SS3D/pulls)Our [Art Guide](https://ss3d.gitbook.io/art-guide/) outlines asset contributions like models, textures, animations, audio, etc.[<img src="https://img.shields.io/github/issues-pr-closed-raw/RE-SS3D/SS3D?color=red&label=Pull%20Requests%20%28Closed%29&logo=github&style=plastic" alt="Closed Pull Requests" align="right">](https://github.com/RE-SS3D/SS3D/pulls?q=is%3Apr+is%3Aclosed)
+[<img src="https://img.shields.io/github/issues-pr-raw/SpaceStation3D/SS3D?color=green&label=Pull%20Requests%20%28Open%29&logo=github&style=plastic" alt="Open Pull Requests" align="right">](https://github.com/SpaceStation3D/SS3D/pulls)Our [Art Guide](https://ss3d.gitbook.io/art-guide/) outlines asset contributions like models, textures, animations, audio, etc.[<img src="https://img.shields.io/github/issues-pr-closed-raw/SpaceStation3D/SS3D?color=red&label=Pull%20Requests%20%28Closed%29&logo=github&style=plastic" alt="Closed Pull Requests" align="right">](https://github.com/SpaceStation3D/SS3D/pulls?q=is%3Apr+is%3Aclosed)
 
-[<img src="Documents/Images/github.png" alt="github" width="150" align="left">](https://github.com/RE-SS3D/SS3D/issues)
+[<img src="Documents/Images/github.png" alt="github" width="150" align="left">](https://github.com/SpaceStation3D/SS3D/issues)
 
-GitHub hosts our [issues board](https://github.com/RE-SS3D/SS3D/issues), which helps manage technical tasks, and our [discussions](https://github.com/RE-SS3D/SS3D/discussions).
+GitHub hosts our [issues board](https://github.com/SpaceStation3D/SS3D/issues), which helps manage technical tasks, and our [discussions](https://github.com/SpaceStation3D/SS3D/discussions).
 
 <br>
 

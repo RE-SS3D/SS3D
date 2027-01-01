@@ -160,7 +160,7 @@ namespace EditorTests
                 cube.transform.localPosition = new Vector3(0f, 0f, 0.5f);
                 cube.transform.localScale = new Vector3(0.1f, 0.1f, 0.4f);
 
-                Vector3 centre = ViewerItemPositioning.ItemCentre(item.transform);
+                Vector3 centre = ViewerItemOutline.Centre(item.transform);
 
                 // Half a metre along the item's forward, which points along the world's right.
                 Assert.That(Vector3.Distance(new Vector3(0.5f, 1f, 0f), centre), Is.LessThan(Tolerance));
@@ -179,7 +179,7 @@ namespace EditorTests
             {
                 item.transform.position = new Vector3(1f, 2f, 3f);
 
-                Assert.AreEqual(new Vector3(1f, 2f, 3f), ViewerItemPositioning.ItemCentre(item.transform));
+                Assert.AreEqual(new Vector3(1f, 2f, 3f), ViewerItemOutline.Centre(item.transform));
             }
             finally
             {

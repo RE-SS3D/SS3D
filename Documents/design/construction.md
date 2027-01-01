@@ -259,7 +259,7 @@ Freestanding furniture reuses the same physical assembly graph and tile placemen
 | Lockers with a lock: secure, departmental, reinforced and syndicate (taken apart only) | Not craftable (see exclusions below) | — | Welder (4 s → 2 steel sheets; 6 s → 2 reinforced steel sheets for the reinforced ones; requires open, unlocked, empty, unbolted) | `closets.dm` / `secure_closets.dm` |
 
 **Intentional deviations & exclusions:**
-- **Surface clutter guard (3D safety):** tables refuse tabletop removal and wrench dismantling while loose items or a machine rest on their surface so items do not fall unexpectedly or clip through a replaced tile.
+- **Surface clutter guard (3D safety):** tables refuse tabletop removal and wrench dismantling while loose items, a machine or a person rest on their surface so nothing falls unexpectedly or clips through a replaced tile. A table destroyed under someone drops them to the floor, unhurt.
 - **Empty-locker welder gate (3D safety):** SS3D requires lockers to be emptied before welding them apart (rather than `/tg/`'s spill-on-deconstruct) so players cannot accidentally weld apart a stocked locker and scatter dozens of items into walls or floor seams.
 - **No free stock or privileged access:** only lockers with no lock and no stock can be built from steel sheets. Those with a lock can only be **taken apart** until locks and access can be assembled.
 - **Carpet tile reuse:** a crowbar pries a red carpet up into stackable carpet tiles, so a poker table uses real carpet, as in /tg/.
@@ -359,7 +359,7 @@ A paper engineering quick reference in the engineering closet is a possible late
 - **Fabricators**: nothing prints boards or parts
 - **Making light floor tiles**, for later. They only come from prying up a light floor the map already has. /tg/ makes one from a glass sheet, five lengths of cable and an iron sheet (`code/datums/components/crafting/tiles.dm`)
 - **Repairing broken machines and furniture**: a broken one is built again (§9a, §9b)
-- **Eye damage from welding.** /tg/ hurts the eyes of anyone welding without protection (`tool_flash`). SS3D has no eye damage or blindness, so it waits for those, along with the welding mask and goggles that prevent it
+- **Eye damage from welding.** /tg/ hurts the eyes of anyone welding without protection (`tool_flash`). SS3D has no eye damage, so it waits for that. The welding mask already shields the eyes from a flash (`health.md` §5a)
 - **People doused in fuel**, whom /tg/'s lit welder sets alight. SS3D doesn't put fuel on people
 - **Posters:** the glass-shard booby-trap, mood and beauty, holiday and random posters, contraband as a trait, printing them and burning them (§9c)
 - **Computer consoles**, which need /tg/'s computer frame

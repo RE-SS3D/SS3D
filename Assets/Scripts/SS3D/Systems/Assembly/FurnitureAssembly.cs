@@ -38,7 +38,7 @@ namespace SS3D.Systems.Assembly
         [Tooltip("Optional graph node override; when empty, uses PlacedTileObject.NameString.")]
         [SerializeField] private string _nodeOverride = string.Empty;
 
-        [Tooltip("When true, refuses replacing or dismantling while loose items rest on this furniture's surface (tables).")]
+        [Tooltip("When true, refuses replacing or dismantling while loose items rest on this furniture's surface, or someone stands on it (tables).")]
         [SerializeField] private bool _checkSurfaceClutter;
 
         private PlacedTileObject _placed;
@@ -78,6 +78,12 @@ namespace SS3D.Systems.Assembly
         {
             get
             {
+                // Someone shut in it would be left standing in its place.
+                if (_locker != null && _locker.People != null && !_locker.People.IsEmpty)
+                {
+                    return false;
+                }
+
                 EnsureContainers();
                 for (int i = 0; i < _containers.Length; i++)
                 {
@@ -97,7 +103,7 @@ namespace SS3D.Systems.Assembly
             }
         }
 
-        public bool IsSurfaceClear => !_checkSurfaceClutter || !(HasLooseItemOnSurface() || HasMachineOnTop());
+        public bool IsSurfaceClear => !_checkSurfaceClutter || !(HasLooseItemOnSurface() || HasMachineOnTop() || (TryGetComponent(out Climbable climbable) && climbable.HasBodyOnTop));
 
         public Vector3 Position => transform.position;
 

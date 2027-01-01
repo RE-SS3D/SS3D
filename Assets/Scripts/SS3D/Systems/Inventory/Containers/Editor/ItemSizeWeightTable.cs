@@ -329,6 +329,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             // Every weapon is at most Normal so it fits a backpack (TileMapTests.EveryWeaponFitsTheBackpack, #174);
             // rifles are the one Normal exception to the 2 kg band.
             new("Weapons/SyndicateMiniBomb", SizeClass.Normal, 0.5f),
+            new("Weapons/Flashbang", SizeClass.Small, 0.4f),
             new("Weapons/Taser", SizeClass.Normal, 0.6f),
             new("Weapons/C4", SizeClass.Normal, 0.8f),
             new("Weapons/X4", SizeClass.Normal, 1.2f),

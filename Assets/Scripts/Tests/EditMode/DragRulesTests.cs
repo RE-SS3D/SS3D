@@ -98,19 +98,20 @@ namespace EditorTests
             Assert.IsFalse(DragRules.TickBreak(ref over, DragRules.BreakDistance, 5f));
         }
 
-        [TestCase(BodyPresentationState.Locomotion, BodyPresentationState.Locomotion, true, true)] // standing, walks off
-        [TestCase(BodyPresentationState.Locomotion, BodyPresentationState.Locomotion, false, false)] // standing, still (SSD)
-        [TestCase(BodyPresentationState.Downed, BodyPresentationState.Downed, true, false)] // Downed holds still (Decision 14)
-        [TestCase(BodyPresentationState.Collapsed, BodyPresentationState.Collapsed, true, false)] // Critical
-        [TestCase(BodyPresentationState.Dead, BodyPresentationState.Dead, true, false)]
-        [TestCase(BodyPresentationState.Collapsed, BodyPresentationState.Locomotion, true, false)] // a timed knockdown
-        [TestCase(BodyPresentationState.Locomotion, BodyPresentationState.Downed, true, false)] // health says Downed, body still up
+        [TestCase(BodyPresentationState.Locomotion, BodyPresentationState.Locomotion, false, true, true)] // standing, walks off
+        [TestCase(BodyPresentationState.Locomotion, BodyPresentationState.Locomotion, false, false, false)] // standing, still (SSD)
+        [TestCase(BodyPresentationState.Locomotion, BodyPresentationState.Locomotion, true, true, false)] // still getting up (#2098)
+        [TestCase(BodyPresentationState.Downed, BodyPresentationState.Downed, false, true, false)] // Downed holds still (Decision 14)
+        [TestCase(BodyPresentationState.Collapsed, BodyPresentationState.Collapsed, false, true, false)] // Critical
+        [TestCase(BodyPresentationState.Dead, BodyPresentationState.Dead, false, true, false)]
+        [TestCase(BodyPresentationState.Collapsed, BodyPresentationState.Locomotion, false, true, false)] // a timed knockdown
+        [TestCase(BodyPresentationState.Locomotion, BodyPresentationState.Downed, false, true, false)] // health says Downed, body still up
         public void BreakFree_OnlyAStandingBodyThatMoves(
-            BodyPresentationState presentation, BodyPresentationState healthIntent, bool moving, bool expected)
+            BodyPresentationState presentation, BodyPresentationState healthIntent, bool gettingUp, bool moving, bool expected)
         {
             // Anyone can be dragged (owner, 2026-11-30); a conscious player walks out of it (SS14: pullee move input
             // ends the pull). A body nobody drives (SSD, networking.md §2) never moves, so it stays dragged.
-            Assert.AreEqual(expected, DragRules.MayBreakFree(presentation, healthIntent, moving));
+            Assert.AreEqual(expected, DragRules.MayBreakFree(presentation, healthIntent, gettingUp, moving));
         }
 
         [Test]

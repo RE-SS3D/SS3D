@@ -3,10 +3,8 @@ using SS3D.Rendering.URP;
 using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 using Cloth = SS3D.Systems.Inventory.Containers.Cloth;
-#if UNITY_EDITOR
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Roles;
-#endif
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
@@ -56,7 +54,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             _loaded = true;
-#if UNITY_EDITOR
             foreach (string guid in UnityEditor.AssetDatabase.FindAssets("t:RoleLoadout", new[] { LoadoutRoot }))
             {
                 RoleLoadout loadout = UnityEditor.AssetDatabase.LoadAssetAtPath<RoleLoadout>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
@@ -82,7 +79,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     _outfits.Add((JobName(loadout.name), worn));
                 }
             }
-#endif
         }
 
         /// <summary>Wears outfit <paramref name="index"/> (0 takes the clothes off).</summary>

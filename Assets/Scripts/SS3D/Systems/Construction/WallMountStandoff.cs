@@ -21,7 +21,9 @@ namespace SS3D.Systems.Construction
     /// <para>
     /// The experimental dual-grid walls are thinner and classic height: a mount on one comes in to its face
     /// (<see cref="DualGridWallConnector.FaceDepthToward"/>, against the classic face's <see cref="ClassicFaceDepth"/>), and a light
-    /// on one comes down as on a classic wall (<see cref="ClassicWallHeight.SetOnShortWall"/>).
+    /// on one comes down as on a classic wall (<see cref="ClassicWallHeight.SetOnShortWall"/>). Panelled, it stands on the panel
+    /// drawn there (<see cref="DualGridWallKit.PanelDepth"/>): its steel panels reach as far out as the classic wall's, not
+    /// <see cref="PanelDepth"/> from its thinner face, and its wood ones less far.
     /// </para>
     /// <para>
     /// A mount looks its wall up in the tile map, so it looks again whenever a turf lands on or leaves its cell
@@ -99,9 +101,7 @@ namespace SS3D.Systems.Construction
             MapFrame frame = map != null ? map.Frame : default;
             Vector2Int facing = Facing(frame);
             DualGridWallConnector dualGrid = DualGridWallAt(map, cell);
-            float depth = dualGrid != null ? dualGrid.FaceDepthToward((Direction)(2 * Side(facing))) : 0f;
-            float inset = depth > 0f ? ClassicFaceDepth - depth : 0f;
-            Standoff = (WallPanels.IsPanelledAt(cell, Side(facing)) ? PanelDepth : 0f) - inset;
+            Standoff = SurfaceDepth(dualGrid, cell, Side(facing)) - ClassicFaceDepth;
             if (TryGetComponent(out ClassicWallHeight height))
             {
                 height.SetOnShortWall(dualGrid != null);
@@ -113,6 +113,21 @@ namespace SS3D.Systems.Construction
             {
                 transform.position = target;
             }
+        }
+
+        /// <summary>How far what the mount hangs on stands from the wall's centre: its bare face, or the panel over it.</summary>
+        private static float SurfaceDepth(DualGridWallConnector dualGrid, TileCoord cell, int side)
+        {
+            WallPanelKind panel = WallPanels.KindAt(cell, side);
+            float face = dualGrid != null ? dualGrid.FaceDepthToward((Direction)(2 * side)) : 0f;
+            face = face > 0f ? face : ClassicFaceDepth;
+            if (panel == WallPanelKind.None)
+            {
+                return face;
+            }
+
+            float drawn = dualGrid != null ? dualGrid.Kit.PanelDepth(WallPanels.StyleOf(panel)) : 0f;
+            return drawn > 0f ? drawn : face + PanelDepth;
         }
 
         private void Unregister()

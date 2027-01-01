@@ -278,6 +278,8 @@ namespace SS3D.Tests.EditMode
         [TestCase(DisconnectCode.ServerRestarting, null, "The server is restarting.")]
         [TestCase(DisconnectCode.Kicked, null, "You were kicked from the server.")]
         [TestCase(DisconnectCode.Kicked, "griefing", "You were kicked: griefing")]
+        [TestCase(DisconnectCode.Banned, null, "You are banned from this server.")]
+        [TestCase(DisconnectCode.Banned, "You are banned: spam", "You are banned: spam")]
         [TestCase(DisconnectCode.VersionMismatch, "server is 1.0", "server is 1.0")]
         [TestCase(DisconnectCode.None, null, ConnectionNotices.Lost)]
         public void DisconnectCode_RendersOnTheClient(DisconnectCode code, string text, string expected)

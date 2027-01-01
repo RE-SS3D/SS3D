@@ -9,9 +9,11 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using System.Collections.Generic;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
 using ItemIds = SS3D.Data.Generated.Items;
@@ -83,11 +85,18 @@ namespace SS3D.Systems.Inventory.Restraints
         public bool CanBeCuffed => !IsCuffed && (_health == null || HasBothArms(_health.Snapshot));
 
         /// <summary>
-        /// <paramref name="others"/>, with taking the cuffs off and struggling free on a cuffed body. <see cref="BodyDraggable"/>
+        /// <paramref name="others"/>, with breaking out on a body shut in somewhere (<see cref="IResistStow"/>), and with taking the
+        /// cuffs off and struggling free on a cuffed one. <see cref="BodyDraggable"/>
         /// offers them: a body has one interaction target, as a hand's or a tool's verbs are offered once for each it finds.
         /// </summary>
         public IInteraction[] AddInteractions(IInteraction[] others)
         {
+            // Offered here, not by the locker: a wrapped one offers nothing of its own.
+            if (StowRegistry.TryGet(gameObject, out IBodyStow stow) && stow is IResistStow { IsBarred: true } shutIn)
+            {
+                others = new List<IInteraction>(others) { shutIn.BreakOut() }.ToArray();
+            }
+
             if (!IsCuffed)
             {
                 return others;

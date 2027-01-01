@@ -231,6 +231,7 @@ namespace SS3D.Data.Generated
         public const string Firelock = "47670bc1b0905db93ae1b295fb27cd33";
         public const string FirelockGlass = "a9ff569b31f555573ae2a038e2f46294";
         public const string Flamethrower = "fb4767d80b9d9036e81093ec1f4386b3";
+        public const string Flashbang = "949dc15165f24ed2a2df2dee62ab01a0";
         public const string FlashlightBlue = "781dd9024aaa53444bc3deeaa9708fbb";
         public const string FloorDrain = "47fd43046dda788468bec0b788338154";
         public const string FloorTile = "404443f7c306fc8469698745624fa3bf";

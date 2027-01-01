@@ -86,7 +86,7 @@ When shock crosses its first threshold, or both legs are disabled (§5), the bod
 - **There is no finishing move.** You finish a downed body by doing what put it down: more damage builds more shock, toward Critical.
 - **Down is not out.** A Downed or Critical antagonist is still alive. A win condition that needs them dead or restrained (`antagonist-content.md` §6) still needs exactly that, so a downed operative can still be rescued by their squad.
 
-**Dragging.** Anyone can be dragged, whether standing, downed, unconscious or dead (`main-hud.md` §7). Dragging takes an empty hand, which stays busy until you let go, and you walk while you do it; you can't sprint. Someone on their feet breaks free by walking away. A downed or cuffed person can't. A drag can tighten into a hold and a choke, which take resisting to get out of (`main-hud.md` §7).
+**Dragging.** Anyone can be dragged, whether standing, downed, unconscious or dead (`main-hud.md` §7). Dragging takes an empty hand, which stays busy until you let go, and you walk while you do it; you can't sprint. Someone on their feet breaks free by walking away. Someone still getting up is dragged along, and breaks free once they stand. A downed or cuffed person can't. A drag can tighten into a hold and a choke, which take resisting to get out of (`main-hud.md` §7).
 
 **Getting back up.** A Downed body stands up on its own once shock falls below a **stand threshold**, set lower than the one that put it down, so a body near the line doesn't flicker up and down. Another player can **help it up** sooner, once shock is no higher than the Downed threshold. The helped-up body is unsteady for a few seconds. A body downed because both legs are disabled can't stand, on its own or with help, until at least one leg is splinted (§6).
 
@@ -152,6 +152,27 @@ Wound severity is a function of accumulated brute/burn on a given zone, rendered
 - **A severe head wound:** a large shock spike and blurred vision. It doesn't knock you out by itself: brain damage from head trauma (§2) covers that.
 
 Bleeding rate scales with wound severity and stacks across multiple wounds. This is the acute, actionable version of the systemic story — see §7 for how it surfaces separately from the passive systemic bars.
+
+## 5a. Senses
+
+A body can lose its sight or its hearing for a while without being hurt. Both come back by themselves, and what stops them is worn before they happen, as in /tg/ (`code/modules/mob/living/carbon/carbon_defense.dm`, `flash_act` and `soundbang_act`).
+
+- **Flashed.** The whole screen goes white, the HUD and every open panel with it, as in Counter-Strike (owner, 2026-12-30), and holds. In the last two seconds the white thins to a blur and the blur clears. Only the Escape menu shows over it, so there is always a way to the settings and out. While most of the sight is gone the body walks unsteadily, which is what everyone else can see of it. It is one slow fade, never a flicker. A setting, **Dark flashes**, sends the view dark instead of white, as /tg/'s `darkened_flash` preference does.
+- **Deafened.** The world goes quiet and the ears ring (`audio.md` §4). Someone deafened makes out no speech and no radio (`comms.md` §3, §6). Their hearing returns over the last four seconds, words halfway through.
+
+A second flash or bang never adds up with the first: the longer and the stronger of the two counts. Neither is damage, so there is nothing to treat, no alert and no scanner line, and shaking someone doesn't help. Dying ends both, and so does an admin's full heal.
+
+**Protection is worn, not carried,** and only the best piece counts:
+
+| Worn | Eyes | Ears |
+|---|---|---|
+| Sunglasses, the security HUD | 1 | |
+| A welding mask, any hardsuit's helmet | 2 | |
+| A headset of Security, the Head of Security, the Captain, CentCom or the Syndicate | | 1 |
+
+Any eye protection stops a flash outright; how much of a bang ear protection takes depends on how loud it is (`combat.md` §5). These are /tg/'s values. Its bowman headsets are the ones that guard the ears, and SS3D's security headsets stand in for them.
+
+What flashes and deafens so far is the flashbang (`combat.md` §5). Later: the handheld flash, welding without a mask, earmuffs, and lasting damage to eyes and ears, which /tg/ keeps in the organs.
 
 ## 6. Treatment
 
@@ -257,6 +278,7 @@ A gunfight, where shock does the work:
 - A per-limb and organ readout on self-examine (§7: sentences only)
 - Genetic/DNA damage and radiation mutations
 - Nutrition and hunger — `hunger.md`
+- Lasting damage to eyes and ears, and treating it (§5a: a flash and a bang wear off)
 - Drug interactions beyond the painkiller, epinephrine, sedation and stimulant in §6
 - Medical machines that heal a patient over time, starting with the **cryo pod**: a chilled tank that heals whoever lies in it. A later medical machine, and not `cryogenics.md`'s cryostorage, which only pauses a character leaving the round
 

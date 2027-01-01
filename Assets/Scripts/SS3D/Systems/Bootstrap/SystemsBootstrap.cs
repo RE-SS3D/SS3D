@@ -24,6 +24,7 @@ using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Testing;
 using SS3D.Systems.Tile.FloorVisuals;
 using SS3D.Systems.Vision;
+using SS3D.Systems.Votes;
 using SS3D.Systems.WorldReadiness;
 using System;
 using UnityEngine;
@@ -58,7 +59,6 @@ namespace SS3D.Systems.Bootstrap
             return 0;
         }
 
-        [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Bootstrap lookup, before any registry is filled (TECH_DEBT 1.12).")]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AfterSceneLoad()
         {
@@ -71,7 +71,7 @@ namespace SS3D.Systems.Bootstrap
             }
 
             // Standalone tool scenes run without a session; cold-starting would load Intro over them.
-            if (UnityEngine.Object.FindFirstObjectByType<StandaloneSceneMarker>() != null)
+            if (StandaloneSceneMarker.IsLoaded)
             {
                 return;
             }
@@ -127,6 +127,7 @@ namespace SS3D.Systems.Bootstrap
             EnsureSubSystem<StructuralDamageSubSystem>();
             // Server-run creatures; inert until a server runs (npcs.md).
             EnsureSubSystem<NpcSubSystem>();
+            EnsureSubSystem<VoteSubSystem>();
             if (BugReportSubSystem.IsSupported)
             {
                 EnsureSubSystem<BugReportSubSystem>();

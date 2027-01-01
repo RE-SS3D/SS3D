@@ -1010,7 +1010,7 @@ namespace SS3D.Systems.Health
             }
         }
 
-        private void PublishSnapshot()
+        internal void PublishSnapshot()
         {
             if (this.RefuseOnClient()) return;
             PublishSnapshot(armDropHit: null);
@@ -1021,7 +1021,7 @@ namespace SS3D.Systems.Health
         {
             if (this.RefuseOnClient()) return;
             HealthSnapshot snapshot = HealthSimulation.BuildSnapshot(_pools, _zones, _organs, _shock, _snapshot.Value.State);
-            snapshot = Nerves.Apply(Tripping.Apply(Drunkenness.Apply(HealthSimulation.ApplyUnsteady(snapshot, Time.time < _unsteadyUntil), _modifiers), _modifiers), _modifiers);
+            snapshot = Senses.Apply(Nerves.Apply(Tripping.Apply(Drunkenness.Apply(HealthSimulation.ApplyUnsteady(snapshot, Time.time < _unsteadyUntil), _modifiers), _modifiers), _modifiers), _modifiers, Senses.Now, Senses.TickSeconds);
             snapshot.Environment = _environment;
             bool lostArmControl = _snapshot.Value.CanUseArms && !snapshot.CanUseArms;
             int dropArms = HealthSimulation.HeldItemDropMask(_snapshot.Value, snapshot, armDropHit);

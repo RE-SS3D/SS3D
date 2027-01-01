@@ -24,6 +24,7 @@ GameObject:
   - component: {fileID: 5977877236380502649}
   - component: {fileID: 8796683866048276142}
   - component: {fileID: 7889411290993763938}
+  - component: {fileID: 320146436086595818}
   m_Layer: 10
   m_Name: EngineerHardsuitHelmet
   m_TagString: Untagged
@@ -391,6 +392,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.2940992, y: 0.31135726, z: 0.29197}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &320146436086595818
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2601952054522247362}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e874dd48d3c044cc9d0d6bbff008659f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.SenseProtectionItemExtension
+  _eyes: 2
+  _ears: 0
 --- !u!1 &4331334835761388813
 GameObject:
   m_ObjectHideFlags: 0

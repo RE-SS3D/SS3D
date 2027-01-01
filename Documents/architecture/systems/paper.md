@@ -157,7 +157,7 @@ Both live in `Assets/Scripts/SS3D/Systems/Bureaucracy/`. Nothing else under `Sys
   (pure, EditMode-tested)
 - `CanvasVisuals.cs`: UI Toolkit elements for edits, shared by the baker and the window
 - `CanvasBaker.cs`, `CanvasTexturePool.cs`, `PaperSurface.cs`: client drawing onto the item
-- `PaperEditorView.cs`, `PaperEditorController.cs`: the page window (UI shell Modal layer, `InputContext.MachineUI`)
+- `PaperEditorView.cs`, `PaperEditorController.cs`: the page window (UI shell Diegetic layer, under a flashbang's white; `InputContext.MachineUI`)
 - `Paper.cs`, `PaperForm.cs`, `PaperStack.cs`, `WritingUtensil.cs`, `Handwriting.cs`, `PaperSettings.cs`, `PaperFonts.cs`
 - `Assets/Scripts/SS3D/Systems/Inventory/Containers/Editor/PaperPrefabSetup.cs`: settings asset (fonts, stamps), pens
   and stamps (SS3D-Art blends via `Tools/export_item_meshes.py`), the sheet with its shapes, the bundle and the bin

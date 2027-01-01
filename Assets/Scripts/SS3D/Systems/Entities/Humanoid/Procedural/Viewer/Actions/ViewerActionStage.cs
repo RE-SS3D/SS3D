@@ -26,24 +26,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>One that moves an item waits longer: what the arm settles into is what follows it.</summary>
         private const float ItemGapSeconds = 1.8f;
 
-        /// <summary>How far a hand reaches in the game (<c>Hand</c>'s range): a person further off takes no hit.</summary>
-        private const float HandReach = 1.5f;
-
         /// <summary>A held action that did not start (the body was busy) is asked again after this long.</summary>
         private const float RetrySeconds = 0.25f;
 
         private static readonly float[] Speeds = { 0.1f, 0.25f, 0.5f, 1f };
 
         private readonly ProceduralAnimationViewer _viewer;
-        private readonly List<ViewerBasicAction> _actions = ViewerBasicAction.All();
         private readonly ViewerActionProps _props;
-        // Each action's own: a point is at someone across the room, a punch at someone near.
-        private readonly List<float> _distances = new();
-        // The drinks follow the fixed actions in the list; their entries are made again as items get clips of their own.
-        private readonly ViewerItemClips _itemClips = new();
-        private readonly int _fixedActions;
-
-        private int _selected;
         private bool _playing = true;
         private bool _loop = true;
         private float _time;
@@ -72,14 +61,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Editor = new ViewerClipEditor(bench);
             Item = new ViewerActionItem(bench);
             _props = new ViewerActionProps(_viewer.transform);
-            _fixedActions = _actions.Count;
-            foreach (ViewerBasicAction action in _actions)
-            {
-                _distances.Add(action.Distance);
-            }
         }
 
         internal override ViewerMode Kind => ViewerMode.Actions;
+
+        internal override string Label => "ACTIONS";
+
+        internal override string Hue => "ih-hue-actions";
 
         internal override void HandleKeys(Keyboard keyboard) => ViewerActionKeys.Handle(keyboard, this);
 
@@ -97,15 +85,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         internal bool TargetPull { get; set; }
 
-        /// <summary>The actions the browser lists.</summary>
-        internal IReadOnlyList<ViewerBasicAction> List => _actions;
+        /// <summary>The actions the browser lists, and which is picked.</summary>
+        internal ViewerActionList Actions { get; } = new();
 
-        internal int SelectedIndex => _selected;
-
-        /// <summary>Goes up each time the list's entries are made again.</summary>
-        internal int ListVersion { get; private set; }
-
-        internal ViewerBasicAction Selected => _actions[_selected];
+        internal ViewerBasicAction Selected => Actions.Selected;
 
         /// <summary>
         /// The selected action as the body plays it: its take on its clip's timing (<see cref="ActionClip.Timed"/>), or the take; null
@@ -154,8 +137,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>How far in front of the body the selected action's spot is, metres.</summary>
         internal float TargetDistance
         {
-            get => _distances[_selected];
-            set => _distances[_selected] = Mathf.Clamp(value, 0.3f, 4f);
+            get => Actions.Distance;
+            set => Actions.Distance = value;
         }
 
         /// <summary>
@@ -207,7 +190,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             Bench.SetMode(ViewerMode.Actions);
             Item.Prefab = prefab;
-            Select(IndexOf(kind, prefab));
+            Select(Actions.IndexOf(kind, prefab));
         }
 
         /// <summary>The item in hand gets a clip of its own for the action: a copy of the shared one as it is now.</summary>
@@ -225,7 +208,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             string own = ViewerItemClips.OwnClip(kind, item);
             Editor.Edits.Give(own, shared.CopyFor(own, take), "make unique");
             RefreshItemClips();
-            Select(IndexOf(kind, item));
+            Select(Actions.IndexOf(kind, item));
             Say($"{ViewerItemClips.ShortName(item)} has its own animation now. SAVE keeps it.", ViewerStatusKind.Ok);
         }
 
@@ -247,40 +230,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
-        private int IndexOf(ViewerBasicActionKind kind, GameObject item) =>
-            _actions.FindIndex(action => action.Kind == kind && action.Items.Contains(item));
-
-        /// <summary>
-        /// The items' entries follow which have a clip of their own, the selection staying on its clip, else going to its item's.
-        /// True when it had to move.
-        /// </summary>
-        private bool RefreshItemClips()
-        {
-            HumanoidActionLibrary library = _viewer.ProceduralAnimator != null ? _viewer.ProceduralAnimator.ActionLibrary : null;
-            if (library == null || !_itemClips.Changed(Bench.Catalog, library))
-            {
-                return false;
-            }
-
-            ViewerBasicAction was = Selected;
-            _actions.RemoveRange(_fixedActions, _actions.Count - _fixedActions);
-            _distances.RemoveRange(_fixedActions, _distances.Count - _fixedActions);
-            foreach (ViewerBasicAction action in _itemClips.Entries())
-            {
-                _actions.Add(action);
-                _distances.Add(action.Distance);
-            }
-
-            ListVersion++;
-            if (!was.MadeFromHold)
-            {
-                return false;
-            }
-
-            int index = _actions.FindIndex(action => action.ClipName == was.ClipName);
-            _selected = index >= 0 ? index : Mathf.Max(0, IndexOf(was.Kind, Item.Prefab));
-            return index < 0;
-        }
+        private bool RefreshItemClips() =>
+            Actions.Refresh(Bench.Catalog, _viewer.ProceduralAnimator != null ? _viewer.ProceduralAnimator.ActionLibrary : null, Item.Prefab);
 
         private void ShowMovedItemClip()
         {
@@ -340,8 +291,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         internal void Select(int index)
         {
-            index = Mathf.Clamp(index, 0, _actions.Count - 1);
-            if (index == _selected)
+            int was = Actions.Index;
+            Actions.Index = index;
+            if (Actions.Index == was)
             {
                 HoldActionItem();
                 MakeItemClip();
@@ -351,7 +303,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             LetGo();
             StopPointing();
-            _selected = index;
             _time = 0f;
             Editor.Forget();
             HoldActionItem();
@@ -359,7 +310,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Play();
         }
 
-        internal void Step(int direction) => Select((_selected + direction + _actions.Count) % _actions.Count);
+        internal void Step(int direction) => Select((Actions.Index + direction + Actions.All.Count) % Actions.All.Count);
 
         /// <summary>Plays the action from its start, at the chosen speed.</summary>
         internal void Play()
@@ -690,7 +641,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             _struck = true;
             ViewerTargetBody target = _viewer.Dummies.Person;
-            if (target == null || TargetDistance > HandReach)
+            // A person further off than a hand reaches takes no hit.
+            if (target == null || TargetDistance > _viewer.Human.HandReach)
             {
                 return;
             }

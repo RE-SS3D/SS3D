@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
     /// <summary>
-    /// One mode of the workbench (<see cref="ViewerWorkbench"/>): Item holds, Actions or Objects. The workbench runs the mode that
+    /// One mode of the workbench (<see cref="ViewerWorkbench"/>): Item holds, Actions, Objects or Floor. The workbench runs the mode that
     /// shows and gives them all the same body, tools, camera, pause and panel; a mode holds what it edits, its undo and its plates.
     /// </summary>
     public abstract class ViewerEditMode
@@ -23,6 +23,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         internal abstract ViewerMode Kind { get; }
 
+        /// <summary>The mode's name on the panel's mode switch.</summary>
+        internal abstract string Label { get; }
+
+        /// <summary>The style class that colours the mode on the switch, or null for the panel's own accent.</summary>
+        internal virtual string Hue => null;
+
         /// <summary>The line along the bottom that says what can be done now, or null for none.</summary>
         internal virtual string Hint => null;
 
@@ -34,6 +40,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         /// <summary>Which hands the camera frames.</summary>
         internal virtual ViewerHands HandsFramed => ViewerHands.Both;
+
+        /// <summary>Once, before a mode first starts: the procedural body has the workbench's parts on it, the point gesture among them.</summary>
+        internal virtual void BodyReady(HumanoidPointGesture point)
+        {
+        }
 
         /// <summary>The mode starts: the body stands ready and the panel is built.</summary>
         internal abstract void Enter();

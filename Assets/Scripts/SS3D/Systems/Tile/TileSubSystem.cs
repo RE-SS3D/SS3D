@@ -48,6 +48,10 @@ namespace SS3D.Systems.Tile
         private ConstructionService _constructionService;
         private readonly SpawnPointRegistry _spawnPoints = new();
         public TileMap CurrentMap => _currentMap;
+
+        /// <summary>A station stands, whatever the round says: one stays up after a start that failed.</summary>
+        public bool HasStation => _currentMap != null && _currentMap.ChunkCount > 0;
+
         public ITileQueryService QueryService => _queryService;
         public IConstructionService Construction => _constructionService;
         public SpawnPointRegistry SpawnPoints => _spawnPoints;

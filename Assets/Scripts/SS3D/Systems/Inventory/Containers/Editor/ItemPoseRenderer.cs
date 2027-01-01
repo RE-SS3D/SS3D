@@ -11,8 +11,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     /// <summary>
     /// Renders one Item prefab in the contexts its orientation matters in: the inventory icon (the real
     /// <see cref="Item.GenerateIcon"/>), held in a hand of <c>Human.prefab</c> in its reference pose (the
-    /// real <see cref="ContainerItemDisplay.PlaceAtDisplay"/>), and lying on a floor at its rest pose. Shared by
-    /// <see cref="ItemPoseContactSheet"/> and <see cref="ItemPoseEditorWindow"/>.
+    /// real <see cref="ContainerItemDisplay.PlaceAtDisplay"/>), and lying on a floor at its rest pose. Drawn on
+    /// <see cref="ItemPoseContactSheet"/>.
     /// Documents/architecture/systems/inventory.md.
     /// </summary>
     public static class ItemPoseRenderer
@@ -26,11 +26,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         /// <summary>Diagonal view from above, as the player sees a dropped item.</summary>
         public static readonly Vector3 FloorView = new Vector3(-0.45f, -0.6f, -0.65f).normalized;
-
-        /// <summary>
-        /// Level view from the side. Judge "lies flat" from here: upright and flat look alike from the diagonal view.
-        /// </summary>
-        public static readonly Vector3 FloorSideView = new Vector3(-0.5f, 0f, -1f).normalized;
 
         /// <summary>
         /// Edge of the unrendered cube framed around the hand, so the hand and forearm show. The generator frames the

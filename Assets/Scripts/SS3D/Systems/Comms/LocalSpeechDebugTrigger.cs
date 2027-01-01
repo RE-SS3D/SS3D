@@ -5,6 +5,7 @@ using SS3D.Core.Debugging;
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
 using SS3D.Core.Behaviours;
+using SS3D.Systems.Comms.Emotes;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Events;
 using SS3D.Systems.Inputs;
@@ -41,7 +42,7 @@ namespace SS3D.Systems.Comms
             new(SpeechMode.Whisper, "not on comms, ok?"),
             new(SpeechMode.Shout, "Need oxygen!"),
             new(SpeechMode.Shout, "Help! Fire in engineering!"),
-            new(SpeechMode.Emote, "waves toward the console."),
+            new(SpeechMode.Emote, "*wave"),
             new(SpeechMode.Speak, "Anyone seen the captain."),
         };
 
@@ -100,6 +101,12 @@ namespace SS3D.Systems.Comms
 
             LocalTestLine line = TestLines[_lineIndex % TestLines.Length];
             _lineIndex++;
+
+            if (line.Mode == SpeechMode.Emote)
+            {
+                emitter.CmdEmote(EmoteId.Wave);
+                return;
+            }
 
             emitter.CmdSpeak(line.Text, line.Mode);
         }
