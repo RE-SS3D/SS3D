@@ -94,6 +94,16 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md).
   - `UniversalScanner.cs`: the hand tool, an `IAimedTool` and `IAimMarker` like the light replacer. Aimed, its scan outranks every other click; carried, it comes last. Its raised hold is the security pistol's, moved onto its handle, in `HeldItemPoses.asset`. Its barcode is `ISaleTagged` ([disposal](disposal.md)) on `Parcel` and `FurnitureParcel`; the cut goes to the account through `EconomySubSystem.ServerCredit` ([economy](economy.md)).
 - Recipes: `Assets/Scripts/SS3D/Systems/Cargo/Editor/CargoContentPrefabRecipes.cs` (**SS3D → Cargo → Run Content Prefab Recipes**, batch `RunAllBatch`). It builds the catalog, export prices, crate, bounty pad, universal scanner and console prefabs, and their Items database and map-editor registration (the crate and the pad are tile objects). Crate art comes from `Tools/export_cargo.py` (Eiko's `crates.blend`, to go to SS3D-Art): every style's body, lid and secure lid in both sizes (only the small ones are used), and the packing chips. The console is Eiko's retro Cargo Computer (`ClassicComputers.fbx`, exported from `ClassicComputers.blend` by `Tools/export_classic_computers.py`). Its screen plays `Art/Videos/Consoles/ConsoleSupply.webm` through [furniture](furniture.md)'s `MachineScreenVideo`.
 
+## Loans to CentCom
+
+[cargo.md](../../design/cargo.md) §6b, in `Assets/Scripts/SS3D/Systems/Cargo/Loan/`:
+- `ShuttleLoan.cs`: when CentCom asks and what, plain C#. `CargoShuttleSubSystem.ServerLoan` is the round's, ticked by the round clock. `loan now` (`LoanCommand`) is its `Hurry`.
+- `ShuttleLoanOffer.cs`: the reasons, with their words and pay. To add one: a `ShuttleLoanKind`, a line in `All`, and its cargo in `ShuttleLoanCargo.Of`.
+- `ShuttleLoanCargo.cs`: what comes, as actions that `CargoShuttleLoader` gives a free deck tile each, one a tick. Its crates have no packing slip (`CrateShipment.HasSlip`), and the bomb is armed by `SyndicateBomb.ServerSetTicking`.
+- `CentComPaperwork.cs`: the documents, the stamp flag each needs, and settling them when the shuttle sells. A photocopy isn't one, and sells as paper does.
+- `CargoShuttleSubSystem.ServerLend`, from `CargoConsole.ServerLendShuttle`, starts the trip (`CargoShuttleClock.Lend`: no ignition, five minutes). `CargoLedger.PostCentCom` books the money. `ShuttleLoanStrip.cs` draws the offer on the console.
+- `ShuttleLoanTests` (EditMode): the times, the trip, and that every stamp and crate exists.
+
 ## Mail
 
 [cargo.md](../../design/cargo.md) §6a, in `Assets/Scripts/SS3D/Systems/Cargo/Mail/`:

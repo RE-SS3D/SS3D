@@ -51,6 +51,19 @@ namespace SS3D.Systems.Cargo.Shuttle
             return true;
         }
 
+        /// <summary>CentCom borrowed it: it leaves for the station at once and takes <paramref name="tripSeconds"/>. False when it isn't there.</summary>
+        public bool Lend(float tripSeconds)
+        {
+            if (Place != CargoShuttlePlace.CentCom)
+            {
+                return false;
+            }
+
+            Start(CargoShuttlePlace.ToStation);
+            SecondsLeft = tripSeconds;
+            return true;
+        }
+
         /// <summary>True when that brought it to the next place.</summary>
         public bool Tick(float seconds)
         {

@@ -47,6 +47,14 @@ namespace SS3D.Systems.Cargo
         /// <summary>What the shuttle brings, or brought and is still there with.</summary>
         public List<Line> Aboard { get; set; } = new();
 
+        /// <summary>At the console, who at CentCom asks to borrow the shuttle or has it; empty when nobody.</summary>
+        public string LoanFrom { get; set; } = string.Empty;
+
+        /// <summary>What they ask, or what is coming once it <see cref="IsLent"/>.</summary>
+        public string LoanWords { get; set; } = string.Empty;
+
+        public bool IsLent { get; set; }
+
         /// <summary>The newest first. Money that came in is above zero.</summary>
         public List<(int RoundSeconds, string Text, int Delta)> Entries { get; } = new();
 
@@ -60,6 +68,9 @@ namespace SS3D.Systems.Cargo
                 Cart = ReadLines(data),
                 Requests = ReadLines(data),
                 Aboard = ReadLines(data),
+                LoanFrom = data.ReadString(),
+                LoanWords = data.ReadString(),
+                IsLent = data.ReadBoolean(),
             };
             for (int left = data.ReadByte(); left > 0; left--)
             {
@@ -77,6 +88,9 @@ namespace SS3D.Systems.Cargo
             Write(data, Cart);
             Write(data, Requests);
             Write(data, Aboard);
+            data.Write(LoanFrom);
+            data.Write(LoanWords);
+            data.Write(IsLent);
             int entries = Math.Min(MaxEntries, Entries.Count);
             data.Write((byte)entries);
             for (int i = 0; i < entries; i++)

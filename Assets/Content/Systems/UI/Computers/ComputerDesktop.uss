@@ -167,6 +167,11 @@
 .pda-shop__send { flex-shrink: 0; }
 .pda-shop__send > .pda-push { min-width: 172px; margin-left: 12px; }
 .pda .pda-shop__way { min-width: 172px; margin-left: 12px; -unity-text-align: middle-center; font-size: var(--pda-type-row); color: var(--pda-dim); }
+.pda-shop__loan { flex-shrink: 0; }
+.pda-loan { flex-direction: row; align-items: center; padding: 8px 12px; border-bottom-width: 1px; border-bottom-color: var(--pda-line); background-color: var(--pda-card); }
+.pda-loan__words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.pda .pda-loan__text { white-space: normal; font-size: var(--pda-type-now); color: var(--pda-dim); }
+.pda-loan > .pda-push { flex-shrink: 0; min-width: 172px; margin-left: 12px; }
 .pda-shop__bar { flex-direction: row; align-items: flex-end; flex-shrink: 0; height: 36px; padding: 0 8px; border-bottom-width: 1px; border-bottom-color: var(--pda-line); }
 .pda-shop__tabs { flex-grow: 1; }
 .pda .pda-field.pda-shop__find { flex-grow: 0; flex-shrink: 0; width: 300px; height: 28px; margin-bottom: 3px; border-width: 1px; border-color: var(--pda-line); background-color: var(--pda-field); }

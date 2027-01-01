@@ -100,6 +100,16 @@ namespace SS3D.Systems.Cargo
             return Finish(refusal, isCall ? "The shuttle has been called and arrives in a minute" : "The shuttle is leaving for CentCom");
         }
 
+        /// <summary>Server: lends the shuttle to CentCom, which asked for it (/tg/ <c>computer/cargo</c> <c>loan</c>).</summary>
+        public CargoRefusal ServerLendShuttle()
+        {
+            if (this.RefuseOnClient()) return CargoRefusal.NoAuthority;
+            ReadyLedger(out int _);
+            CargoRefusal refusal = !IsPowered ? CargoRefusal.NoAuthority
+                : SubSystems.TryGet(out CargoShuttleSubSystem shuttle) ? shuttle.ServerLend(transform.position) : CargoRefusal.NoShuttle;
+            return Finish(refusal, "The supply shuttle has been loaned to CentCom");
+        }
+
         /// <summary>Server: puts a coupon in the console, for the next order of its pack.</summary>
         public bool ServerApplyCoupon(Item item)
         {

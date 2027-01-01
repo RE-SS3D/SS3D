@@ -152,6 +152,24 @@ Every ten minutes of the shift mail comes in at CentCom for the crew: two pieces
 
 **Later:** the mail bag and the mail sorting machine, which need models, and the traitor's counterfeit mail.
 
+## 6b. CentCom borrows the shuttle
+
+Now and then CentCom asks to borrow the cargo shuttle, as in /tg/'s shuttle loan (`code/modules/events/shuttle_loan/`). It is announced to the whole station, signed by the division that asks, and the supply console shows it under the shuttle with a **Lend shuttle** button.
+
+- **When:** three times a round at most, first between 7 and 20 minutes in, then 10 to 20 minutes after the last one ended. None comes twice for the same reason in a round. The times are ours: /tg/ leaves them to its random events, which the game doesn't have.
+- **Answering it is Cargo's choice.** An offer nobody answers is gone after about 17 minutes. It can be taken only at a supply console, while the shuttle is at CentCom. The console doesn't say what it pays.
+- **Once lent,** CentCom pays at once if it pays at all, and the shuttle comes by itself in five minutes with what it was lent for. The cart stays as it is, and mail waits too.
+
+| Who asks | What comes | What Cargo gets |
+|---|---|---|
+| Supply Department | Seven crates ordered twice: oxygen, security supplies, food ingredients, engineering tools and gear, plasma, medical supplies. No packing slips | The crates |
+| Security Division | A Syndicate bomb, bolted down and ticking, and a note. Three to five minutes are left when it docks. Defuse it as any other (`explosives-destruction.md` §6) | 45,000 cr, whatever becomes of it |
+| Paperwork Division | Seven documents, each for the stamp of one head: Captain, Quartermaster, and the heads of personnel, security, engineering, medical and research | 600 cr for each sent back with its stamp; 600 cr less for each sent back without. A fine the budget can't pay takes nothing |
+
+**Testing it:** an administrator's `loan now` has CentCom ask a second later, `loan now bomb`, `resupply` or `paperwork` for that reason; `loan status` says what is going on.
+
+**Later:** /tg/'s other reasons need things the game doesn't have: Syndicate hijackers, Russians and bears, giant spiders, bees, pizza, virus samples, and the mail strike, a trait of the station. Also the robotics and weed control crates, the dirt that comes with the resupply, and photocopied paperwork, which CentCom may or may not take.
+
 ## 7. Exporting & selling
 
 **Whatever is aboard the cargo shuttle when it reaches CentCom is sold** (§6): loose on the deck, in a crate or in a parcel. Each kind of good is one ledger line, "Sold: steel sheets (20) for 98." Nothing comes back: what the price table doesn't list is gone too, as in /tg/, so look at what you load. Stamped packing slips are graded with the rest (§4).
@@ -332,7 +350,7 @@ No new permanent chrome.
 
 ## 12. Out of scope for this pass
 
-- Stealing the cargo shuttle, and /tg/'s random events aboard it and its loan to CentCom
+- Stealing the cargo shuttle
 - /tg/'s express console and its drop pods
 - The mining/ore-extraction system itself (§8) — a separate, larger pass
 - Exact catalog contents and prices (a balancing pass, not a design decision)

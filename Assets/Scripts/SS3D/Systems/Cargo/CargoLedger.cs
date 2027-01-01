@@ -62,6 +62,9 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>An order left for the station and was paid for.</summary>
         Shipped = 13,
+
+        /// <summary>CentCom paid for a loan of the shuttle or for paperwork, or fined for it.</summary>
+        CentCom = 14,
     }
 
     public enum CargoRefusal : byte
@@ -84,6 +87,7 @@ namespace SS3D.Systems.Cargo
         NoShuttle,
         NoDock,
         ShuttleOnItsWay,
+        NoLoan,
         DepartmentsOwn,
         MarketsOwn,
         MarketClosed,
@@ -416,6 +420,7 @@ namespace SS3D.Systems.Cargo
             CargoRefusal.NoShuttle => "CentCom has no supply shuttle to send.",
             CargoRefusal.NoDock => "There is no free airlock near this console for the supply shuttle to dock at.",
             CargoRefusal.ShuttleOnItsWay => "The supply shuttle is on its way.",
+            CargoRefusal.NoLoan => "CentCom isn't asking for the supply shuttle.",
             CargoRefusal.DepartmentsOwn => "Only the department that ordered this item may cancel it.",
             CargoRefusal.MarketsOwn => "That order can only be cleared at the materials market.",
             CargoRefusal.MarketClosed => "The market isn't trading that.",

@@ -62,7 +62,7 @@ namespace SS3D.Systems.Cargo
             List<NetworkedCanvas> slips = new();
             foreach (GameObject thing in goods)
             {
-                FindSlips(thing, slips);
+                FindPages(thing, canvas => PackingSlipReceipts.TryGet(canvas, out _), slips);
             }
 
             foreach (NetworkedCanvas slip in slips)
@@ -77,17 +77,17 @@ namespace SS3D.Systems.Cargo
             }
         }
 
-        /// <summary>The packing slips on a thing and in it, however deep.</summary>
-        private static void FindSlips(GameObject thing, List<NetworkedCanvas> slips)
+        /// <summary>The <paramref name="wanted"/> pages on a thing and in it, however deep.</summary>
+        internal static void FindPages(GameObject thing, System.Predicate<NetworkedCanvas> wanted, List<NetworkedCanvas> pages)
         {
             if (thing == null)
             {
                 return;
             }
 
-            if (thing.TryGetComponent(out NetworkedCanvas canvas) && PackingSlipReceipts.TryGet(canvas, out _) && !slips.Contains(canvas))
+            if (thing.TryGetComponent(out NetworkedCanvas canvas) && wanted(canvas) && !pages.Contains(canvas))
             {
-                slips.Add(canvas);
+                pages.Add(canvas);
             }
 
             foreach (AttachedContainer container in thing.GetComponentsInChildren<AttachedContainer>(true))
@@ -96,7 +96,7 @@ namespace SS3D.Systems.Cargo
                 {
                     if (stored != null && !stored.Deleting && stored.gameObject != thing)
                     {
-                        FindSlips(stored.gameObject, slips);
+                        FindPages(stored.gameObject, wanted, pages);
                     }
                 }
             }

@@ -247,11 +247,11 @@ namespace SS3D.Systems.Cargo
 
             // Now and then the paperwork is wrong (PackingSlipAudit).
             List<ObjectAssetReference> contents = SupplyPacker.Draw(pack);
-            ManifestError error = department == Department.None ? SupplyPacker.RollError(pack, contents.Count, _secure.Value) : ManifestError.None;
+            ManifestError error = department == Department.None && shipment.HasSlip ? SupplyPacker.RollError(pack, contents.Count, _secure.Value) : ManifestError.None;
             _furniture.Clear();
             SupplyPacker.Fill(items, pack, contents, _storage, transform, error, _furniture);
 
-            if (_packingSlip != null && !string.IsNullOrEmpty(_packingSlip.Id))
+            if (shipment.HasSlip && _packingSlip != null && !string.IsNullOrEmpty(_packingSlip.Id))
             {
                 // Taped outside, so the slip can be torn off a crate that's closed or locked (PaperMounts).
                 SupplyPacker.AddSlip(items, _packingSlip.Id, _slipMount != null ? _slipMount.Container : _storage, transform, pack, contents, shipment, error);

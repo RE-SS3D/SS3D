@@ -8,7 +8,9 @@ using SS3D.Data.AssetDatabases;
 using SS3D.Data.Persistence;
 using SS3D.Logging;
 using SS3D.Systems.Area;
+using SS3D.Systems.Cargo.Loan;
 using SS3D.Systems.Cargo.Mail;
+using SS3D.Systems.Comms;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Evacuation;
 using SS3D.Systems.Furniture;
@@ -50,6 +52,7 @@ namespace SS3D.Systems.Cargo.Shuttle
         private ExportCatalog _exports;
 
         private readonly CargoShuttleClock _clock = new();
+        private readonly CentComPaperwork _paperwork = new();
 
         private EvacShuttle _shuttle;
         private CargoShuttleFreight _freight;
@@ -80,6 +83,9 @@ namespace SS3D.Systems.Cargo.Shuttle
 
         /// <summary>Server: the mail it brings next, and how much of it was opened.</summary>
         public MailRoom ServerMail { get; } = new();
+
+        /// <summary>Server: what CentCom asks to borrow the shuttle for.</summary>
+        public ShuttleLoan ServerLoan { get; } = new(new System.Random());
 
         /// <summary>Server: the shuttle's grid, once it was called.</summary>
         public ShuttleGrid ServerGrid => _shuttle?.Grid;
@@ -147,6 +153,46 @@ namespace SS3D.Systems.Cargo.Shuttle
             return CargoRefusal.None;
         }
 
+        /// <summary>
+        /// Server: lends the shuttle to CentCom, which pays at once and sends it to the dock near <paramref name="console"/> with
+        /// what it was lent for. Nothing in the cart comes along (/tg/ <c>orderconsole.dm</c> <c>loan</c>).
+        /// </summary>
+        public CargoRefusal ServerLend(Vector3 console)
+        {
+            if (this.RefuseOnClient()) return CargoRefusal.NoShuttle;
+            SupplyCatalog catalog = CargoLedger.Shared.Rules;
+            if (!ServerLoan.IsOpen || catalog == null)
+            {
+                return CargoRefusal.NoLoan;
+            }
+
+            if (_clock.Place != CargoShuttlePlace.CentCom)
+            {
+                return CargoRefusal.ShuttleOnItsWay;
+            }
+
+            CargoRefusal refusal = _shuttle == null ? ServerBuild(console) : CargoRefusal.None;
+            if (refusal != CargoRefusal.None)
+            {
+                return refusal;
+            }
+
+            ShuttleLoanOffer offer = ServerLoan.Offer;
+            ServerLoan.Lend();
+            _clock.Lend(ShuttleLoan.TripSeconds);
+            _shuttle.ComeAbout();
+            _loader.Add(ShuttleLoanCargo.Of(offer.Kind, _hull, _crate, catalog, _paperwork));
+            if (offer.Bonus > 0)
+            {
+                CargoLedger.Shared.PostCentCom(RoundSeconds, "Shuttle lent to " + offer.Sender, offer.Bonus);
+            }
+
+            Log.Information(this, "Cargo shuttle lent to CentCom: {kind}", Logs.ServerOnly, offer.Kind);
+            Announce("Cargo shuttle commandeered by CentCom. " + offer.Thanks, offer.Sender);
+            ServerRevision++;
+            return CargoRefusal.None;
+        }
+
         /// <summary>Server, for a test or an admin: what it is doing takes no longer than <paramref name="seconds"/> more.</summary>
         public void ServerHurry(float seconds)
         {
@@ -159,6 +205,14 @@ namespace SS3D.Systems.Cargo.Shuttle
         }
 
         private static int RoundSeconds => SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.CurrentTimerSeconds : 0;
+
+        private static void Announce(string words, string sender)
+        {
+            if (SubSystems.TryGet(out CommsSubSystem comms))
+            {
+                comms.SendAnnouncement(words, sender: sender);
+            }
+        }
 
         private void ServerTick()
         {
@@ -214,6 +268,9 @@ namespace SS3D.Systems.Cargo.Shuttle
                     _shuttle.ComeAbout();
                     ServerBuy();
                     break;
+                case CargoShuttlePlace.Station:
+                    ServerLoan.Return();
+                    break;
                 case CargoShuttlePlace.ToCentCom:
                     // It was clear when it was sent, and its hatch stood open since. Whoever got on rides along.
                     ServerBrings = System.Array.Empty<CargoOrder>();
@@ -256,6 +313,7 @@ namespace SS3D.Systems.Cargo.Shuttle
                 lines.Add(ContrabandMessage);
             }
 
+            _paperwork.ServerSettle(_freight.Goods, CargoLedger.Shared, now, lines);
             ExportSale.Sell(_freight.Goods, _exports, CargoLedger.Shared, now, lines);
             _returnedContraband = false;
             ServerMessage = string.Join("\n", lines);
@@ -360,6 +418,8 @@ namespace SS3D.Systems.Cargo.Shuttle
             {
                 ServerReset();
                 ServerMail.Reset();
+                ServerLoan.Reset();
+                _paperwork.Reset();
             }
         }
 
@@ -368,6 +428,15 @@ namespace SS3D.Systems.Cargo.Shuttle
             if (SubSystems.TryGet(out RoundSubSystem rounds) && rounds.CurrentRoundState == RoundState.Ongoing)
             {
                 ServerMail.Tick(e.Seconds, System.DateTime.Now.DayOfWeek, () => MailAddressee.Living().Count);
+                if (ServerLoan.Tick(e.Seconds))
+                {
+                    ServerRevision++;
+                    if (ServerLoan.Offer is { } offer)
+                    {
+                        Announce("Cargo: " + offer.Words, offer.Sender);
+                    }
+                }
+
                 if (_exports != null)
                 {
                     ExportMarket.Shared.Sync(rounds.RoundId, e.Seconds, _exports.Rows);
@@ -413,6 +482,7 @@ namespace SS3D.Systems.Cargo.Shuttle
             _template = null;
             _returnedContraband = false;
             _clock.Reset();
+            ServerLoan.Return();
             ServerMessage = FirstMessage;
             ServerBrings = System.Array.Empty<CargoOrder>();
             ServerRevision++;

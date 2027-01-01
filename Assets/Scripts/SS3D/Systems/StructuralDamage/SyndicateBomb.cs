@@ -188,6 +188,15 @@ namespace SS3D.Systems.StructuralDamage
             return true;
         }
 
+        /// <summary>Server: it was bolted down and armed elsewhere (CentCom's, cargo.md §6b), with <paramref name="seconds"/> to go.</summary>
+        public void ServerSetTicking(float seconds)
+        {
+            if (this.RefuseOnClient()) return;
+            Apply(State.WithAnchored(true).WithTimer(seconds).ArmedAt(Now));
+            GamemodeEventLog.Write(this, "Syndicate bomb arrived armed at {location}, detonation in {seconds} s",
+                GamemodeEventLog.Where(transform.position), State.TimerSeconds);
+        }
+
         public bool ServerSetAnchored(bool anchored)
         {
             if (this.RefuseOnClient()) return false;

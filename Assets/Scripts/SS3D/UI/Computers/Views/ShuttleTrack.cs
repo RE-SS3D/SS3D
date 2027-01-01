@@ -17,6 +17,9 @@ namespace SS3D.UI.Computers.Views
         private readonly Label _bay = ComputerParts.Text("Cargo bay", "pda-fly__stop", "pda-fly__stop--bay");
         private bool _flares;
 
+        /// <summary>The longest this trip was seen to have left: a loan's is longer than the usual minute.</summary>
+        private float _trip;
+
         /// <param name="now">Where it is, and how long until it is at the other end.</param>
         public ShuttleTrack(Func<(CargoShuttlePlace Place, float SecondsLeft)> now)
         {
@@ -55,7 +58,8 @@ namespace SS3D.UI.Computers.Views
         private void Fly()
         {
             (CargoShuttlePlace place, float left) = _now();
-            float gone = 1f - Mathf.Clamp01(left / CargoShuttleClock.TransitSeconds);
+            _trip = place == CargoShuttlePlace.ToStation ? Mathf.Max(_trip, left, CargoShuttleClock.TransitSeconds) : CargoShuttleClock.TransitSeconds;
+            float gone = 1f - Mathf.Clamp01(left / _trip);
             float at = place switch
             {
                 CargoShuttlePlace.ToStation => gone,

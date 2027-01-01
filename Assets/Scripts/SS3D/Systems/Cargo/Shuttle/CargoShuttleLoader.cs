@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using SS3D.Core;
@@ -9,6 +10,7 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor.TileGroups;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace SS3D.Systems.Cargo.Shuttle
 {
@@ -27,6 +29,9 @@ namespace SS3D.Systems.Cargo.Shuttle
 
         private readonly List<CargoOrder[]> _waiting = new();
         private readonly List<CargoOrder> _loaded = new();
+
+        /// <summary>What CentCom sends on a loan: each is given a free tile to put itself on.</summary>
+        private readonly Queue<Action<Vector3>> _sent = new();
 
         /// <summary>The MULEbots and the crates they come with. Creatures don't ride a shuttle, so they step out once it is docked.</summary>
         private readonly List<(string Creature, SupplyCrate Crate)> _creatures = new();
@@ -71,6 +76,14 @@ namespace SS3D.Systems.Cargo.Shuttle
             }
         }
 
+        public void Add(IEnumerable<Action<Vector3>> sent)
+        {
+            foreach (Action<Vector3> thing in sent)
+            {
+                _sent.Enqueue(thing);
+            }
+        }
+
         /// <summary>Takes the mail that is waiting along, once the orders are loaded. Without room for its crate it waits for the next trip.</summary>
         public void AddMail(MailRoom mail)
         {
@@ -85,6 +98,17 @@ namespace SS3D.Systems.Cargo.Shuttle
         public void ServerStep(SupplyCatalog catalog)
         {
             if (PeerGuard.RefuseOnClient(this)) return;
+            if (_sent.Count > 0)
+            {
+                List<Vector3> open = FreeTiles();
+                if (open.Count > 0)
+                {
+                    _sent.Dequeue()(open[Random.Range(0, open.Count)]);
+                }
+
+                return;
+            }
+
             if (_waiting.Count == 0)
             {
                 ServerStepMail();

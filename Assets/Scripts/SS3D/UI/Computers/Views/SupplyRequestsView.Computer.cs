@@ -38,6 +38,7 @@ namespace SS3D.UI.Computers.Views
         private VisualElement _program;
         private TextField _find;
         private ComputerPane _button;
+        private ComputerPane _loan;
         private ComputerPane _tabs;
         private VisualElement _left;
         private ComputerPane _shelves;
@@ -77,6 +78,7 @@ namespace SS3D.UI.Computers.Views
             top.Add(new ShuttleTrack(() => (_supply.ShuttlePlace, Left(_supply.ShuttleSeconds))));
             _button = new ComputerPane("pda-shop__send");
             top.Add(_button);
+            _loan = new ComputerPane("pda-shop__loan");
 
             VisualElement bar = ComputerParts.Box("pda-shop__bar");
             _tabs = new ComputerPane("pda-shop__tabs");
@@ -100,6 +102,7 @@ namespace SS3D.UI.Computers.Views
 
             _said = ComputerParts.Text(string.Empty, "pda-shop__said");
             _program.Add(top);
+            _program.Add(_loan);
             _program.Add(bar);
             _program.Add(columns);
             _program.Add(_said);
@@ -122,6 +125,8 @@ namespace SS3D.UI.Computers.Views
 
             _isPrivate &= _supply.Funds >= 0;
             _button.Show((AtConsole, _supply.ShuttlePlace), FillButton);
+            _loan.Show(ShuttleLoanStrip.KeyOf(Desk, _supply.ShuttlePlace),
+                pane => ShuttleLoanStrip.Fill(pane, Desk, _supply.ShuttlePlace, () => Send(SupplyRequestsApp.LendShuttle)));
             _tabs.Show((Desk != null, AtConsole, _tab, Desk?.Requests.Count), FillTabs);
             _find.EnableInClassList("is-gone", _tab != Tab.Shop);
             _left.EnableInClassList("is-gone", _tab != Tab.Shop);

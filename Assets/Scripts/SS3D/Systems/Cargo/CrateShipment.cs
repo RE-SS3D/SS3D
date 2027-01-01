@@ -31,6 +31,9 @@ namespace SS3D.Systems.Cargo
         /// <summary>What was paid; 0 for the pack's own price.</summary>
         public int Price { get; set; }
 
+        /// <summary>It has a packing slip: everything that was ordered.</summary>
+        public bool HasSlip { get; set; } = true;
+
         public static CrateShipment Of(CargoOrder order)
         {
             // The label and slip name the orderer only when the ledger has a name for them, never its "Unknown".

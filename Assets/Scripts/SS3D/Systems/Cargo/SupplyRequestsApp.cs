@@ -51,6 +51,9 @@ namespace SS3D.Systems.Cargo
 
         public const byte DenyAll = 9;
 
+        /// <summary>Lends the cargo shuttle to CentCom, which asked for it.</summary>
+        public const byte LendShuttle = 10;
+
         private const string RadioChannel = "Supply";
 
         private readonly List<CargoOrder> _removed = new();
@@ -230,6 +233,13 @@ namespace SS3D.Systems.Cargo
                 return desk;
             }
 
+            if (shuttle != null && shuttle.ServerLoan.Offer is { } offer)
+            {
+                desk.LoanFrom = offer.Sender;
+                desk.IsLent = shuttle.ServerLoan.IsLent;
+                desk.LoanWords = desk.IsLent ? offer.Cargo : offer.Words;
+            }
+
             for (int i = Ledger.Entries.Count - 1; i >= 0 && desk.Entries.Count < SupplyDeskReport.MaxEntries; i--)
             {
                 CargoLedgerEntry entry = Ledger.Entries[i];
@@ -251,6 +261,9 @@ namespace SS3D.Systems.Cargo
                     break;
                 case SendShuttle:
                     console.ServerSendShuttle();
+                    break;
+                case LendShuttle:
+                    console.ServerLendShuttle();
                     break;
                 case Approve or Deny:
                     console.ServerDecide(input.Value, input.Action == Approve, Device.Card);
