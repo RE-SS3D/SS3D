@@ -38,6 +38,8 @@ namespace SS3D.Systems.Tile.MapEditor
             ("Items/Functional/Materials/", MapEditorSubcategory.MaterialsAndParts),
             ("Items/Functional/Parts/", MapEditorSubcategory.MaterialsAndParts),
             ("Items/Functional/Devices/", MapEditorSubcategory.Devices),
+            ("Items/Functional/Botany/", MapEditorSubcategory.Botany),
+            ("Items/Functional/Storage/", MapEditorSubcategory.Containers),
             ("Items/Weapons/", MapEditorSubcategory.Weapons),
         };
 
@@ -51,6 +53,7 @@ namespace SS3D.Systems.Tile.MapEditor
             (MapEditorSubcategory.Furniture, FurnitureFolders),
             (MapEditorSubcategory.Machines, new[] { "Furniture/Machines/" }),
             (MapEditorSubcategory.WallMounts, new[] { "Structures/WallMounts/" }),
+            (MapEditorSubcategory.Botany, new[] { "Items/Functional/Botany/" }),
             (MapEditorSubcategory.Tools, new[] { "Items/Functional/Tools/" }),
         };
 

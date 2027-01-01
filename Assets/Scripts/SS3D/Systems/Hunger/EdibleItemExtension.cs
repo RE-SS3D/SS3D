@@ -15,7 +15,7 @@ namespace SS3D.Systems.Hunger
     /// Makes an item food (hunger.md §3): eaten in bites from the hand, each taking <see cref="NutritionPerBite"/> points of
     /// hunger away. The last bite uses the item up and puts what it leaves behind, if anything, in the same hand.
     /// </summary>
-    public sealed class EdibleItemExtension : InteractionTargetNetworkBehaviour, IExamineContentProvider
+    public sealed class EdibleItemExtension : InteractionTargetNetworkBehaviour, IInteractionSourceExtension, IExamineContentProvider
     {
         [SerializeField, Range(1, HungerState.Max)]
         [Tooltip("Points of hunger a bite takes away: one is a minute's worth.")]
@@ -61,6 +61,20 @@ namespace SS3D.Systems.Hunger
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => new IInteraction[] { new EatInteraction() };
 
+        /// <summary>Held, on somebody else: a bite for them.</summary>
+        public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
+        {
+            FeedInteraction feed = new();
+            foreach (IInteractionTarget target in targets)
+            {
+                if (feed.IsFor(context.WithTarget(target)))
+                {
+                    interactions.Add(new InteractionEntry(target, feed));
+                    return;
+                }
+            }
+        }
+
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
             if (_bitesTaken.Value > 0)
@@ -69,8 +83,25 @@ namespace SS3D.Systems.Hunger
             }
         }
 
+        /// <summary>
+        /// Server: <paramref name="eater"/> takes a bite from <paramref name="hand"/>, their own or someone else's, with their share of
+        /// what is in it (<see cref="IBiteListener"/>). False when they are too full; <paramref name="last"/> when that was the last one.
+        /// </summary>
+        internal bool ServerTryBite(HungerController eater, AttachedContainer hand, out bool last)
+        {
+            last = false;
+            if (this.RefuseOnClient() || BitesLeft == 0 || !eater.ServerTryEat(_nutritionPerBite)) return false;
+            if (TryGetComponent(out IBiteListener contents))
+            {
+                contents.ServerBitten(eater.gameObject, BitesLeft);
+            }
+
+            last = ServerTakeBite(hand);
+            return true;
+        }
+
         /// <summary>Server: one bite is gone; after the last, so is the item. True when that was the last.</summary>
-        internal bool ServerTakeBite(AttachedContainer hand)
+        private bool ServerTakeBite(AttachedContainer hand)
         {
             if (this.RefuseOnClient() || BitesLeft == 0) return false;
             _bitesTaken.Value++;

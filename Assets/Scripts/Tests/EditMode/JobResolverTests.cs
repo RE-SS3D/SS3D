@@ -203,8 +203,14 @@ namespace EditorTests
             Assert.AreEqual("Security", manifest.Entries[0].Job);
             Assert.AreEqual("b", manifest.Entries[1].Name, "No character name falls back to the ckey");
 
+            Assert.IsTrue(manifest.TryGetJob("a", out string job), "By who plays, not by a name that can change or be shared");
+            Assert.AreEqual("Security", job);
+            Assert.IsFalse(manifest.TryGetJob("op", out _));
+            Assert.IsFalse(manifest.TryGetJob(null, out _));
+
             manifest.Clear();
             Assert.AreEqual(0, manifest.Entries.Count);
+            Assert.IsFalse(manifest.TryGetJob("a", out _));
         }
     }
 }

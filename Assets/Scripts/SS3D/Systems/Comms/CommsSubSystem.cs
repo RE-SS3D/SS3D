@@ -159,7 +159,7 @@ namespace SS3D.Systems.Comms
         }
 
         /// <summary>
-        /// Resolve a T-compose slash token (<c>eng</c>, <c>announce</c>) to a player-writable channel.
+        /// Resolve a T-compose slash token (<c>eng</c>, <c>announce</c>) or radio key (<c>:e</c>) to a player-writable channel.
         /// </summary>
         public bool TryResolveComposePrefix(string token, out CommsChannel channel)
         {
@@ -178,8 +178,7 @@ namespace SS3D.Systems.Comms
                     continue;
                 }
 
-                string prefix = candidate.ResolveComposePrefix();
-                if (string.Equals(prefix, needle, StringComparison.Ordinal))
+                if (candidate.AnswersTo(needle))
                 {
                     channel = candidate;
                     return true;
@@ -292,10 +291,10 @@ namespace SS3D.Systems.Comms
                 }
             }
 
-            BroadcastCommsMessage(player.Ckey, new CommsMessage
+            BroadcastCommsMessage(CommsServerLog.SpeakerLabel(emitter), new CommsMessage
             {
                 ChannelId = channel.name,
-                Sender = entity.Mind.DisplayName,
+                Sender = HeadsetRadio.SenderName(entity),
                 Text = text,
                 Kind = CommsChannelKind.Radio,
             });
@@ -395,14 +394,15 @@ namespace SS3D.Systems.Comms
 
         private void BroadcastCommsMessage(CommsMessage message) => BroadcastCommsMessage(null, message);
 
-        internal void BroadcastCommsMessage(string senderCkey, CommsMessage message)
+        /// <summary>Server: sends <paramref name="message"/> to those who hear its channel. <paramref name="speaker"/> is for the chat record (<see cref="CommsServerLog.Append(CommsMessage, string)"/>).</summary>
+        internal void BroadcastCommsMessage(string speaker, CommsMessage message)
         {
             if (!InstanceFinder.IsServerStarted)
             {
                 return;
             }
 
-            _serverLog.Append(message, senderCkey);
+            _serverLog.Append(message, speaker);
 
             TryGetChannel(message.ChannelId, out CommsChannel channel);
             HashSet<NetworkConnection> audience = CommsAudience.Of(channel);

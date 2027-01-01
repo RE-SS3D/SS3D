@@ -73,7 +73,7 @@ The object every other doc already assumes exists (`APC-ENG-03` in the lighting 
 - **Equipment** — powers machines, fabricators, and anything else drawing from the Area per `area.md` §5 and `crafting.md` §3.
 - **Environment** — atmospherics-adjacent hardware (heaters, coolers, air pumps) — treated here exactly the way Area treats atmospherics generally: a real consumer of this system, not redesigned by it (`area.md` §4).
 
-Auto is where every channel starts, and it gives way to a low cell (below). On holds a channel until the cell is empty, then drops to Off. Two switches sit above the three: the **main breaker**, which cuts them all and stops the cell charging, and **cell charging**, which only stops the charging. As in /tg/, the low-cell cuts follow the cell alone: with charging off, a low cell stays cut even when the grid is back.
+Auto is where every channel starts, and it gives way to a low cell (below). On holds a channel until the cell is empty, then drops to Off. Two switches sit above the three: the **main breaker**, which cuts them all and stops the cell charging, and **cell charging**, which only stops the charging. A **power failure** (/tg/ `energy_fail`, the [grid check](event-director.md) §5) throws the main breaker for a few minutes; it comes back by itself, or when someone throws it at the panel. As in /tg/, the low-cell cuts follow the cell alone: with charging off, a low cell stays cut even when the grid is back.
 
 **What things draw.** As in /tg/, a light tube takes 160 W and a bulb 80 W, and an airlock 10 W standing still plus 50 J each time it opens or shuts.
 

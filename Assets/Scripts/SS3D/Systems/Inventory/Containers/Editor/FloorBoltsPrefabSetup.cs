@@ -28,6 +28,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             Furniture + "Machines/Vendors/VendorBoozeOMat.prefab",
             Furniture + "Machines/Vendors/VendorGetmore.prefab",
             Furniture + "Machines/Generic/Photocopier.prefab",
+            Furniture + "Machines/Vendors/VendorMegaSeed.prefab",
         };
 
         public static readonly string[] CarriedPaths =

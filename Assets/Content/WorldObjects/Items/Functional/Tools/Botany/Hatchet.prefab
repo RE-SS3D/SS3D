@@ -24,8 +24,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2283926212237889908}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.4567088, y: -0.516172, z: -0.52888185, w: -0.49524507}
-  m_LocalPosition: {x: 0, y: -0.25, z: -0.018}
+  m_LocalRotation: {x: -0.5031504, y: 0.5426606, z: 0.50641817, w: 0.44260564}
+  m_LocalPosition: {x: -0.01025, y: -0.26493, z: 0.02906}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -218,6 +218,7 @@ MonoBehaviour:
     Y: 0
     Z: 0
   _synchronizeRotation: 1
+  _rotationSensitivity: 0.5
   _rotationSnapping:
     X: 0
     Y: 0
@@ -311,6 +312,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 3368721005309584205}
   AttachmentPoint: {fileID: 7991373112210367801}
   AttachmentPointAlt: {fileID: 7991373112210367801}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 90}
   _restsUpright: 0
   _overrideIconRotation: 1
@@ -355,6 +357,7 @@ MonoBehaviour:
   _profile:
     BruteDamage: 16
     BurnDamage: 0
+    FlameKelvin: 0
     WindupSeconds: 0.15
     RecoverySeconds: 0.85
     StaminaCost: 11

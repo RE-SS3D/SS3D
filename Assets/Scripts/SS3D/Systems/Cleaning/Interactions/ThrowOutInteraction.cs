@@ -8,9 +8,10 @@ namespace SS3D.Systems.Cleaning
 {
     /// <summary>
     /// Flings everything in a held bucket or water jug at where the player clicked, a few metres off (cleaning.md §3): it splashes down
-    /// along the way it was thrown or, aimed at a sink, goes down the drain. Pour out empties it at your feet instead.
+    /// along the way it was thrown or, aimed at a sink, goes down the drain. Pour out empties it at your feet instead. Picked from the
+    /// menu: a plain click puts the bucket down (owner, 2026-12-29).
     /// </summary>
-    public sealed class ThrowOutInteraction : IInteraction
+    public sealed class ThrowOutInteraction : IInteraction, IMenuOnlyInteraction
     {
         // Times as far as a hand reaches that a throw carries.
         private const float Reach = 3f;

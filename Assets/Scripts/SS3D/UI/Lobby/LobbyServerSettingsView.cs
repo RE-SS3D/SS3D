@@ -4,6 +4,7 @@ using System.Linq;
 using SS3D.Data.Persistence;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Rounds;
+using SS3D.UI.SettingsPanel;
 using SS3D.UI.Shell;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -11,22 +12,27 @@ using UnityEngine.UIElements;
 namespace SS3D.UI.Lobby
 {
     /// <summary>
-    /// The admin's Server Settings tab (round-config.md): round controls, server name and MOTD, map and mode, the
-    /// numeric round fields and the rules that have a consumer in the game (lobby.md §1, §8). Built once; the host
-    /// feeds it snapshots, and it never rewrites a field the admin is typing in.
+    /// The admin's Server Settings tab (round-config.md, UI bible "lobby"): a strip with the round and the buttons that do
+    /// something now, over three sub-tabs, <see cref="LobbyRoundSettings"/>, <see cref="LobbyEventSettings"/> and
+    /// <see cref="LobbyServerGeneralSettings"/>. Built once; the host feeds it snapshots. Every sub-tab stays built while
+    /// hidden, so a field keeps its text over a switch.
     /// </summary>
     public sealed class LobbyServerSettingsView
     {
-        private const float PendingServerTextSeconds = 5f;
+        private const string SavesAtOnce = "Changes save at once";
 
-        private readonly InputTextEntryScope _textEntry;
-        private readonly Dictionary<ServerSetting, (string Value, float Expires)> _pendingServerText = new();
-        private readonly HashSet<VisualElement> _editingFields = new();
-        private readonly VisualElement _form;
-        private VisualElement _card;
-        /// <summary>The card's tone as last painted; null before the first. A change flashes the card.</summary>
+        private readonly Dictionary<string, (Button Tab, VisualElement Pane)> _tabs = new();
+        private readonly LobbyRoundSettings _round;
+        private readonly LobbyEventSettings _events;
+        private readonly LobbyServerGeneralSettings _general;
+        private readonly VisualElement _strip;
+        private readonly Label _state;
+        private readonly Label _detail;
+        private readonly Label _statusLabel;
+        private readonly ScrollView _scroll;
+
+        /// <summary>The strip's tone as last painted; null before the first. A change flashes the strip.</summary>
         private LobbyTone? _toneShown;
-
         private ServerSettings _settings = ServerSettings.Default;
         private MapListing[] _maps = Array.Empty<MapListing>();
         private bool _hasSettings;
@@ -37,139 +43,62 @@ namespace SS3D.UI.Lobby
         private StationLoadState _stationLoadState;
         private string _stationName = "";
 
+        public LobbyServerSettingsView(InputTextEntryScope textEntry)
+        {
+            // The rows are the player Settings', and so is their sheet.
+            Root = LobbyUi.Box("lobby-admin", "settings-theme", "settings-panel");
+            Root.name = "server-settings-form";
+            StyleSheet rows = Resources.Load<StyleSheet>(PlayerSettingsPanel.StyleResource);
+            if (rows != null)
+            {
+                Root.styleSheets.Add(rows);
+            }
+
+            _strip = LobbyUi.Box("lobby-admin__strip", "lb-tone--neutral");
+            VisualElement copy = LobbyUi.Box("lobby-admin__strip-state");
+            _state = LobbyUi.Titling("", "lobby-admin__round-state");
+            _state.name = "server-round-state";
+            copy.Add(_state);
+            _detail = LobbyUi.Mono("", "lobby-admin__round-detail");
+            _detail.name = "server-round-detail";
+            copy.Add(_detail);
+            _strip.Add(copy);
+            AddRoundActions();
+            Root.Add(_strip);
+
+            VisualElement tabs = LobbyUi.Box("settings-panel__tabs", "lobby-admin__tabs");
+            Root.Add(tabs);
+            _scroll = new ScrollView { name = "server-settings-scroll", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            _scroll.AddToClassList("settings-panel__scroll");
+            VisualElement content = LobbyUi.Box("settings-panel__content", "lobby-admin__content");
+            _scroll.Add(content);
+            Root.Add(_scroll);
+
+            _round = new LobbyRoundSettings(textEntry);
+            _round.Changed += Save;
+            _events = new LobbyEventSettings();
+            _events.Changed += SaveEvents;
+            _general = new LobbyServerGeneralSettings(textEntry);
+            _general.Changed += Save;
+            AddTab(tabs, content, "round", "Round", _round.Root);
+            AddTab(tabs, content, "events", "Events", _events.Root);
+            AddTab(tabs, content, "server", "Server", _general.Root);
+            _statusLabel = LobbyUi.Text("", "lobby-admin__status");
+            _statusLabel.name = "server-settings-status";
+            tabs.Add(_statusLabel);
+            SelectTab("round");
+            Refresh();
+        }
+
         public event Action<ServerSetting, ServerSettings> Changed;
+
         public event Action<RoundAdminAction> RoundAdminRequested;
 
         public VisualElement Root { get; }
 
-        public LobbyServerSettingsView(InputTextEntryScope textEntry)
-        {
-            _textEntry = textEntry;
-            ScrollView scroll = new() { name = "server-settings-scroll" };
-            scroll.AddToClassList("lobby-admin__scroll");
-            Root = scroll;
-            _form = LobbyUi.Box("lobby-admin");
-            _form.name = "server-settings-form";
-            scroll.Add(_form);
-            Build();
-            Refresh();
-        }
-
-        private void Build()
-        {
-            // Coded like the sidebar's round: its tone's soft fill and edge (Lobby.uss), set in Refresh.
-            VisualElement card = LobbyUi.Box("lobby-admin__card", "lb-tone--neutral");
-            _card = card;
-            card.Add(LobbyUi.Titling("Round state", "lobby-admin__card-heading"));
-            VisualElement body = LobbyUi.Box("lobby-admin__card-body");
-            VisualElement state = new();
-            Label title = LobbyUi.Titling("", "lobby-admin__round-state");
-            title.name = "server-round-state";
-            state.Add(title);
-            Label detail = LobbyUi.Mono("", "lobby-admin__round-detail");
-            detail.name = "server-round-detail";
-            state.Add(detail);
-            body.Add(state);
-            VisualElement ready = new();
-            ready.Add(LobbyUi.Text("READY", "lobby-admin__ready-label"));
-            Label ratio = LobbyUi.Mono("", "lobby-admin__ready-ratio");
-            ratio.name = "server-ready-ratio";
-            ready.Add(ratio);
-            body.Add(ready);
-            card.Add(body);
-            _form.Add(card);
-
-            _form.Add(LobbyUi.SectionHead("Round controls", "play", "lobby-admin__section-head"));
-            VisualElement controls = LobbyUi.Box("lobby-admin__controls");
-            // By consequence: Start is the call to action, forcing or holding warn, stopping danger.
-            AddRoundAction(controls, "Start Round", "server-start", RoundAdminAction.Start, "start");
-            AddRoundAction(controls, "Force Start", "server-force", RoundAdminAction.ForceStart, "warn");
-            // Only offered after a start found the map unplayable (creative-mode §8's block, with a way back into the editor).
-            AddRoundAction(controls, "Edit Map Anyway", "server-edit-anyway", RoundAdminAction.EditMapAnyway);
-            AddRoundAction(controls, "Extend Timer", "server-extend", RoundAdminAction.ExtendTimer);
-            AddRoundAction(controls, "Cancel Countdown", "server-cancel", RoundAdminAction.CancelCountdown, "warn");
-            AddRoundAction(controls, "Stop Round", "server-stop", RoundAdminAction.Stop, "danger");
-            // Ends the round and skips the 30 s summary wait, or just the wait once the round is ending (held or not).
-            AddRoundAction(controls, "Force End", "server-force-end", RoundAdminAction.ForceEnd, "danger");
-            // The 30 s round-end summary: hold it for a discussion, resume to return everyone to the lobby.
-            AddRoundAction(controls, "Hold Summary", "server-hold-end", RoundAdminAction.HoldEnd, "warn");
-            AddRoundAction(controls, "Resume Summary", "server-resume-end", RoundAdminAction.ResumeEnd);
-            _form.Add(controls);
-
-            _form.Add(LobbyUi.SectionHead("Server info", "speakerphone", "lobby-admin__section-head"));
-            AddServerText("Server Name", "server-name", ServerSetting.ServerName, ServerInfoText.MaxNameLength, false,
-                value => _settings.ServerName = value);
-            AddServerText("Message of the Day", "server-motd", ServerSetting.Motd, ServerInfoText.MaxMotdLength, true,
-                value => _settings.Motd = value);
-
-            _form.Add(LobbyUi.SectionHead("Map and mode", "map", "lobby-admin__section-head"));
-            // UiSelects, not DropdownFields: the lobby's root is scaled (UiReferenceScale), which breaks a
-            // DropdownField's list.
-            UiSelect map = new("Map") { name = "server-map", ChoiceLabel = MapLabel };
-            map.AddToClassList("lobby-admin__select");
-            map.RegisterValueChangedCallback(e =>
-            {
-                if (e.target != map) return;
-                _settings.Map = e.newValue;
-                Save(ServerSetting.Map);
-            });
-            _form.Add(map);
-            Toggle showDev = Rule("Show dev maps", "server-show-dev-maps",
-                "List maps made for testing, such as Disposal test. Only your own list changes.");
-            showDev.RegisterValueChangedCallback(e =>
-            {
-                DevMapsPreference.Show = e.newValue;
-                Refresh();
-            });
-            _form.Add(showDev);
-            Label mapStatus = LobbyUi.Text("", "lobby-admin__map-load");
-            mapStatus.name = "server-map-load-status";
-            _form.Add(mapStatus);
-            UiSelect mode = new("Game Mode") { name = "server-mode", Choices = new List<string> { "Secret", "Extended", "Nuclear Emergency" } };
-            mode.SetValueWithoutNotify("Secret");
-            mode.AddToClassList("lobby-admin__select");
-            mode.RegisterValueChangedCallback(e =>
-            {
-                if (e.target != mode) return;
-                _settings.Mode = e.newValue;
-                Save(ServerSetting.Mode);
-            });
-            _form.Add(mode);
-
-            VisualElement numbers = LobbyUi.Box("lobby-admin__numbers");
-            AddNumber(numbers, "Player Cap", "server-player-cap", ServerSetting.PlayerCap, v => _settings.PlayerCap = v);
-            AddNumber(numbers, "Round Length (min)", "server-round-length", ServerSetting.RoundLengthMinutes, v => _settings.RoundLengthMinutes = v);
-            AddNumber(numbers, "Minimum Connected", "server-minimum-connected", ServerSetting.MinimumConnected, v => _settings.MinimumConnected = v);
-            AddNumber(numbers, "Countdown (s)", "server-countdown", ServerSetting.CountdownSeconds, v => _settings.CountdownSeconds = v);
-            AddNumber(numbers, "Minimum Operatives", "server-minimum-operatives", ServerSetting.MinimumOperatives, v => _settings.MinimumOperatives = v);
-            AddNumber(numbers, "Auto Evacuation (% alive, 0 = off)", "server-auto-evacuation", ServerSetting.AutoEvacuationPercent,
-                v => _settings.AutoEvacuationPercent = v);
-            _form.Add(numbers);
-
-            // Only rules with a consumer in the game (lobby.md §8): Random Events, Friendly Fire and Respawn come back
-            // when their systems exist.
-            _form.Add(LobbyUi.SectionHead("Round rules", "adjustments", "lobby-admin__section-head"));
-            Toggle late = Rule("Allow Late Join", "server-late-join", "");
-            late.RegisterValueChangedCallback(e => { _settings.AllowLateJoin = e.newValue; Save(ServerSetting.AllowLateJoin); });
-            _form.Add(late);
-            Toggle autoStart = Rule("Auto Start Rounds", "server-auto-start",
-                "Start a countdown on its own once enough players are connected, and again after every round.");
-            autoStart.RegisterValueChangedCallback(e => { _settings.AutoStart = e.newValue; Save(ServerSetting.AutoStart); });
-            _form.Add(autoStart);
-            Toggle oocMuted = Rule("Mute OOC", "server-ooc-muted",
-                "Stop global OOC for everyone but admins, in any round state. LOOC, dead chat and admin chat still work.");
-            oocMuted.RegisterValueChangedCallback(e => { _settings.OocMuted = e.newValue; Save(ServerSetting.OocMuted); });
-            _form.Add(oocMuted);
-
-            Label status = LobbyUi.Text("", "lobby-admin__status");
-            status.name = "server-settings-status";
-            _form.Add(status);
-        }
-
         public void SetServerSettings(ServerSettings settings, MapListing[] maps, string status)
         {
             _settings = settings;
-            ApplyPendingServerText();
             _maps = maps ?? Array.Empty<MapListing>();
             _hasSettings = true;
             _status = status ?? "";
@@ -191,260 +120,183 @@ namespace SS3D.UI.Lobby
             Refresh();
         }
 
-        private void Save(ServerSetting field)
+        /// <summary>Opens a sub-tab: "round", "events" or "server".</summary>
+        public void SelectTab(string key)
         {
-            if (!_hasSettings) return;
-            if (!_settings.IsValid)
+            foreach ((string each, (Button tab, VisualElement pane)) in _tabs)
             {
-                _status = "Player cap and minimum ready must be 1–256; round length must be 1–1440 minutes.";
-                _form.Q<Label>("server-settings-status").text = _status;
-                return;
+                tab.EnableInClassList("settings-panel__tab--active", each == key);
+                LobbySettingRow.Show(pane, each == key);
             }
 
-            Changed?.Invoke(field, _settings);
+            _scroll.scrollOffset = Vector2.zero;
+        }
+
+        private void AddTab(VisualElement tabs, VisualElement content, string key, string label, VisualElement pane)
+        {
+            Button tab = new(() => SelectTab(key)) { name = "server-tab-" + key, text = label };
+            tab.AddToClassList("settings-panel__tab");
+            Label text = LobbyUi.Text(label, "settings-panel__tab-text");
+            text.pickingMode = PickingMode.Ignore;
+            tab.Add(text);
+            tabs.Add(tab);
+            content.Add(pane);
+            _tabs.Add(key, (tab, pane));
+        }
+
+        private void AddRoundActions()
+        {
+            // By consequence: Start is the call to action, forcing or holding warn, stopping danger.
+            // The 30 s round-end summary: hold it for a discussion, resume to return everyone to the lobby.
+            AddRoundAction("Hold Summary", "server-hold-end", RoundAdminAction.HoldEnd, "warn");
+            AddRoundAction("Resume Summary", "server-resume-end", RoundAdminAction.ResumeEnd);
+            AddRoundAction("Extend Timer", "server-extend", RoundAdminAction.ExtendTimer);
+            AddRoundAction("Cancel Countdown", "server-cancel", RoundAdminAction.CancelCountdown, "warn");
+            AddRoundAction("Force Start", "server-force", RoundAdminAction.ForceStart, "warn");
+            // Only offered after a start found the map unplayable (creative-mode §8's block, with a way back into the editor).
+            AddRoundAction("Edit Map Anyway", "server-edit-anyway", RoundAdminAction.EditMapAnyway);
+            // Ends the round and skips the 30 s summary wait, or just the wait once the round is ending (held or not).
+            AddRoundAction("Force End", "server-force-end", RoundAdminAction.ForceEnd, "danger");
+            AddRoundAction("Stop Round", "server-stop", RoundAdminAction.Stop, "danger");
+            AddRoundAction("Start Round", "server-start", RoundAdminAction.Start, "start");
         }
 
         /// <param name="look">"start", "warn" or "danger" for lobby-admin__button--&lt;look&gt;; null for a plain button.</param>
-        private void AddRoundAction(VisualElement parent, string text, string name, RoundAdminAction action, string look = null)
+        private void AddRoundAction(string text, string name, RoundAdminAction action, string look = null)
         {
             Button button = new(() => RoundAdminRequested?.Invoke(action)) { name = name, text = text.ToUpperInvariant() };
             button.AddToClassList("lobby-admin__button");
             button.AddToClassList("lb-titling");
-            if (look != null) button.AddToClassList("lobby-admin__button--" + look);
-            parent.Add(button);
-        }
-
-        private void AddNumber(VisualElement parent, string label, string name, ServerSetting field, Action<int> update)
-        {
-            VisualElement column = LobbyUi.Box("lobby-admin__number");
-            column.Add(LobbyUi.Text(label, "lobby-admin__number-label"));
-            IntegerField input = new() { name = name, isDelayed = true };
-            input.AddToClassList("lb-mono");
-            LobbyUi.EditorInput(input);
-            input.RegisterValueChangedCallback(e => { update(e.newValue); Save(field); });
-            LobbyUi.HoldTextEntry(input, _textEntry);
-            TrackEditing(input);
-            column.Add(input);
-            parent.Add(column);
-        }
-
-        /// <summary>Commits on Enter (name) or focus loss (both); editable in any round state.</summary>
-        private void AddServerText(string label, string name, ServerSetting field, int maxLength, bool multiline,
-            Action<string> update)
-        {
-            // Not isDelayed: multiline delayed fields do not reliably commit on blur, so commit explicitly.
-            TextField input = new(label) { name = name, maxLength = maxLength, multiline = multiline };
-            input.AddToClassList("lobby-admin__text");
-            input.EnableInClassList("lobby-admin__text--multiline", multiline);
-            input.RegisterCallback<FocusOutEvent>(_ =>
+            if (look != null)
             {
-                if (!_hasSettings || input.value == TextValue(_settings, field)) return;
-                _pendingServerText[field] = (input.value, Time.unscaledTime + PendingServerTextSeconds);
-                update(input.value);
-                Save(field);
-            });
-            if (!multiline)
-                input.RegisterCallback<KeyDownEvent>(e =>
-                {
-                    if (e.keyCode is KeyCode.Return or KeyCode.KeypadEnter) input.Blur();
-                }, TrickleDown.TrickleDown);
-            LobbyUi.EditorInput(input);
-            LobbyUi.HoldTextEntry(input, _textEntry);
-            TrackEditing(input);
-            _form.Add(input);
-        }
-
-        /// <summary>
-        /// Marks a field as being edited between focus in and out, so the periodic refresh never rewrites text under
-        /// the caret (rewriting mid-typing reset the text and broke the caret index).
-        /// </summary>
-        private void TrackEditing(VisualElement field)
-        {
-            field.RegisterCallback<FocusInEvent>(_ => _editingFields.Add(field));
-            field.RegisterCallback<FocusOutEvent>(_ => _editingFields.Remove(field));
-        }
-
-        private static string TextValue(ServerSettings settings, ServerSetting field) =>
-            field == ServerSetting.ServerName ? settings.ServerName : settings.Motd;
-
-        /// <summary>
-        /// Keeps a committed name or MOTD over the periodic admin snapshot until the server echoes it, so a reply that
-        /// was already in flight does not snap the field back to the old text.
-        /// </summary>
-        private void ApplyPendingServerText()
-        {
-            foreach (ServerSetting field in _pendingServerText.Keys.ToArray())
-            {
-                (string value, float expires) = _pendingServerText[field];
-                string sanitized = field == ServerSetting.ServerName
-                    ? ServerInfoText.SanitizeName(value) : ServerInfoText.SanitizeMotd(value);
-                if (TextValue(_settings, field) == sanitized || Time.unscaledTime > expires)
-                {
-                    _pendingServerText.Remove(field);
-                    continue;
-                }
-
-                if (field == ServerSetting.ServerName) _settings.ServerName = value;
-                else _settings.Motd = value;
+                button.AddToClassList("lobby-admin__button--" + look);
             }
+
+            _strip.Add(button);
         }
 
-        private string MapLabel(string mapName) => MapLabel(_maps, mapName);
-
-        /// <summary>A map as the picker names it: an official map by its display name and class, a user map by its label ("Firststation — your copy").</summary>
-        public static string MapLabel(MapListing[] maps, string mapName)
+        private void Save(ServerSetting field, ServerSettings settings)
         {
-            MapListing listing = Array.Find(maps, map => map.Name == mapName);
-            if (string.IsNullOrEmpty(listing.Label))
-                return StationMaps.Title(mapName);
-
-            return listing.Class switch
+            if (!_hasSettings)
             {
-                MapClass.Station => $"{listing.Label} (official)",
-                MapClass.Dev => $"{listing.Label} (dev)",
-                _ => listing.Label,
-            };
+                return;
+            }
+
+            // Shown at once, not on the server's reply: a pick can bring other rows with it.
+            _settings = settings;
+            Refresh();
+            Changed?.Invoke(field, settings);
         }
 
-        private static Toggle Rule(string text, string name, string reason)
+        /// <summary>As <see cref="Save"/>, but an event's switch sends that event alone, so what is shown is worked out here.</summary>
+        private void SaveEvents(ServerSetting field, EventDirectorSettings value)
         {
-            Toggle toggle = new() { name = name, text = text, tooltip = reason };
-            toggle.AddToClassList("lobby-admin__toggle");
-            return toggle;
+            if (!_hasSettings || !_settings.EventDirector.TryMerge(field, value, out EventDirectorSettings merged))
+            {
+                return;
+            }
+
+            ServerSettings sent = _settings;
+            sent.EventDirector = value;
+            _settings.EventDirector = merged;
+            Refresh();
+            Changed?.Invoke(field, sent);
         }
 
         private void Refresh()
         {
+            bool idle = _session.State is RoundState.Stopped or RoundState.Ended;
+            ShowRound(idle);
+            _round.Show(_settings, _maps, _session.State, _hasSettings);
+            _round.ShowMapLoad(_stationLoadState, _stationName, _status);
+            _events.Show(_settings.EventDirector, _hasSettings);
+            _general.Show(_settings, idle, _hasSettings);
+
+            // Why a map can't start is the map row's note.
+            bool saysMore = !string.IsNullOrEmpty(_status) && _stationLoadState != StationLoadState.Unplayable;
+            _statusLabel.text = saysMore ? _status : SavesAtOnce;
+            _statusLabel.tooltip = saysMore ? _status : "";
+        }
+
+        /// <summary>The strip: the state in words, how many are ready, and only the buttons that do something now.</summary>
+        private void ShowRound(bool idle)
+        {
             RoundState round = _session.State;
-            bool idle = round is RoundState.Stopped or RoundState.Ended;
             bool warming = round == RoundState.WarmingUp;
-            int countdown = idle ? _session.AutoStartSecondsLeft : _session.TimerSeconds;
-            _form.Q<Label>("server-round-state").text = (warming ? "Starting in" : round switch
+            bool ending = round == RoundState.Ending;
+            bool ongoing = round == RoundState.Ongoing;
+            _state.text = (warming ? "Starting in" : round switch
             {
                 RoundState.Preparing => "Loading station",
                 RoundState.Ongoing => "Round in progress",
                 RoundState.Ending => "Ending round",
                 _ => "Waiting for players",
             }).ToUpperInvariant();
-            string detail = "Please wait…";
-            if (warming) detail = LobbySidebarModel.Clock(countdown);
-            else if (idle && _session.AutoStartSecondsLeft > 0) detail = $"Auto start in {LobbySidebarModel.Clock(countdown)}";
-            else if (idle && !_session.AutoStartEnabled) detail = "Manual start";
-            else if (idle && _session.AutoStartHeld) detail = "Auto start held. Start resumes it.";
-            else if (idle) detail = $"Auto start at {Math.Max(1, _session.MinimumConnected)} connected";
-            else if (round == RoundState.Ongoing) detail = $"{LobbySidebarModel.LongClock(_session.TimerSeconds)} elapsed";
-            else if (round == RoundState.Ending) detail = RoundSummaryModel.Countdown(_session.EndSecondsLeft, _session.EndHeld, shortForm: false);
-            _form.Q<Label>("server-round-detail").text = detail;
-            _form.Q<Label>("server-ready-ratio").text = $"{_ready}/{_online}";
+            _detail.text = Detail(idle) + (idle || warming ? $" · {_ready}/{_online} ready" : "");
             PaintTone(LobbySidebarModel.Round(_session, _session.AutoStartSecondsLeft).Tone);
 
-            Button start = _form.Q<Button>("server-start");
-            start.style.display = idle ? DisplayStyle.Flex : DisplayStyle.None;
-            start.SetEnabled(idle && _hasSettings && _maps.Any(listing => listing.Name == _settings.Map));
-            Button editAnyway = _form.Q<Button>("server-edit-anyway");
-            bool unplayable = idle && _hasSettings && _stationLoadState == StationLoadState.Unplayable;
-            editAnyway.style.display = unplayable ? DisplayStyle.Flex : DisplayStyle.None;
-            editAnyway.SetEnabled(unplayable);
-            foreach (string name in new string[] { "server-force", "server-extend", "server-cancel" })
+            Offer("server-hold-end", ending && !_session.EndHeld);
+            Offer("server-resume-end", ending && _session.EndHeld);
+            Offer("server-extend", warming);
+            // Cancel also holds the idle auto-start countdown.
+            Offer("server-cancel", warming || (idle && _session.AutoStartSecondsLeft > 0));
+            Offer("server-force", warming);
+            Offer("server-edit-anyway", idle && _hasSettings && _stationLoadState == StationLoadState.Unplayable);
+            Offer("server-force-end", ongoing || ending);
+            Offer("server-stop", ongoing);
+            Offer("server-start", idle, _hasSettings && _maps.Any(listing => listing.Name == _settings.Map));
+        }
+
+        private string Detail(bool idle)
+        {
+            if (idle && _session.AutoStartSecondsLeft > 0)
             {
-                Button action = _form.Q<Button>(name);
-                action.style.display = idle || warming ? DisplayStyle.Flex : DisplayStyle.None;
-                // Cancel also holds the idle auto-start countdown.
-                action.SetEnabled(warming || (name == "server-cancel" && idle && _session.AutoStartSecondsLeft > 0));
+                return $"Auto start in {LobbySidebarModel.Clock(_session.AutoStartSecondsLeft)}";
             }
 
-            Button stop = _form.Q<Button>("server-stop");
-            stop.style.display = round == RoundState.Ongoing ? DisplayStyle.Flex : DisplayStyle.None;
-            stop.SetEnabled(round == RoundState.Ongoing);
-            bool ending = round == RoundState.Ending;
-            Button forceEnd = _form.Q<Button>("server-force-end");
-            forceEnd.style.display = round is RoundState.Ongoing or RoundState.Ending ? DisplayStyle.Flex : DisplayStyle.None;
-            forceEnd.SetEnabled(round is RoundState.Ongoing or RoundState.Ending);
-            Button holdEnd = _form.Q<Button>("server-hold-end");
-            holdEnd.style.display = ending && !_session.EndHeld ? DisplayStyle.Flex : DisplayStyle.None;
-            holdEnd.SetEnabled(ending && !_session.EndHeld);
-            Button resumeEnd = _form.Q<Button>("server-resume-end");
-            resumeEnd.style.display = ending && _session.EndHeld ? DisplayStyle.Flex : DisplayStyle.None;
-            resumeEnd.SetEnabled(ending && _session.EndHeld);
-
-            UiSelect map = _form.Q<UiSelect>("server-map");
-            map.Choices = _maps.Where(listing => DevMapsPreference.Lists(listing, _settings.Map)).Select(listing => listing.Name).ToList();
-            map.SetValueWithoutNotify(_settings.Map ?? "");
-            map.SetEnabled(idle && _hasSettings);
-            _form.Q<Toggle>("server-show-dev-maps").SetValueWithoutNotify(DevMapsPreference.Show);
-            UiSelect mode = _form.Q<UiSelect>("server-mode");
-            mode.SetValueWithoutNotify(_settings.Mode);
-            mode.SetEnabled(idle && _hasSettings);
-
-            SetNumber("server-player-cap", _settings.PlayerCap, idle);
-            SetNumber("server-round-length", _settings.RoundLengthMinutes, idle);
-            SetNumber("server-minimum-connected", _settings.MinimumConnected, idle);
-            SetNumber("server-countdown", _settings.CountdownSeconds, idle);
-            SetNumber("server-minimum-operatives", _settings.MinimumOperatives, idle);
-            SetNumber("server-auto-evacuation", _settings.AutoEvacuationPercent, idle);
-
-            Toggle autoStart = _form.Q<Toggle>("server-auto-start");
-            autoStart.SetValueWithoutNotify(_settings.AutoStart);
-            autoStart.SetEnabled(_hasSettings);
-            Toggle oocMuted = _form.Q<Toggle>("server-ooc-muted");
-            oocMuted.SetValueWithoutNotify(_settings.OocMuted);
-            oocMuted.SetEnabled(_hasSettings);
-            foreach ((string name, string value) in new (string, string)[] { ("server-name", _settings.ServerName), ("server-motd", _settings.Motd) })
+            if (idle && !_session.AutoStartEnabled)
             {
-                TextField text = _form.Q<TextField>(name);
-                // Same rule as the number fields: never replace text the admin is editing.
-                if (!_editingFields.Contains(text)) text.SetValueWithoutNotify(value ?? "");
-                text.SetEnabled(_hasSettings);
+                return "Manual start";
             }
 
-            Toggle late = _form.Q<Toggle>("server-late-join");
-            late.SetValueWithoutNotify(_settings.AllowLateJoin);
-            late.SetEnabled(idle && _hasSettings);
-            _form.Q<Label>("server-settings-status").text = _status;
-            UpdateMapStatus(_form.Q<Label>("server-map-load-status"));
+            if (idle)
+            {
+                return _session.AutoStartHeld ? "Auto start held. Start resumes it."
+                    : $"Auto start at {Math.Max(1, _session.MinimumConnected)} connected";
+            }
+
+            return _session.State switch
+            {
+                RoundState.WarmingUp => LobbySidebarModel.Clock(_session.TimerSeconds),
+                RoundState.Ongoing => $"{LobbySidebarModel.LongClock(_session.TimerSeconds)} elapsed",
+                RoundState.Ending => RoundSummaryModel.Countdown(_session.EndSecondsLeft, _session.EndHeld, shortForm: false),
+                _ => "Please wait…",
+            };
+        }
+
+        private void Offer(string name, bool shown, bool enabled = true)
+        {
+            Button button = _strip.Q<Button>(name);
+            LobbySettingRow.Show(button, shown);
+            button.SetEnabled(shown && enabled);
         }
 
         /// <summary>
-        /// The card takes the round's tone, as the sidebar's round does (info counting down, warn loading or ending, ok
+        /// The strip takes the round's tone, as the sidebar's round does (info counting down, warn loading or ending, ok
         /// in progress), and flashes once when it changes.
         /// </summary>
         private void PaintTone(LobbyTone tone)
         {
-            _card.EnableInClassList("lb-tone--neutral", tone == LobbyTone.Neutral);
-            _card.EnableInClassList("lb-tone--info", tone == LobbyTone.Info);
-            _card.EnableInClassList("lb-tone--warning", tone == LobbyTone.Warning);
-            _card.EnableInClassList("lb-tone--live", tone == LobbyTone.Live);
-            if (_toneShown.HasValue && _toneShown.Value != tone) UiMotion.Flash(_card, 220);
-            _toneShown = tone;
-        }
-
-        private void SetNumber(string name, int value, bool idle)
-        {
-            IntegerField field = _form.Q<IntegerField>(name);
-            // Do not replace text while an admin is typing in a delayed field.
-            if (!_editingFields.Contains(field)) field.SetValueWithoutNotify(value);
-            field.SetEnabled(idle && _hasSettings);
-        }
-
-        /// <summary>The line under the map picker spells out why a map can't start.</summary>
-        private void UpdateMapStatus(Label label)
-        {
-            label.text = _stationLoadState switch
+            _strip.EnableInClassList("lb-tone--neutral", tone == LobbyTone.Neutral);
+            _strip.EnableInClassList("lb-tone--info", tone == LobbyTone.Info);
+            _strip.EnableInClassList("lb-tone--warning", tone == LobbyTone.Warning);
+            _strip.EnableInClassList("lb-tone--live", tone == LobbyTone.Live);
+            if (_toneShown.HasValue && _toneShown.Value != tone)
             {
-                StationLoadState.Loading => $"Loading map: {_stationName}…",
-                StationLoadState.Initializing => $"Initializing station: {_stationName}…",
-                StationLoadState.Ready => $"Map ready: {_stationName}",
-                StationLoadState.Failed => "Map load failed — select a map and retry",
-                StationLoadState.Unplayable when !string.IsNullOrEmpty(_status) =>
-                    _status + "\nEdit Map Anyway starts an Extended round on it so you can fix it in the Map Editor.",
-                StationLoadState.Unplayable => $"{_stationName} can't start a round yet",
-                _ => "No map loaded",
-            };
-            label.EnableInClassList("lobby-admin__map-load--loading",
-                _stationLoadState is StationLoadState.Loading or StationLoadState.Initializing);
-            label.EnableInClassList("lobby-admin__map-load--ready", _stationLoadState == StationLoadState.Ready);
-            label.EnableInClassList("lobby-admin__map-load--failed",
-                _stationLoadState is StationLoadState.Failed or StationLoadState.Unplayable);
+                UiMotion.Flash(_strip, 220);
+            }
+
+            _toneShown = tone;
         }
     }
 }

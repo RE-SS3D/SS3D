@@ -58,6 +58,20 @@ namespace SS3D.Systems.Inventory.Items
             return Mathf.Lerp(LightRange, HeavyRange, t);
         }
 
+        /// <summary>Whether <paramref name="item"/> is a grenade or a charge: lobbed, and it does its own thing where it lands.</summary>
+        public static bool IsGrenade(Component item)
+        {
+            foreach (IThrowReleaseHandler handler in item.GetComponents<IThrowReleaseHandler>())
+            {
+                if (handler.UsesGrenadeThrow)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>The item's own weight (times its stack) plus everything stored inside it.</summary>
         public static float ThrownWeight(Item item) => ItemWeight.WithContents(item);
 
@@ -183,7 +197,8 @@ namespace SS3D.Systems.Inventory.Items
     /// </summary>
     public interface IThrownHitHandler
     {
+        /// <param name="body">The person or creature it hit: the object at the root of their body.</param>
         /// <param name="speed">How fast it was going, m/s.</param>
-        void ServerOnHitBody(float speed);
+        void ServerOnHitBody(GameObject body, float speed);
     }
 }

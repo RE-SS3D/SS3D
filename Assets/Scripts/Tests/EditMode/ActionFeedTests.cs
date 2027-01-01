@@ -278,7 +278,7 @@ namespace EditorTests
             OocColumnModel column = new();
             List<OocColumnModel.Shown> shown = new();
 
-            column.Collect(0f, recalled: true, log.Messages, shown, withActions: false);
+            column.Collect(0f, recalled: true, log.Messages, shown, withInWorld: false);
             CollectionAssert.AreEqual(new[] { "hello", "bye" }, shown.Select(line => line.Message.Text).ToArray());
         }
 

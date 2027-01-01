@@ -181,6 +181,11 @@ namespace SS3D.Systems.Examine.Editor
                 FluentSource.UpsertEnglish(key, value);
             }
 
+            foreach ((string key, string value) in ExamineBotanyKeys.All)
+            {
+                FluentSource.UpsertEnglish(key, value);
+            }
+
             foreach ((string key, string value) in ExamineLiquidKeys.All)
             {
                 FluentSource.UpsertEnglish(key, value);

@@ -22,7 +22,7 @@ namespace SS3D.UI.SettingsPanel
 
         private PlayerDisplaySettings Display => _settings.Settings.Display;
         /// <summary>The render scale, upscaler and anti-aliasing the picked preset starts with.</summary>
-        private TierDefaults TierDefaults => PlayerDisplayPlan.DefaultsFor(Display.Quality);
+        private TierDefaults TierDefaults => _settings.TierDefaults;
         private PlayerAudioSettings Audio => _settings.Settings.Audio;
 
         internal enum NoteTone { Secondary = 0, Warning = 1, Steel = 2 }

@@ -455,13 +455,19 @@ namespace SS3D.Systems.Comms
 
             AudibilityTier heard = LocalSpeechListener.Settle(_listener.ComputeTier(_localViewer, speaker, speechEvent.Mode),
                 LocalSpeechListener.HearingCapOf(_localViewer));
+            int garbleSeed = speaker.GetInstanceID() ^ speechEvent.ServerTimestamp.GetHashCode();
+            if (HeardLines.TryKeepSpeech(LocalSpeechChipText.ResolveSpeakerName(speaker), speechEvent, heard, garbleSeed, out OocChatMessage line))
+            {
+                _commsSubSystem.ClientLog.AddOwn(line);
+            }
+
             SpeechStacks.Push(_activeSpeeches, speaker, _config.MaxStackedMessagesPerSpeaker, new ActiveSpeech
             {
                 Text = speechEvent.Text,
                 Mode = speechEvent.Mode,
                 StartTime = now,
                 ExpiryTime = now + duration,
-                GarbleSeed = speaker.GetInstanceID() ^ speechEvent.ServerTimestamp.GetHashCode(),
+                GarbleSeed = garbleSeed,
                 CurrentTier = AudibilityTier.Inaudible,
                 HeardTier = heard,
                 FromDots = landed,
@@ -673,8 +679,8 @@ namespace SS3D.Systems.Comms
                         continue;
                     }
 
-                    string speakerName = LocalSpeechChipText.ResolveSpeakerName(speaker);
-                    // The department of the job on the ID they show colours the chip.
+                    // The ID they show names them, and the department of its job colours the chip.
+                    string speakerName = _speakerLooks.NameOf(speaker, now);
                     Department speakerDepartment = _speakerLooks.DepartmentOf(speaker, now);
 
                     // While the local player is drafting, reserve the head slot so existing

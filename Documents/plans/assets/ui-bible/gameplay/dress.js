@@ -43,7 +43,7 @@ window.GpDress = (() => {
         candy: game('delapouite/candy-canes'), coffee: game('delapouite/coffee-cup'), backpack: game('delapouite/backpack'), belt: game('lucasms/belt'),
         weight: game('delapouite/weight'),
         // comms and intent
-        antenna: game('lorc/aerial-signal'), megaphone: game('delapouite/megaphone'), fist: game('skoll/fist'), palm: game('skoll/open-palm'),
+        antenna: game('lorc/aerial-signal'), tower: game('delapouite/radio-tower'), bubble: game('delapouite/chat-bubble'), megaphone: game('delapouite/megaphone'), fist: game('skoll/fist'), palm: game('skoll/open-palm'),
         door: game('delapouite/door'), gears: game('lorc/gears'), bug: game('delapouite/ladybug'), mouse: game('delapouite/mouse'),
         target: game('delapouite/crosshair'),
         // interface

@@ -1748,44 +1748,265 @@
 
 /* ── Server Settings (admin) ── */
 
-.lobby .lobby-admin__scroll {
+.lobby .lobby-admin {
     flex-grow: 1;
     flex-shrink: 1;
     min-height: 0;
 }
 
-.lobby .lobby-admin {
-    max-width: 600px;
-    padding: 16px 20px 20px 20px;
+/* The round, over every sub-tab, coded like the sidebar's round (LobbyServerSettingsView sets its lb-tone--*): the tone's
+   soft fill and left edge, a flash when the state changes. */
+.lobby .lobby-admin__strip {
+    flex-direction: row;
+    align-items: center;
     flex-shrink: 0;
-}
-
-/* The round's card, coded like the sidebar's round (LobbyServerSettingsView sets its lb-tone--*): the tone's soft
-   fill and edge, a flash when the state changes. */
-.lobby .lobby-admin__card {
-    padding: 12px 14px;
-    flex-shrink: 0;
+    min-height: 54px;
+    margin: 12px 20px 0 20px;
+    padding: 8px 10px 8px 11px;
+    border-left-width: 3px;
+    border-color: var(--tone);
     background-color: var(--tone-soft);
     transition-property: background-color, border-color;
     transition-duration: 0.5s, 0.5s;
     transition-timing-function: ease-out-cubic, ease-out-cubic;
 }
 
-.lobby .lobby-admin__card.ui-flash {
+.lobby .lobby-admin__strip.ui-flash {
     background-color: var(--tone-flash);
     transition-duration: 0.06s, 0.06s;
 }
 
-.lobby .lobby-admin__card-heading {
-    font-size: 10px;
-    color: rgba(255, 255, 255, 0.6);
+.lobby .lobby-admin__strip-state {
+    flex-grow: 1;
+    flex-shrink: 1;
 }
 
-.lobby .lobby-admin__card-body {
+.lobby .lobby-admin__strip .lobby-admin__button {
+    flex-shrink: 0;
+    margin: 0 0 0 4px;
+}
+
+.lobby .lobby-admin .lobby-admin__tabs {
+    align-items: center;
+    margin-top: 8px;
+}
+
+.lobby .lobby-admin .lobby-admin__content {
+    padding-top: 12px;
+    padding-bottom: 0;
+}
+
+.lobby .lobby-admin .settings-panel__group {
+    margin-bottom: 14px;
+}
+
+.lobby .lobby-admin .lobby-admin__note--ok {
+    color: var(--ui-ok);
+}
+
+.lobby .lobby-admin .lobby-admin__note--warn {
+    color: var(--ui-warn);
+}
+
+.lobby .lobby-admin .lobby-admin__note--danger {
+    color: var(--ui-danger);
+}
+
+.lobby .lobby-admin__notice {
     flex-direction: row;
-    justify-content: space-between;
-    align-items: flex-end;
-    margin-top: 10px;
+    align-items: center;
+    margin-bottom: 14px;
+    padding: 7px 10px;
+    border-left-width: 2px;
+    border-color: var(--ui-warn);
+    background-color: var(--ui-warn-soft);
+}
+
+.lobby .lobby-admin__notice-icon {
+    width: 13px;
+    height: 13px;
+    margin-right: 8px;
+    flex-shrink: 0;
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+.lobby .lobby-admin .lobby-admin__notice-text {
+    flex-shrink: 1;
+    font-size: 11px;
+    white-space: normal;
+}
+
+.lobby .lobby-admin__columns {
+    flex-direction: row;
+}
+
+.lobby .lobby-admin__column {
+    width: 50%;
+    padding-right: 6px;
+}
+
+.lobby .lobby-admin__column--last {
+    padding-right: 0;
+    padding-left: 6px;
+}
+
+/* Half as wide, so the control stays beside a short name instead of wrapping under it. */
+.lobby .lobby-admin .lobby-admin__column .settings-panel__row-copy {
+    flex-basis: 110px;
+}
+
+/* A setting that can't change now: its value stays readable. */
+.lobby .lobby-admin .lobby-admin__locked {
+    opacity: 0.45;
+}
+
+.lobby .lobby-admin.settings-theme .settings-panel__segment--on:disabled {
+    background-color: var(--ui-menu-selected);
+}
+
+/* A number: step it or type it. */
+.lobby .lobby-admin__stepper {
+    flex-direction: row;
+    align-items: center;
+    height: 28px;
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+.lobby .lobby-admin .lobby-admin__step,
+.lobby .lobby-admin .lobby-admin__step:hover:active {
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    font-size: 14px;
+    color: var(--ui-text-dim);
+    -unity-text-align: middle-center;
+}
+
+.lobby .lobby-admin .lobby-admin__step:hover {
+    background-color: var(--ui-editor-button-hover);
+    color: var(--ui-text);
+}
+
+.lobby .lobby-admin .lobby-admin__step:hover:active {
+    background-color: var(--ui-editor-button-pressed);
+}
+
+.lobby .lobby-admin .lobby-admin__step-value {
+    width: 46px;
+    margin: 0;
+}
+
+.lobby .lobby-admin .lobby-admin__step-value > .unity-base-text-field__input {
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    border-width: 1px;
+    border-radius: 0;
+    border-color: rgba(0, 0, 0, 0);
+    background-color: rgba(0, 0, 0, 0);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: 12px;
+    color: var(--ui-text);
+    -unity-text-align: middle-center;
+}
+
+.lobby .lobby-admin .lobby-admin__step-value:focus > .unity-base-text-field__input,
+.lobby .lobby-admin .lobby-admin__step-value > .unity-base-text-field__input:focus {
+    border-color: var(--ui-editor-cell-edge-hover);
+}
+
+.lobby .lobby-admin .lobby-admin__step-unit {
+    width: 24px;
+    font-size: 10.5px;
+    color: var(--ui-text-dim);
+}
+
+/* The storytellers, side by side: the picked one fills with its own colour, the others stay plain. */
+.lobby .lobby-admin__tellers {
+    flex-direction: row;
+    margin-right: -4px;
+}
+
+.lobby .lobby-admin .lobby-admin__teller {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    margin: 0 4px 0 0;
+    padding: 11px 12px 12px 12px;
+    border-width: 0;
+    border-radius: 0;
+    background-color: var(--ui-editor-button);
+    transition-property: background-color;
+    transition-duration: 0.12s;
+}
+
+.lobby .lobby-admin .lobby-admin__teller:hover {
+    background-color: var(--ui-editor-button-hover);
+}
+
+.lobby .lobby-admin .lobby-admin__teller:hover:active {
+    background-color: var(--ui-editor-button-pressed);
+}
+
+.lobby .lobby-admin .lobby-admin__teller--command.lobby-admin__teller--on,
+.lobby .lobby-admin .lobby-admin__teller--command.lobby-admin__teller--on:hover,
+.lobby .lobby-admin .lobby-admin__teller--command.lobby-admin__teller--on:hover:active {
+    background-color: var(--ui-teller-command);
+}
+
+.lobby .lobby-admin .lobby-admin__teller--ian.lobby-admin__teller--on,
+.lobby .lobby-admin .lobby-admin__teller--ian.lobby-admin__teller--on:hover,
+.lobby .lobby-admin .lobby-admin__teller--ian.lobby-admin__teller--on:hover:active {
+    background-color: var(--ui-teller-ian);
+}
+
+.lobby .lobby-admin .lobby-admin__teller--honk.lobby-admin__teller--on,
+.lobby .lobby-admin .lobby-admin__teller--honk.lobby-admin__teller--on:hover,
+.lobby .lobby-admin .lobby-admin__teller--honk.lobby-admin__teller--on:hover:active {
+    background-color: var(--ui-teller-honk);
+}
+
+.lobby .lobby-admin .lobby-admin__teller--random.lobby-admin__teller--on,
+.lobby .lobby-admin .lobby-admin__teller--random.lobby-admin__teller--on:hover,
+.lobby .lobby-admin .lobby-admin__teller--random.lobby-admin__teller--on:hover:active {
+    background-color: var(--ui-teller-random);
+}
+
+.lobby .lobby-admin .lobby-admin__teller-name {
+    margin-bottom: 7px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 12px;
+    -unity-text-align: upper-left;
+}
+
+.lobby .lobby-admin .lobby-admin__teller-text {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: 10.5px;
+    opacity: 0.75;
+    white-space: normal;
+    -unity-text-align: upper-left;
+}
+
+.lobby .lobby-admin .lobby-admin__teller--on .lobby-admin__teller-name,
+.lobby .lobby-admin .lobby-admin__teller--on .lobby-admin__teller-text {
+    color: var(--ui-text-on-light);
+}
+
+.lobby .lobby-admin .lobby-admin__teller--on .lobby-admin__teller-text {
+    opacity: 1;
+}
+
+.lobby .lobby-admin__events {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-right: -4px;
 }
 
 .lobby .lobby-admin__round-state {
@@ -1797,37 +2018,6 @@
     margin-top: 7px;
     font-size: 11px;
     color: rgba(255, 255, 255, 0.55);
-}
-
-.lobby .lobby-admin__ready-label {
-    -unity-text-align: middle-right;
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 9px;
-    color: rgba(255, 255, 255, 0.5);
-}
-
-.lobby .lobby-admin__ready-ratio {
-    margin-top: 5px;
-    -unity-text-align: middle-right;
-    font-size: 20px;
-}
-
-/* Section titles: the settings' group titles. Now section heads (LobbyUi.SectionHead) with a glyph and a rule. */
-
-.lobby .lobby-admin__section-title {
-    margin: 18px 0 8px 0;
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 10px;
-    color: rgba(255, 255, 255, 0.5);
-}
-
-.lobby .lobby-admin__section-head {
-    margin: 20px 0 9px 0;
-}
-
-.lobby .lobby-admin__controls {
-    flex-direction: row;
-    flex-wrap: wrap;
 }
 
 /* The main menu's button: a tint with a Disket label, Start the white primary. */
@@ -1889,67 +2079,24 @@
 
 /* A field: a Disket label over the editor's near-black input. */
 
-.lobby .lobby-admin__text,
-.lobby .lobby-admin__select,
-.lobby .lobby-admin__number {
+.lobby .lobby-admin__text {
     margin-bottom: 10px;
     flex-shrink: 0;
 }
 
-.lobby .lobby-admin__map-load {
-    margin: -4px 0 10px 0;
-    font-size: 10.5px;
-    color: rgba(255, 255, 255, 0.5);
-}
-
-/* Loading and failed are notices (the soft fill with its edge); ready is a plain ok line. */
-.lobby .lobby-admin__map-load--loading {
-    padding: 6px 8px 6px 7px;
-    border-left-width: 2px;
-    border-color: var(--ui-warn);
-    background-color: var(--ui-warn-soft);
-    color: var(--ui-warn);
-}
-
-.lobby .lobby-admin__map-load--ready {
-    color: var(--ui-ok);
-}
-
-.lobby .lobby-admin__map-load--failed {
-    padding: 6px 8px 6px 7px;
-    border-left-width: 2px;
-    border-color: var(--ui-danger);
-    background-color: var(--ui-danger-soft);
-    color: var(--ui-danger);
-}
-
-.lobby .lobby-admin__numbers {
-    flex-direction: row;
-    flex-wrap: wrap;
-    margin-right: -8px;
-}
-
-.lobby .lobby-admin__number {
-    width: 33.33%;
-    padding-right: 8px;
-}
-
 /* A rule: a storage cell as the box, white with a dark check when on. */
 
-.lobby .lobby-admin__toggle-text {
-    flex-grow: 1;
-    font-size: 12px;
-}
-
-.lobby .lobby-admin__toggle-reason {
-    font-size: 10.5px;
-    color: rgba(255, 255, 255, 0.45);
-}
-
 .lobby .lobby-admin__status {
-    margin-top: 12px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0 6px 0 12px;
     font-size: 10.5px;
     color: rgba(255, 255, 255, 0.5);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    -unity-text-align: middle-right;
 }
 
 /* ── Unsaved-map Stop prompt: the main menu's dialog ── */
@@ -2050,8 +2197,7 @@
 
 /* The round: its state as the section's left edge (the map editor's mode-tab edge). */
 
-.lobby .lobby__round,
-.lobby .lobby-admin__card {
+.lobby .lobby__round {
     padding-left: 11px;
     border-left-width: 3px;
     border-color: var(--tone);
@@ -2127,6 +2273,11 @@
 
 .lobby .lobby-chat__channel--action {
     color: var(--ui-cat-sweet);
+}
+
+/* What was said around you; a radio line's tag takes its channel's colour (CommsFeedView.TintText). */
+.lobby .lobby-chat__channel--local {
+    color: var(--ui-cat-medical);
 }
 
 .lobby .lobby-chat__channel-button--active,
@@ -2730,17 +2881,14 @@
 }
 
 /* Server Settings: UITK fields with a Disket label over the editor's near-black input. */
-.lobby .lobby-admin__text,
-.lobby .lobby-admin__select {
+.lobby .lobby-admin__text {
     flex-direction: column;
     align-items: stretch;
     margin: 0 0 10px 0;
     flex-shrink: 0;
 }
 
-.lobby .lobby-admin__text > .unity-base-field__label,
-.lobby .lobby-admin__select .ui-select__label,
-.lobby .lobby-admin__number-label {
+.lobby .lobby-admin__text > .unity-base-field__label {
     min-width: 0;
     height: auto;
     margin: 0 0 6px 0;
@@ -2750,8 +2898,7 @@
     color: rgba(255, 255, 255, 0.5);
 }
 
-.lobby .lobby-admin__text > .unity-base-text-field__input,
-.lobby .lobby-admin__number .unity-base-text-field__input {
+.lobby .lobby-admin__text > .unity-base-text-field__input {
     min-height: 30px;
     margin: 0;
     padding: 0 10px;
@@ -2765,8 +2912,7 @@
 }
 
 .lobby .lobby-admin__text:focus > .unity-base-text-field__input,
-.lobby .lobby-admin__text > .unity-base-text-field__input:focus,
-.lobby .lobby-admin__number .unity-base-text-field__input:focus {
+.lobby .lobby-admin__text > .unity-base-text-field__input:focus {
     border-color: var(--ui-editor-cell-edge-hover);
 }
 
@@ -2775,14 +2921,6 @@
     padding: 8px 10px;
     white-space: normal;
     -unity-text-align: upper-left;
-}
-
-.lobby .lobby-admin__number .unity-base-field {
-    margin: 0;
-}
-
-.lobby .lobby-admin__select .ui-select__field {
-    height: 30px;
 }
 
 /* A rule: a storage cell as the box, white with a dark check when on. */
@@ -2844,6 +2982,19 @@
     color: var(--ui-menu-tab-text);
 }
 
+.lobby .lobby-admin__toggle.lobby-admin__toggle--event {
+    width: 24.5%;
+    margin: 0 4px 4px 0;
+}
+
+.lobby .lobby-admin__toggle.lobby-admin__toggle--inline,
+.lobby .lobby-admin__toggle.lobby-admin__toggle--inline:hover {
+    min-height: 28px;
+    margin: 0 10px 0 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
 .lobby .lobby-admin__button:disabled {
     background-color: rgba(255, 255, 255, 0.03);
     border-color: rgba(0, 0, 0, 0);
@@ -2868,8 +3019,6 @@
 .lobby .lobby-info__motd,
 .lobby .lobby-chat__text,
 .lobby .lobby-chat__system,
-.lobby .lobby-admin__status,
-.lobby .lobby-admin__map-load,
 .lobby .lobby-prompt__text,
 .lobby .lobby-prompt__error {
     white-space: normal;

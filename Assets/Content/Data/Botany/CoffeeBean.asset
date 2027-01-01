@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e83b77c9362559e8e9533c791ee9272c, type: 3}
+  m_Name: CoffeeBean
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Botany.PlantSpecies
+  _displayName: Giant coffee bean
+  _potency: 10
+  _yield: 5
+  _maturation: 5
+  _production: 5
+  _lifespan: 30
+  _endurance: 20
+  _instability: 20
+  _weedRate: 1
+  _weedChance: 5
+  _traits: 1
+  _reagents:
+  - ReagentId: vitamin
+    Rate: 0.04
+  - ReagentId: coffee
+    Rate: 0.1
+  - ReagentId: nitrogen
+    Rate: 0.05
+  _graftGene: 1
+  _mutations: []
+  _wild: 0
+  _stages:
+  - Mesh: {fileID: 7119476961328486512, guid: 496ae9ee3ddec7f2ab42ed5ec7ac1fa9, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: 7417681071894129530, guid: 496ae9ee3ddec7f2ab42ed5ec7ac1fa9, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: -8630563787637751003, guid: 496ae9ee3ddec7f2ab42ed5ec7ac1fa9, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: 9155847296017193214, guid: 496ae9ee3ddec7f2ab42ed5ec7ac1fa9, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _ripe:
+    Mesh: {fileID: -2838327872129111086, guid: 496ae9ee3ddec7f2ab42ed5ec7ac1fa9, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _dead:
+    Mesh: {fileID: 4166494056139232055, guid: 496ae9ee3ddec7f2ab42ed5ec7ac1fa9, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _produce: {fileID: 11400000, guid: 35fe5779bbfcb3b4e92eb4afd014242b, type: 2}
+  _seeds: {fileID: 11400000, guid: 5d27e2a68bc31d42bba7c342d3e8e9d4, type: 2}

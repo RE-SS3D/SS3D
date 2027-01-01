@@ -21,6 +21,7 @@ GameObject:
   - component: {fileID: 1970998814711030603}
   - component: {fileID: 374045820498955954}
   - component: {fileID: 1291917125101603965}
+  - component: {fileID: 864398082460120285}
   m_Layer: 0
   m_Name: GlassPane
   m_TagString: Untagged
@@ -303,3 +304,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.FurnitureAssembly
   _nodeOverride: 
   _checkSurfaceClutter: 0
+--- !u!114 &864398082460120285
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3591147544166670882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3d6f666c7124d2e8af312a8efb8c3e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.KnockableGlass

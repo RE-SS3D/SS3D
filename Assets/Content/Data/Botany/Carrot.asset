@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e83b77c9362559e8e9533c791ee9272c, type: 3}
+  m_Name: Carrot
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Botany.PlantSpecies
+  _displayName: Carrot
+  _potency: 10
+  _yield: 5
+  _maturation: 10
+  _production: 1
+  _lifespan: 25
+  _endurance: 15
+  _instability: 15
+  _weedRate: 1
+  _weedChance: 5
+  _traits: 131072
+  _reagents:
+  - ReagentId: oculine
+    Rate: 0.1
+  - ReagentId: vitamin
+    Rate: 0.04
+  - ReagentId: nutriment
+    Rate: 0.05
+  _graftGene: 1
+  _mutations:
+  - {fileID: 11400000, guid: d1899be7d46a1ad388f8136645e0e51d, type: 2}
+  _wild: 0
+  _stages:
+  - Mesh: {fileID: -9190440900290981269, guid: 5465f3961ed7cc2a2a4bfc7bf1a508d7, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: -219130813288042301, guid: 5465f3961ed7cc2a2a4bfc7bf1a508d7, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: 2336631515026694415, guid: 5465f3961ed7cc2a2a4bfc7bf1a508d7, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: 7153300190567029420, guid: 5465f3961ed7cc2a2a4bfc7bf1a508d7, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _ripe:
+    Mesh: {fileID: 8616154219946035079, guid: 5465f3961ed7cc2a2a4bfc7bf1a508d7, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _dead:
+    Mesh: {fileID: -7107395085181833286, guid: 5465f3961ed7cc2a2a4bfc7bf1a508d7, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _produce: {fileID: 11400000, guid: d4688816793829f7990fdf8a5ebef6c8, type: 2}
+  _seeds: {fileID: 11400000, guid: 06304c42450288f76b9ea638e973919c, type: 2}

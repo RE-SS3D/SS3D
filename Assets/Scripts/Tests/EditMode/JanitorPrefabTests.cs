@@ -1,10 +1,15 @@
+using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Cleaning;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Entities.Humanoid.Procedural;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Interactions;
+using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
 using UnityEditor;
 using UnityEngine;
@@ -67,6 +72,21 @@ namespace SS3D.Tests.EditMode
             Assert.That(bucket.TryGetComponent(out Spillable spillable), Is.True);
             Vector3 mouth = new SerializedObject(spillable).FindProperty("_mouth").vector3Value;
             Assert.That(mouth.y, Is.GreaterThan(0.1f), "its rim, not its foot");
+        }
+
+        [Test]
+        public void AnOpenVessel_IsPutDownByAClick_AndEmptiedOnlyFromTheMenu(
+            [Values("Bucket", "WaterJug", "Beaker", "BeakerLarge", "BottleEZNutriment", "Mug", "DrinkingGlass", "SodaCanGeneric", "RobustCoffee")]
+            string vessel)
+        {
+            string path = AssetDatabase.FindAssets(vessel + " t:Prefab", new[] { Items.TrimEnd('/') }).Select(AssetDatabase.GUIDToAssetPath)
+                .Single(found => found.EndsWith("/" + vessel + ".prefab"));
+            GameObject prefab = Load(path);
+
+            Assert.That(prefab.TryGetComponent(out Item _) && prefab.TryGetComponent(out IPutDownByClick held) && held.PutDownByClick, Is.True,
+                "a click on the floor sets it down");
+            Assert.That(new ThrowOutInteraction(), Is.InstanceOf<IMenuOnlyInteraction>(), "and never empties it");
+            Assert.That(new PourOutInteraction(), Is.InstanceOf<IMenuOnlyInteraction>());
         }
 
         [Test]

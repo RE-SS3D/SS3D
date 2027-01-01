@@ -57,7 +57,7 @@ namespace SS3D.Systems.Liquids
         private const MeshUpdateFlags Uploading = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds
                                                   | MeshUpdateFlags.DontNotifyMeshUsers | MeshUpdateFlags.DontResetBoneBounds;
 
-        private static readonly VertexAttributeDescriptor[] Layout =
+        internal static readonly VertexAttributeDescriptor[] Layout =
         {
             new(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
             new(VertexAttribute.Normal, VertexAttributeFormat.Float32, 3),

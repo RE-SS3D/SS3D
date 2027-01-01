@@ -120,6 +120,8 @@ MonoBehaviour:
     Image: {fileID: 21300000, guid: 2cf52ada5ca247de8cc98308497387a3, type: 3}
   - Path: Assets/Art/Icons/Lobby/Jobs/Job Symbols/Bartender.png
     Image: {fileID: 21300000, guid: 518dba346f2a4f0c94a42101bf88a0b4, type: 3}
+  - Path: Assets/Art/Icons/Lobby/Jobs/Job Symbols/Botanist.png
+    Image: {fileID: 21300000, guid: ce96b38699f0447fb677f322ac8a2fa5, type: 3}
   - Path: Assets/Art/Icons/Lobby/Jobs/Job Symbols/Janitor.png
     Image: {fileID: 21300000, guid: ad992f8a9911434e962fb5c31332188e, type: 3}
   - Path: Assets/Art/Icons/Lobby/Jobs/Job Symbols/CargoTechnician.png

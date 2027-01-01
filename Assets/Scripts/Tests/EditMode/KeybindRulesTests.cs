@@ -163,6 +163,36 @@ namespace EditorTests
         }
 
         [Test]
+        public void ANewDefaultOnAKeyThePlayerGaveAnotherRow_GoesUnbound()
+        {
+            KeybindRow[] rows =
+            {
+                Row("Emotes", "<Keyboard>/u", Gameplay, defaultPath: "<Keyboard>/z"),
+                Row("Belt", "<Keyboard>/u", Gameplay),
+                Row("Bag", "<Keyboard>/i", Gameplay),
+                Row("Build", "<Keyboard>/u", BuildMenu),
+                Row("Turn", "<Keyboard>/u", Gameplay, modifier: "<Keyboard>/ctrl"),
+                Row("Console", "<Keyboard>/u", Gameplay, readOnly: true),
+            };
+
+            Assert.That(KeybindRules.YieldToRebinds(rows), Is.EqualTo(new[] { new KeybindChange("Belt", string.Empty) }),
+                "not the player's own, another key's, another menu's, a chord's or a fixed one");
+        }
+
+        [Test]
+        public void DefaultsThatShareAKey_KeepIt()
+        {
+            KeybindRow[] rows =
+            {
+                Row("Point", "<Mouse>/middleButton", Gameplay),
+                Row("Mouse Rotation", "<Mouse>/middleButton", Gameplay),
+                Row("Use", "<Keyboard>/g", Gameplay, defaultPath: "<Keyboard>/e"),
+            };
+
+            Assert.That(KeybindRules.YieldToRebinds(rows), Is.Empty);
+        }
+
+        [Test]
         public void SavedOverridesReturnToAMapBuiltAgainInCode()
         {
             InputActionMap before = CodeBuiltMap();

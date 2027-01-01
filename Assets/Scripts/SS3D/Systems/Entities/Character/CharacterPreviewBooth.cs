@@ -34,6 +34,8 @@ namespace SS3D.Systems.Entities.Character
         private const float PortraitHeadOffset = 0.08f;
         /// <summary>Space above the bare body that the framing keeps for hair.</summary>
         private const float HairHeadroom = 0.15f;
+        /// <summary>Lower quality levels never go below this, or a 128 px portrait crop gets soft.</summary>
+        private const int MinTextureHeight = 1024;
 
         [SerializeField] private GameObject _humanPrefab;
         [SerializeField] private Camera _previewCamera;
@@ -49,6 +51,7 @@ namespace SS3D.Systems.Entities.Character
         private Vector3 _offset;
         private GameObject _dummy;
         private RenderTexture _renderTexture;
+        private int _qualityLevel = -1;
         private int _angleIndex;
         /// <summary>Degrees the player has turned the dummy by dragging it (the lobby's character stage).</summary>
         private float _dragYaw;
@@ -86,6 +89,43 @@ namespace SS3D.Systems.Entities.Character
             FrameCamera();
             ApplyAngleYaw();
             SetActive(true);
+        }
+
+        /// <summary>
+        /// What the preview renders at on a <see cref="QualitySettings"/> level. It draws every frame at more pixels than the
+        /// screen has, so the lower levels take fewer pixels and samples.
+        /// </summary>
+        public static (float Scale, int Samples, bool Smaa) RenderCost(int qualityLevel) => qualityLevel switch
+        {
+            0 => (0.5f, 4, false),
+            1 => (0.75f, 4, true),
+            _ => (1f, 8, true),
+        };
+
+        private void Update()
+        {
+            // The quality preset can change on the lobby's Settings tab, with the preview showing.
+            if (_renderTexture != null && _qualityLevel != QualitySettings.GetQualityLevel())
+            {
+                ApplyQuality();
+            }
+        }
+
+        /// <summary>Resizes the texture in place, so the views showing it keep their reference.</summary>
+        private void ApplyQuality()
+        {
+            _qualityLevel = QualitySettings.GetQualityLevel();
+            (float scale, int samples, bool smaa) = RenderCost(_qualityLevel);
+            scale = Mathf.Min(1f, Mathf.Max(scale, (float)MinTextureHeight / _textureHeight));
+            _renderTexture.Release();
+            _renderTexture.width = Mathf.RoundToInt(_textureWidth * scale);
+            _renderTexture.height = Mathf.RoundToInt(_textureHeight * scale);
+            _renderTexture.antiAliasing = Mathf.Min(samples, Mathf.Max(1, _antiAliasing));
+            _renderTexture.Create();
+#if UNITY_RENDER_PIPELINE_UNIVERSAL
+            _previewCamera.GetUniversalAdditionalCameraData().antialiasing =
+                smaa ? AntialiasingMode.SubpixelMorphologicalAntiAliasing : AntialiasingMode.None;
+#endif
         }
 
         public void SetActive(bool active)
@@ -541,8 +581,8 @@ namespace SS3D.Systems.Entities.Character
                 useMipMap = false,
                 anisoLevel = 0,
             };
-            _renderTexture.Create();
             _previewCamera.targetTexture = _renderTexture;
+            ApplyQuality();
         }
 
         private void EnsureDummy()

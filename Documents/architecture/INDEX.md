@@ -22,6 +22,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | armor | [armor](../design/armor.md) | [combat plan](../plans/combat_implementation_plan.md) Phase 5 — in-progress; [EVA gear plan](../archive/plans/eva-gear.plan.md) — shipped; [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (zero-g movement, §8 deviation) — shipped | [combat](systems/combat.md) — partial; [entities](systems/entities.md) (zero-g movement) — partial |
 | atmospherics | [atmospherics](../design/atmospherics.md) | [atmos-ecs-foundation](../archive/architecture/2026-07_atmos-ecs-foundation.md) — shipped; [atmos-client-visualization-sync](2026-07_atmos-client-visualization-sync.md) — in-progress; [atmos-edge-flow](2026-11_atmos-edge-flow.md) — in-progress; [matter-model](2026-12_matter-model.md) — in-progress; [pipe-wrenching](../plans/pipe-wrenching.plan.md) — in-progress; [firelocks](../archive/plans/firelocks.plan.md), [atmos-machinery](../archive/plans/atmos-machinery.plan.md), [gas-canisters](../archive/plans/gas-canisters.plan.md), [overpressure](../archive/plans/overpressure.plan.md), [plasma-ignition](../archive/plans/plasma-ignition.plan.md), [fire-extinguisher](../archive/plans/fire-extinguisher.plan.md) — shipped; [metastation-scale-perf](../archive/architecture/2026-07_metastation-scale-perf.md) — shipped | [atmospherics](systems/atmospherics.md) — partial |
 | audio | [audio](../design/audio.md) | [audio-foundation](2026-07_audio-foundation.md) — in-progress; [ambience-and-impact-audio](../archive/architecture/2026-11_ambience-and-impact-audio.md) — shipped | [audio](systems/audio.md) — partial |
+| botany | [botany](../design/botany.md) | [botany plan](../archive/plans/botany.plan.md) — shipped | [botany](systems/botany.md) — partial |
 | bots | [bots](../design/bots.md) | [cleanbot plan](../plans/cleanbot.plan.md) — in-progress | [bots](systems/bots.md) — partial |
 | cargo | [cargo](../design/cargo.md) | [cargo-first-pass](2026-11_cargo-first-pass.md) — in-progress | [cargo](systems/cargo.md) — partial |
 | chemistry | [chemistry](../design/chemistry.md) | [substances-foundation](../archive/architecture/2026-07_substances-foundation.md) — shipped; [liquid-transfer-foundation](../archive/plans/liquid-transfer-foundation.plan.md) — shipped; [matter-model](2026-12_matter-model.md) — in-progress; [chemist-medicines](../plans/chemist-medicines.plan.md) — planned | [substances](systems/substances.md) — partial; [chemistry](systems/chemistry.md) — partial |
@@ -37,6 +38,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | disposal | [disposal](../design/disposal.md) | [disposal-item-network](../archive/architecture/2026-07_disposal-item-network.md) — shipped; [disposal-unit](../plans/disposal-unit.plan.md), [disposal-parity](../plans/disposal-parity.plan.md) — in-progress | [disposal](systems/disposal.md) — partial |
 | economy | [economy](../design/economy.md) | none yet | [economy](systems/economy.md) — partial |
 | electricity | [electricity](../design/electricity.md) | [solar-generation](../archive/architecture/2026-07_solar-generation.md), [mi-area-electricity-debt](../archive/architecture/2026-07_mi-area-electricity-debt.md) — shipped; [engineering-tools](../plans/engineering-tools.plan.md), [power-cells](../plans/power-cells.plan.md), [meson-vision](../plans/meson-vision.plan.md) — in-progress; [power-tg-parity](../plans/power-tg-parity.plan.md) — planned; [supermatter engine plan](../archive/plans/supermatter-engine.plan.md) — shipped | [electricity](systems/electricity.md) — partial; [supermatter](systems/supermatter.md) — shipped |
+| event-director | [event-director](../design/event-director.md) | [event-director](2026-12_event-director.md) — in-progress | [director](systems/director.md) — partial |
 | examine | [examine](../design/examine.md) | [examine-and-action-feedback](2026-11_examine-and-action-feedback.md) — in-progress | [examine](systems/examine.md) — partial |
 | explosives-destruction | [explosives-destruction](../design/explosives-destruction.md) | [structural-destruction](2026-07_structural-destruction.md) — in-progress | [structural-destruction](systems/structural-destruction.md) — partial |
 | fov | [fov](../design/fov.md) | [fov-rework](../archive/architecture/2026-11_fov-rework.md) — shipped | [fov](systems/fov.md) — partial |
@@ -82,6 +84,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [assembly](systems/assembly.md) | partial | Tile-independent assembly graph and hosts: machine frames (cell charger, microwave), machine teardown, item-on-item hand recipes (makeshift spear) |
 | [asset-organization](systems/asset-organization.md) | partial | Art/Content/Data folder taxonomy, icon placement |
 | [atmospherics](systems/atmospherics.md) | partial | ECS turf gas sim, pressure-driven wind/knockdown, loose items in wind, client VFX sync, host AOI |
+| [botany](systems/botany.md) | partial | Hydroponics trays, crops and their genes, produce, seed extractor, biogenerator, plant analyzer |
 | [bots](systems/bots.md) | partial | The MULEbot and its deliveries; the Cleanbot: finding and mopping mess, patrol beacons and the Patrol view, its controls and welder repair, doors for bots, building one |
 | [audio](systems/audio.md) | partial | SFX pool, occlusion, room tone, wind and sound needs air, personal audio cues, footfalls by floor and footwear; child map [audio-content](systems/audio-content.md) for clips |
 | [chemistry](systems/chemistry.md) | partial | Reagent dispensers (chem, drinks), the chemical heater and the ChemMaster: one vessel slot each, on the room's power |
@@ -94,6 +97,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [crafting](systems/crafting.md) | stub | No system of its own; hand recipes live in [assembly](systems/assembly.md) |
 | [data-codegen](systems/data-codegen.md) | partial | Asset databases, generated refs, Addressables |
 | [cargo](systems/cargo.md) | partial | Supply ordering console, Cargo budget ledger, approval gating, supply crates, the cargo shuttle, exports, bounties |
+| [director](systems/director.md) | partial | The event director: reads the station once a second, paces waves by tension and starts station events (meteors, electrical storm, grid check, gravity, carp, rats, and rarely a tripped breaker or an old pipe) |
 | [disposal](systems/disposal.md) | partial | Disposal units, delivery chutes, pipes and their building, outlets, parcels, and the trash room (conveyors, recycler, stacker, mass driver) |
 | [economy](systems/economy.md) | partial | Accounts, department budgets, salaries, vendor prices |
 | [dragging](systems/dragging.md) | partial | Dragging anyone or furniture on a rope, breaking free, reserved hand, the grip on a dragged body, holding, choking, throwing and slamming someone on a table; furniture has no drag pose |
@@ -182,6 +186,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-12_matter-model](2026-12_matter-model.md) | in-progress |
 | [2026-12_map-lifecycle](2026-12_map-lifecycle.md) | in-progress |
 | [2026-12_pda-and-apps](2026-12_pda-and-apps.md) | in-progress |
+| [2026-12_event-director](2026-12_event-director.md) | in-progress |
 | [2026-11_project-infrastructure](2026-11_project-infrastructure.md) | shipped (reference) |
 | [2026-11_autonomous-dev-loop](2026-11_autonomous-dev-loop.md) | in-progress |
 | [2026-11_independent-review](2026-11_independent-review.md) | in-progress |

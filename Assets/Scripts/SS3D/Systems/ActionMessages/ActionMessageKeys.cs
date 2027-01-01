@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using SS3D.Systems.Botany;
 using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Health;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Substances;
 
@@ -239,6 +241,10 @@ namespace SS3D.Systems.ActionMessages
         public const string EatBite = "action.eat_bite";
         public const string EatLastBite = "action.eat_last_bite";
         public const string TooFull = "action.too_full";
+        public const string FeedTrying = "action.feed_trying";
+        public const string FeedBite = "action.feed_bite";
+        public const string FeedLastBite = "action.feed_last_bite";
+        public const string FeedTooFull = "action.feed_too_full";
         public const string HungerSlight = "action.hunger_slight";
         public const string HungerModerate = "action.hunger_moderate";
         public const string HungerVery = "action.hunger_very";
@@ -250,6 +256,10 @@ namespace SS3D.Systems.ActionMessages
             { EatBite, "{0} takes a bite of the {2}." },
             { EatLastBite, "{0} finishes eating." },
             { TooFull, "You're too full to eat." },
+            { FeedTrying, "{0} is trying to feed {1} the {2}." },
+            { FeedBite, "{0} feeds {1} a bite of the {2}." },
+            { FeedLastBite, "{0} feeds {1} the last bite." },
+            { FeedTooFull, "They're too full to eat." },
             { HungerSlight, "You feel a little hungry." },
             { HungerModerate, "You are hungry. Your legs feel heavy." },
             { HungerVery, "You are starving. You can barely keep up." },
@@ -341,6 +351,9 @@ namespace SS3D.Systems.ActionMessages
             { PourLines.IsSealed, "The {2} is sealed." },
             { PourLines.IsFrozen, "It's frozen solid." },
             { PourLines.StomachFull, "You can't drink any more." },
+            { GiveDrinkInteraction.Trying, "{0} is trying to give {1} a drink from the {2}." },
+            { GiveDrinkInteraction.Given, "{0} gives {1} a drink from the {2}." },
+            { GiveDrinkInteraction.NoRoom, "They can't drink any more." },
             { MedipenLines.IntoYourself, "{0} injects themselves with the {2}." },
             { MedipenLines.IntoOther, "{0} injects {1} with the {2}." },
             { PillLines.Trying, "{0} is trying to give you a pill." },
@@ -349,6 +362,14 @@ namespace SS3D.Systems.ActionMessages
             { PillLines.StomachFull, "There's no room for it in the stomach." },
             { PillLines.Dissolved, "The pill dissolves in the {2}." },
             { PillLines.NoRoom, "The {2} has no room for it." },
+            { QuickEquipLines.Nothing, "You aren't holding anything to put on." },
+            { QuickEquipLines.Nowhere, "There's nowhere to put the {2}." },
+            { QuickEquipLines.NoRoom, "The {2} has no room for it." },
+            { QuickEquipLines.WontTake, "The {2} won't take that." },
+            { QuickEquipLines.WontGo, "The {2} won't go there." },
+            { QuickEquipLines.HandTaken, "Your hand isn't free." },
+            { QuickEquipLines.NoBelt, "You have no belt to take anything from." },
+            { QuickEquipLines.NoBag, "You have no bag to take anything from." },
             { ThrowsUp, "{0} throws up!" },
             { Pees, "{0} pees on the floor." },
             { Poops, "{0} poops on the floor." },
@@ -520,6 +541,24 @@ namespace SS3D.Systems.ActionMessages
             { UncuffInteraction.Done, "{0} takes the handcuffs off {1}." },
             { StruggleInteraction.Trying, "{0} attempts to remove the handcuffs!" },
             { StruggleInteraction.Done, "{0} manages to remove the handcuffs!" },
+            // Hydroponics (botany.md §3).
+            { BotanyLines.Planted, "{0} plants seeds in the {1}." },
+            { BotanyLines.Harvested, "{0} harvests from the {1}." },
+            { BotanyLines.HarvestedNothing, "You fail to harvest anything useful." },
+            { BotanyLines.ClearedDead, "{0} removes the dead plant from the {1}." },
+            { BotanyLines.Weeded, "{0} uproots the weeds in the {1}." },
+            { BotanyLines.DugOut, "{0} digs out the {1}'s plant." },
+            { BotanyLines.Composted, "{0} composts produce in the {1}." },
+            { BotanyLines.TrayFull, "There's no room for that in the {2}." },
+            { BotanyLines.GraftCut, "{0} cuts a graft from the plant in the {1}." },
+            { BotanyLines.GraftJoined, "{0} grafts a cutting onto the plant in the {1}." },
+            { BotanyLines.GeneCut, "{0} trims a gene from the plant in the {1}." },
+            { BotanyLines.SeedsMade, "{0} feeds produce into the {1}, which keeps its seeds." },
+            { BotanyLines.SeedsStored, "{0} puts seeds in the {1}." },
+            { BotanyLines.BagEmptied, "{0} empties a bag into the {1}." },
+            { BotanyLines.BagNothing, "There's nothing in the bag for the {2}." },
+            { BotanyLines.HopperFull, "The {2} is full." },
+            { BotanyLines.Loaded, "{0} puts produce in the {1}." },
             // The hold (main-hud.md §7, /tg/ living_defense.dm and living.dm).
             { GrabLines.Held, "{0} grabs hold of {1}!" },
             { GrabLines.Tightening, "{0} starts to tighten their grip on {1}!" },
@@ -575,6 +614,7 @@ namespace SS3D.Systems.ActionMessages
         /// <summary>Lines where a target that is the viewer reads "you" instead of their name.</summary>
         public static bool NamesViewerAsYou(string key) =>
             key is PointAtPerson or Hug or PatHead or Shake or HelpedUp
+                or FeedTrying or FeedBite or FeedLastBite or GiveDrinkInteraction.Trying or GiveDrinkInteraction.Given
                 or CuffInteraction.Trying or CuffInteraction.Done or UncuffInteraction.Trying or UncuffInteraction.Done
                 or GrabLines.Held or GrabLines.Tightening or GrabLines.Choked or GrabLines.Eased or GrabLines.Loosened
                 or LockerPutStart or LockerPut or LockerShoved
@@ -596,7 +636,8 @@ namespace SS3D.Systems.ActionMessages
         public static bool IsRefusal(string key) =>
             key is PourLines.IsFull or PourLines.IsEmpty or PourLines.IsSealed or PourLines.IsFrozen or PourLines.StomachFull
                 or PillLines.StomachFull or PillLines.NoRoom or InjectInteraction.BloodFull or TooFull
-                or SmokingLines.PackEmpty or OtherHandBusy;
+                or FeedTooFull or GiveDrinkInteraction.NoRoom
+                or SmokingLines.PackEmpty or OtherHandBusy or BotanyLines.TrayFull or BotanyLines.HopperFull;
 
         public static string EnglishFor(string key) => key != null && English.TryGetValue(key, out string text) ? text : null;
 

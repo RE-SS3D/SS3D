@@ -18,7 +18,7 @@ runs side by side, and regular public playtests try out whatever is new.
 | [A working station](#a-working-station) | Keep air, power, fire and structure in check, and take apart, rebuild or sabotage any of it | 6 of 12 done, 6 partial |
 | [Bodies and senses](#bodies-and-senses) | Move, fight, carry and get hurt as a physical body, and know only what you can see and hear | 3 of 10 done, 7 partial |
 | [Crew life](#crew-life) | Hold a job other people rely on, get paid, eat, drink, trade and keep the place running | 2 of 11 done, 9 partial |
-| [The story of a round](#the-story-of-a-round) | Traitors and operatives, arrests, disasters, and an evacuation that ends it | 3 of 9 done, 4 partial |
+| [The story of a round](#the-story-of-a-round) | Traitors and operatives, arrests, disasters, and an evacuation that ends it | 3 of 9 done, 5 partial |
 | [Playing together](#playing-together) | Download a release, join a server that's always up, and build your own station | 3 of 8 done, 4 partial |
 
 What already works, system by system, is in the
@@ -115,12 +115,12 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | | Part | What it means for a player | |
 |---|---|---|---|
 | 🟡 | **Moving** | Walk, run, crawl, sit, climb onto tables, and push off and drift in zero-g | ✅✅✅✅🟡🟡 |
-| ✅ | **Hands and storage** | Pick up, use, throw, wear and stow things in bags, lockers and crates | ✅✅✅✅✅✅✅✅✅ |
+| ✅ | **Hands and storage** | Pick up, use, throw, wear and stow things in bags, lockers and crates | ✅✅✅✅✅✅✅✅✅✅✅ |
 | 🟡 | **Dragging and shoving** | Pull bodies, crates and furniture, and shove people into walls (breaking free is by walking off) | ✅✅✅✅✅🟡🟡🟡 |
 | 🟡 | **Fighting** | Shoot, swing and stun, with armor and limbs that matter (no spare magazines yet) | ✅✅✅🟡🟡🟡⬜⬜⬜⬜⬜ |
 | ✅ | **Wounds and dying** | Bleed, break bones, go into shock and die, unless someone treats you in time | ✅✅✅✅✅✅✅✅✅✅ |
 | ✅ | **Searching someone** | Take things off a body, or put them on it | ✅✅✅ |
-| 🟡 | **Talking and signs** | Whisper, shout, talk on the radio, wave, salute or cough, point at things, and read who someone is from their ID | ✅✅✅✅✅✅✅ |
+| 🟡 | **Talking and signs** | Whisper, shout, talk on the radio, wave, salute or cough, point at things, and read who someone is from their ID | ✅✅✅✅✅✅✅✅ |
 | 🟡 | **Suits and vacuum** | Seal a suit, breathe from a tank and walk the hull in magboots | ✅✅🟡🟡🟡 |
 | 🟡 | **Fog of war** | You see only what your character sees; the rest is black | — |
 | 🟡 | **Animation and hit feedback** | Bodies hold, aim, drag and fall believably (rough up close) | — |
@@ -144,6 +144,8 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Hands and storage | Crates: open, close, drag |
 | ✅ | Hands and storage | Radial verb menu for extra actions |
 | ✅ | Hands and storage | Catch a thrown item: throw mode on, active hand empty |
+| ✅ | Hands and storage | Quick equip key; belt and backpack keys |
+| ✅ | Hands and storage | Split a stack |
 | ✅ | Dragging and shoving | Pull and drag a body or object |
 | 🟡 | Dragging and shoving | Shove: right-click in combat mode to push, knock down against a wall, make someone drop a held item |
 | 🟡 | Dragging and shoving | Grab: tighten a drag into a hold, then a choke; throw the person or slam them on a table |
@@ -182,6 +184,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Talking and signs | Emote by text or menu |
 | ✅ | Talking and signs | Point at something; those nearby see the arm and read what it points at |
 | ✅ | Talking and signs | See that someone is typing before their line appears |
+| ✅ | Talking and signs | Knock on a window |
 | ✅ | Talking and signs | Identify a suspect: examine reads the name on their ID |
 | ✅ | Suits and vacuum | Toggle internals |
 | 🟡 | Suits and vacuum | Jetpack through vacuum |
@@ -206,7 +209,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Medbay** | A medbay that knows who is hurt, fetches them and operates (treating the patients who reach it works) | 🟡⬜⬜⬜⬜⬜⬜⬜ |
 | 🟡 | **Cargo** | Order supplies, get them delivered and stamped, and sell goods to pay for more | ✅✅✅✅✅✅✅✅✅✅✅✅🟡 |
 | 🟡 | **Cleaning and upkeep** | Join as the Janitor: mop, bag the trash, push the cart and replace the lights | ✅✅✅✅🟡 |
-| 🟡 | **Food and drink** | Grow it, cook it, pour it, and get drunk (only the drinks and getting drunk work) | ✅✅✅🟡🟡🟡⬜⬜⬜⬜⬜⬜⬜ |
+| 🟡 | **Food and drink** | Grow it, cook it, pour it, and get drunk (growing, the drinks and getting drunk work) | ✅✅✅✅✅✅✅✅🟡🟡🟡🟡⬜⬜⬜ |
 | ✅ | **Pay and vending** | Get a paycheck on your ID and spend it at vending machines | ✅✅ |
 | 🟡 | **Maintenance tunnels** | Scavenge the tunnels for odd gear (only posters so far) | 🟡⬜ |
 | 🟡 | **Animals and bots** | Pet Ian, chase rats, fight space carp and let a Cleanbot do the mopping | ✅🟡🟡 |
@@ -247,7 +250,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Cargo | Join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay |
 | 🟡 | Cargo | A cargo bay on a station map: console, dock, a stamp set and spare crates |
 | ✅ | Cargo | Order a pack at the console against the shared budget |
-| ✅ | Cargo | Approve or deny crew requests at the ordering console (Cargo access) |
+| ✅ | Cargo | Approve or deny crew requests at the ordering console |
 | ✅ | Cargo | Ask Cargo for something: a reason on the request, and whose budget pays |
 | ✅ | Cargo | Receive the crate: lid by hand, wooden crate with a crowbar, secure crate with an ID |
 | ✅ | Cargo | Paperwork: check the slip, stamp APPROVED/DENIED, send back on the shuttle for credits |
@@ -271,10 +274,12 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | Food and drink | Eat food; hunger builds over the shift and food relieves it |
 | ⬜ | Food and drink | Cook: put ingredients in the microwave or oven, get a meal from a recipe |
 | ⬜ | Food and drink | Prepare ingredients: slice with a knife |
-| ⬜ | Food and drink | Join as Botanist; hydroponics on the map |
-| ⬜ | Food and drink | Plant a seed in a tray |
-| ⬜ | Food and drink | Tend it: water and nutrients; it grows in stages and dies if neglected |
-| ⬜ | Food and drink | Harvest produce and hand it to the kitchen or bar |
+| 🟡 | Food and drink | Join as Botanist; hydroponics on the map |
+| ✅ | Food and drink | Plant a seed in a tray |
+| ✅ | Food and drink | Tend it: water and nutrients; it grows in stages and dies if neglected |
+| ✅ | Food and drink | Harvest produce and hand it to the kitchen or bar |
+| ✅ | Food and drink | Get seeds from the seed vendor and turn spare produce into nutrients at the biogenerator |
+| ✅ | Food and drink | Feed someone else, or give them a drink |
 | ✅ | Pay and vending | Get paid: an account that starts with five paychecks and takes another from the department budget every five minutes; the ID shows the balance |
 | ✅ | Pay and vending | Buy from a vending machine with your ID, cheaper at your own department's |
 | ⬜ | Maintenance tunnels | Scavenge maintenance for tools, insulated gloves and odd gear |
@@ -309,7 +314,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Arrest and the brig** | Cuff a suspect, search them and lock them up (no cells yet) | ✅✅✅🟡🟡⬜⬜⬜⬜⬜⬜ |
 | ✅ | **Evacuation** | Call the shuttle, get to it in time, and the round ends when it reaches CentCom | ✅✅ |
 | 🟡 | **Alerts and announcements** | The whole station hears when something is wrong, and the Captain can address the crew (only the nuke does so far) | 🟡🟡⬜⬜ |
-| ⬜ | **Station events** | Power failures, meteors and stranger things break up a quiet shift | ⬜ |
+| 🟡 | **Station events** | Leaks, power failures, carp and orders from Central Command break up a quiet shift, paced to how the round is going (everything but the orders works) | 🟡 |
 | ✅ | **Ghosts** | Watch the rest of the round after you die, and jump to any player | ✅✅ |
 | 🟡 | **Round end** | A summary of who won and who was who, then the next round starts by itself | — |
 
@@ -354,7 +359,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ⬜ | Alerts and announcements | Captain: station announcement from a console |
 | 🟡 | Alerts and announcements | Make a station announcement from the communications console |
 | ⬜ | Alerts and announcements | Set the station alert level (green / blue / red) |
-| ⬜ | Station events | Station events that make work during a quiet shift (grid check, space dust, scrubber overflow) |
+| 🟡 | Station events | Station events that make work during a quiet shift (breaker trip, gas leak, space dust, carp, an order from Central Command) |
 | ✅ | Ghosts | Observe as a ghost after death |
 | ✅ | Ghosts | Ghost: jump to a player, from the ability bar |
 
@@ -387,7 +392,7 @@ job worth playing, **full shift** what an SS13 player expects of it.
 |---|---|---|
 | Captain | ✅✅✅ | ✅✅🟡🟡⬜⬜⬜ |
 | Security Officer | ✅✅✅✅✅✅🟡 | ✅🟡🟡⬜⬜ |
-| Station Engineer | ✅✅✅✅✅✅ | ✅✅✅✅✅✅🟡🟡🟡⬜⬜⬜ |
+| Station Engineer | ✅✅✅✅✅✅ | ✅✅✅✅✅✅🟡🟡🟡🟡⬜⬜ |
 | Medical Doctor | ✅✅✅✅✅ | ✅✅🟡⬜⬜⬜⬜ |
 | Cargo Technician | ✅✅✅✅✅🟡 | ✅✅✅✅✅ |
 | Janitor | ✅✅🟡 | ✅✅✅✅✅✅✅✅🟡🟡 |
@@ -405,7 +410,7 @@ job worth playing, **full shift** what an SS13 player expects of it.
 | Scientist | 🟡⬜⬜ | — |
 | Bartender | ✅✅✅🟡 | 🟡 |
 | Cook | 🟡⬜⬜⬜ | — |
-| Botanist | ⬜⬜⬜⬜ | — |
+| Botanist | ✅✅✅🟡 | ✅ |
 
 ## Not on the roadmap yet
 

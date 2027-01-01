@@ -225,6 +225,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1eeac752671045c9bd291cdf0797c043
+    m_Address: GravityAnomalies
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 20802b6ab7584665836ceddcc49de44b
     m_Address: FootstepFloor5
     m_ReadOnly: 0
@@ -317,6 +322,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 301ac44d34ea40ed97a4cfc64326f50e
     m_Address: Punch3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 310e42e543744306bb1fe2be1337fada
+    m_Address: Lifesigns
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -490,6 +500,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4977d52d34124e708e1a09169de0a9ef
+    m_Address: PowerOn
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 499fddd0b2c1a9eb7851582af7212146
     m_Address: NukeArmed
     m_ReadOnly: 0
@@ -572,6 +587,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5ca2adf230658d744a36b0aa9deaa7b0
     m_Address: FlashlightOff
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5e0c6d0f3b7a4c1c9d52a4f1e8b73a61
+    m_Address: CellWhine
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -870,6 +890,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8edf24e58ce24eb1bcc190350b5ee6cf
+    m_Address: PowerOff
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8ee6d81a724449679013bbe81cb6e7d5
     m_Address: CanOpen1
     m_ReadOnly: 0
@@ -1117,6 +1142,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b17ea6aba01249a183507785b28ca73c
     m_Address: Assets/Art/Sound/Entities/Humanoid/Personal/HeavyBreathing.wav
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b1f7a2c94d3e4a5f8c60d9e27a51b3f4
+    m_Address: Meteors
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

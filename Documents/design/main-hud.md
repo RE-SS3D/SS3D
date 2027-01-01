@@ -34,7 +34,7 @@ Visual language matches the diagnostic interface and radial menu work already do
 | Top-right | Alert icon stack (§9) | Only active alerts |
 | Top-center | Station announcements (`comms.md` §8) and the action feed: what people around you just did, and why something you tried didn't work (`action-messages.md` §5) | Only while there are lines; the feed moves down while an announcement shows |
 | Center | Aim reticle + zone label (§6) | Only while a valid target is under the cursor |
-| Right edge, middle | Chat column — OOC, LOOC, dead chat, admin, and the action lines' history (`comms.md` §7) | Empty when idle; lines appear and fade |
+| Right edge, middle | Chat column — OOC, LOOC, dead chat, admin, and the history of what you heard and saw done (`comms.md` §7, §9) | Empty when idle; lines appear and fade |
 | Bottom-left | Comms feed, in-character only — see `comms.md` | Collapsed strip, expands on activity |
 | Bottom-center | Hands + gear strip (§8) | Yes |
 | Just above the hands | The disk pinpointer's arrow and distance | Only while you hold or wear one (owner, 2026-11-30 and 2026-12-20) |
@@ -99,6 +99,7 @@ SS13's four-way intent selector (help / harm / disarm / grab) collapses to a two
 | Middle click | Point at the spot under the cursor, in help or harm |
 | Tap R, then click | Throw the active hand's item at the clicked point, or, in harm with that hand empty, the person you hold |
 | Tap R with an empty hand | Ready to catch: the next item that flies at you from ahead lands in that hand (`combat.md` §3) |
+| Y / U / I | Put on what you hold / belt: stow it or take the last thing out / the same for the backpack (`inventory-storage.md` §9) |
 | Hold right mouse, with a gun wielded | Aim: the gun is raised and fires, in harm, for as long as it's held; letting go lowers it and returns to help, unless harm was already on |
 | Hold right mouse, in help with no gun wielded | Look at the spot under the cursor for as long as it's held; let go on a verb of the interaction menu to run it |
 

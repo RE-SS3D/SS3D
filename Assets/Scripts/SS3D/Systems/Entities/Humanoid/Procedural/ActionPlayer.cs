@@ -73,6 +73,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The playing action's time, seconds at natural speed (the windup runs faster or slower in real time).</summary>
         internal float Clock => _playback.Time;
 
+        /// <summary>How far the playing interaction's hand is kept on its target, 0 to 1.</summary>
+        internal float HeldReach => _playback.HeldReach;
+
         internal float WindupRate => _playback.WindupRate;
 
         /// <summary>The playing (or last) swing plays on its arm alone, the torso staying on the aim.</summary>

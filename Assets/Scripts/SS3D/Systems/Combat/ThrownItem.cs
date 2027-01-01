@@ -70,9 +70,9 @@ namespace SS3D.Systems.Combat
                 return;
             }
 
-            if (TryFindBody(velocity / speed, speed * Time.fixedDeltaTime, out RaycastHit hit, out HumanHealthController person))
+            if (TryFindBody(velocity / speed, speed * Time.fixedDeltaTime, out RaycastHit hit, out Transform struck, out HumanHealthController person))
             {
-                ServerHit(hit, person, velocity);
+                ServerHit(hit, struck, person, velocity);
             }
         }
 
@@ -80,10 +80,11 @@ namespace SS3D.Systems.Combat
         // knock against its middle one all the while it flies.
         private void OnCollisionEnter(Collision collision) => enabled &= collision.transform.IsChildOf(transform);
 
-        /// <summary>The nearest person (<paramref name="person"/>) or creature in the way, with nothing solid before them.</summary>
-        private bool TryFindBody(Vector3 way, float ahead, out RaycastHit nearest, out HumanHealthController person)
+        /// <summary>The nearest body in the way, a person's (<paramref name="person"/>) or a creature's, with nothing solid before them.</summary>
+        private bool TryFindBody(Vector3 way, float ahead, out RaycastHit nearest, out Transform struck, out HumanHealthController person)
         {
             nearest = default;
+            struck = null;
             person = null;
             Vector3 centre = Centre;
             float closest = float.PositiveInfinity;
@@ -109,6 +110,7 @@ namespace SS3D.Systems.Combat
 
                 closest = hit.distance;
                 nearest = hit;
+                struck = body;
                 person = human;
             }
 
@@ -120,7 +122,7 @@ namespace SS3D.Systems.Combat
             Physics.Linecast(centre, surface.NearestPoint(centre), out RaycastHit wall, _solid, QueryTriggerInteraction.Ignore)
             && !wall.collider.transform.IsChildOf(body);
 
-        private void ServerHit(RaycastHit hit, HumanHealthController person, Vector3 velocity)
+        private void ServerHit(RaycastHit hit, Transform struck, HumanHealthController person, Vector3 velocity)
         {
             enabled = false;
             if (person != null && ThrownCatch.ServerTry(_item, person, velocity))
@@ -150,7 +152,7 @@ namespace SS3D.Systems.Combat
             _item.ServerLaunch(rebound, _body.angularVelocity * 0.5f);
             foreach (IThrownHitHandler handler in _item.GetComponents<IThrownHitHandler>())
             {
-                handler.ServerOnHitBody(velocity.magnitude);
+                handler.ServerOnHitBody(struck.gameObject, velocity.magnitude);
             }
         }
 

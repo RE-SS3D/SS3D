@@ -11,7 +11,7 @@ Same split already used for vitals: hearing is momentary and diegetic, history i
 ## 2. What's being cut, and why
 
 - **The always-on scrolling chat box.** It exists because BYOND's client has no other way to surface dialogue — everything funnels through one text stream regardless of who's talking or where. It works, but it means players spend a surprising amount of a round reading a corner of the screen instead of looking at the world.
-- **Cryptic radio prefixes** (`;`, `:h`, `:c`, etc.). Functional, but effectively wiki-only knowledge for new players. Replaced by a visible channel in the compose box that **Tab** and **Shift+Tab** step through, plus readable slash words (`/ooc`, `/eng`) for players who like typing (§5).
+- **Needing cryptic radio prefixes** (`;`, `:h`, `:c`, etc.). Functional, but effectively wiki-only knowledge for new players. Nobody has to know them here: the compose box shows the channel, **Tab** and **Shift+Tab** step through the ones you have, and readable slash words (`/ooc`, `/eng`) suit players who like typing (§5). The prefixes still work for hands that already know them (owner, 2026-12-31).
 
 The text itself isn't being cut — SS13 players use chat for exact quotes, coordination, and investigation, and none of that goes away. It's demoted from the primary interface to a collapsible feed and its history (§9).
 
@@ -63,6 +63,22 @@ Everything above is display. Input stays symmetric with how intent works (`main-
 The box shows which one's about to fire: its look changes while the modifier is held.
 
 **Choosing a channel.** The compose box shows which channel the message will go to — local speech by default. Two keys step through the channels you can use, one list each, so neither gets long: **Tab** the in-character ones (local, then your radio channels: General first, then Command and CentCom, then the departments; the Syndicate's and the robots' channels go before General. You see only the ones you have), **Shift+Tab** the out-of-character ones (OOC, LOOC, then Admin help, or Admin for an admin). Each wraps within its own list, and coming from the other list starts at the top. A ghost has nothing in character to pick, so both keys step through its out-of-character channels. The box shows the channel's full name ("Security"), as its lines do in the feed, and updates as you go, and a radio channel's tag and edge take that channel's colour, the one its lines have in the feed (§6). Under the box, on every channel, a hint names the two keys: `Tab` IC Channels, `Shift+Tab` OOC Channels; a setting turns it off. Enter and Escape get none, since they do what they do everywhere. /tg/ sets the channel with typed prefixes or its say window's channel button; two keys keep the choice visible without a list to wade through. A **slash word** at the start of a message (`/ooc`, `/looc`, `/eng`) sends that one message to that channel without changing the selection. `/vote` is a slash word that sends nothing to a channel: it starts or answers a vote (`round-config.md` §7a), only you read its answer, and it is never spoken aloud. Both are visible: you always see where a message is going before you send it. A line that starts with `*` is an emote (§5a), and the box shows it as one.
+
+**SS13's radio keys** (owner, 2026-12-31). A line that starts with one of these goes to that radio channel, so a player from SS13 can type as they always have. The letters are /tg/'s:
+
+| Key | Channel |
+|---|---|
+| `;` | General |
+| `:h` | Your headset's own department |
+| `:c` | Command |
+| `:s` `:e` `:m` `:n` `:u` `:v` | Security, Engineering, Medical, Science, Supply, Service |
+| `:y` `:t` `:b` | CentCom, Syndicate, Binary |
+
+- **A key works like a slash word:** it sends that one message, leaves the selection alone, and the box shows the channel as soon as the key is typed. A space after it is optional.
+- **`:h` picks Command on a headset with several departments**, the Captain's and the Head of Personnel's, and the first channel on one with none (General on a Civilian's). /tg/'s Head of Personnel gets Service, the one department they have there.
+- **Spaces before a key or a slash word don't count.** The box reads past them as the send does.
+- **Only in character.** While the box is on OOC or LOOC, `;)` is a smile. In character it goes out on General, as in /tg/.
+- **Any other `:`** (`:x`, `:)`) is ordinary speech.
 
 **Voice typing** (owner, 2026-12-10). Hold a key (`V` by default) and speak instead of typing: the game turns the speech into text, as a faster way to write for anyone who doesn't want to stop and type. It stays a way to *write*: everyone else sees an ordinary line, and nobody hears the player's voice. Your speech is turned into text on your own computer and never leaves it. You can keep moving and fighting while you speak, which typing doesn't allow; that is intended. It is off until the player turns it on. A setting decides whether the words go into the compose box to check first, or are sent when the key is let go, always in a normal voice; whispering and shouting need the compose box. Either way Tab and Shift+Tab pick the channel while the key is held, and a chip over your head shows which, so the rule above still holds. /tg/ has no equivalent; this is an SS3D addition.
 
@@ -137,15 +153,16 @@ Every headset is in the game. Most of these jobs aren't yet; each takes its head
 - **CentCom** is for Central Command's visitors, and the heads of staff don't hear it, as in /tg/.
 - **Binary is for robots and the AI**, whose radio is part of them, so they need no headset. They also have General, every department and Command, but not Syndicate or CentCom. /tg/'s silicons share a binary channel and hear the station's too.
 - **Announcements** (§8) reach every headset but the Syndicate's, and robots.
-- **The compose box offers only the channels your headset carries.** A line for a channel it lacks, typed with a slash word or sent after the headset came off, isn't sent, and you're told why. It is never spoken aloud instead: that would give away a private message.
-- **The deafened hear no radio**, announcements included, and miss what was said meanwhile: it isn't in their log either (`health.md` §5a). They can still talk on it.
+- **The compose box offers only the channels your headset carries.** A line for a channel it lacks, typed with a slash word or a radio key (§5) or sent after the headset came off, isn't sent, and you're told why. It is never spoken aloud instead: that would give away a private message.
+- **The radio names you by the ID you present** (`id-access.md` §3), so a stolen card talks as its owner. Without one you are **"Unknown"**: listeners can't see you, so unlike a bubble it doesn't describe your outfit. Robots and the AI go by their own name.
+- **Who hears no speech hears no radio** (§3): the deafened (`health.md` §5a), the unconscious, those in cardiac arrest and the dead, announcements included. What was said meanwhile is missed for good: it isn't in their log either (§9). The deafened can still talk on it.
 - **Ghosts hear every channel and talk on none** (`observer.md` §2).
 
 ## 7. Non-diegetic channels
 
-OOC, LOOC, dead chat, and admin messages get **their own column on the right edge of the screen**, apart from everything in-character: OOC isn't happening in-character at all. One addition (owner, 2026-12-14): a dead chat line also floats as a bubble over the ghost who said it, for the ghosts around it. Ghosts are seen only by ghosts, so the living never see these bubbles, and the line still lands in the column. Where a line appears tells you whether it's happening in the world, before you read a word: the bottom-left feed (§6, §9), subtitles and the action feed at the top (`action-messages.md` §5) are in-character; a line that appears on the right edge never is. Typography alone, in one shared feed, was the earlier answer — space is the stronger signal, and it keeps the in-character history clean for investigation.
+OOC, LOOC, dead chat, and admin messages get **their own column on the right edge of the screen**, apart from everything in-character: OOC isn't happening in-character at all. One addition (owner, 2026-12-14): a dead chat line also floats as a bubble over the ghost who said it, for the ghosts around it. Ghosts are seen only by ghosts, so the living never see these bubbles, and the line still lands in the column. Where a line appears tells you whether it's happening in the world, before you read a word: the bottom-left feed (§6, §9), subtitles and the action feed at the top (`action-messages.md` §5) are in-character; a line that comes up by itself on the right edge never is. Typography alone, in one shared feed, was the earlier answer — space is the stronger signal. Only the history you open yourself holds both, each line with its tag.
 
-**The open column also keeps the action lines** (`action-messages.md` §6), in their own colour and smaller than the talk, as SS13's one chat panel held everything (owner, 2026-12-27). They only join the history there, the newest few of them and fewer in a short panel, so the talk keeps its room: live, they show in the action feed, also when the column is set to always show. The tab reads CHAT for that reason.
+**The open column also keeps what you heard and saw done**, as SS13's one chat panel held everything: speech and radio lines (§9), and the action lines (`action-messages.md` §6; owner, 2026-12-27). They only join the history there. Live, they show over heads, in the feed and in the action feed, also when the column is set to always show. Action lines are in their own colour and smaller than the talk, and the open column shows only the newest few of them, fewer in a short panel, so the talk keeps its room. The tab reads CHAT for that reason.
 
 **The column is quiet when idle.** A new line appears, then fades after a few seconds; with nothing new, the column is empty — minimal chrome, per `main-hud.md` §1 rule 3. A key or hovering the column brings back recent lines to read. A player setting keeps it always visible instead, for those who want it.
 
@@ -153,7 +170,7 @@ OOC, LOOC, dead chat, and admin messages get **their own column on the right edg
 
 **Admin messages can't be missed.** A message from an admin to you persists in the column until you dismiss it, with its own sound. In the open column older lines make way for it, talk included. Server and system notices (a round restarting, a bug-report confirmation) sit in the same column in neutral grey.
 
-Each channel can be **filtered** out of the column, with the buttons on the open column, by a player who'd rather not see it. The same channels also live in the **Chat tab** of the lobby and the Escape menu, for longer reading.
+Each channel can be **filtered** out of the column, with the buttons on the open column, by a player who'd rather not see it; speech, radio and action lines have a button each. The same channels also live in the **Chat tab** of the lobby and the Escape menu, for longer reading.
 
 - **OOC** — out of character, server-wide. **Rate-limited**: a player can't post more than a few messages in a short window, so a playtest's OOC stays readable.
 - **LOOC** — local out of character: reaches players within about **10 m** of the speaker. For "sorry, lagged" and "how do I open this?" without breaking the scene for the whole server.
@@ -176,7 +193,13 @@ Shape, size, position, and icon carry the distinction between modes, not color a
 
 ## 9. History / log
 
-Everything heard gets logged, including muffled lines the player only partially caught — flagged as "(partially heard)" rather than silently dropped, the way a real half-caught sentence would stick with you. Whisper content a player wasn't in range for is not backfilled into their log (they didn't hear it; the presence-only cue is what they get). The history is the **feed's own scrollback**: expand the feed and scroll back through the round, timestamped and filterable by channel, with a rough location tag on local-speech entries — this is where the exact-quote, investigation, and coordination use cases that made SS13's chat box valuable actually live.
+Everything heard gets logged, including muffled lines the player only partially caught — flagged as "(partially heard)" rather than silently dropped, the way a real half-caught sentence would stick with you. Whisper content a player wasn't in range for is not backfilled into their log (they didn't hear it; the presence-only cue is what they get). Nor is anything said while you were deaf or unconscious.
+
+**The history is the chat window.** Open the column at the right edge (§7) and the last things you heard are there, among the out-of-character lines in the order they came. The **Chat tab** of the Escape menu goes further back and gives each line its time. This is where the exact-quote, investigation, and coordination use cases that made SS13's chat box valuable actually live. The feed's own scrollback was the earlier answer. In the playtest both players opened the chat to find what had been said (issue #2099), which is where SS13 keeps it, and one place to read back beats two.
+
+- **A spoken line** is tagged LOCAL, WHISPER or SHOUT, with the name the speaker went by when you heard it: what the ID they presented said, or their look (§3). Reading back never tells more than listening did.
+- **A radio line** has its channel's name and colour, and the name the feed gave its speaker (§6). Lines only you got there, such as a PDA message (`pda.md` §6), are kept with them.
+- **Spoken lines get a rough location tag**, where you heard them.
 
 ## 10. Voice compatibility
 
@@ -199,7 +222,7 @@ Nothing here assumes audio exists. If voice chat gets added later, it runs as an
 | OOC mute | `round-config.md` §2 |
 | Action lines on screen and in the chat window | `action-messages.md` §5–§6 |
 | Announcements | `antagonist-content.md` §6, `round-end.md` |
-| History | The feed's scrollback |
+| History | The chat window and the Chat tab (§7), beside the action lines (`action-messages.md` §6) |
 
 ## 12. Worked examples
 

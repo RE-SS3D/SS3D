@@ -214,6 +214,12 @@ namespace SS3D.Systems.Inventory.Containers
             return pivot != null && pivot.name == PivotName;
         }
 
+        /// <summary>
+        /// <paramref name="child"/> hangs from a display for as long as an item is shown there: the item's grip pivot, or an
+        /// item without a grip. It goes with the item, so nothing may keep hold of it as part of the body.
+        /// </summary>
+        public static bool IsDisplayed(Transform child) => child.name == PivotName || child.TryGetComponent(out Item _);
+
         private const string PivotName = "TempPivotPoint";
 
         /// <inheritdoc />

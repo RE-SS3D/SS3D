@@ -1,8 +1,6 @@
 using SS3D.Core;
 using SS3D.Systems.Entities;
-using SS3D.Systems.Examine;
 using SS3D.Systems.Health;
-using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Vision;
 
 namespace SS3D.Systems.Comms.Emotes
@@ -46,7 +44,7 @@ namespace SS3D.Systems.Comms.Emotes
                 HeardTier = AudibilityTier.Clear,
                 Emote = emote,
                 IsVoiced = voiced,
-                Name = notice == EmoteNotice.Unnamed ? EmoteText.Someone() : NameOf(actor),
+                Name = notice == EmoteNotice.Unnamed ? EmoteText.Someone() : LocalSpeechChipText.ResolveSpeakerName(actor),
                 IsUnnamed = notice == EmoteNotice.Unnamed,
             };
             return true;
@@ -74,10 +72,5 @@ namespace SS3D.Systems.Comms.Emotes
             bool isAware = viewer == null || !viewer.TryGetComponent(out HumanHealthController health) || EmotePerception.IsAware(health.Snapshot);
             return EmotePerception.Judge(viewer == actor, isAware, isSeen, heard);
         }
-
-        /// <summary>The name they present, as examine and action lines give it.</summary>
-        private static string NameOf(Entity actor) => actor.TryGetComponent(out HumanInventory inventory)
-            ? PresentedIdentity.DisplayName(inventory)
-            : LocalSpeechChipText.ResolveSpeakerName(actor);
     }
 }

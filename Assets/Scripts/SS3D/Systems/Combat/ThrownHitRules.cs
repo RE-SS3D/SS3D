@@ -6,8 +6,8 @@ using UnityEngine;
 namespace SS3D.Systems.Combat
 {
     /// <summary>
-    /// What a thrown item does to the body it hits (combat.md §3): a jolt, a push and a thud, all by its weight. It does no
-    /// damage yet (owner, 2026-12-29). Pure, so EditMode tests can check it.
+    /// What a thrown item does to the body it hits (combat.md §3): a little brute, a jolt, a push and a thud, all by its
+    /// weight. Pure, so EditMode tests can check it.
     /// </summary>
     public static class ThrownHitRules
     {
@@ -16,6 +16,12 @@ namespace SS3D.Systems.Combat
 
         /// <summary>The lightest items there are (a pen): the smallest jolt and no push.</summary>
         public const float LightestWeight = 0.1f;
+
+        /// <summary>
+        /// The brute of the heaviest throw: a punch's, and short of a bruise (combat.md §3, "a nuisance and a distraction"). /tg/
+        /// gives each item its own <c>throwforce</c>, 0 for a pen and 13 for a toolbox; here the weight says it.
+        /// </summary>
+        public const float MostBrute = 8f;
 
         /// <summary>The heaviest throw pushes by this share of a shove: between a shot's tenth and a melee blow's third.</summary>
         public const float MostShoveShare = 0.2f;
@@ -29,6 +35,9 @@ namespace SS3D.Systems.Combat
 
         /// <summary>How much of its speed an item keeps when it bounces off someone: it drops at their feet.</summary>
         private const float Bounce = 0.2f;
+
+        /// <summary>Blunt brute before armor, in whole points: none for a pen, 5 for a toolbox.</summary>
+        public static float Brute(float weight) => Mathf.Round(MostBrute * Heft(weight));
 
         /// <summary>The flinch, 0 to 3: a pen is a twitch, a toolbox makes them stumble.</summary>
         public static byte FlinchStrength(float weight) => (byte)Mathf.RoundToInt(3f * Heft(weight));

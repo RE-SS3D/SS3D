@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e83b77c9362559e8e9533c791ee9272c, type: 3}
+  m_Name: AmbrosiaVulgaris
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Botany.PlantSpecies
+  _displayName: Ambrosia vulgaris
+  _potency: 5
+  _yield: 6
+  _maturation: 6
+  _production: 6
+  _lifespan: 60
+  _endurance: 25
+  _instability: 30
+  _weedRate: 1
+  _weedChance: 5
+  _traits: 1
+  _reagents:
+  - ReagentId: aiuri
+    Rate: 0.1
+  - ReagentId: libital
+    Rate: 0.1
+  - ReagentId: lsd
+    Rate: 0.15
+  - ReagentId: vitamin
+    Rate: 0.04
+  - ReagentId: nutriment
+    Rate: 0.05
+  - ReagentId: toxin
+    Rate: 0.1
+  _graftGene: 1
+  _mutations:
+  - {fileID: 11400000, guid: 9e4e06f973e4d7b2d9a8b4c5db72f3cf, type: 2}
+  _wild: 0
+  _stages:
+  - Mesh: {fileID: -5803518787371509985, guid: 528afd959308a2eea80b74169493d63d, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: -2402016054836146925, guid: 528afd959308a2eea80b74169493d63d, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: -7222388701977358693, guid: 528afd959308a2eea80b74169493d63d, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: -4522554890425958871, guid: 528afd959308a2eea80b74169493d63d, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _ripe:
+    Mesh: {fileID: 606386749050564997, guid: 528afd959308a2eea80b74169493d63d, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _dead:
+    Mesh: {fileID: 2817440083565498846, guid: 528afd959308a2eea80b74169493d63d, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _produce: {fileID: 11400000, guid: 7d183071de13a0594b2a069fdff51dc2, type: 2}
+  _seeds: {fileID: 11400000, guid: 78c84cc862e79122c8fca06cefc9b9ea, type: 2}

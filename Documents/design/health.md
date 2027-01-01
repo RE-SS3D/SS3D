@@ -146,7 +146,7 @@ Wound severity is a function of accumulated brute/burn on a given zone, rendered
 
 - **One leg disabled:** a heavy limp.
 - **Both legs disabled:** the body falls and is Downed (§4), whatever its shock, until at least one leg is splinted.
-- **A wounded leg while sprinting:** a hit on a leg that is already at Wound or worse trips a sprinting body, a knockdown (`combat.md` §5). Fleeing on a shot leg is a gamble.
+- **A wounded leg while sprinting:** a hit on a leg that is already at Wound or worse trips a sprinting body, a knockdown (`combat.md` §5), unless it was only a thrown item's (`combat.md` §3). Fleeing on a shot leg is a gamble.
 - **An arm badly wounded:** a brute hit that takes an arm to Severe or worse makes that hand drop what it holds; a weapon held in both hands falls when either arm is hit that hard. Burn doesn't, and a Downed body keeps what it holds (§4). Picking it back up is allowed.
 - **An arm disabled:** it can't hold anything new.
 - **A severe head wound:** a large shock spike and blurred vision. It doesn't knock you out by itself: brain damage from head trauma (§2) covers that.

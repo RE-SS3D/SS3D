@@ -100,7 +100,22 @@ namespace EditorTests
         {
             new PlayerSettingsStore(SettingsPath).Save(new PlayerSettings());
 
-            Assert.That(File.ReadAllText(SettingsPath), Does.Contain("\"Version\": 1"));
+            Assert.That(File.ReadAllText(SettingsPath), Does.Contain("\"Version\": 2"));
+        }
+
+        [Test]
+        public void AWeakCardsOldFileTakesFsr1Once_AndStpPickedAfterwardsStays()
+        {
+            Directory.CreateDirectory(_directory);
+            File.WriteAllText(SettingsPath, "{\"Version\": 1, \"Display\": {\"RenderScale\": 1.0, \"Upscaler\": 0}}");
+            PlayerSettingsStore store = new(SettingsPath, weakCard: true);
+
+            PlayerSettings settings = store.Load();
+            Assert.That(settings.Display.Upscaler, Is.EqualTo(PlayerUpscaler.Fsr1));
+
+            settings.Display.Upscaler = PlayerUpscaler.Stp;
+            store.Save(settings);
+            Assert.That(store.Load().Display.Upscaler, Is.EqualTo(PlayerUpscaler.Stp));
         }
 
         [TestCase("invalid json")]

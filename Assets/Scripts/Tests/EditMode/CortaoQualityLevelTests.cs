@@ -26,6 +26,19 @@ namespace EditorTests
             Assert.That(levels, Is.EqualTo(QualitySettings.names));
         }
 
+        // AO is the largest thing Medium can leave out against High; with it on, the two cost the same.
+        [Test]
+        public void OnlyHighAndUltraRunAo()
+        {
+            CortaoAmbientOcclusionFeature feature = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath)
+                .rendererFeatures.OfType<CortaoAmbientOcclusionFeature>().Single();
+
+            string[] withAo = { "High", "Ultra" };
+            Assert.That(feature.QualityLevels.Where(level => level.Enabled).Select(level => level.Level), Is.EqualTo(withAo));
+            Assert.That(CortaoAmbientOcclusionFeature.DefaultQualityLevels().Where(level => level.Enabled).Select(level => level.Level),
+                Is.EqualTo(withAo));
+        }
+
         [Test]
         public void ResolveLevel_PastTheEndUsesTheLastEntry()
         {

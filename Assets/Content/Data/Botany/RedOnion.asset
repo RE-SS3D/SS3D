@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e83b77c9362559e8e9533c791ee9272c, type: 3}
+  m_Name: RedOnion
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Botany.PlantSpecies
+  _displayName: Red onion
+  _potency: 10
+  _yield: 6
+  _maturation: 3
+  _production: 4
+  _lifespan: 20
+  _endurance: 25
+  _instability: 10
+  _weedRate: 1
+  _weedChance: 1
+  _traits: 0
+  _reagents:
+  - ReagentId: vitamin
+    Rate: 0.04
+  - ReagentId: nutriment
+    Rate: 0.1
+  _graftGene: 1
+  _mutations: []
+  _wild: 0
+  _stages:
+  - Mesh: {fileID: -521535611719127220, guid: 046940d675eaca8fcbf9ecbb77ea011c, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: -1562822747295889553, guid: 046940d675eaca8fcbf9ecbb77ea011c, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: -4390484738974387221, guid: 046940d675eaca8fcbf9ecbb77ea011c, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: -7443803141568359175, guid: 046940d675eaca8fcbf9ecbb77ea011c, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _ripe:
+    Mesh: {fileID: -9112330432302388204, guid: 046940d675eaca8fcbf9ecbb77ea011c, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _dead:
+    Mesh: {fileID: -7038246555520462060, guid: 046940d675eaca8fcbf9ecbb77ea011c, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _produce: {fileID: 11400000, guid: f37db3b3680ee9a5284e5338c6d94285, type: 2}
+  _seeds: {fileID: 11400000, guid: 26a2f811361f0fe4e94e991011a63d01, type: 2}

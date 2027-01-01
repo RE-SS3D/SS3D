@@ -68,6 +68,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             MapEditorSubcategory.FoodAndDrink => "FOOD",
             MapEditorSubcategory.Devices => "DEVICES",
             MapEditorSubcategory.Weapons => "WEAPONS",
+            MapEditorSubcategory.Botany => "BOTANY",
+            MapEditorSubcategory.Containers => "HOLDERS",
             _ => "MISC",
         };
 

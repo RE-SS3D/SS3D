@@ -13,7 +13,7 @@ namespace SS3D.Systems.Inventory.Containers
 
         public ClothType ClothType => _clothType;
 
-        /// <summary>A pair lives on its first side, so the second side stays empty while the first is on the body.</summary>
+        /// <summary>A pair, and an earpiece, lives on its first side, so the second side stays empty while the first is on the body.</summary>
         public bool CanStore(AttachedContainer container, Item item)
         {
             ContainerType firstSide = PairedClothing.FirstSideOf(container.Type);

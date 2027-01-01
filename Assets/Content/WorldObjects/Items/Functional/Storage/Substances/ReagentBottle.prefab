@@ -236,6 +236,7 @@ MonoBehaviour:
     Y: 0
     Z: 0
   _synchronizeRotation: 1
+  _rotationSensitivity: 0.5
   _rotationSnapping:
     X: 0
     Y: 0
@@ -396,8 +397,8 @@ MonoBehaviour:
   _body: {fileID: 0}
   _bodyRange: {x: -0.35, y: 0.35}
   _levels: []
-  _height: {x: -0.0495, y: 0.024200004}
-  _radius: {x: 0.023198215, y: 0.026420187}
+  _height: {x: -0.065, y: 0.0312}
+  _radius: {x: 0.0299, y: 0.0338}
   _fillsFromMouthWhenInverted: 0
 --- !u!33 &8690804874089528105
 MeshFilter:
@@ -470,6 +471,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.ItemHoldStyle
   _style: 5
+  _drunkByHandle: 0
 --- !u!65 &8239003525222141864
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -489,7 +491,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.06443948, y: 0.11, z: 0.06443949}
+  m_Size: {x: 0.083771326, y: 0.14299999, z: 0.08377133}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!114 &7810430105674597960
 MonoBehaviour:

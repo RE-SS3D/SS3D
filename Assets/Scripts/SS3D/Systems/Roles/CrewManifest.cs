@@ -46,6 +46,14 @@ namespace SS3D.Systems.Roles
             return _entries.Count - 1;
         }
 
+        /// <summary>The crew job <paramref name="ckey"/> is listed with; false for someone who isn't on it.</summary>
+        public bool TryGetJob(string ckey, out string job)
+        {
+            bool listed = _rowByCkey.TryGetValue(ckey ?? string.Empty, out int row);
+            job = listed ? _entries[row].Job : null;
+            return listed;
+        }
+
         public void Clear()
         {
             _rowByCkey.Clear();

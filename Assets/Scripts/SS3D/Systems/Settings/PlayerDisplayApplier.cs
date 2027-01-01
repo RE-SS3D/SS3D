@@ -154,6 +154,9 @@ namespace SS3D.Systems.Settings
         public static PlayerDisplaySettings MachineDefaults() =>
             PlayerDisplayPlan.FirstLaunch(SystemInfo.graphicsDeviceName, SystemInfo.graphicsMemorySize);
 
+        /// <summary>See <see cref="PlayerDisplayPlan.IsWeakCard"/>.</summary>
+        public static bool IsWeakCard => PlayerDisplayPlan.IsWeakCard(SystemInfo.graphicsDeviceName, SystemInfo.graphicsMemorySize);
+
         /// <summary>Tier, then frame pacing (each level carries its own vSyncCount), then the URP asset fields.</summary>
         public void ApplyQuality(PlayerDisplaySettings display)
         {

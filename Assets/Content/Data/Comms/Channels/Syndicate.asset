@@ -19,5 +19,6 @@ MonoBehaviour:
   CodeOnlyChannel: 0
   AvailableInCompose: 1
   ComposeOrder: -20
+  ComposeKey: ':t'
   RoleRequiredToUse: 0
   RequiredTraitInHeadset: {fileID: 11400000, guid: ec023d1286ed43c191a8ef9a6f4eece2, type: 2}

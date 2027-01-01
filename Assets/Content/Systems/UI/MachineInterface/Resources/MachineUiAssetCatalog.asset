@@ -253,6 +253,10 @@ MonoBehaviour:
   - {fileID: 7433441132597879392, guid: 5ccf999f5a348b5cba3c141450ec9a00, type: 3}
   - {fileID: 7433441132597879392, guid: c109b55996e99b766ac945222cdaf5d9, type: 3}
   - {fileID: 7433441132597879392, guid: 18953952b936d3e31b09d0b121fda12d, type: 3}
+  _biogeneratorTemplate: {fileID: 9197481963319205126, guid: d5a4d62d16cd7ce568c16019610f89b6, type: 3}
+  _seedExtractorTemplate: {fileID: 9197481963319205126, guid: d8622ba7e5126fe95be3a90129f60562, type: 3}
+  _plantAnalyzerTemplate: {fileID: 9197481963319205126, guid: 764bf96921549f9fa9ce5a92ef9c397f, type: 3}
+  _botanyTemplateStyle: {fileID: 7433441132597879392, guid: a906f13dc4a8b53bd82581218980caeb, type: 3}
   _chemicalHeaterTemplate: {fileID: 9197481963319205126, guid: c5d8e1618350375eabe50f00a15d756a, type: 3}
   _chemMasterTemplate: {fileID: 9197481963319205126, guid: e7aecc9eca20d52ee86f597631be6f5c, type: 3}
   _chemMachinesTemplateStyle: {fileID: 7433441132597879392, guid: 1e8d1c4448f46e93c85c76bbf382083a, type: 3}

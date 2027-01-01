@@ -3428,6 +3428,20 @@ furniture-machines-general-station_computer-name = Computer
 
 furniture-machines-general-station_computer-desc = A computer anyone can use. It has slots for an ID card and a data disk, and gets apps from the Software Hub.
 
+action-feed_trying = { $arg0 } is trying to feed { $arg1 } the { $arg2 }.
+
+action-feed_bite = { $arg0 } feeds { $arg1 } a bite of the { $arg2 }.
+
+action-feed_last_bite = { $arg0 } feeds { $arg1 } the last bite.
+
+action-feed_too_full = They're too full to eat.
+
+action-give_drink_trying = { $arg0 } is trying to give { $arg1 } a drink from the { $arg2 }.
+
+action-give_drink = { $arg0 } gives { $arg1 } a drink from the { $arg2 }.
+
+action-give_drink_no_room = They can't drink any more.
+
 examine-food-bitten = Someone has taken a bite out of it.
 
 items-medical-pill-name = Pill
@@ -3715,6 +3729,22 @@ action-climb_knocked_off = { $arg0 } knocks { $arg1 } off the { $arg2 }!
 action-climb_no_room = There's no room to stand up there.
 
 action-shatters_under = The { $arg1 } shatters under { $arg0 }!
+
+action-equip_nothing = You aren't holding anything to put on.
+
+action-equip_nowhere = There's nowhere to put the { $arg2 }.
+
+action-equip_no_room = The { $arg2 } has no room for it.
+
+action-equip_wont_take = The { $arg2 } won't take that.
+
+action-equip_wont_go = The { $arg2 } won't go there.
+
+action-equip_hand_taken = Your hand isn't free.
+
+action-equip_no_belt = You have no belt to take anything from.
+
+action-equip_no_bag = You have no bag to take anything from.
 
 items-smoking-cigar_butt-name = Cigar Butt
 
@@ -4195,3 +4225,367 @@ items-parts-circuit_boards-bounty_pad-name = Civilian bounty pad circuit board
 items-parts-circuit_boards-bounty_pad-desc = A machine circuit board for building a civilian bounty pad.
 entities-fauna-mulebot-name = MULEbot
 entities-fauna-mulebot-desc = A Multiple Utility Load Effector bot.
+
+items-produce-wheat-name = Wheat
+
+items-produce-wheat-desc = A sheaf of wheat. Bread is the long way round.
+
+items-seeds-wheat-name = Wheat seeds
+
+items-seeds-wheat-desc = A packet of wheat seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-meatwheat-name = Meatwheat
+
+items-produce-meatwheat-desc = Grain that bleeds when you bite it. Not for vegetarians.
+
+items-seeds-meatwheat-name = Meatwheat seeds
+
+items-seeds-meatwheat-desc = A packet of meatwheat seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-seeds-potato-name = Potato seeds
+
+items-seeds-potato-desc = A packet of potato seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-carrot-name = Carrot
+
+items-produce-carrot-desc = Good for the eyes, as everyone's mother says.
+
+items-seeds-carrot-name = Carrot seeds
+
+items-seeds-carrot-desc = A packet of carrot seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-parsnip-name = Parsnip
+
+items-produce-parsnip-desc = A carrot that never got any sun. It tastes faintly of metal.
+
+items-seeds-parsnip-name = Parsnip seeds
+
+items-seeds-parsnip-desc = A packet of parsnip seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-cabbage-name = Cabbage
+
+items-produce-cabbage-desc = A head of cabbage. It keeps the whole department regular.
+
+items-seeds-cabbage-name = Cabbage seeds
+
+items-seeds-cabbage-desc = A packet of cabbage seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-white_beet-name = White beet
+
+items-produce-white_beet-desc = A sugar beet, sweeter than it looks.
+
+items-seeds-white_beet-name = White beet seeds
+
+items-seeds-white_beet-desc = A packet of white beet seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-red_beet-name = Red beet
+
+items-produce-red_beet-desc = Dense, dark red, and it stains everything it touches.
+
+items-seeds-red_beet-name = Red beet seeds
+
+items-seeds-red_beet-desc = A packet of red beet seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-onion-name = Onion
+
+items-produce-onion-desc = Nothing to cry over.
+
+items-seeds-onion-name = Onion seeds
+
+items-seeds-onion-desc = A packet of onion seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-red_onion-name = Red onion
+
+items-produce-red_onion-desc = Purple, whatever the label says.
+
+items-seeds-red_onion-name = Red onion seeds
+
+items-seeds-red_onion-desc = A packet of red onion seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-garlic-name = Garlic
+
+items-produce-garlic-desc = Delicious, but with a potentially overwhelming odour.
+
+items-seeds-garlic-name = Garlic seeds
+
+items-seeds-garlic-desc = A packet of garlic seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-watermelon-name = Watermelon
+
+items-produce-watermelon-desc = It's full of watery goodness.
+
+items-seeds-watermelon-name = Watermelon seeds
+
+items-seeds-watermelon-desc = A packet of watermelon seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-holymelon-name = Holymelon
+
+items-produce-holymelon-desc = The water within this melon has been blessed by some deity that's particularly fond of watermelon.
+
+items-seeds-holymelon-name = Holymelon seeds
+
+items-seeds-holymelon-desc = A packet of holymelon seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-seeds-banana-name = Banana seeds
+
+items-seeds-banana-desc = A packet of banana seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-mimana-name = Mimana
+
+items-produce-mimana-desc = It's an excellent prop for a mime. It leaves you lost for words.
+
+items-seeds-mimana-name = Mimana seeds
+
+items-seeds-mimana-desc = A packet of mimana seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-coffee_bean-name = Giant coffee bean
+
+items-produce-coffee_bean-desc = One of these is a whole pot.
+
+items-seeds-coffee_bean-name = Giant coffee bean seeds
+
+items-seeds-coffee_bean-desc = A packet of giant coffee bean seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-glowshroom-name = Glowshroom
+
+items-produce-glowshroom-desc = This species of mushroom glows in the dark. Eating it is a choice.
+
+items-seeds-glowshroom-name = Glowshroom mycelium
+
+items-seeds-glowshroom-desc = A dish of glowshroom mycelium. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-glowcap-name = Glowcap
+
+items-produce-glowcap-desc = A hotter, brighter cousin of the glowshroom.
+
+items-seeds-glowcap-name = Glowcap mycelium
+
+items-seeds-glowcap-desc = A dish of glowcap mycelium. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-shadowshroom-name = Shadowshroom
+
+items-produce-shadowshroom-desc = This species of mushroom emits shadow instead of light.
+
+items-seeds-shadowshroom-name = Shadowshroom mycelium
+
+items-seeds-shadowshroom-desc = A dish of shadowshroom mycelium. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-plump_helmet-name = Plump helmet
+
+items-produce-plump_helmet-desc = Plump, soft, and s-so inviting. Dwarves swear by it.
+
+items-seeds-plump_helmet-name = Plump helmet mycelium
+
+items-seeds-plump_helmet-desc = A dish of plump helmet mycelium. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-reishi-name = Reishi
+
+items-produce-reishi-desc = A special fungus known for its medicinal and stress relieving properties.
+
+items-seeds-reishi-name = Reishi mycelium
+
+items-seeds-reishi-desc = A dish of reishi mycelium. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-ambrosia_vulgaris-name = Ambrosia vulgaris
+
+items-produce-ambrosia_vulgaris-desc = This is a plant containing various healing chemicals, and some that aren't.
+
+items-seeds-ambrosia_vulgaris-name = Ambrosia vulgaris seeds
+
+items-seeds-ambrosia_vulgaris-desc = A packet of ambrosia vulgaris seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-ambrosia_deus-name = Ambrosia deus
+
+items-produce-ambrosia_deus-desc = Eating this makes you feel immortal!
+
+items-seeds-ambrosia_deus-name = Ambrosia deus seeds
+
+items-seeds-ambrosia_deus-desc = A packet of ambrosia deus seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-ambrosia_gaia-name = Ambrosia gaia
+
+items-produce-ambrosia_gaia-desc = Eating this makes you immortal, or so the weeds around it seem to think.
+
+items-seeds-ambrosia_gaia-name = Ambrosia gaia seeds
+
+items-seeds-ambrosia_gaia-desc = A packet of ambrosia gaia seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-cannabis-name = Cannabis
+
+items-produce-cannabis-desc = Recently legalized in most galaxies.
+
+items-seeds-cannabis-name = Cannabis seeds
+
+items-seeds-cannabis-desc = A packet of cannabis seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-lifeweed-name = Lifeweed
+
+items-produce-lifeweed-desc = A rare strain that mends the smoker.
+
+items-seeds-lifeweed-name = Lifeweed seeds
+
+items-seeds-lifeweed-desc = A packet of lifeweed seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-deathweed-name = Deathweed
+
+items-produce-deathweed-desc = Looks like a bad time, smells like almonds.
+
+items-seeds-deathweed-name = Deathweed seeds
+
+items-seeds-deathweed-desc = A packet of deathweed seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-produce-omega_weed-name = Omega weed
+
+items-produce-omega_weed-desc = You feel dizzy looking at it. What the hell?
+
+items-seeds-omega_weed-name = Omega weed seeds
+
+items-seeds-omega_weed-desc = A packet of omega weed seeds. Plant it in a hydroponics tray or a dirt mound.
+
+items-tools-cultivator-name = Cultivator
+
+items-tools-cultivator-desc = It's used for removing weeds or scratching your back.
+
+items-tools-spade-name = Spade
+
+items-tools-spade-desc = A small tool for digging and moving dirt.
+
+items-tools-secateurs-name = Secateurs
+
+items-tools-secateurs-desc = It's a tool for cutting grafts off plants.
+
+items-tools-gene_shears-name = Botanogenetic plant shears
+
+items-tools-gene_shears-desc = A high tech, high fidelity pair of plant shears, capable of cutting genetic traits out of a plant.
+
+items-tools-plant_graft-name = Plant graft
+
+items-tools-plant_graft-desc = A carefully cut graft off of a freshly grown plant. Plant it in an empty tray, or graft it onto a growing plant to pass on its traits.
+
+items-storage-bottle_e_z_nutriment-name = Bottle of E-Z-Nutrient
+
+items-storage-bottle_e_z_nutriment-desc = Contains a fertilizer that causes minor gains in potency and yield.
+
+items-storage-bottle_left4_zed-name = Bottle of Left 4 Zed
+
+items-storage-bottle_left4_zed-desc = Contains a fertilizer that makes a plant's genes unstable.
+
+items-storage-bottle_robust_harvest-name = Bottle of Robust Harvest
+
+items-storage-bottle_robust_harvest-desc = Contains a fertilizer that increases the yield of a plant while gradually preventing mutations.
+
+items-storage-bottle_weed_killer-name = Bottle of weed killer
+
+items-storage-bottle_weed_killer-desc = Contains a herbicide.
+
+items-storage-bottle_pest_killer-name = Bottle of pest spray
+
+items-storage-bottle_pest_killer-desc = Contains a pesticide.
+
+furniture-machines-botany-hydroponics_tray-name = Hydroponics tray
+
+furniture-machines-botany-hydroponics_tray-desc = A tray of water and nutriment with a lamp over it. It wants power.
+
+furniture-machines-botany-dirt_mound-name = Dirt mound
+
+furniture-machines-botany-dirt_mound-desc = A pile of dirt. It looks fertile.
+
+examine-botany-empty = Nothing is planted in it.
+
+examine-botany-grows = { $arg0 } grows in it.
+
+examine-botany-dead = The { $arg0 } in it is <k=warn>dead</k>.
+
+examine-botany-ready = It is <k=good>ready to harvest</k>.
+
+examine-botany-unhealthy = It looks <k=warn>unhealthy</k>.
+
+examine-botany-water = Water: <k=amount>{ $arg0 }</k> of { $arg1 }.
+
+examine-botany-nutriment = Nutriment: <k=amount>{ $arg0 }</k> of { $arg1 }.
+
+examine-botany-weeds = It is <k=warn>full of weeds</k>.
+
+examine-botany-pests = It is <k=warn>full of tiny worms</k>.
+
+examine-botany-toxic = It is <k=warn>toxic</k>.
+
+action-eat_bite = { $arg0 } takes a bite of the { $arg2 }.
+
+action-eat_last_bite = { $arg0 } finishes eating.
+
+action-too_full = You're too full to eat.
+
+action-hunger_slight = You feel a little hungry.
+
+action-hunger_moderate = You are hungry. Your legs feel heavy.
+
+action-hunger_very = You are starving. You can barely keep up.
+
+action-hunger_gone = You no longer feel hungry.
+
+action-hunger_full = You are full.
+
+action-assembly_too_many_bots = The station can't run any more bots.
+
+action-floor_needs_wrench = Rods hold this floor down. A wrench would undo them.
+
+action-cable_cut = { $arg0 } starts cutting the { $arg1 }.
+
+action-cable_read = { $arg0 }
+
+action-botany_planted = { $arg0 } plants seeds in the { $arg1 }.
+
+action-botany_harvested = { $arg0 } harvests from the { $arg1 }.
+
+action-botany_harvested_nothing = You fail to harvest anything useful.
+
+action-botany_cleared_dead = { $arg0 } removes the dead plant from the { $arg1 }.
+
+action-botany_weeded = { $arg0 } uproots the weeds in the { $arg1 }.
+
+action-botany_dug_out = { $arg0 } digs out the { $arg1 }'s plant.
+
+action-botany_composted = { $arg0 } composts produce in the { $arg1 }.
+
+action-botany_tray_full = There's no room for that in the { $arg2 }.
+
+action-botany_graft_cut = { $arg0 } cuts a graft from the plant in the { $arg1 }.
+
+action-botany_graft_joined = { $arg0 } grafts a cutting onto the plant in the { $arg1 }.
+
+action-botany_gene_cut = { $arg0 } trims a gene from the plant in the { $arg1 }.
+
+action-botany_seeds_made = { $arg0 } feeds produce into the { $arg1 }, which keeps its seeds.
+
+action-botany_hopper_full = The { $arg2 } is full.
+
+action-botany_loaded = { $arg0 } puts produce in the { $arg1 }.
+
+furniture-machines-botany-seed_extractor-name = Seed extractor
+
+furniture-machines-botany-seed_extractor-desc = Extracts and bags seeds from produce.
+
+furniture-machines-botany-biogenerator-name = Biogenerator
+
+furniture-machines-botany-biogenerator-desc = Converts plants into biomass, which can be used to construct useful items.
+
+items-tools-plant_analyzer-name = Plant analyzer
+
+items-tools-plant_analyzer-desc = A scanner used to evaluate a plant's various areas of growth, and genetic traits. Use it on a tray, seeds or produce.
+
+furniture-machines-vendors-vendor_mega_seed-name = MegaSeed Servitor
+
+furniture-machines-vendors-vendor_mega_seed-desc = When you need seeds fast! It also stocks what makes them grow.
+
+action-botany_seeds_stored = { $arg0 } puts seeds in the { $arg1 }.
+
+items-tools-plant_bag-name = Plant bag
+
+items-tools-plant_bag-desc = A bag for produce, seeds and grafts. Harvest a tray with it in hand and the crop goes straight in.
+
+action-botany_bag_emptied = { $arg0 } empties a bag into the { $arg1 }.
+
+action-botany_bag_nothing = There's nothing in the bag for the { $arg2 }.
+
+action-botany_graft_planted = { $arg0 } plants a cutting in the { $arg1 }.

@@ -279,37 +279,50 @@ namespace SS3D.Tests
             Assert.Less(drawn.FastestTurn, 400f, $"It never snaps round ({drawn.Fastest})");
         }
 
+        /// <summary>At 8 frames a second several ticks pass between two physics steps, as on a server that falls behind.</summary>
         [UnityTest]
-        public IEnumerator ThreeCarp_GoForOnePerson_WithoutPilingUp()
+        public IEnumerator ThreeCarp_GoForOnePerson_WithoutPilingUp([Values(-1, 8)] int framesPerSecond)
         {
-            Teleport(Body, new Vector3(ScenarioAtmos.MainRoom.xMin, Body.transform.position.y, ScenarioAtmos.MainRoom.yMax - 1));
-            Entity dummy = SpawnDummy(new Vector3(0f, Body.transform.position.y, 0f));
-            NpcActor[] carp = new NpcActor[3];
-            int[] bites = new int[3];
-            for (int i = 0; i < carp.Length; i++)
+            int before = UnityEngine.Application.targetFrameRate;
+            int vSync = QualitySettings.vSyncCount;
+            QualitySettings.vSyncCount = 0;
+            UnityEngine.Application.targetFrameRate = framesPerSecond;
+            try
             {
-                int mine = i;
-                carp[i] = SpawnCarp(new Vector3(0f, 0f, ScenarioAtmos.MainRoom.yMin));
-                carp[i].BiteStarted += () => bites[mine]++;
-            }
-
-            yield return Hold(2f);
-            float closest = float.PositiveInfinity;
-            for (float t = 0f; t < 4f; t += Time.deltaTime)
-            {
+                Teleport(Body, new Vector3(ScenarioAtmos.MainRoom.xMin, Body.transform.position.y, ScenarioAtmos.MainRoom.yMax - 1));
+                Entity dummy = SpawnDummy(new Vector3(0f, Body.transform.position.y, 0f));
+                NpcActor[] carp = new NpcActor[3];
+                int[] bites = new int[3];
                 for (int i = 0; i < carp.Length; i++)
                 {
-                    for (int j = i + 1; j < carp.Length; j++)
-                    {
-                        closest = Mathf.Min(closest, Vector3.Distance(carp[i].transform.position, carp[j].transform.position));
-                    }
+                    int mine = i;
+                    carp[i] = SpawnCarp(new Vector3(0f, 0f, ScenarioAtmos.MainRoom.yMin));
+                    carp[i].BiteStarted += () => bites[mine]++;
                 }
 
-                yield return null;
-            }
+                yield return Hold(2f);
+                float closest = float.PositiveInfinity;
+                for (float t = 0f; t < 4f; t += Time.deltaTime)
+                {
+                    for (int i = 0; i < carp.Length; i++)
+                    {
+                        for (int j = i + 1; j < carp.Length; j++)
+                        {
+                            closest = Mathf.Min(closest, Vector3.Distance(carp[i].transform.position, carp[j].transform.position));
+                        }
+                    }
 
-            Assert.Greater(closest, 0.8f, "Spawned on one spot, they spread out and stay apart");
-            Assert.GreaterOrEqual(bites.Count(b => b > 0), 2, $"They go round each other to bite ({string.Join(", ", bites)})");
+                    yield return null;
+                }
+
+                Assert.Greater(closest, 0.8f, "Spawned on one spot, they spread out and stay apart");
+                Assert.GreaterOrEqual(bites.Count(b => b > 0), 2, $"They go round each other to bite ({string.Join(", ", bites)})");
+            }
+            finally
+            {
+                UnityEngine.Application.targetFrameRate = before;
+                QualitySettings.vSyncCount = vSync;
+            }
         }
 
         [UnityTest]

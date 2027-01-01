@@ -55,6 +55,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 02514b7a3197f26b8a6e2838e744ce93
+    m_Address: SeedsReishi
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 02fea510945c501f896bb77fef323bac
     m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/HeadOfSecurityPDA.prefab
     m_ReadOnly: 0
@@ -197,6 +202,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0aa92b8443a89b7db9c67cc91ffe857e
     m_Address: Assets/Content/WorldObjects/Structures/Doors/MedicalAirlockGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0ac7f0574cc93f69ead23ab195c9f95c
+    m_Address: OmegaWeed
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -405,6 +415,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1629c85903be8f0e2a6394b053e2fc22
+    m_Address: SeedsOnion
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 162e188d33a82b440a239f20901c716a
     m_Address: Assets/Content/WorldObjects/Items/Consumable/Chemical/Medications/BurnPatch.prefab
     m_ReadOnly: 0
@@ -450,8 +465,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 19719595de1cbeb979c05c0b403bde63
+    m_Address: Onion
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1a5bea9e0cd123d6a867605daa29899a
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerHOS.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1a89aaaa4ab06f92f9160bf3ad7d79e6
+    m_Address: SeedsAmbrosiaGaia
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -540,6 +565,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1d0087ad00d7dac0ea5d74e895944693
+    m_Address: SeedsHolymelon
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1d2cf546d53e3fe4c9103007427aaec7
     m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Boombox.prefab
     m_ReadOnly: 0
@@ -615,8 +645,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 223fcc4e5a6d46609b51134d6a295ca4
+    m_Address: SeedsBanana
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2332a158259900e4f8a237fa8daff266
     m_Address: Assets/Content/WorldObjects/Items/Consumable/Chemical/Medications/MedicalPatch.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 233dcc3bf5153ebaba0648ca183b04bd
+    m_Address: SeedsCannabis
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -685,6 +725,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 26215c3e91b4565e4ae7708e0361dea9
+    m_Address: Cultivator
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ba3502476419f4e338ae0bb164945860
     m_Address: Clipboard
     m_ReadOnly: 0
@@ -745,13 +790,28 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 28716740d085ea39fb5901b8580ef1aa
+    m_Address: SeedsParsnip
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 28b51865c4d37d44894c55b2f6782ac6
     m_Address: PaperBundle
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 28ec51a9667068f639f7004383b9f524
+    m_Address: Wheat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2966f1e1972793147b5d25cf6df3270a
     m_Address: ChateauDeBatonPremiumCognac
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 29de9d0a1ec46b48a97b07564e1cbefd
+    m_Address: Glowshroom
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -772,6 +832,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2a63163a4db141744a802f3ff67087db
     m_Address: Assets/Content/WorldObjects/Items/Functional/Identification/SecurityPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2a7b3f88ac5b5bdb09241f3e61936ccc
+    m_Address: DirtMound
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -815,6 +880,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2cb035f57ec90e29eb8220cda2fff754
+    m_Address: Cannabis
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2cedcc646417be640bbafeb1833472b0
     m_Address: M16A1
     m_ReadOnly: 0
@@ -822,6 +892,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2d476f22ee8d77e83b0e825c2ffdb56a
     m_Address: Assets/Content/WorldObjects/Structures/Doors/EngineeringAirlockDouble.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2d56367d1cc61106c8ed3b05efe877f7
+    m_Address: GeneShears
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -837,6 +912,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2d8143acb6f65dc2a5a6d2ad61867ae0
     m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/LibrarianPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2db982f817d92913bb7de335ba7cad9e
+    m_Address: RedBeet
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -862,6 +942,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2eb0bc26adcdc7c46a86040fb1710803
     m_Address: ChemicalHeater
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2f04e2d645d68de03b21f9166a88af3d
+    m_Address: Glowcap
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -905,6 +990,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 30bbe32be024686c6a48cba4d7403171
+    m_Address: PlantAnalyzer
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 30dd11872092fbff1aac7f0475c07bbc
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerReinforced.prefab
     m_ReadOnly: 0
@@ -917,6 +1007,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3133961f6b645ab7a46fb24918ca40aa
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterERPNo.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 317dd3bb7571eed2db3cb837b5155c9e
+    m_Address: Biogenerator
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 319921a651822ba36ae41899ab2fa0ef
+    m_Address: SeedsRedOnion
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -952,6 +1052,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3338069aeb4d4cca1940eb0ddd2a4291
     m_Address: Assets/Content/WorldObjects/Structures/Doors/CommandAirlockGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 33757e960d7d48dedacb8006508a7159
+    m_Address: BottleWeedKiller
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1017,6 +1122,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 38dba02ec474eb24f91088dd84a7de58
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/QuadraticCapacitor.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 38e068f6ae07db5b6a2e8f3b583c7d22
+    m_Address: SeedsCabbage
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1250,6 +1360,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 483b5429d56e36e018f4a0c328bec802
+    m_Address: SeedsDeathweed
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 48efd00c91c310e4bb965d025c63b3ba
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/AtmosPipesSurface.prefab
     m_ReadOnly: 0
@@ -1267,6 +1382,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 499e3d97c8acb584589c54c7a1a838b7
     m_Address: PackageWrapper
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 49a2e18f1b40448e0811102f8259c7aa
+    m_Address: SeedsCarrot
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1302,6 +1422,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4afde6296256106e6a85c6c5b574b6ca
     m_Address: ShoeWorkBoots
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4ba6535ed62902af6bdc0acfc1f79787
+    m_Address: SeedsGlowcap
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1420,6 +1545,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5129521da537ee095a9195866206b647
+    m_Address: Cabbage
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 52003a6b5233e43fca012e400adbeea6
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosValveDigital.prefab
     m_ReadOnly: 0
@@ -1437,6 +1567,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5397a8874d365524877405bdb13ba7e8
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterSafe.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 53999a45932bb458cbefd9278e98da9e
+    m_Address: PlumpHelmet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 544db00631b4ddebda5d1382fa2d6771
+    m_Address: Mimana
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1685,6 +1825,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6163ca758605a80638abdc3ef4930249
+    m_Address: AmbrosiaVulgaris
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 61694d340b7f90adda425df08c72243a
     m_Address: GloveSyndicate
     m_ReadOnly: 0
@@ -1732,6 +1877,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 64963df29d853dae7bf5ad269a6ff64f
     m_Address: Assets/Content/WorldObjects/Structures/Doors/SecurityAirlockDoubleGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6503a7fa1670c674fa5907f1379ef2dc
+    m_Address: RedOnion
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1795,6 +1945,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 696d7b2648899e45698d799e8e78a327
+    m_Address: SeedsMeatwheat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 69fe133b6a82a8b44b3509a10cb3bc3c
     m_Address: GloveLatex
     m_ReadOnly: 0
@@ -1802,6 +1957,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6a0b358f9919f994ab2fa1b11ea92d2d
     m_Address: LightBoxTubes
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6a47e2c3c535661719e3a03c84ca3c33
+    m_Address: SeedsAmbrosiaDeus
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1880,6 +2040,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6e3c23ba442d2d8bdbf34a6adc01ceca
+    m_Address: Secateurs
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6e5eb55f1bdb70eefba047eaa48efb2f
     m_Address: Assets/Content/WorldObjects/Structures/Doors/CivillianAirlockGlass.prefab
     m_ReadOnly: 0
@@ -1915,6 +2080,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 70c5b2665452d9ea9905a1f7ebb436e3
+    m_Address: SeedsCoffeeBean
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 70c6614741c545b139266e90818692d3
     m_Address: Assets/Content/WorldObjects/Structures/Doors/ChemistryAirlockDouble.prefab
     m_ReadOnly: 0
@@ -1942,6 +2112,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7320244963cc5fe19090637b45cf9cb4
     m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/ChiefMedicalOfficerPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 73f8e5747ec2b96dfa82df11628d45f4
+    m_Address: Holymelon
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1992,6 +2167,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 764a8843a9b752e6b026522578782dda
     m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/JanitorPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 766722f6042d99bf9b38f481bea5c5fb
+    m_Address: WhiteBeet
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2085,6 +2265,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7cdcf7eb13a5858a8b7cf1acd0db6940
+    m_Address: Spade
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7d1e2b56de0d5b6ca335d305e9b3cf7d
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterGreyTide.prefab
     m_ReadOnly: 0
@@ -2145,6 +2330,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 81c18d98051c53ad7913cd2819087cb8
+    m_Address: AmbrosiaGaia
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 81faf4debf00a0a478b924176f48d011
     m_Address: Assets/Content/WorldObjects/Items/Clothing/ShoeHiTops.prefab
     m_ReadOnly: 0
@@ -2160,6 +2350,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 825a0f419681287de927751ffe705806
+    m_Address: Reishi
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 829e74fee2b909242821055cc2b096e0
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Medical/ChemicalDispenser.prefab
     m_ReadOnly: 0
@@ -2172,6 +2367,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8328ba8c24e102b4c8ffcb4de66ee796
     m_Address: EngineerHardsuitHelmet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 837da05bb98f5b0b98921bc8107303fc
+    m_Address: SeedsMimana
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2300,6 +2500,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8aa6fddca2dae4f81816adb8d179cb33
+    m_Address: AmbrosiaDeus
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8ae2f499d25bfcd41bf26b735c852ab1
     m_Address: Assets/Content/WorldObjects/Furniture/Flora/PottedPlants/PlantExotic.prefab
     m_ReadOnly: 0
@@ -2370,6 +2575,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8f02ae9cb9fdfa1c8a54bcdc6b4e0dd3
+    m_Address: HydroponicsTray
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8f6164375bf37b8eb808a806323104ea
     m_Address: Assets/Content/WorldObjects/Structures/Walls/SteelGirderPlated.prefab
     m_ReadOnly: 0
@@ -2382,6 +2592,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8f8c9b43b65c25583a9388f9abd3bcbc
     m_Address: BackpackMedical
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8fa97888152a47479b50db939aba12a6
+    m_Address: Watermelon
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2535,6 +2750,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 974d2a479a13f0ec189e1f3b0dcb07ac
+    m_Address: PlantGraft
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 976b4c775f1c32343b3f6af0c1e4bb3b
     m_Address: MedicalBelt
     m_ReadOnly: 0
@@ -2610,6 +2830,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9b3fd490b549a58b6af0b5cad5086d28
+    m_Address: SeedsOmegaWeed
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9b8a1328991fc2846bc55a3d9a82e5c0
     m_Address: Assets/Content/WorldObjects/Structures/Floors/Tiles/Carpet/FancyCarpetRed.prefab
     m_ReadOnly: 0
@@ -2680,6 +2905,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9eaf5865d3a4ff2539598f05756945c4
+    m_Address: SeedsPlumpHelmet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9f028e95d4196b141acf363c01d24806
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Generic/SlotMachine.prefab
     m_ReadOnly: 0
@@ -2687,6 +2917,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9f3789116928440283f9e1b7e504c5c6
     m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetScience.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9f894f3288e9a35e0bd5c5f5fa0b6c96
+    m_Address: Garlic
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2760,6 +2995,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a357fe3f47cdc7cfcb9fc56b8d73a6f6
+    m_Address: BottlePestKiller
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a374d5c1f2179e941858d3a238d40b13
     m_Address: Assets/Content/WorldObjects/Structures/Doors/CommandAirlockDoubleGlass.prefab
     m_ReadOnly: 0
@@ -2790,6 +3030,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a4b0060d96b1e8540aa389798b9664bd
+    m_Address: BottleLeft4Zed
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a4cb5785bd46f1156831fd6d142fcb01
+    m_Address: BottleRobustHarvest
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a4cdaa01c2e4e802585967ddf6aa83ed
     m_Address: LightTube
     m_ReadOnly: 0
@@ -2802,6 +3052,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a66f399e85c1d7507adff7b7cbc1c6ee
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerMining.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a6b125b33896d26caa115160a4ace64b
+    m_Address: Deathweed
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2862,6 +3117,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a8b265034e3f79344a6067b406e1bff6
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanOrgans/HumanLungRight.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a8e1586aee8b5e4929db7c9c9a4dbba2
+    m_Address: PlantBag
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2970,6 +3230,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: af58a5342bbc37527a976b969b93d2e7
+    m_Address: CoffeeBean
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: af9e58dfcf671fe40952f7e17e8547d0
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardSleeper.prefab
     m_ReadOnly: 0
@@ -3070,6 +3335,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b8c4c1bf3dca197a4896ac11ed69ad18
+    m_Address: SeedsWheat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b9397907f043e4947a499b39a8e7fc6e
     m_Address: DisposalConstruct
     m_ReadOnly: 0
@@ -3165,6 +3435,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bcadf744115bbb440bd0788290f46bbf
+    m_Address: SeedsPotato
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bd7ad32b91d28fe40b10bd40d4c6ec77
     m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridShuttleWall.prefab
     m_ReadOnly: 0
@@ -3172,6 +3447,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bdeac5e9a27546348a584caa74f00ec7
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/MachineFrame.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bdffcadb61bb078d5b3c01061cbb8192
+    m_Address: Shadowshroom
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3277,6 +3557,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c446f01d813343950a82b2a2ea9fd87f
     m_Address: RadiationHood
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c4e248309c296285d8d4a27698f18914
+    m_Address: Lifeweed
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3450,6 +3735,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d0ab0ff3c422be8e79fd8d4aada04e00
+    m_Address: SeedsGarlic
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d11b220aeb637214fb12d3e9365aa639
     m_Address: DukePurpleTea
     m_ReadOnly: 0
@@ -3492,6 +3782,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d2ba589012165bb68b17535f016e086d
     m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/ClownPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d2f8c69b3fe86f518ad64c81c47456ae
+    m_Address: SeedsGlowshroom
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3565,6 +3860,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d8423b7cae95068f9ae1e85d4349be27
+    m_Address: SeedsAmbrosiaVulgaris
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d8615ee7a59d23b5fb0346331a71d49a
     m_Address: TeslaCoil
     m_ReadOnly: 0
@@ -3577,6 +3877,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d8b0c8d1ddcdeb24d9763054c103c9fe
     m_Address: Assets/Content/WorldObjects/Items/Functional/Identification/IDCard.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d90b73355c0205731bd9242f3c93f555
+    m_Address: SeedsLifeweed
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3710,6 +4015,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: df8c971b9488f442985b593833405637
+    m_Address: Meatwheat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: dfa91ce16da58db51a581de402754080
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerWardrobeOrange.prefab
     m_ReadOnly: 0
@@ -3747,6 +4057,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e1609c0dca7c46c49aa37bd35305ffc4
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/QuadUltraHighPowerMicroLaser.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e17139126535fdcebb5a459581c03b7b
+    m_Address: SeedsWatermelon
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3812,6 +4127,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e52eaa88b50e60ffe9ea8ce480f2268a
     m_Address: Assets/Content/WorldObjects/Structures/Doors/VirologyAirlockDoubleGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e5a24e3f423bd92a6b62fd4295ca2499
+    m_Address: SeedExtractor
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -4020,6 +4340,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f128ff38d52e3250ab8154cc39eddcdc
+    m_Address: Parsnip
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f1843ca9e10580394afd52efd19803db
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerWardrobeWhite.prefab
     m_ReadOnly: 0
@@ -4040,6 +4365,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f3b51506556e9c52383284b4d840b6ea
+    m_Address: SeedsWhiteBeet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f35e540c188707b4daf41144b129da1a
     m_Address: TonerCartridge
     m_ReadOnly: 0
@@ -4052,6 +4382,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f4aa7acbb13f64e4590bf2c7bcc955e6
     m_Address: CargoPad
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f540f13bf2e9d23e9b5c5f9ecbec9765
+    m_Address: Carrot
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -4080,6 +4415,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f676a94cb95897b6f9d29006b1b2624a
+    m_Address: VendorMegaSeed
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f71edbe17e151c82aad1ec265ffa9d23
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/Devices/AtmosInjector.prefab
     m_ReadOnly: 0
@@ -4102,6 +4442,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f9624bdac92a5f938d69a034678532cb
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterSpaceRight.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f9754866f2de105caabfb2ecb4675c5e
+    m_Address: SeedsRedBeet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f9d2a8f37297d1f71b92ec4ebc9d67fb
+    m_Address: BottleEZNutriment
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -4162,6 +4512,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fdaaabc96a55d824a86a3636906240c1
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Horizontal/PosterHorizontal.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fe183e74cf530ef0da568ccefebe9e9f
+    m_Address: SeedsShadowshroom
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

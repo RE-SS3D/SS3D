@@ -2,6 +2,7 @@ using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Rounds;
+using SS3D.Systems.Screens;
 using SS3D.Systems.Tile;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -118,7 +119,29 @@ namespace SS3D.Systems.SpaceSky
                 RenderSettings.skybox = _material;
             }
 
-            UpdateExposure();
+            TileMap map = SubSystems.TryGet(out TileSubSystem tiles) ? tiles.CurrentMap : null;
+            UpdateEmptyWorld(map);
+            UpdateExposure(tiles, map);
+        }
+
+        /// <summary>
+        /// Between rounds no station is loaded and the lobby covers a view of nothing but sky, drawn over the whole screen
+        /// and then blurred. It cost an integrated GPU 25 ms a frame, so the sky goes plain and the camera skips occlusion.
+        /// </summary>
+        private void UpdateEmptyWorld(TileMap map)
+        {
+            RoundState round = SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.CurrentRoundState : RoundState.Stopped;
+            bool hasCamera = SubSystems.TryGet(out PlayerCameraSubSystem playerCamera);
+            bool empty = EmptyWorldRule.IsEmpty(round, map?.ChunkCount ?? 0, hasCamera && playerCamera.HasBody);
+            if (_material != null)
+            {
+                SpaceSkyMaterial.SetPlain(_material, empty && !IsPreviewing);
+            }
+
+            if (hasCamera)
+            {
+                playerCamera.SetWorldEmpty(empty);
+            }
         }
 
         private void HandleActiveSceneChanged(Scene previous, Scene next)
@@ -153,9 +176,8 @@ namespace SS3D.Systems.SpaceSky
             Publish();
         }
 
-        private void UpdateExposure()
+        private void UpdateExposure(TileSubSystem tiles, TileMap map)
         {
-            TileMap map = SubSystems.TryGet(out TileSubSystem tiles) ? tiles.CurrentMap : null;
             if (map == null)
             {
                 ClearLight();

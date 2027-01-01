@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 5933309638403087119}
   - component: {fileID: 1970998814711030603}
   - component: {fileID: 5785968219481845456}
+  - component: {fileID: 231926321843019956}
   m_Layer: 0
   m_Name: DualGridGlassPanelWindow
   m_TagString: Untagged
@@ -427,3 +428,15 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1.995, z: 1}
   m_Center: {x: 0, y: 0.9975, z: 0}
+--- !u!114 &231926321843019956
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3591147544166670882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3d6f666c7124d2e8af312a8efb8c3e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.KnockableGlass

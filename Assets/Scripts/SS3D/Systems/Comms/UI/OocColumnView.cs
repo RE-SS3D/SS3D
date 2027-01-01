@@ -10,7 +10,7 @@ namespace SS3D.Systems.Comms.UI
 {
     /// <summary>
     /// The chat column on the HUD layer (comms.md §7): draws what <see cref="OocColumnModel"/> collects, the
-    /// out-of-character channels and, recalled, the action lines the player saw.
+    /// out-of-character channels and, recalled, what the player heard and saw done.
     /// Lines stack from a small CHAT tab, the one piece always on screen, toward the middle of the screen: above the tab
     /// on the lower half, below it on the upper half, against the tab's outer side. New and recalled lines grow the same
     /// way, so nothing under the pointer jumps. Hovering the tab or a showing line opens the panel: a frame a little
@@ -45,6 +45,8 @@ namespace SS3D.Systems.Comms.UI
             (OocColumnFilter.Looc, "LOOC", "looc"),
             (OocColumnFilter.Dead, "DEAD", "dead"),
             (OocColumnFilter.Admin, "ADMIN", "admin"),
+            (OocColumnFilter.Local, "LOCAL", "local"),
+            (OocColumnFilter.Radio, "RADIO", "radio"),
             (OocColumnFilter.Action, "ACTION", "action"),
         };
 
@@ -52,6 +54,7 @@ namespace SS3D.Systems.Comms.UI
         private static readonly Dictionary<string, string> ChannelIcons = new()
         {
             ["ooc"] = "chat", ["looc"] = "users", ["dead"] = "ghost", ["admin"] = "badge", ["action"] = "hand",
+            ["local"] = "speech", ["radio"] = "radio",
         };
 
         private readonly StyleSheet _styleSheet;
@@ -736,7 +739,15 @@ namespace SS3D.Systems.Comms.UI
             VisualElement content = new() { pickingMode = PickingMode.Ignore };
             content.AddToClassList("ooc-line__content");
             string tag = message.IsSystem ? "SERVER" : OocChatFormat.Tag(message);
-            VisualElement header = Group("ooc-line__header", Group("ooc-line__tag", Icon(IconFor(message, tag)), Text(tag, "ooc-line__tag-label")));
+            VisualElement icon = Icon(IconFor(message, tag));
+            Label tagLabel = Text(tag, "ooc-line__tag-label");
+            if (message.Channel == OocChannel.Radio)
+            {
+                CommsFeedView.TintLine(row, icon, message.RadioColour);
+                CommsFeedView.TintText(tagLabel, CommsFeedView.AsText(message.RadioColour));
+            }
+
+            VisualElement header = Group("ooc-line__header", Group("ooc-line__tag", icon, tagLabel));
             string name = OocChatFormat.SenderName(message);
             if (name.Length > 0) header.Add(Text(name, "ooc-line__name"));
             content.Add(header);

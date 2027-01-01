@@ -1,7 +1,8 @@
 namespace SS3D.Systems.Comms
 {
     /// <summary>
-    /// Pure parse/strip for T-compose slash routing (<c>/eng hello</c>).
+    /// Pure parse/strip for T-compose routing: slash words (<c>/eng hello</c>) and SS13's radio keys (<c>;hello</c>,
+    /// <c>:e hello</c>).
     /// </summary>
     public static class CommsComposePrefix
     {
@@ -33,6 +34,27 @@ namespace SS3D.Systems.Comms
 
             token = rest.Substring(0, i).ToLowerInvariant();
             body = i < rest.Length ? rest.Substring(i).TrimStart() : string.Empty;
+            return true;
+        }
+
+        /// <summary>
+        /// If <paramref name="raw"/> starts with <c>;</c>, or <c>:</c> and a letter, returns that key (lowercase, its mark
+        /// included) and the remainder; as on /tg/, no space has to follow. Does not validate that a channel has the key.
+        /// </summary>
+        public static bool TrySplitKey(string raw, out string key, out string body)
+        {
+            key = null;
+            body = raw ?? string.Empty;
+            int length = body.StartsWith(';') ? 1
+                : body.Length > 1 && body[0] == ':' && char.IsLetter(body[1]) ? 2
+                : 0;
+            if (length == 0)
+            {
+                return false;
+            }
+
+            key = body.Substring(0, length).ToLowerInvariant();
+            body = body.Substring(length).TrimStart();
             return true;
         }
     }

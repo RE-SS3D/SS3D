@@ -7,8 +7,8 @@ using SS3D.Systems.Inventory.Containers;
 namespace SS3D.Systems.Comms
 {
     /// <summary>
-    /// What a speech chip shows about its speaker besides the words: the department of the job on the ID they present
-    /// (colours the chip's name and its edge). It comes from <see cref="PresentedIdentity"/>, the way examine and action lines name a character, so a disguise reads
+    /// What a speech chip shows about its speaker besides the words: the name they go by, and the department of the job on
+    /// the ID they present (colours the chip's name and its edge). It comes from <see cref="PresentedIdentity"/>, the way examine and action lines name a character, so a disguise reads
     /// the same everywhere and a speaker with no card shows no job. Looked up again every
     /// <see cref="RefreshSeconds"/> rather than every frame: finding the card walks the inventory and allocates.
     /// </summary>
@@ -19,6 +19,7 @@ namespace SS3D.Systems.Comms
 
         private struct Look
         {
+            public string Name;
             public Department Department;
             public float ResolvedAt;
         }
@@ -27,6 +28,9 @@ namespace SS3D.Systems.Comms
 
         /// <summary>The department of the job <paramref name="speaker"/> presents; <see cref="Department.None"/> for none.</summary>
         internal Department DepartmentOf(Entity speaker, float now) => Resolve(speaker, now).Department;
+
+        /// <summary>The name <paramref name="speaker"/> goes by (<see cref="LocalSpeechChipText.ResolveSpeakerName"/>).</summary>
+        internal string NameOf(Entity speaker, float now) => Resolve(speaker, now).Name;
 
         private Look Resolve(Entity speaker, float now)
         {
@@ -40,7 +44,7 @@ namespace SS3D.Systems.Comms
                 return cached;
             }
 
-            Look look = new() { ResolvedAt = now };
+            Look look = new() { Name = LocalSpeechChipText.ResolveSpeakerName(speaker), ResolvedAt = now };
             HumanInventory inventory = speaker.GetComponent<HumanInventory>();
             if (inventory != null)
             {
