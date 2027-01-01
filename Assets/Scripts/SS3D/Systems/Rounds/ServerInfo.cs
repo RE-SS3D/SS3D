@@ -11,6 +11,12 @@ namespace SS3D.Systems.Rounds
         public string motd;
         /// <summary>Global OOC muted (<see cref="ServerSettings.OocMuted"/>); off in older files.</summary>
         public bool oocMuted;
+        /// <summary>False in files from before the event director, whose <see cref="eventDirector"/> then means nothing.</summary>
+        public bool hasEventDirector;
+        public EventDirectorSettings eventDirector;
+
+        /// <summary>The saved station event settings, or the defaults.</summary>
+        public EventDirectorSettings EventDirector => hasEventDirector ? eventDirector.Sanitized() : EventDirectorSettings.Default;
     }
 
     /// <summary>Pure validation for server name / MOTD text (EditMode-tested).</summary>

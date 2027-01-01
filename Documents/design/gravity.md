@@ -116,7 +116,7 @@ In /tg/ the generator is indestructible, except that a devastating explosion (`e
 ## Out of scope for this pass
 
 - **Breaking and repair (§6).** The four repair steps each need their own look of the machine (/tg/'s `fix0`–`fix3` sprites), and that art doesn't exist yet. Until it does, the generator is unbreakable. Breaking it without a way to repair it would leave a round without gravity for good.
-- **The gravity generator blackout event** (/tg/ `/datum/round_event_control/gravity_generator_blackout`: empty, breaker off, gravity off at once; announced one time in three as "Gravnospheric anomalies"). It waits on station events (expected-content ENG14).
+- **The gravity generator blackout event** (/tg/ `/datum/round_event_control/gravity_generator_blackout`: empty, breaker off, gravity off at once; announced one time in three as "Gravnospheric anomalies"). It is specified as the gravity outage in `event-director.md` §5.
 - **The admin "kickstart"** (full charge, breaker on, gravity on at once).
 - **A generator mapped off** (§1, /tg/ `main/off`): every placed generator starts on and full.
 - **The radiation pulse** /tg/ gives off as the generator charges, which waits on a station radiation model outside the supermatter.

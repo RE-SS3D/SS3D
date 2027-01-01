@@ -287,6 +287,47 @@ namespace EditorTests.Npc
         };
 
         [Test]
+        public void AMigratingCarp_SwimsForItsGoal_ThenLivesAsAnyOther()
+        {
+            Vector3 window = new(0, 0, 30);
+            _brain.Migrate(window, 100f);
+            NpcIntent intent = Tick(Vector3.zero);
+            Assert.AreEqual(NpcBrainState.Migrate, intent.State);
+            Assert.AreEqual(window, intent.Goal);
+            Assert.IsTrue(_brain.IsMigrating, "which keeps it awake");
+            Tick(new Vector3(0, 0, 29));
+            Assert.IsFalse(_brain.IsMigrating, "there");
+            Assert.AreNotEqual(NpcBrainState.Migrate, _brain.State);
+        }
+
+        [Test]
+        public void AMigration_EndsEarly_WhenItSeesSomeone_FindsNoWay_OrTakesTooLong()
+        {
+            _brain.Migrate(new Vector3(0, 0, 30), 100f);
+            Tick(Vector3.zero, pathFailed: true);
+            Assert.IsTrue(_brain.IsMigrating, "stuck behind another for a moment");
+            for (int i = 1; i < NpcBrainSettings.MigrationTries; i++)
+            {
+                Tick(Vector3.zero, pathFailed: true);
+            }
+
+            Assert.IsFalse(_brain.IsMigrating, "no way");
+
+            _brain.Migrate(new Vector3(0, 0, 30), _now + 1f);
+            for (int i = 0; i < 6; i++)
+            {
+                Tick(Vector3.zero);
+            }
+
+            Assert.IsFalse(_brain.IsMigrating, "too long");
+
+            _brain.Migrate(new Vector3(0, 0, 30), 100f);
+            _seen.Add(new NpcSeenTarget(1, new Vector3(3, 0, 0)));
+            Assert.AreEqual(NpcBrainState.Chase, Tick(Vector3.zero).State);
+            Assert.IsFalse(_brain.IsMigrating, "prey");
+        }
+
+        [Test]
         public void ARatRunsFromTheNearestPersonWithinThreeTiles()
         {
             _brain = new NpcBrain(Timid(), seed: 1);

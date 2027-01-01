@@ -1,7 +1,7 @@
 {
-  "generated_at": "2027-01-01T11:57:44.085176+00:00",
+  "generated_at": "2027-01-01T15:02:20.270344+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1917,
+  "count": 1916,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -11828,15 +11828,6 @@
       "ss3d_art_path": "Assets/Models/World/GasGiant.blend",
       "import_target_path": "Assets/Art/Models/World/GasGiant.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/World/GasGiant.blend"
-    },
-    {
-      "name": "Meteor.blend",
-      "stem": "meteor",
-      "extension": "blend",
-      "category": "Models/World",
-      "ss3d_art_path": "Assets/Models/World/Meteor.blend",
-      "import_target_path": "Assets/Art/Models/World/Meteor.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/World/Meteor.blend"
     },
     {
       "name": "Cat Purring.wav",

@@ -26,5 +26,20 @@ namespace SS3D.Systems.Comms
 
         /// <summary>/tg/'s announcer: the emergency shuttle has been recalled.</summary>
         public const string ShuttleRecalled = "1a2bcfcba1a14c5392a5250fe8159ad5";
+
+        /// <summary>/tg/'s announcer: gravity trouble.</summary>
+        public const string GravityAnomalies = "1eeac752671045c9bd291cdf0797c043";
+
+        /// <summary>/tg/'s announcer: unidentified lifesigns coming aboard.</summary>
+        public const string Lifesigns = "310e42e543744306bb1fe2be1337fada";
+
+        /// <summary>/tg/'s announcer: meteors on their way.</summary>
+        public const string Meteors = "b1f7a2c94d3e4a5f8c60d9e27a51b3f4";
+
+        /// <summary>/tg/'s announcer: the station's power is shut off.</summary>
+        public const string PowerOff = "8edf24e58ce24eb1bcc190350b5ee6cf";
+
+        /// <summary>/tg/'s announcer: the station's power is back.</summary>
+        public const string PowerOn = "4977d52d34124e708e1a09169de0a9ef";
     }
 }

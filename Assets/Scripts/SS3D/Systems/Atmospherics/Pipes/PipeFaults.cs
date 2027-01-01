@@ -35,6 +35,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
             /// <summary>The gas its line holds most of, or <see cref="GasCanister.NoGas"/>.</summary>
             public byte Gas { get; internal set; } = GasCanister.NoGas;
 
+            /// <summary>Seconds from sound to burst while a pump gone wild hammers it, whatever its line's pressure; 0 when none does.</summary>
+            internal float HammerSeconds { get; set; }
+
+            /// <summary>Whether what hammers it still runs.</summary>
+            internal Func<bool> HammerRuns { get; set; }
+
             /// <summary>The pipe itself, so one laid in its place doesn't inherit the damage.</summary>
             internal PlacedTileObject Pipe { get; set; }
 
@@ -73,9 +79,19 @@ namespace SS3D.Systems.Atmospherics.Pipes
             for (int i = _entries.Count - 1; i >= 0; i--)
             {
                 Entry entry = _entries[i];
+                if (entry.HammerSeconds > 0f && !entry.HammerRuns())
+                    entry.HammerSeconds = 0f;
+
                 if (entry.Ruptured)
                 {
                     Vent(entry, deltaTime);
+                }
+                else if (entry.HammerSeconds > 0f)
+                {
+                    entry.Over = true;
+                    entry.Strain = Mathf.Clamp01(entry.Strain + (deltaTime / entry.HammerSeconds));
+                    if (entry.Strain >= 1f)
+                        Rupture(entry.Key);
                 }
                 else if (!entry.Over)
                 {
@@ -103,10 +119,97 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
             entry.Strain = 1f;
             entry.Over = false;
+            entry.HammerSeconds = 0f;
             entry.Ruptured = true;
             _burst.Add(entry);
             return true;
         }
+
+        /// <summary>
+        /// The pipe strains as if its line were over the rating, and bursts after <paramref name="seconds"/> unless
+        /// <paramref name="isRunning"/> says no first; then it recovers like any other. It is asked every tick here, so stopping
+        /// it saves the pipe whatever the one who started it is doing. False when there is no such pipe, or it has burst.
+        /// </summary>
+        public bool Hammer(GasPipeSegmentKey key, float seconds, Func<bool> isRunning)
+        {
+            Entry entry = Find(key);
+            if (entry == null)
+            {
+                if (!CanRupture(key, out PlacedTileObject pipe))
+                    return false;
+
+                entry = Add(key, pipe);
+            }
+
+            if (entry.Ruptured)
+                return false;
+
+            entry.HammerSeconds = seconds;
+            entry.HammerRuns = isRunning;
+            return true;
+        }
+
+        public bool IsHammered(GasPipeSegmentKey key) => Find(key) is { HammerSeconds: > 0f } entry && entry.HammerRuns();
+
+        /// <summary>The line's pipes that can burst within <paramref name="tiles"/> of <paramref name="from"/>, added to <paramref name="pipes"/>.</summary>
+        public void CollectIntact(GasPipeNetworkId line, TileCoord from, int tiles, List<GasPipeSegmentKey> pipes)
+        {
+            if (!_pipes.Registry.TryGetNetwork(line, out GasPipeNetworkRecord record))
+                return;
+
+            foreach (GasPipeSegmentKey key in record.Segments)
+            {
+                Vector2Int apart = key.Coord.Grid - from.Grid;
+                if (key.Coord.MapId == from.MapId && Mathf.Max(Mathf.Abs(apart.x), Mathf.Abs(apart.y)) <= tiles
+                    && CanRupture(key, out _) && Find(key) is not { Ruptured: true })
+                {
+                    pipes.Add(key);
+                }
+            }
+        }
+
+        /// <summary>
+        /// How far (kPa) the pipe's line is above the room over it, negative when below: what a tear there would blow out, or suck in.
+        /// 0 for no such pipe.
+        /// </summary>
+        public float PressureInside(GasPipeSegmentKey key) =>
+            _pipes.Registry.TryGetNetworkForSegment(key, out _, out GasPipeNetworkRecord line)
+                ? line.GetPressure(_pipes.GasTypeCount) - _pipes.Cells.Simulation.GetCellPressure(key.Coord) : 0f;
+
+        public bool IsRuptured(GasPipeSegmentKey key) => Find(key) is { Ruptured: true };
+
+        /// <summary>Adds every sound pipe that can rupture, on the tiles <paramref name="on"/> accepts, to <paramref name="pipes"/>.</summary>
+        public void CollectIntact(Func<TileCoord, bool> on, List<GasPipeSegmentKey> pipes)
+        {
+            foreach (GasPipeNetworkRecord line in _pipes.Registry.NetworkRecords)
+            {
+                foreach (GasPipeSegmentKey key in line.Segments)
+                {
+                    if (on(key.Coord) && CanRupture(key, out _) && Find(key) is not { Ruptured: true })
+                        pipes.Add(key);
+                }
+            }
+        }
+
+        /// <summary>Every pipe on the station now.</summary>
+        public HashSet<PlacedTileObject> AllPipes()
+        {
+            HashSet<PlacedTileObject> pipes = new();
+            foreach (GasPipeNetworkRecord line in _pipes.Registry.NetworkRecords)
+            {
+                foreach (GasPipeSegmentKey key in line.Segments)
+                {
+                    if (PipeAt(key) is { } pipe)
+                        pipes.Add(pipe);
+                }
+            }
+
+            return pipes;
+        }
+
+        /// <summary>The pipe itself; null for none.</summary>
+        public PlacedTileObject PipeAt(GasPipeSegmentKey key) =>
+            AtmosPipeConnectivity.TryGetSegment(_map, key.Coord, key.Layer, out PlacedTileObject pipe) ? pipe : null;
 
         /// <summary>Closes a ruptured pipe; it is as good as new. False when it isn't ruptured.</summary>
         public bool Repair(TileCoord coord, TileLayer layer)

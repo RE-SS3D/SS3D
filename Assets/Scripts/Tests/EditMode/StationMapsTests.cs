@@ -208,9 +208,9 @@ namespace SS3D.Tests.EditMode
                 new() { Name = "Firststation", Label = "Firststation", Class = MapClass.Station },
                 new() { Name = "user:Firststation", Label = "Firststation — your copy", Class = MapClass.User },
             };
-            Assert.AreEqual("Firststation (official)", LobbyServerSettingsView.MapLabel(maps, "Firststation"));
-            Assert.AreEqual("Firststation — your copy", LobbyServerSettingsView.MapLabel(maps, "user:Firststation"));
-            Assert.AreEqual("gone (your copy)", LobbyServerSettingsView.MapLabel(maps, "user:gone"));
+            Assert.AreEqual("Firststation (official)", LobbyRoundSettings.MapLabel(maps, "Firststation"));
+            Assert.AreEqual("Firststation — your copy", LobbyRoundSettings.MapLabel(maps, "user:Firststation"));
+            Assert.AreEqual("gone (your copy)", LobbyRoundSettings.MapLabel(maps, "user:gone"));
         }
 
         [Test]

@@ -429,7 +429,7 @@ namespace SS3D.UI.Lobby
             _admin = _root.Q("lobby-admin");
             _adminSwitch = _root.Q<Button>("lobby-admin-switch");
             _adminSwitch.clicked += ToggleAdmin;
-            SetServerInfo(null, "", null, "", null);
+            SetServerInfo(null, "", null, null, "", null);
         }
 
         /// <summary>Screen px of travel before a press on the character counts as a drag, not a click.</summary>
@@ -691,12 +691,12 @@ namespace SS3D.UI.Lobby
             if (_headerPlayers != null) _headerPlayers.text = cap > 0 ? $"{online}/{cap}" : online.ToString();
         }
 
-        public void SetServerInfo(string name, string motd, string mode, string build, DateTimeOffset? started)
+        public void SetServerInfo(string name, string motd, string mode, string storyteller, string build, DateTimeOffset? started)
         {
             if (_root == null) return;
             _serverName.text = (string.IsNullOrEmpty(name) ? "Connecting…" : name).ToUpperInvariant();
             // Layout B's header keeps players and the round; map and mode live in Server Info's table.
-            _serverInfo?.SetServer(motd, mode, build, started);
+            _serverInfo?.SetServer(motd, mode, storyteller, build, started);
         }
 
         public void SetRoundId(int roundId) => _serverInfo?.SetRound(roundId);

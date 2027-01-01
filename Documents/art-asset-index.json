@@ -1,10 +1,10 @@
 {
-  "generated_at": "2027-01-01T11:57:44.085176+00:00",
+  "generated_at": "2027-01-01T15:02:20.270344+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6250
+      "file_count": 6257
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,13 +13,13 @@
     }
   },
   "summary": {
-    "in_game_files": 6250,
+    "in_game_files": 6257,
     "ss3d_art_files": 2612,
-    "unique_assets": 8393,
-    "imported": 469,
-    "in_game_only": 5791,
-    "ss3d_art_only": 2133,
-    "available_for_import": 1917,
+    "unique_assets": 8399,
+    "imported": 470,
+    "in_game_only": 5797,
+    "ss3d_art_only": 2132,
+    "available_for_import": 1916,
     "artwork_only": 216
   },
   "categories": [
@@ -73,18 +73,18 @@
     },
     {
       "path": "Models",
-      "in_game": 335,
+      "in_game": 336,
       "ss3d_art": 763,
-      "imported": 188,
+      "imported": 189,
       "in_game_only": 147,
-      "ss3d_art_only": 575
+      "ss3d_art_only": 574
     },
     {
       "path": "Sound",
-      "in_game": 484,
+      "in_game": 490,
       "ss3d_art": 266,
       "imported": 95,
-      "in_game_only": 389,
+      "in_game_only": 395,
       "ss3d_art_only": 171
     },
     {
@@ -2243,11 +2243,11 @@
     },
     {
       "path": "Models/World",
-      "in_game": 0,
+      "in_game": 1,
       "ss3d_art": 2,
-      "imported": 0,
+      "imported": 1,
       "in_game_only": 0,
-      "ss3d_art_only": 2
+      "ss3d_art_only": 1
     },
     {
       "path": "Sound/Entities/Cat",
@@ -2779,10 +2779,10 @@
     },
     {
       "path": "Sound/UI/Comms/TG",
-      "in_game": 4,
+      "in_game": 9,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 4,
+      "in_game_only": 9,
       "ss3d_art_only": 0
     },
     {
@@ -2955,10 +2955,10 @@
     },
     {
       "path": "Sound/World/Electricity",
-      "in_game": 4,
+      "in_game": 5,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 4,
+      "in_game_only": 5,
       "ss3d_art_only": 0
     },
     {
@@ -3589,9 +3589,9 @@
   "extensions": {
     "svg": 4260,
     "png": 2274,
-    "blend": 580,
-    "fbx": 546,
-    "ogg": 420,
+    "blend": 579,
+    "fbx": 547,
+    "ogg": 426,
     "wav": 207,
     "ttf": 31,
     "mp3": 28,
@@ -81232,15 +81232,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Meteor.blend",
+      "name": "Meteor.fbx",
       "stem": "meteor",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/World",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/World/Meteor.fbx",
       "ss3d_art_path": "Assets/Models/World/Meteor.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/World/Meteor.blend",
       "import_target_path": "Assets/Art/Models/World/Meteor.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Cat Purring.wav",
@@ -86083,6 +86083,61 @@
       "status": "in_game_only"
     },
     {
+      "name": "GravityAnomalies.ogg",
+      "stem": "gravityanomalies",
+      "extension": "ogg",
+      "category": "Sound/UI/Comms/TG",
+      "in_game_path": "Assets/Art/Sound/UI/Comms/TG/GravityAnomalies.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Lifesigns.ogg",
+      "stem": "lifesigns",
+      "extension": "ogg",
+      "category": "Sound/UI/Comms/TG",
+      "in_game_path": "Assets/Art/Sound/UI/Comms/TG/Lifesigns.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Meteors.ogg",
+      "stem": "meteors",
+      "extension": "ogg",
+      "category": "Sound/UI/Comms/TG",
+      "in_game_path": "Assets/Art/Sound/UI/Comms/TG/Meteors.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "PowerOff.ogg",
+      "stem": "poweroff",
+      "extension": "ogg",
+      "category": "Sound/UI/Comms/TG",
+      "in_game_path": "Assets/Art/Sound/UI/Comms/TG/PowerOff.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "PowerOn.ogg",
+      "stem": "poweron",
+      "extension": "ogg",
+      "category": "Sound/UI/Comms/TG",
+      "in_game_path": "Assets/Art/Sound/UI/Comms/TG/PowerOn.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "ShuttleCalled.ogg",
       "stem": "shuttlecalled",
       "extension": "ogg",
@@ -88090,6 +88145,17 @@
       "extension": "ogg",
       "category": "Sound/World/Destruction/TG",
       "in_game_path": "Assets/Art/Sound/World/Destruction/TG/MeteorImpact.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CellWhine.ogg",
+      "stem": "cellwhine",
+      "extension": "ogg",
+      "category": "Sound/World/Electricity",
+      "in_game_path": "Assets/Art/Sound/World/Electricity/CellWhine.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,

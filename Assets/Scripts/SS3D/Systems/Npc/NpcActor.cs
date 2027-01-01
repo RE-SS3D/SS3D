@@ -111,10 +111,16 @@ namespace SS3D.Systems.Npc
         /// <summary>Server: the last brain's intent, for tests and the debug log.</summary>
         public NpcIntent Intent => _intent;
 
+        /// <summary>Server: where it is by its own steps (<see cref="NpcMover.Position"/>).</summary>
+        public Vector3 SteppedPosition => _mover.Position;
+
         public NpcBrainState BrainState => _brain?.State ?? NpcBrainState.Idle;
 
-        /// <summary>Server: it thinks and moves with nobody near (a bot that is switched on, a player in it, or a creature thrown into space).</summary>
-        public bool StaysAwake => (_mind != null && _mind.StaysAwake) || IsDriven || (_mover != null && _mover.IsFlung);
+        /// <summary>
+        /// Server: it thinks and moves with nobody near (a bot that is switched on, a player in it, a carp on its way in,
+        /// or a creature thrown into space).
+        /// </summary>
+        public bool StaysAwake => (_mind != null && _mind.StaysAwake) || IsDriven || _brain is { IsMigrating: true } || (_mover != null && _mover.IsFlung);
 
         /// <summary>Server: a player moves it, not its brain.</summary>
         public bool IsDriven => _body != null && _body.IsDriven;
@@ -163,6 +169,9 @@ namespace SS3D.Systems.Npc
             _health.ServerHit -= HandleServerHit;
             _health.ServerDied -= HandleServerDied;
         }
+
+        /// <summary>Server: it makes for <paramref name="goal"/>, awake all the way, for at most <paramref name="seconds"/> (<see cref="NpcBrain.Migrate"/>).</summary>
+        public void ServerMigrate(Vector3 goal, float seconds) => _brain?.Migrate(goal, Now() + seconds);
 
         /// <summary>Server, a few times a second: look, decide.</summary>
         public void ServerThink(float now, float deltaTime, NpcNavigator navigator)

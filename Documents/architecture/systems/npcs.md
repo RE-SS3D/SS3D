@@ -14,12 +14,12 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 - Each tick it steps every awake NPC (`NpcActor.ServerStep`: mover, then bite).
 - Five times a second, in turns spread over the ticks, each NPC thinks (`NpcActor.ServerThink`):
   1. `NpcPerception` gathers the valid people in sight from `HumanHealthController.ServerInstances`, with `VisionLineOfSight.HasSight` as the line of sight.
-  2. The plain-C# `NpcBrain` state machine (Idle, Wander, Chase, Search, Stunned, Flee, Scurry, Dead) turns that into an `NpcIntent`, by the profile's `Temperament`:
+  2. The plain-C# `NpcBrain` state machine (Idle, Wander, Chase, Search, Stunned, Flee, Scurry, Migrate, Dead) turns that into an `NpcIntent`, by the profile's `Temperament`:
      - **Hostile** (carp, hostile rat): wanders and hunts. At or below `NpcProfile.FleeBelow` of its health it flees (`NpcSenses.HealthLost`) and keeps its target for later; once whole it hunts again.
      - **Pet** (Ian, corgi): potters by single tile steps (`StepChancePerSecond`), spins after its tail, barks, and never bites. A hit sends it into Scurry: running from the seen person nearest where the hit came from, by local steps, until 9 tiles away or 3 s unseen. Its idle steps keep off door tiles and the tiles beside them, and it steps out of a doorway it finds itself in.
      - **Timid** (rat): potters like a pet (no spin or bark), and Scurries by local steps from the nearest seen person within 3 tiles (`NpcBrainSettings.TimidFleeDistance`), or from where a hit came from, until nobody has been that close for 1 s (`TimidReleaseSeconds`). Cornered, it stays and faces them.
   3. The mover and the bite act on the intent.
-- An NPC with no living person within 24 m sleeps. A bot that is on (`StaysAwake`) works on instead; with nobody living within 35 m (`WatchedRange`, as far as sight reaches, so no screen shows it) it thinks and moves only every fourth tick (`UnwatchedStride`), with a time step four times as long, so it covers the same ground. A player's own creature is never slowed.
+- An NPC with no living person within 24 m sleeps. A carp on its way in (`NpcActor.ServerMigrate`, the event director's) stays awake until it arrives, sees someone or gives up. A bot that is on (`StaysAwake`) works on instead; with nobody living within 35 m (`WatchedRange`, as far as sight reaches, so no screen shows it) it thinks and moves only every fourth tick (`UnwatchedStride`), with a time step four times as long, so it covers the same ground. A player's own creature is never slowed.
 - When the round goes back to Stopped, every NPC is despawned, corpses too.
 
 **Catalog and cap:** `NpcCatalog` maps an id to a prefab plus `Variants`; `TryGet` picks one at random on every call, so each rat spawned is grey or brown. Only profiles with `CountsTowardCap` (carp, hostile rat) count toward `NpcSubSystem.MaxLiving` (30); pets and rats are uncapped (see Performance). Bots (`CountsTowardBotCap`) have their own cap, `MaxLivingBots` (60). `ServerSpawn` returns null past either; `HasRoomFor` asks first. A marker that finds the cap full logs one warning per round.
@@ -161,6 +161,8 @@ Rerun with rats 2026-12-12, every player invincible (100 hostile rats killed the
 
 ## Pitfalls
 
+- **Go by `NpcMover.Position`, not the body or the transform, between ticks.** The body moves at the next physics step, and on a slow frame several ticks run before one. Going by the body made each tick undo the last, and creatures on one spot never came apart (2026-12-30).
+- **A crowded creature passes a path tile from up to 1 m away.** Within 0.25 m only, a school whose members share a path jams round the tile one of them is on.
 - **A creature's collider is for hits, not for blocking.** The bodies are kinematic, and a walking person's controller skips Characters (body-network Decision 21). `NpcCrowd` keeps creatures off each other and off people; `BodySoftContact` pushes people off living creatures. Ignore Raycast isn't free passage either: people still collide with it (a corpse blocked them until 2026-12-11).
 - **A creature without a `ViewPoint` is deaf.** `LocalSpeechListener` and `TypingBubbles` give a viewer with none nothing to hear. The prefab builder makes one; an NPC prefab built any other way needs it too (found 2026-12-21, before any player was in one).
 - **Despawn a creature through `NpcSubSystem.ServerDespawn`.** `ServerManager.Despawn` on one with a player in it destroys their body and leaves the mind in nothing.
