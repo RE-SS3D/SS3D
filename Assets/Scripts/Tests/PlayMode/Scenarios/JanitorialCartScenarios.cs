@@ -156,7 +156,7 @@ namespace SS3D.Tests
             SupplyPack pack = Resources.FindObjectsOfTypeAll<SupplyCatalog>().SelectMany(catalog => catalog.Packs).First(found => found.Id == "supplies-janitorial-cart");
             SupplyCrate crate = Place("SupplyCrate", CartCell).GetComponent<SupplyCrate>();
             yield return Hold(0.2f);
-            crate.ServerPack(pack, 1);
+            crate.ServerPack(pack, new CrateShipment { OrderId = 1 });
             JanitorialCart cart = null;
             yield return WaitFor(() => (cart = Object.FindAnyObjectByType<JanitorialCart>()) != null, "the cart comes with its crate");
             Assert.Less(Vector3.Distance(cart.transform.position, crate.transform.position), 1.6f, "It stands beside the crate");

@@ -538,7 +538,10 @@ namespace SS3D.Tests
             PackingSlipAudit.ErrorChance = 0f;
             try
             {
-                crate.ServerPack(pack, 9000, orderedBy, orderer);
+                crate.ServerPack(pack, new CrateShipment
+                {
+                    OrderId = 9000, OrderedBy = orderedBy ?? string.Empty, OpenerName = orderedBy ?? string.Empty, Opener = orderer,
+                });
             }
             finally
             {

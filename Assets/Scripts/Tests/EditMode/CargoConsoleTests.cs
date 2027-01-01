@@ -2,6 +2,7 @@ using System;
 using FishNet.Serializing;
 using NUnit.Framework;
 using SS3D.Systems.Cargo;
+using SS3D.Systems.IdAccess;
 using SS3D.Tests;
 using SS3D.UI.MachineInterface;
 
@@ -37,6 +38,10 @@ namespace EditorTests
                 Balance = 1250,
                 ApprovalAccess = "Cargo",
                 Powered = true,
+                MayOrder = true,
+                PayingDepartment = (byte)Department.Medical,
+                DepartmentBalance = 4999,
+                Funds = 275,
                 Categories = new[] { "Medical", "Security" },
                 Packs = new[]
                 {
@@ -56,7 +61,7 @@ namespace EditorTests
                     new CargoOrderSnapshot
                     {
                         Id = 3, PackName = "Riot gear", Cost = 900, OrderedBy = "Ada", State = (byte)CargoOrderState.Approved,
-                        DecidedBy = "Captain Bo", ArrivesInSeconds = 45,
+                        DecidedBy = "Captain Bo", ArrivesInSeconds = 45, PaidBy = "Medical budget", Note = "out of pills",
                     },
                 },
                 Ledger = new[]
@@ -87,6 +92,7 @@ namespace EditorTests
             Assert.AreEqual(1250, copy.Balance);
             Assert.AreEqual("Cargo", copy.ApprovalAccess);
             Assert.IsTrue(copy.Powered);
+            Assert.AreEqual((true, (byte)Department.Medical, 4999, 275), (copy.MayOrder, copy.PayingDepartment, copy.DepartmentBalance, copy.Funds));
             CollectionAssert.AreEqual(original.Categories, copy.Categories);
 
             Assert.AreEqual(2, copy.Packs.Length);
@@ -104,6 +110,7 @@ namespace EditorTests
             Assert.AreEqual((byte)CargoOrderState.Approved, copy.Orders[0].State);
             Assert.AreEqual("Captain Bo", copy.Orders[0].DecidedBy);
             Assert.AreEqual(45, copy.Orders[0].ArrivesInSeconds);
+            Assert.AreEqual(("Medical budget", "out of pills"), (copy.Orders[0].PaidBy, copy.Orders[0].Note));
 
             Assert.AreEqual(1, copy.Ledger.Length);
             Assert.AreEqual(7, copy.Ledger[0].Number);
@@ -292,6 +299,9 @@ namespace EditorTests
             CargoConsoleSnapshot snapshot = new()
             {
                 Balance = 400,
+                PayingDepartment = (byte)Department.Medical,
+                DepartmentBalance = 500,
+                Funds = 329,
                 Categories = new[] { "Medical", "Security" },
                 Packs = new[]
                 {
@@ -306,8 +316,11 @@ namespace EditorTests
             Assert.AreEqual(3, model.Packs.Count);
             Assert.AreEqual(0, model.Packs[0].Index);
             Assert.AreEqual(2, model.Packs[2].Index, "Order sends the snapshot index, which matches the catalog");
-            Assert.IsTrue(model.Packs[0].Affordable);
-            Assert.IsFalse(model.Packs[1].Affordable, "Over the budget");
+            Assert.IsTrue(model.IsAffordable(model.Packs[0], CargoPayer.Cargo));
+            Assert.IsFalse(model.IsAffordable(model.Packs[1], CargoPayer.Cargo), "Over the budget");
+            Assert.IsTrue(model.IsAffordable(model.Packs[1], CargoPayer.Department), "but not over the department's");
+            Assert.AreEqual(330, CargoConsoleViewModel.PriceOf(model.Packs[0], CargoPayer.Account));
+            Assert.IsFalse(model.IsAffordable(model.Packs[0], CargoPayer.Account), "A private purchase costs more");
             Assert.IsFalse(model.Packs[1].IsLocked);
             Assert.IsTrue(model.Packs[2].IsLocked);
             Assert.AreEqual("Locked: Security", model.Packs[2].LockBadge);

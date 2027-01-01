@@ -11,7 +11,16 @@ namespace SS3D.Systems.Paper
         public int Cost;
         public string OrderedBy;
 
-        /// <summary>Who approved it at the console; empty when it was under the approval threshold.</summary>
+        /// <summary>Who Cargo ordered it for; empty when that is whoever ordered it.</summary>
+        public string Recipient;
+
+        /// <summary>Why it was asked for; empty without a reason.</summary>
+        public string Reason;
+
+        /// <summary>The department whose budget paid; empty when that is Cargo's.</summary>
+        public string PaidBy;
+
+        /// <summary>Who approved it at the console; empty when Cargo ordered it itself.</summary>
         public string ApprovedBy;
 
         public string Crate;
@@ -64,12 +73,14 @@ namespace SS3D.Systems.Paper
             ops.Add(CanvasOp.TextBox(Left, 170, Right - Left, 30, "Form NT-SUP-114  -  keep with the shipment", printFont, Faint, 22));
 
             // The order: three rows of two labelled fields.
-            string approved = string.IsNullOrWhiteSpace(data.ApprovedBy) ? "Auto (under limit)" : data.ApprovedBy;
+            string approved = string.IsNullOrWhiteSpace(data.ApprovedBy) ? "Cargo" : data.ApprovedBy;
             string crate = string.IsNullOrWhiteSpace(data.Crate) ? "Standard" : data.Crate;
             Field(ops, printFont, Left, 215, "ORDER NO.", $"#{data.OrderId:0000}");
             Field(ops, printFont, 520, 215, "ORDERED BY", Clip(data.OrderedBy, 22));
             Field(ops, printFont, Left, 295, "PACK", Clip(data.PackName, 22));
-            Field(ops, printFont, 520, 295, "APPROVED BY", Clip(approved, 22));
+            // Cargo approved what it orders for somebody, so their name takes the place.
+            bool forAnother = !string.IsNullOrWhiteSpace(data.Recipient);
+            Field(ops, printFont, 520, 295, forAnother ? "DELIVER TO" : "APPROVED BY", Clip(forAnother ? data.Recipient : approved, 22));
             Field(ops, printFont, Left, 375, "CRATE", Clip(data.Secure ? crate + ", secure" : crate, 22));
             Field(ops, printFont, 520, 375, "SHIPPED", "Shift time " + Clock(data.ShippedAtSeconds));
             ops.Add(CanvasOp.StraightLine(Left, 470, Right, 470, Rule, 3));
@@ -116,7 +127,8 @@ namespace SS3D.Systems.Paper
             }
 
             ops.Add(CanvasOp.StraightLine(Left, (ushort)(y + 8), Right, (ushort)(y + 8), Rule, 2));
-            ops.Add(CanvasOp.TextBox(Left, (ushort)(y + 16), 400, 36, $"COST  {data.Cost} cr", printFont, Ink, 26));
+            string paidBy = string.IsNullOrWhiteSpace(data.PaidBy) ? string.Empty : $", {data.PaidBy} budget";
+            ops.Add(CanvasOp.TextBox(Left, (ushort)(y + 16), 540, 36, $"COST  {data.Cost} cr{paidBy}", printFont, Ink, 26));
             ops.Add(CanvasOp.TextBox(Right - 300, (ushort)(y + 16), 300, 36, $"TOTAL ITEMS  {total}", printFont, Ink, 26));
 
             // A short order leaves room above the receipt: ruled lines for notes.
@@ -124,6 +136,11 @@ namespace SS3D.Systems.Paper
             if (notes + 100 <= NotesBottom)
             {
                 ops.Add(CanvasOp.TextBox(Left, (ushort)notes, 300, 30, "NOTES", printFont, Faint, 20));
+                if (!string.IsNullOrWhiteSpace(data.Reason))
+                {
+                    ops.Add(CanvasOp.TextBox(Left, (ushort)(notes + 36), Right - Left, 40, Clip(data.Reason, 52), printFont, Ink, 26));
+                }
+
                 for (int line = notes + 80; line <= NotesBottom; line += 56)
                 {
                     ops.Add(CanvasOp.StraightLine(Left, (ushort)line, Right, (ushort)line, Rule, 2));

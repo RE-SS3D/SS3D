@@ -308,6 +308,55 @@
 
 /* ---------- catalog ---------- */
 
+/* Who pays, and the reason or the recipient: they go with the next order. */
+.cargo__terms {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 16px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--ss3d-border-subtle);
+}
+
+.cargo__payers {
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.cargo__terms .cargo__category {
+    margin-bottom: 0;
+}
+
+.cargo__words {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    height: 28px;
+    margin: 0 0 0 6px;
+    padding: 0;
+}
+
+.cargo__words--hidden {
+    visibility: hidden;
+}
+
+.cargo__words > .unity-text-field__input,
+.cargo__words .unity-base-text-field__input {
+    margin: 0;
+    padding: 0 8px;
+    border-width: 1px;
+    border-color: var(--ss3d-border-default);
+    border-radius: var(--ss3d-radius-sm);
+    background-color: var(--ss3d-diegetic-inset);
+    color: var(--ss3d-text-primary);
+    font-size: 13px;
+    -unity-text-align: middle-left;
+}
+
+/* The line above takes this much from the list, so the window stays as tall on every tab. */
+#page-catalog .cargo__scroll {
+    height: 276px;
+}
+
 .cargo__categories {
     flex-direction: row;
     flex-wrap: wrap;

@@ -12,8 +12,8 @@ namespace SS3D.Systems.Cargo
         public int OrderId;
         public int Cost;
 
-        /// <summary>The real orderer's name (the person whose writing on the slip counts as signing for it).</summary>
-        public string OrderedBy;
+        /// <summary>The person whose writing on the slip counts as signing for it: whoever the crate is for.</summary>
+        public string SignedForBy;
 
         public ManifestError Error;
     }
@@ -61,7 +61,7 @@ namespace SS3D.Systems.Cargo
         {
             bool approved = canvas.HasFlag(ApprovedFlag) || canvas.HasFlag(ReceivedFlag);
             bool denied = canvas.HasFlag(DeniedFlag);
-            bool signed = !string.IsNullOrWhiteSpace(record.OrderedBy) && canvas.ServerHasWriter(record.OrderedBy);
+            bool signed = !string.IsNullOrWhiteSpace(record.SignedForBy) && canvas.ServerHasWriter(record.SignedForBy);
             return PackingSlipAudit.Judge(record.Error, approved, denied, signed, record.Cost);
         }
 

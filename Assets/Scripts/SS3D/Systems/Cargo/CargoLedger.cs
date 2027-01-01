@@ -52,6 +52,9 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>Central paid for a department's crate, opened where it was going.</summary>
         DepartmentDelivery = 11,
+
+        /// <summary>Someone bought a pack with their own money; the line is what Cargo keeps of it.</summary>
+        PrivatePurchase = 12,
     }
 
     public enum CargoRefusal : byte
@@ -69,6 +72,11 @@ namespace SS3D.Systems.Cargo
         NotForDepartment,
         DepartmentWaits,
         AlreadyShipped,
+        NoCard,
+        NoAccount,
+        NoPackAccess,
+        AccountCannotAfford,
+        DepartmentCannotAfford,
     }
 
     public sealed class CargoOrder
@@ -76,7 +84,13 @@ namespace SS3D.Systems.Cargo
         public int Id;
         public string PackId;
         public string PackName;
+
+        /// <summary>The pack's price in the catalog, which the paperwork is graded on whoever pays.</summary>
         public int Cost;
+
+        /// <summary>What is paid for it: <see cref="Cost"/>, or more for a private purchase.</summary>
+        public int Price;
+
         public string OrderedBy;
 
         /// <summary>The orderer's crew record (<c>CrewRecordId.Value</c>), set by the console; zero when they carried no ID.</summary>
@@ -87,6 +101,21 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>The department that gets it free (<see cref="CargoLedger.TryOrderForDepartment"/>); None when Cargo pays.</summary>
         public Department Department;
+
+        /// <summary>The department whose budget pays for it once Cargo approves; None when it isn't one that asked to.</summary>
+        public Department ChargedTo;
+
+        /// <summary>Bought with the orderer's own money (<see cref="CargoLedger.TryBuy"/>).</summary>
+        public bool IsPrivate;
+
+        /// <summary>Why it was asked for, in the asker's words; empty without one.</summary>
+        public string Reason = string.Empty;
+
+        /// <summary>Who Cargo ordered it for, when that is somebody else; empty otherwise.</summary>
+        public string Recipient = string.Empty;
+
+        /// <summary>The crew record of <see cref="Recipient"/>; zero when no account on the station has that name.</summary>
+        public uint RecipientRecord;
 
         public string DecidedBy;
 
@@ -134,6 +163,7 @@ namespace SS3D.Systems.Cargo
         private readonly List<CargoOrder> _dueScratch = new();
         private SupplyCatalog _rules;
         private DepartmentBudget _budget;
+        private StationBank _bank;
         private int _roundId = int.MinValue;
         private int _nextOrderId = 1;
 
@@ -151,10 +181,12 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>
         /// Binds the ledger to this round, these rules and the budget it spends. A new round id or another budget (or
-        /// a first call) starts the books over; within a round, the first catalog seen keeps the rules.
+        /// a first call) starts the books over; within a round, the first catalog seen keeps the rules. The
+        /// <paramref name="bank"/> holds the other departments' budgets and the crew's accounts.
         /// </summary>
-        public void Sync(int roundId, SupplyCatalog rules, DepartmentBudget budget)
+        public void Sync(int roundId, SupplyCatalog rules, DepartmentBudget budget, StationBank bank = null)
         {
+            _bank = bank;
             if (roundId == _roundId && _rules != null && ReferenceEquals(budget, _budget))
             {
                 return;
@@ -174,9 +206,10 @@ namespace SS3D.Systems.Cargo
         /// Places an order for <paramref name="pack"/> at the console. Someone who may spend the budget
         /// (<paramref name="hasAuthority"/>, checked by the caller) pays for it at once; anyone else's waits for
         /// Cargo's approval and nothing is deducted (§2, §3). <paramref name="orderedByRecord"/> is their card, zero for none.
+        /// Cargo may order it for a <paramref name="recipient"/>: a name, an account number or anything else to put on the crate.
         /// </summary>
         public CargoRefusal TryOrder(SupplyPack pack, string orderedBy, uint orderedByRecord, bool hasAuthority,
-            int roundSeconds, out CargoOrder order)
+            int roundSeconds, out CargoOrder order, string recipient = null)
         {
             order = null;
             if (pack == null || _rules == null)
@@ -196,15 +229,18 @@ namespace SS3D.Systems.Cargo
 
             order = Add(pack, orderedBy, roundSeconds);
             order.OrderedByRecord = orderedByRecord;
+            SetRecipient(order, recipient);
             Approve(order, null, orderedByRecord, roundSeconds);
             return CargoRefusal.None;
         }
 
         /// <summary>
         /// Asks for <paramref name="pack"/>, at the console or from a PDA: whatever it costs, it waits for an approver and
-        /// nothing is deducted. <paramref name="orderedByRecord"/> is the card that asks, zero for none.
+        /// nothing is deducted. <paramref name="orderedByRecord"/> is the card that asks, zero for none. To have a department
+        /// pay (<paramref name="chargedTo"/>), a locked pack needs its <paramref name="access"/> on that card.
         /// </summary>
-        public CargoRefusal TryRequest(SupplyPack pack, string orderedBy, uint orderedByRecord, int roundSeconds, out CargoOrder order)
+        public CargoRefusal TryRequest(SupplyPack pack, string orderedBy, uint orderedByRecord, int roundSeconds, out CargoOrder order,
+            string reason = null, Department chargedTo = Department.None, AccessMask access = default)
         {
             order = null;
             if (pack == null || _rules == null)
@@ -212,9 +248,18 @@ namespace SS3D.Systems.Cargo
                 return CargoRefusal.NoSuchPack;
             }
 
+            bool charged = chargedTo != Department.None && chargedTo != Department.Cargo;
+            if (charged && !access.HasAll(new AccessMask(pack.LockAccess)))
+            {
+                return CargoRefusal.NoPackAccess;
+            }
+
             order = Add(pack, orderedBy, roundSeconds);
             order.OrderedByRecord = orderedByRecord;
-            Post(roundSeconds, CargoLedgerKind.Order, $"Order #{order.Id}: {order.PackName}, by {order.OrderedBy} (awaiting approval)", 0);
+            order.Reason = CleanWords(reason);
+            order.ChargedTo = charged ? chargedTo : Department.None;
+            Post(roundSeconds, CargoLedgerKind.Order,
+                $"Order #{order.Id}: {order.PackName}, by {order.OrderedBy}{ChargedText(order)} (awaiting approval)", 0);
             return CargoRefusal.None;
         }
 
@@ -240,9 +285,9 @@ namespace SS3D.Systems.Cargo
                 return CargoRefusal.NoAuthority;
             }
 
-            if (order.Cost > Balance)
+            if (order.Price > (PayerOf(order)?.Balance ?? 0))
             {
-                return CargoRefusal.CannotAfford;
+                return order.ChargedTo == Department.None ? CargoRefusal.CannotAfford : CargoRefusal.DepartmentCannotAfford;
             }
 
             Approve(order, Who(approver), approverRecord, roundSeconds);
@@ -373,6 +418,11 @@ namespace SS3D.Systems.Cargo
             CargoRefusal.NotForDepartment => "Your department can't order that.",
             CargoRefusal.DepartmentWaits => "Your department has to wait before its next order.",
             CargoRefusal.AlreadyShipped => "The crate already shipped.",
+            CargoRefusal.NoCard => "No ID card detected.",
+            CargoRefusal.NoAccount => "Invalid bank account.",
+            CargoRefusal.NoPackAccess => "Your ID card lacks the requisite access for this purchase.",
+            CargoRefusal.AccountCannotAfford => "Your account doesn't hold enough for that.",
+            CargoRefusal.DepartmentCannotAfford => "Insufficient funds in that department's budget.",
             _ => "Refused.",
         };
 
@@ -384,6 +434,7 @@ namespace SS3D.Systems.Cargo
                 PackId = pack.Id,
                 PackName = pack.Name,
                 Cost = pack.Cost,
+                Price = pack.Cost,
                 OrderedBy = Who(orderedBy),
                 OrderedAtSeconds = roundSeconds,
                 State = CargoOrderState.Pending,
@@ -399,9 +450,15 @@ namespace SS3D.Systems.Cargo
             order.DecidedBy = approver;
             order.DueAtSeconds = roundSeconds + (_rules != null ? _rules.DeliverySeconds : 0);
             string text = approver == null
-                ? $"Order #{order.Id}: {order.PackName}, by {order.OrderedBy}"
-                : $"Order #{order.Id}: {order.PackName}, approved by {approver}";
-            Post(roundSeconds, approver == null ? CargoLedgerKind.Order : CargoLedgerKind.Approved, text, -order.Cost);
+                ? $"Order #{order.Id}: {order.PackName}, by {order.OrderedBy}{(order.Recipient.Length > 0 ? " for " + order.Recipient : string.Empty)}"
+                : $"Order #{order.Id}: {order.PackName}, approved by {approver}{ChargedText(order)}";
+            if (order.ChargedTo != Department.None)
+            {
+                PayerOf(order).Post(roundSeconds, BudgetLineKind.Purchase, $"Cargo order #{order.Id}: {order.PackName}", -order.Price);
+            }
+
+            Post(roundSeconds, approver == null ? CargoLedgerKind.Order : CargoLedgerKind.Approved, text,
+                order.ChargedTo == Department.None ? -order.Price : 0);
         }
 
         private void Post(int roundSeconds, CargoLedgerKind kind, string text, int delta)

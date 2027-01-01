@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SS3D.Systems.Cargo;
 
@@ -21,13 +22,18 @@ namespace SS3D.UI.MachineInterface
         /// <summary>The access its crate's ID lock needs, e.g. "Security"; empty for a plain crate.</summary>
         public string LockedTo { get; set; }
 
-        /// <summary>Within the budget. One that isn't can still be asked for: a pending order costs nothing until approved.</summary>
-        public bool Affordable { get; set; }
-
         public bool IsLocked => !string.IsNullOrEmpty(LockedTo);
 
         /// <summary>"Locked: Security".</summary>
         public string LockBadge => IsLocked ? "Locked: " + LockedTo : string.Empty;
+    }
+
+    /// <summary>Whose money an order is to spend (economy.md §6).</summary>
+    public enum CargoPayer
+    {
+        Cargo,
+        Department,
+        Account,
     }
 
     public sealed class CargoOrderViewData
@@ -39,6 +45,14 @@ namespace SS3D.UI.MachineInterface
         public int Cost { get; set; }
 
         public string OrderedBy { get; set; }
+
+        /// <summary>Who pays when that isn't Cargo; empty otherwise.</summary>
+        public string PaidBy { get; set; } = string.Empty;
+
+        public string Note { get; set; } = string.Empty;
+
+        /// <summary>"300 cr", "330 cr, private purchase" or "Free".</summary>
+        public string CostText => Cost <= 0 ? "Free" : PaidBy.Length > 0 ? $"{Cost} cr, {PaidBy}" : $"{Cost} cr";
 
         public CargoOrderState State { get; set; }
 
@@ -100,6 +114,20 @@ namespace SS3D.UI.MachineInterface
 
         public bool Powered { get; set; } = true;
 
+        /// <summary>This viewer orders for Cargo; anyone else asks.</summary>
+        public bool MayOrder { get; set; }
+
+        /// <summary>The department this viewer can ask to pay; empty for none.</summary>
+        public string Department { get; set; } = string.Empty;
+
+        public int DepartmentBalance { get; set; }
+
+        /// <summary>What this viewer's account holds; below zero without an account.</summary>
+        public int Funds { get; set; } = -1;
+
+        /// <summary>Sends a control with its number and something typed.</summary>
+        public Action<byte, int, string> SendText { get; set; }
+
         public List<string> Categories { get; } = new();
 
         /// <summary>In catalog order; <see cref="CargoPackViewData.Index"/> is the position in it.</summary>
@@ -110,6 +138,25 @@ namespace SS3D.UI.MachineInterface
 
         /// <summary>Newest first, as the panel lists it.</summary>
         public List<CargoLedgerViewData> Ledger { get; } = new();
+
+        /// <summary>Whether this viewer can have <paramref name="payer"/> pay. Cargo does not ask another department to.</summary>
+        public bool CanPay(CargoPayer payer) => payer switch
+        {
+            CargoPayer.Department => Department.Length > 0 && !MayOrder,
+            CargoPayer.Account => Funds >= 0,
+            _ => true,
+        };
+
+        public static int PriceOf(CargoPackViewData pack, CargoPayer payer) =>
+            payer == CargoPayer.Account ? CargoLedger.PrivatePrice(pack.Cost) : pack.Cost;
+
+        /// <summary>Within the payer's money. One that isn't can still be asked for: a request costs nothing until approved.</summary>
+        public bool IsAffordable(CargoPackViewData pack, CargoPayer payer) => PriceOf(pack, payer) <= payer switch
+        {
+            CargoPayer.Department => DepartmentBalance,
+            CargoPayer.Account => Funds,
+            _ => Balance,
+        };
 
         public int PendingOrderCount { get; set; }
 

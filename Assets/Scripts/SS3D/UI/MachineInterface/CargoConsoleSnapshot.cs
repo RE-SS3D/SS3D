@@ -1,3 +1,5 @@
+using System;
+
 namespace SS3D.UI.MachineInterface
 {
     /// <summary>One catalog entry as the console shows it (cargo.md §2): name, manifest and cost.</summary>
@@ -25,11 +27,17 @@ namespace SS3D.UI.MachineInterface
 
         public string PackName;
 
-        /// <summary>What it costs the Cargo budget; 0 for one a department gets free.</summary>
+        /// <summary>What is paid for it; 0 for one a department gets free.</summary>
         public int Cost;
 
         /// <summary>Who ordered it, and their department when it is that department's.</summary>
         public string OrderedBy;
+
+        /// <summary>Who pays when that isn't Cargo, e.g. "Medical budget"; empty otherwise.</summary>
+        public string PaidBy;
+
+        /// <summary>Why it was asked for, or whom Cargo ordered it for; empty for neither.</summary>
+        public string Note;
 
         /// <summary><see cref="SS3D.Systems.Cargo.CargoOrderState"/> as a byte.</summary>
         public byte State;
@@ -96,6 +104,20 @@ namespace SS3D.UI.MachineInterface
         public string ApprovalAccess;
 
         public bool Powered;
+
+        /// <summary>This viewer's ID card spends the Cargo budget, so what they order needs no approval.</summary>
+        public bool MayOrder;
+
+        /// <summary>The department this viewer can ask to pay, as <see cref="SS3D.Systems.IdAccess.Department"/>; 0 for none.</summary>
+        public byte PayingDepartment;
+
+        public int DepartmentBalance;
+
+        /// <summary>What this viewer's account holds; below zero without an account.</summary>
+        public int Funds;
+
+        /// <summary>Client: sends a control with its number and something typed. Not sent over the network.</summary>
+        public Action<byte, int, string> SendText;
 
         public string[] Categories;
 

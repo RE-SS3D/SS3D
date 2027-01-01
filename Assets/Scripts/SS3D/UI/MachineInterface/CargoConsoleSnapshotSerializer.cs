@@ -15,6 +15,10 @@ namespace SS3D.UI.MachineInterface
             writer.WriteInt32(snapshot.Balance);
             writer.WriteString(snapshot.ApprovalAccess);
             writer.WriteBoolean(snapshot.Powered);
+            writer.WriteBoolean(snapshot.MayOrder);
+            writer.WriteUInt8Unpacked(snapshot.PayingDepartment);
+            writer.WriteInt32(snapshot.DepartmentBalance);
+            writer.WriteInt32(snapshot.Funds);
 
             int categoryCount = Math.Min(snapshot.Categories?.Length ?? 0, CargoConsoleSnapshot.MaxCategories);
             writer.WriteUInt8Unpacked((byte)categoryCount);
@@ -46,6 +50,8 @@ namespace SS3D.UI.MachineInterface
                 writer.WriteString(order.PackName);
                 writer.WriteInt32(order.Cost);
                 writer.WriteString(order.OrderedBy);
+                writer.WriteString(order.PaidBy);
+                writer.WriteString(order.Note);
                 writer.WriteUInt8Unpacked(order.State);
                 writer.WriteString(order.DecidedBy);
                 writer.WriteInt32(order.ArrivesInSeconds);
@@ -97,6 +103,10 @@ namespace SS3D.UI.MachineInterface
                 Balance = reader.ReadInt32(),
                 ApprovalAccess = reader.ReadStringAllocated(),
                 Powered = reader.ReadBoolean(),
+                MayOrder = reader.ReadBoolean(),
+                PayingDepartment = reader.ReadUInt8Unpacked(),
+                DepartmentBalance = reader.ReadInt32(),
+                Funds = reader.ReadInt32(),
             };
 
             snapshot.Categories = new string[Math.Min((int)reader.ReadUInt8Unpacked(), CargoConsoleSnapshot.MaxCategories)];
@@ -128,6 +138,8 @@ namespace SS3D.UI.MachineInterface
                     PackName = reader.ReadStringAllocated(),
                     Cost = reader.ReadInt32(),
                     OrderedBy = reader.ReadStringAllocated(),
+                    PaidBy = reader.ReadStringAllocated(),
+                    Note = reader.ReadStringAllocated(),
                     State = reader.ReadUInt8Unpacked(),
                     DecidedBy = reader.ReadStringAllocated(),
                     ArrivesInSeconds = reader.ReadInt32(),

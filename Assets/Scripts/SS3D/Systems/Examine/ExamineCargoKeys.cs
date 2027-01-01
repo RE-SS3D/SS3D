@@ -10,6 +10,12 @@ namespace SS3D.Systems.Examine
         public const string DescriptionFallback = "{0}. Too heavy to pick up.";
         public const string PackOrderer = "examine.cargo.crate_pack_orderer";
         public const string PackOrdererFallback = "{0}, ordered by {1}.";
+        public const string PackBuyer = "examine.cargo.crate_pack_buyer";
+        public const string PackBuyerFallback = "{0}, purchased by {1}.";
+        public const string PackRecipient = "examine.cargo.crate_pack_recipient";
+        public const string PackRecipientFallback = "{0}, for {1}.";
+        public const string PackRecipientOrderer = "examine.cargo.crate_pack_recipient_orderer";
+        public const string PackRecipientOrdererFallback = "{0}, for {1}, ordered by {2}.";
         public const string Pack = "examine.cargo.crate_pack";
         public const string PackFallback = "{0}.";
         public const string Sealed = "examine.cargo.crate_sealed";

@@ -71,6 +71,10 @@
                     <ui:VisualElement class="cargo__panel-header">
                         <ui:Label name="catalog-readout" class="cargo__panel-title font-titling" text="" />
                     </ui:VisualElement>
+                    <ui:VisualElement class="cargo__terms">
+                        <ui:VisualElement name="payers" class="cargo__payers" />
+                        <ui:TextField name="order-words" class="cargo__words font-terminal" />
+                    </ui:VisualElement>
                     <ui:ScrollView name="pack-scroll" class="cargo__scroll" mode="Vertical">
                         <ui:VisualElement name="pack-rows" />
                     </ui:ScrollView>

@@ -1,4 +1,5 @@
 using SS3D.Systems.Cargo;
+using SS3D.Systems.IdAccess;
 
 namespace SS3D.UI.MachineInterface
 {
@@ -14,6 +15,11 @@ namespace SS3D.UI.MachineInterface
                 ApprovalAccess = snapshot.ApprovalAccess ?? string.Empty,
                 ApprovalRule = ApprovalRule(snapshot.ApprovalAccess),
                 Powered = snapshot.Powered,
+                MayOrder = snapshot.MayOrder,
+                Department = DepartmentDisplay.GetName((Department)snapshot.PayingDepartment),
+                DepartmentBalance = snapshot.DepartmentBalance,
+                Funds = snapshot.Funds,
+                SendText = snapshot.SendText,
                 RefusalSequence = snapshot.RefusalSequence,
                 RefusalText = snapshot.RefusalText ?? string.Empty,
                 NoticeSequence = snapshot.NoticeSequence,
@@ -60,7 +66,6 @@ namespace SS3D.UI.MachineInterface
                         Description = pack.Description ?? string.Empty,
                         Manifest = pack.Manifest ?? string.Empty,
                         LockedTo = pack.LockedTo ?? string.Empty,
-                        Affordable = pack.Cost <= snapshot.Balance,
                     });
                 }
             }
@@ -82,6 +87,8 @@ namespace SS3D.UI.MachineInterface
                         PackName = order.PackName ?? string.Empty,
                         Cost = order.Cost,
                         OrderedBy = order.OrderedBy ?? string.Empty,
+                        PaidBy = order.PaidBy ?? string.Empty,
+                        Note = order.Note ?? string.Empty,
                         State = state,
                         StateLabel = StateLabel(order.State),
                         DecidedBy = order.DecidedBy ?? string.Empty,

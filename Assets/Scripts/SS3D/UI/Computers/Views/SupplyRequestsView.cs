@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using SS3D.Systems.Cargo;
+using SS3D.Systems.IdAccess;
 using UnityEngine.UIElements;
 
 namespace SS3D.UI.Computers.Views
@@ -14,7 +15,17 @@ namespace SS3D.UI.Computers.Views
         private string _pack;
         private bool _asked;
 
+        /// <summary>The department pays rather than Cargo.</summary>
+        private bool _forDepartment;
+        private string _reason = string.Empty;
+        private VisualElement _answer;
+
+        /// <summary>What the card on the page being shown lets its holder do.</summary>
+        private (bool HasCard, Department Department, bool HasAccount) _shownFor;
+
         public override string Id => SupplyRequestsApp.AppId;
+
+        private (bool HasCard, Department Department, bool HasAccount) Holder => (_supply.HasCard, _supply.Department, _supply.Funds >= 0);
 
         public override bool Back()
         {
@@ -36,6 +47,19 @@ namespace SS3D.UI.Computers.Views
         };
 
         protected override void Read(BinaryReader data) => _supply = SupplyRequestsReport.Read(data);
+
+        protected override void Refresh()
+        {
+            // What is being typed stays; only the answer is shown.
+            if (_pack != null && _answer?.panel != null && _shownFor == Holder)
+            {
+                ShowAnswer();
+            }
+            else
+            {
+                Redraw();
+            }
+        }
 
         protected override void Draw(ComputerPage page)
         {
@@ -71,10 +95,10 @@ namespace SS3D.UI.Computers.Views
                 page.AddRow(ComputerParts.Head("Your requests"));
             }
 
-            foreach ((int id, string name, int cost, CargoOrderState state, int seconds) in _supply.Orders)
+            foreach ((int id, string name, int price, CargoOrderState state, int seconds) in _supply.Orders)
             {
                 VisualElement order = ComputerParts.Box("pda-fact");
-                order.Add(ComputerParts.Two(name, ComputerParts.Text($"Order #{id}, {cost} cr", "pda-row__sub")));
+                order.Add(ComputerParts.Two(name, ComputerParts.Text($"Order #{id}, {price} cr", "pda-row__sub")));
                 order.Add(ComputerParts.Text(StateOf(state, seconds), "pda-row__now"));
                 page.AddRow(order);
             }
@@ -89,6 +113,7 @@ namespace SS3D.UI.Computers.Views
 
         private void DrawPack(ComputerPage page, string id, string name, int cost, string description)
         {
+            _shownFor = Holder;
             page.Title = name;
             page.Body.AddToClassList("pda-page--padded");
             VisualElement words = ComputerParts.Box("pda-about__words");
@@ -99,26 +124,25 @@ namespace SS3D.UI.Computers.Views
             top.Add(words);
             page.Body.Add(top);
 
-            VisualElement state = ComputerParts.Box("pda-about__state");
-            string no = !_supply.HasCard ? AskForCard + " to ask for it" : _asked ? _supply.Refusal : string.Empty;
-            if (no.Length > 0)
+            if (_supply.HasCard)
             {
-                state.Add(ComputerParts.Text(no, "pda-about__note", "is-danger"));
-            }
-            else if (_asked && _supply.Orders.Count > 0)
-            {
-                state.Add(ComputerParts.Text($"Order #{_supply.Orders[0].Id} waits for approval", "pda-about__note"));
+                DrawTerms(page);
             }
 
-            page.Body.Add(state);
+            _answer = ComputerParts.Box("pda-about__state");
+            page.Body.Add(_answer);
+            ShowAnswer();
             VisualElement end = ComputerParts.Box("pda-ends");
             if (_supply.HasCard)
             {
-                ComputerTap ask = ComputerParts.Push("Request", () =>
+                if (_supply.Funds >= 0)
                 {
-                    _asked = true;
-                    Send(SupplyRequestsApp.Request, 0, id);
-                });
+                    int price = CargoLedger.PrivatePrice(cost);
+                    end.Add(ComputerParts.AskingPush($"Buy, {price} cr", $"Pay {price} cr?", () => Ask(SupplyRequestsApp.Buy, id)));
+                }
+
+                ComputerTap ask = ComputerParts.Push("Request", () => Ask(
+                    _forDepartment ? SupplyRequestsApp.RequestForDepartment : SupplyRequestsApp.Request, SupplyRequestsApp.Words(id, _reason)));
                 ask.AddToClassList("pda-push--last");
                 end.Add(ask);
             }
@@ -126,11 +150,61 @@ namespace SS3D.UI.Computers.Views
             page.Body.Add(end);
         }
 
+        /// <summary>Why it is asked for, and who is to pay when that needn't be Cargo.</summary>
+        private void DrawTerms(ComputerPage page)
+        {
+            TextField reason = ComputerParts.Field(_reason, CargoLedger.MaxWords, false, text => _reason = text);
+            reason.textEdition.placeholder = "Why you need it";
+            VisualElement asked = ComputerParts.Box("pda-asked");
+            asked.Add(ComputerParts.Text("Reason", "pda-fact__name"));
+            asked.Add(reason);
+            page.Body.Add(asked);
+            if (_supply.Department != Department.None)
+            {
+                page.Body.Add(ComputerParts.Choice("Cargo pays", !_forDepartment, true, () => PayFrom(false)));
+                page.Body.Add(ComputerParts.Choice(DepartmentDisplay.GetName(_supply.Department) + " pays", _forDepartment, true, () => PayFrom(true)));
+            }
+        }
+
+        private void PayFrom(bool department)
+        {
+            _forDepartment = department;
+            Redraw();
+        }
+
+        private void Ask(byte action, string text)
+        {
+            _asked = true;
+            Send(action, 0, text);
+        }
+
+        private void ShowAnswer()
+        {
+            _answer.Clear();
+            string no = !_supply.HasCard ? AskForCard + " to ask for it" : _asked ? _supply.Refusal : string.Empty;
+            if (no.Length > 0)
+            {
+                _answer.Add(ComputerParts.Text(no, "pda-about__note", "is-danger"));
+            }
+            else if (_asked && _supply.Orders.Count > 0)
+            {
+                (int id, string _, int _, CargoOrderState state, int seconds) = _supply.Orders[0];
+                _answer.Add(ComputerParts.Text(state switch
+                {
+                    CargoOrderState.Pending => $"Order #{id} waits for approval",
+                    CargoOrderState.Approved => $"Order #{id} comes in {seconds} s",
+                    _ => $"Order #{id}: {StateOf(state, seconds)}",
+                }, "pda-about__note"));
+            }
+        }
+
         private void Turn(string category, string pack)
         {
             _category = category;
             _pack = pack;
             _asked = false;
+            _forDepartment = false;
+            _reason = string.Empty;
             TurnPage();
         }
     }

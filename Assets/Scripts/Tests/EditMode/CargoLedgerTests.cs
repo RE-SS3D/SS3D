@@ -275,6 +275,85 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(-PackingSlipAudit.MinPenalty, PackingSlipAudit.Judge(ManifestError.None, false, true, true, 200).Delta, "but not to a bad job");
         }
 
+        // Guards: economy.md §6, a request its asker's department pays for.
+        [Test]
+        public void ARequestChargedToADepartment_TakesItsMoneyOnApproval_AndNeedsTheAccessOfALockedPack()
+        {
+            StationBank bank = OpenBank();
+            DepartmentBudget medical = bank.BudgetOf(Department.Medical);
+            int cargo = _ledger.Balance;
+            int held = medical.Balance;
+            Assert.AreEqual(CargoRefusal.NoPackAccess,
+                _ledger.TryRequest(_catalog.At(1), "Ada", 7, 10, out _, "guns", Department.Medical, new AccessMask(AccessLevel.Medical)));
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryRequest(_catalog.At(0), "Ada", 7, 10, out CargoOrder order, " out of <b>pills\n", Department.Medical));
+            Assert.AreEqual("out of bpills", order.Reason, "No markup in a player's words");
+            Assert.AreEqual(held, medical.Balance, "Nothing leaves before Cargo approves");
+
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryApprove(order.Id, "Cass", 9, true, 20));
+            Assert.AreEqual(held - 200, medical.Balance);
+            Assert.AreEqual(cargo, _ledger.Balance);
+            StringAssert.Contains("charged to Medical", _ledger.Entries.Last().Text);
+            CrateShipment crate = CrateShipment.Of(order, _catalog.At(0));
+            Assert.IsTrue(crate.IsSecure(_catalog.At(0)), "Its crate locks");
+            Assert.AreEqual(AccessLevel.Medical, crate.LockAccess(_catalog.At(0)), "and the department opens it");
+
+            medical.Adjust(-medical.Balance);
+            _ledger.TryRequest(_catalog.At(0), "Ada", 7, 30, out CargoOrder dear, null, Department.Medical);
+            Assert.AreEqual(CargoRefusal.DepartmentCannotAfford, _ledger.TryApprove(dear.Id, "Cass", 9, true, 31));
+        }
+
+        // Guards: economy.md §6, a private purchase.
+        [Test]
+        public void APrivatePurchase_CostsATenthMore_WhichCargoKeeps_AndShipsAtOnce_LockedToItsBuyer()
+        {
+            StationBank bank = OpenBank();
+            CrewRecordId ada = new(7);
+            BankAccount account = bank.Open(ada, "Ada", Department.Medical, PayGrade.Head);
+            int cargo = _ledger.Balance;
+            int held = account.Balance;
+            Assert.AreEqual(CargoRefusal.NoCard, _ledger.TryBuy(_catalog.At(0), default, AccessMask.None, 10, out _));
+            Assert.AreEqual(CargoRefusal.NoAccount, _ledger.TryBuy(_catalog.At(0), new CrewRecordId(8), AccessMask.None, 10, out _));
+            Assert.AreEqual(CargoRefusal.NoPackAccess, _ledger.TryBuy(_catalog.At(1), ada, AccessMask.None, 10, out _));
+            Assert.AreEqual(CargoRefusal.AccountCannotAfford, _ledger.TryBuy(_catalog.At(1), ada, new AccessMask(AccessLevel.Security), 10, out _));
+            Assert.AreEqual(held, account.Balance, "A refusal takes nothing");
+
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryBuy(_catalog.At(0), ada, AccessMask.None, 10, out CargoOrder order));
+            Assert.AreEqual(held - 220, account.Balance);
+            Assert.AreEqual(cargo + 20, _ledger.Balance);
+            Assert.AreSame(order, _ledger.Tick(70).Single(), "It needs no approval");
+            CrateShipment crate = CrateShipment.Of(order, _catalog.At(0));
+            Assert.AreEqual((true, AccessLevel.None, ada), (crate.IsSecure(_catalog.At(0)), crate.LockAccess(_catalog.At(0)), crate.Opener));
+        }
+
+        // Guards: CGO5, a crate the technician orders for somebody reading and opening as the technician's.
+        [Test]
+        public void AnOrderForSomebodyElse_NamesThem_OpensForThem_AndWantsTheirSignature()
+        {
+            OpenBank().Open(new CrewRecordId(8), "Bob", Department.Medical, PayGrade.Crew);
+            _ledger.TryOrder(_catalog.At(0), "Ada", 7, true, 10, out CargoOrder order, "bob");
+            CrateShipment crate = CrateShipment.Of(order, _catalog.At(0));
+            Assert.AreEqual(("Ada", "Bob", "Bob", "Bob", new CrewRecordId(8)),
+                (crate.OrderedBy, crate.Recipient, crate.OpenerName, crate.SignedForBy, crate.Opener));
+            StringAssert.Contains("by Ada for Bob", _ledger.Entries.Last().Text);
+
+            _ledger.TryOrder(_catalog.At(0), "Ada", 7, true, 11, out CargoOrder bay, "the bar");
+            crate = CrateShipment.Of(bay, _catalog.At(0));
+            Assert.AreEqual(("the bar", "Ada", new CrewRecordId(7)), (crate.Recipient, crate.OpenerName, crate.Opener), "Nobody's name: the orderer opens it");
+
+            _budget.Adjust(5000);
+            _ledger.TryOrder(_catalog.At(1), "Ada", 7, true, 12, out CargoOrder guns, "Bob");
+            Assert.IsTrue(CrateShipment.Of(guns, _catalog.At(1)).Opener.IsNone, "Cargo can't hand a department's crate to a friend");
+        }
+
+        private StationBank OpenBank()
+        {
+            StationBank bank = new(new System.Random(1));
+            _budget = bank.BudgetOf(Department.Cargo);
+            _budget.Adjust(1000);
+            _ledger.Sync(_round, _catalog, _budget, bank);
+            return bank;
+        }
+
         private static ObjectAssetReference Item(string name)
         {
             ObjectAssetReference reference = ScriptableObject.CreateInstance<ObjectAssetReference>();

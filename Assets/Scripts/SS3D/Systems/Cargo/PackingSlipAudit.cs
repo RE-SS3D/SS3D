@@ -92,7 +92,7 @@ namespace SS3D.Systems.Cargo
         /// <param name="error">The slip's mistake, if it has one.</param>
         /// <param name="approved">It carries an approval stamp (APPROVED or RECEIVED).</param>
         /// <param name="denied">It carries a DENIED stamp.</param>
-        /// <param name="signedByRecipient">The person it was ordered by wrote or drew on it.</param>
+        /// <param name="signedByRecipient">The person it is for wrote or drew on it.</param>
         /// <param name="cost">The order's cost.</param>
         public static PaperworkVerdict Judge(ManifestError error, bool approved, bool denied, bool signedByRecipient, int cost)
         {

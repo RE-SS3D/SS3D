@@ -1594,6 +1594,12 @@ items-tools-pinpointer-desc = A handheld tracking device. Turn it on and hold it
 
 examine-cargo-crate_pack_orderer = { $arg0 }, ordered by { $arg1 }.
 
+examine-cargo-crate_pack_buyer = { $arg0 }, purchased by { $arg1 }.
+
+examine-cargo-crate_pack_recipient = { $arg0 }, for { $arg1 }.
+
+examine-cargo-crate_pack_recipient_orderer = { $arg0 }, for { $arg1 }, ordered by { $arg2 }.
+
 examine-cargo-crate_pack = { $arg0 }.
 
 examine-construction-wall_panelled = It's panelled. A crowbar would pry the panelling off.

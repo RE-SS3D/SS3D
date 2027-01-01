@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using SS3D.Systems.Cargo;
 using SS3D.UI.MachineInterface.Components;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -56,6 +57,9 @@ namespace SS3D.UI.MachineInterface.Bindings
         private readonly VisualElement _categoryTabs;
         private readonly Label _catalogReadout;
         private readonly VisualElement _packRows;
+        private readonly VisualElement _payers;
+        private readonly TextField _words;
+        private readonly PanelTextEntry _wordsEntry;
         private readonly Label _ordersReadout;
         private readonly VisualElement _orderRows;
         private readonly Label _exportsReadout;
@@ -71,12 +75,17 @@ namespace SS3D.UI.MachineInterface.Bindings
         private CargoConsoleViewModel _model;
         private Page _page = Page.Catalog;
         private string _category;
+        private CargoPayer _payer;
+
+        /// <summary>An order was sent and its answer hasn't come: a notice clears what was typed for it, a refusal keeps it.</summary>
+        private bool _ordering;
         private bool _bound;
         private int _seenRefusal;
         private int _seenNotice;
         private float _arrivalBoundAt;
         private string _categoriesSignature;
         private string _packsSignature;
+        private string _payersSignature;
         private string _ordersSignature;
         private string _exportsSignature;
         private string _ledgerSignature;
@@ -108,6 +117,14 @@ namespace SS3D.UI.MachineInterface.Bindings
             _categoryTabs = content.Q<VisualElement>("category-tabs");
             _catalogReadout = content.Q<Label>("catalog-readout");
             _packRows = content.Q<VisualElement>("pack-rows");
+            _payers = content.Q<VisualElement>("payers");
+            _words = content.Q<TextField>("order-words");
+            if (_words != null)
+            {
+                _words.maxLength = CargoLedger.MaxWords;
+                _wordsEntry = new PanelTextEntry(_words);
+            }
+
             _ordersReadout = content.Q<Label>("orders-readout");
             _orderRows = content.Q<VisualElement>("order-rows");
             _exportsReadout = content.Q<Label>("exports-readout");
@@ -221,6 +238,7 @@ namespace SS3D.UI.MachineInterface.Bindings
             }
 
             _send.Clicked -= SendExports;
+            _wordsEntry?.Release();
 
             _refusalBanner.Dispose();
             _noticeBanner.Dispose();
@@ -246,6 +264,7 @@ namespace SS3D.UI.MachineInterface.Bindings
                 if (model.RefusalSequence > 0 && !string.IsNullOrEmpty(model.RefusalText))
                 {
                     _refusalBanner.Show(model.RefusalText);
+                    _ordering = false;
                 }
             }
 
@@ -255,6 +274,11 @@ namespace SS3D.UI.MachineInterface.Bindings
                 if (model.NoticeSequence > 0 && !string.IsNullOrEmpty(model.NoticeText))
                 {
                     _noticeBanner.Show(model.NoticeText);
+                    if (_ordering)
+                    {
+                        _ordering = false;
+                        _words?.SetValueWithoutNotify(string.Empty);
+                    }
                 }
             }
         }
@@ -263,6 +287,7 @@ namespace SS3D.UI.MachineInterface.Bindings
         {
             BindTabs(model);
             BindCategoryTabs(model);
+            BindPayers(model);
             BindPacks(model);
             BindOrders(model);
             BindExports(model);
@@ -339,6 +364,57 @@ namespace SS3D.UI.MachineInterface.Bindings
             }
         }
 
+        /// <summary>Who can pay for this viewer's next order, and what the text beside it is for.</summary>
+        private void BindPayers(CargoConsoleViewModel model)
+        {
+            if (_payers == null || _page != Page.Catalog)
+            {
+                return;
+            }
+
+            if (!model.CanPay(_payer))
+            {
+                _payer = CargoPayer.Cargo;
+            }
+
+            string key = $"{_payer}|{model.MayOrder}|{model.Department}|{model.DepartmentBalance}|{model.Funds}";
+            if (key == _payersSignature)
+            {
+                return;
+            }
+
+            _payersSignature = key;
+            _payers.Clear();
+            AddPayer(model, CargoPayer.Cargo, "CARGO BUDGET", string.Empty);
+            AddPayer(model, CargoPayer.Department, model.Department.ToUpperInvariant() + " BUDGET", model.DepartmentBalance + " cr");
+            AddPayer(model, CargoPayer.Account, "BUY PRIVATELY", model.Funds + " cr");
+            if (_words != null)
+            {
+                _words.textEdition.placeholder = model.MayOrder ? "Who it is for, if somebody else" : "Reason";
+                _words.EnableInClassList("cargo__words--hidden", _payer == CargoPayer.Account);
+            }
+        }
+
+        private void AddPayer(CargoConsoleViewModel model, CargoPayer payer, string name, string holds)
+        {
+            if (!model.CanPay(payer))
+            {
+                return;
+            }
+
+            Button button = new();
+            button.AddToClassList("cargo__category");
+            button.EnableInClassList("cargo__category--active", payer == _payer);
+            button.Add(MakeLabel(name, "font-titling", "cargo__category-label"));
+            if (holds.Length > 0)
+            {
+                button.Add(MakeLabel(holds, "font-terminal", "cargo__category-count"));
+            }
+
+            button.clicked += () => PickPayer(payer);
+            _payers.Add(button);
+        }
+
         private void BindPacks(CargoConsoleViewModel model)
         {
             if (_packRows == null || _page != Page.Catalog)
@@ -348,7 +424,7 @@ namespace SS3D.UI.MachineInterface.Bindings
 
             int inCategory = 0;
             StringBuilder signature = new();
-            signature.Append(_category).Append('#').Append(model.Powered);
+            signature.Append(_category).Append('#').Append(model.Powered).Append(_payer).Append(model.MayOrder);
             foreach (CargoPackViewData pack in model.Packs)
             {
                 if (pack.Category != _category)
@@ -358,7 +434,7 @@ namespace SS3D.UI.MachineInterface.Bindings
 
                 inCategory++;
                 signature.Append('|').Append(pack.Index).Append(':').Append(pack.Name).Append(':').Append(pack.Cost)
-                    .Append(':').Append(pack.Affordable).Append(':').Append(pack.LockedTo);
+                    .Append(':').Append(model.IsAffordable(pack, _payer)).Append(':').Append(pack.LockedTo);
             }
 
             if (_catalogReadout != null)
@@ -384,16 +460,17 @@ namespace SS3D.UI.MachineInterface.Bindings
             {
                 if (pack.Category == _category)
                 {
-                    _packRows.Add(BuildPackCard(pack, model.Powered));
+                    _packRows.Add(BuildPackCard(pack, model));
                 }
             }
         }
 
-        private VisualElement BuildPackCard(CargoPackViewData pack, bool powered)
+        private VisualElement BuildPackCard(CargoPackViewData pack, CargoConsoleViewModel model)
         {
+            bool affordable = model.IsAffordable(pack, _payer);
             VisualElement card = new();
             card.AddToClassList("cargo__card");
-            card.EnableInClassList("cargo__card--dim", !pack.Affordable);
+            card.EnableInClassList("cargo__card--dim", !affordable);
 
             VisualElement info = new();
             info.AddToClassList("cargo__card-info");
@@ -406,9 +483,9 @@ namespace SS3D.UI.MachineInterface.Bindings
                 titleRow.Add(Badge(pack.LockBadge.ToUpperInvariant(), "lock"));
             }
 
-            if (!pack.Affordable)
+            if (!affordable)
             {
-                titleRow.Add(Badge("OVER BUDGET", "approval"));
+                titleRow.Add(Badge(_payer == CargoPayer.Account ? "NOT ENOUGH CREDITS" : "OVER BUDGET", "approval"));
             }
 
             info.Add(titleRow);
@@ -426,14 +503,14 @@ namespace SS3D.UI.MachineInterface.Bindings
 
             VisualElement buy = new();
             buy.AddToClassList("cargo__card-buy");
-            buy.Add(MakeLabel(pack.Cost + " cr", "font-terminal", "cargo__card-cost"));
+            buy.Add(MakeLabel(CargoConsoleViewModel.PriceOf(pack, _payer) + " cr", "font-terminal", "cargo__card-cost"));
 
             // Never off for want of money: the crew can still ask, and Cargo approves once the budget covers it.
             SteelButton order = new()
             {
-                Text = "Order",
+                Text = _payer == CargoPayer.Account ? "Buy" : model.MayOrder ? "Order" : "Request",
                 Variant = SteelButtonVariant.Blue,
-                Disabled = !powered,
+                Disabled = !model.Powered,
             };
             order.AddToClassList("cargo__action");
             int index = pack.Index;
@@ -504,7 +581,12 @@ namespace SS3D.UI.MachineInterface.Bindings
             VisualElement pack = new();
             pack.AddToClassList("cargo__col-pack");
             pack.Add(MakeLabel(order.PackName, "font-terminal", "cargo__cell", "cargo__cell--strong"));
-            pack.Add(MakeLabel(order.Cost > 0 ? order.Cost + " cr" : "Free", "font-terminal", "cargo__cell", "cargo__cell--muted"));
+            pack.Add(MakeLabel(order.CostText, "font-terminal", "cargo__cell", "cargo__cell--muted"));
+            if (order.Note.Length > 0)
+            {
+                pack.Add(MakeLabel(order.Note, "font-body", "cargo__cell"));
+            }
+
             row.Add(pack);
 
             row.Add(Cell(order.OrderedBy, "cargo__col-by"));
@@ -738,6 +820,16 @@ namespace SS3D.UI.MachineInterface.Bindings
             }
         }
 
+        private void PickPayer(CargoPayer payer)
+        {
+            _payer = payer;
+            if (_model != null)
+            {
+                BindPayers(_model);
+                BindPacks(_model);
+            }
+        }
+
         private void Order(int packIndex)
         {
             if (_model == null || !_model.Powered)
@@ -745,7 +837,13 @@ namespace SS3D.UI.MachineInterface.Bindings
                 return;
             }
 
-            ActionControlChanged?.Invoke(MachineInterfaceControlIds.Cargo.Order, packIndex);
+            _ordering = true;
+            _model.SendText?.Invoke(_payer switch
+            {
+                CargoPayer.Department => MachineInterfaceControlIds.Cargo.OrderForDepartment,
+                CargoPayer.Account => MachineInterfaceControlIds.Cargo.Buy,
+                _ => MachineInterfaceControlIds.Cargo.Order,
+            }, packIndex, _payer == CargoPayer.Account ? string.Empty : _words?.value ?? string.Empty);
         }
 
         private void SendExports()

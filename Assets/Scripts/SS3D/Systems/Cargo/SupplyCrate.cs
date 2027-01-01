@@ -112,10 +112,16 @@ namespace SS3D.Systems.Cargo
         // AccessLevel's bits; 0 is no department. An int because every level fits and SyncVar needs no enum writer.
         private readonly SyncVar<int> _lockAccess = new();
 
-        // CrewRecordId.Value of the orderer's ID; 0 when they carried none.
+        // CrewRecordId.Value of the ID that opens it: the orderer's, or that of whom it is for; 0 when it is nobody's.
         private readonly SyncVar<uint> _ownerRecord = new();
 
         private readonly SyncVar<string> _orderedBy = new(string.Empty);
+
+        private readonly SyncVar<string> _recipient = new(string.Empty);
+
+        private readonly SyncVar<bool> _isPrivate = new();
+
+        private readonly SyncVar<string> _opensFor = new(string.Empty);
 
         private readonly SyncVar<int> _orderId = new();
 
@@ -147,6 +153,9 @@ namespace SS3D.Systems.Cargo
         public CrewRecordId OrdererRecord => new(_ownerRecord.Value);
 
         public string OrderedBy => _orderedBy.Value;
+
+        /// <summary>Who Cargo ordered it for; empty when that is <see cref="OrderedBy"/>.</summary>
+        public string Recipient => _recipient.Value;
 
         public int OrderId => _orderId.Value;
 
@@ -202,13 +211,11 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>
-        /// Server: packs the crate for <paramref name="pack"/>: its style and lock, its manifest and orderer, and its contents
-        /// in the storage. What the grid cannot take is set down beside the crate rather than lost. A secure crate
-        /// opens for <paramref name="orderer"/>'s ID as well as one with the pack's lock access. One a
-        /// <paramref name="department"/> gets free stays shut until it is there, and its slip is never wrong.
+        /// Server: packs the crate for <paramref name="pack"/>: its style and lock, its manifest and label, and its contents
+        /// in the storage. What the grid cannot take is set down beside the crate rather than lost. One a department gets free
+        /// stays shut until it is there, and its slip is never wrong.
         /// </summary>
-        public void ServerPack(SupplyPack pack, int orderId, string orderedBy = null, CrewRecordId orderer = default, string approvedBy = null,
-            Department department = Department.None)
+        public void ServerPack(SupplyPack pack, CrateShipment shipment)
         {
             if (this.RefuseOnClient()) return;
             if (pack == null)
@@ -216,14 +223,19 @@ namespace SS3D.Systems.Cargo
                 return;
             }
 
+            int orderId = shipment.OrderId;
+            Department department = shipment.Department;
             _orderId.Value = orderId;
             _packName.Value = pack.Name ?? string.Empty;
             _manifest.Value = SupplyManifest.Describe(pack);
-            _orderedBy.Value = string.IsNullOrWhiteSpace(orderedBy) ? string.Empty : orderedBy.Trim();
-            _ownerRecord.Value = orderer.Value;
-            _lockAccess.Value = (int)(ulong)pack.LockAccess;
+            _orderedBy.Value = shipment.OrderedBy.Trim();
+            _opensFor.Value = shipment.OpenerName;
+            _recipient.Value = shipment.Recipient;
+            _isPrivate.Value = shipment.IsPrivate;
+            _ownerRecord.Value = shipment.Opener.Value;
+            _lockAccess.Value = (int)(ulong)shipment.LockAccess(pack);
             _style.Value = (int)pack.CrateStyle;
-            _secure.Value = pack.IsSecure;
+            _secure.Value = shipment.IsSecure(pack);
             _locked.Value = _secure.Value;
             _open.Value = false;
             _delivery.ServerSet(department, orderId);
@@ -273,7 +285,7 @@ namespace SS3D.Systems.Cargo
                 Debug.LogWarning($"Supply crate for order #{orderId} ({pack.Name}): no {pack.Creature} came with it", this);
             }
 
-            PackSlip(items, pack, orderId, approvedBy, error);
+            PackSlip(items, pack, shipment, error);
         }
 
         /// <summary>Server: whether this crate's slip is wrong, and how. A mistake only it can make: a missing item needs contents, a wrong name needs an orderer.</summary>
@@ -308,7 +320,7 @@ namespace SS3D.Systems.Cargo
         /// Server: a packing slip taped to the outside of the crate, printed with the order, the crate and what's in it (or, now
         /// and then, with a mistake). Stamped and handed back at the cargo console, it's graded (<see cref="PackingSlipReceipts"/>).
         /// </summary>
-        private void PackSlip(ItemSubSystem items, SupplyPack pack, int orderId, string approvedBy, ManifestError error)
+        private void PackSlip(ItemSubSystem items, SupplyPack pack, CrateShipment shipment, ManifestError error)
         {
             if (_packingSlip == null || string.IsNullOrEmpty(_packingSlip.Id))
             {
@@ -331,13 +343,16 @@ namespace SS3D.Systems.Cargo
 
             PackingSlipData data = new()
             {
-                OrderId = orderId,
+                OrderId = shipment.OrderId,
                 PackName = error == ManifestError.WrongPack ? Decoy(PackingSlipAudit.DecoyPacks, pack.Name) : pack.Name,
-                Cost = pack.Cost,
+                Cost = shipment.Price > 0 ? shipment.Price : pack.Cost,
                 OrderedBy = error == ManifestError.WrongOrderer ? Decoy(PackingSlipAudit.DecoyNames, _orderedBy.Value) : _orderedBy.Value,
-                ApprovedBy = approvedBy,
+                Recipient = shipment.Recipient,
+                Reason = shipment.Reason,
+                PaidBy = shipment.ChargedTo != Department.None ? DepartmentDisplay.GetName(shipment.ChargedTo) : string.Empty,
+                ApprovedBy = shipment.ApprovedBy,
                 Crate = SupplyManifest.Readable(pack.CrateStyle.ToString()),
-                Secure = pack.IsSecure,
+                Secure = shipment.IsSecure(pack),
                 ShippedAtSeconds = SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.CurrentTimerSeconds : 0,
                 Lines = SupplyManifest.Count(pack),
             };
@@ -346,9 +361,9 @@ namespace SS3D.Systems.Cargo
             canvas.ServerSetStampArea(PackingSlip.StampBox);
             PackingSlipReceipts.Register(canvas, new PackingSlipRecord
             {
-                OrderId = orderId,
+                OrderId = shipment.OrderId,
                 Cost = pack.Cost,
-                OrderedBy = _orderedBy.Value,
+                SignedForBy = shipment.SignedForBy,
                 Error = error,
             });
         }
@@ -454,9 +469,7 @@ namespace SS3D.Systems.Cargo
             // The label: what was ordered and by whom. The contents are on the packing slip inside, and can change.
             if (!string.IsNullOrEmpty(_packName.Value))
             {
-                sections.Add(new ExamineSection(string.IsNullOrEmpty(_orderedBy.Value)
-                    ? ExamineText.Get(ExamineCargoKeys.Pack, ExamineCargoKeys.PackFallback, _packName.Value)
-                    : ExamineText.Get(ExamineCargoKeys.PackOrderer, ExamineCargoKeys.PackOrdererFallback, _packName.Value, _orderedBy.Value)));
+                sections.Add(new ExamineSection(LabelText()));
             }
 
             if (_open.Value)
@@ -482,18 +495,39 @@ namespace SS3D.Systems.Cargo
 
         }
 
+        private string LabelText()
+        {
+            if (!string.IsNullOrEmpty(_recipient.Value))
+            {
+                return string.IsNullOrEmpty(_orderedBy.Value)
+                    ? ExamineText.Get(ExamineCargoKeys.PackRecipient, ExamineCargoKeys.PackRecipientFallback, _packName.Value, _recipient.Value)
+                    : ExamineText.Get(ExamineCargoKeys.PackRecipientOrderer, ExamineCargoKeys.PackRecipientOrdererFallback, _packName.Value,
+                        _recipient.Value, _orderedBy.Value);
+            }
+
+            if (string.IsNullOrEmpty(_orderedBy.Value))
+            {
+                return ExamineText.Get(ExamineCargoKeys.Pack, ExamineCargoKeys.PackFallback, _packName.Value);
+            }
+
+            return _isPrivate.Value
+                ? ExamineText.Get(ExamineCargoKeys.PackBuyer, ExamineCargoKeys.PackBuyerFallback, _packName.Value, _orderedBy.Value)
+                : ExamineText.Get(ExamineCargoKeys.PackOrderer, ExamineCargoKeys.PackOrdererFallback, _packName.Value, _orderedBy.Value);
+        }
+
         private ExamineSection LockedSection()
         {
-            bool owner = _ownerRecord.Value != CrewRecordId.None && !string.IsNullOrEmpty(_orderedBy.Value);
+            string opener = _opensFor.Value;
+            bool owner = _ownerRecord.Value != CrewRecordId.None && !string.IsNullOrEmpty(opener);
             bool access = _lockAccess.Value != 0;
             if (owner && access)
             {
-                return new ExamineSection(ExamineText.Get(ExamineCargoKeys.LockedBoth, ExamineCargoKeys.LockedBothFallback, _orderedBy.Value, LockAccess));
+                return new ExamineSection(ExamineText.Get(ExamineCargoKeys.LockedBoth, ExamineCargoKeys.LockedBothFallback, opener, LockAccess));
             }
 
             if (owner)
             {
-                return new ExamineSection(ExamineText.Get(ExamineCargoKeys.LockedOrderer, ExamineCargoKeys.LockedOrdererFallback, _orderedBy.Value));
+                return new ExamineSection(ExamineText.Get(ExamineCargoKeys.LockedOrderer, ExamineCargoKeys.LockedOrdererFallback, opener));
             }
 
             return access

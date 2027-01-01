@@ -96,10 +96,8 @@ namespace SS3D.UI.MachineInterface
         {
             get
             {
-                DepartmentBudget budget = SubSystems.TryGet(out EconomySubSystem economy)
-                    ? economy.Bank.BudgetOf(Department.Cargo)
-                    : null;
-                CargoLedger.Shared.Sync(CurrentRound(out _), _catalog, budget);
+                StationBank bank = SubSystems.TryGet(out EconomySubSystem economy) ? economy.Bank : null;
+                CargoLedger.Shared.Sync(CurrentRound(out _), _catalog, bank?.BudgetOf(Department.Cargo), bank);
                 return CargoLedger.Shared;
             }
         }
@@ -226,10 +224,10 @@ namespace SS3D.UI.MachineInterface
         protected override void SendOpenToViewer(NetworkConnection conn)
         {
             ServerLookAtExports();
-            TargetOpenInterface(conn, BuildSnapshot());
+            TargetOpenInterface(conn, BuildSnapshot(conn));
         }
 
-        protected override void SendRefreshToViewer(NetworkConnection conn) => TargetRefreshInterface(conn, BuildSnapshot());
+        protected override void SendRefreshToViewer(NetworkConnection conn) => TargetRefreshInterface(conn, BuildSnapshot(conn));
 
         /// <summary>A dark screen makes no terminal sounds.</summary>
         protected override bool IsConsole => IsPowered;
@@ -240,9 +238,6 @@ namespace SS3D.UI.MachineInterface
         {
             switch (controlId)
             {
-                case MachineInterfaceControlIds.Cargo.Order:
-                    ServerOrder(value, LastControlConnection);
-                    return true;
                 case MachineInterfaceControlIds.Cargo.Approve:
                     ServerDecide(value, true, LastControlConnection);
                     return true;
@@ -257,8 +252,30 @@ namespace SS3D.UI.MachineInterface
             }
         }
 
-        /// <summary>Server: orders catalog pack <paramref name="packIndex"/> for whoever is at the console.</summary>
-        public CargoRefusal ServerOrder(int packIndex, NetworkConnection buyer)
+        protected override bool ApplyTextControl(byte controlId, int value, string text)
+        {
+            if (this.RefuseOnClient()) return false;
+            CargoPayer? payer = controlId switch
+            {
+                MachineInterfaceControlIds.Cargo.Order => CargoPayer.Cargo,
+                MachineInterfaceControlIds.Cargo.OrderForDepartment => CargoPayer.Department,
+                MachineInterfaceControlIds.Cargo.Buy => CargoPayer.Account,
+                _ => null,
+            };
+            if (payer == null)
+            {
+                return false;
+            }
+
+            ServerOrder(value, LastControlConnection, payer.Value, text);
+            return true;
+        }
+
+        /// <summary>
+        /// Server: orders catalog pack <paramref name="packIndex"/> for whoever is at the console. The <paramref name="words"/>
+        /// are whom Cargo orders it for, or why anyone else asks for it.
+        /// </summary>
+        public CargoRefusal ServerOrder(int packIndex, NetworkConnection buyer, CargoPayer payer = CargoPayer.Cargo, string words = null)
         {
             if (this.RefuseOnClient()) return CargoRefusal.NoAuthority;
             CargoLedger ledger = Ledger;
@@ -267,7 +284,7 @@ namespace SS3D.UI.MachineInterface
 
             SupplyPack pack = _catalog != null ? _catalog.At(packIndex) : null;
             CargoRefusal refusal = IsPowered
-                ? ledger.TryOrder(pack, ActorName(buyer), CardRecord(buyer), HasApprovalAccess(buyer), seconds, out CargoOrder order)
+                ? Place(ledger, pack, buyer, payer, words, seconds, out CargoOrder order)
                 : Unpowered(out order);
 
             if (refusal == CargoRefusal.None && order != null)
@@ -275,10 +292,15 @@ namespace SS3D.UI.MachineInterface
                 if (order.State == CargoOrderState.Pending)
                 {
                     Notice($"Order #{order.Id} requested. {order.PackName} ships once Cargo approves it.");
-                    AnnounceOnSupply($"Order #{order.Id} ({order.PackName}, {order.Cost} cr) by {order.OrderedBy} needs approval at the {_deviceKind}.");
+                    AnnounceOnSupply(CargoLedger.Announcement(order));
                 }
                 else
                 {
+                    if (order.IsPrivate)
+                    {
+                        AnnounceOnSupply(CargoLedger.Announcement(order));
+                    }
+
                     Notice($"Order #{order.Id} approved. {order.PackName} arrives on the cargo pad in {Mathf.Max(0, order.DueAtSeconds - seconds)} s.");
                 }
 
@@ -288,6 +310,25 @@ namespace SS3D.UI.MachineInterface
             Refuse(refusal);
             RefreshAllViewers();
             return refusal;
+        }
+
+        private CargoRefusal Place(CargoLedger ledger, SupplyPack pack, NetworkConnection buyer, CargoPayer payer, string words, int seconds,
+            out CargoOrder order)
+        {
+            uint card = CardRecord(buyer);
+            if (payer == CargoPayer.Account)
+            {
+                return CargoCustomer.Of(new CrewRecordId(card)).Buy(ledger, pack, seconds, out order);
+            }
+
+            if (payer == CargoPayer.Cargo && HasApprovalAccess(buyer))
+            {
+                return ledger.TryOrder(pack, ActorName(buyer), card, true, seconds, out order, words);
+            }
+
+            CargoCustomer customer = CargoCustomer.Of(new CrewRecordId(card));
+            return ledger.TryRequest(pack, ActorName(buyer), card, seconds, out order, words,
+                payer == CargoPayer.Department ? customer.Department : Department.None, customer.Access);
         }
 
         /// <summary>Server: approves (or denies) pending order <paramref name="orderId"/>, checking the actor's ID.</summary>
@@ -447,23 +488,28 @@ namespace SS3D.UI.MachineInterface
 
             ConsoleAudio.ServerPlay(ConsoleAudio.Ping, supply.transform.position);
 
-            // The label and slip name the orderer only when the ledger has a name for them, never its "Unknown".
-            string orderedBy = CargoLedger.IsNamed(order.OrderedBy) ? order.OrderedBy : null;
-            // Which leaves a crate locked to a department to that department when Cargo ordered it for itself.
-            bool ordererOpens = pack.LockAccess == AccessLevel.None || order.OrdererMayUnlock;
-            supply.ServerPack(pack, order.Id, orderedBy, new CrewRecordId(ordererOpens ? order.OrderedByRecord : CrewRecordId.None), order.DecidedBy,
-                order.Department);
+            supply.ServerPack(pack, CrateShipment.Of(order, pack));
+            CargoCustomer.TellOfArrival(order);
             return true;
         }
 
         [TargetRpc(RunLocally = true)]
-        private void TargetOpenInterface(NetworkConnection conn, CargoConsoleSnapshot snapshot) => DispatchClientOpen(conn, snapshot);
+        private void TargetOpenInterface(NetworkConnection conn, CargoConsoleSnapshot snapshot)
+        {
+            snapshot.SendText = SetTextControl;
+            DispatchClientOpen(conn, snapshot);
+        }
 
         [TargetRpc(RunLocally = true)]
-        private void TargetRefreshInterface(NetworkConnection conn, CargoConsoleSnapshot snapshot) => DispatchClientRefresh(conn, snapshot);
-
-        private CargoConsoleSnapshot BuildSnapshot()
+        private void TargetRefreshInterface(NetworkConnection conn, CargoConsoleSnapshot snapshot)
         {
+            snapshot.SendText = SetTextControl;
+            DispatchClientRefresh(conn, snapshot);
+        }
+
+        private CargoConsoleSnapshot BuildSnapshot(NetworkConnection viewer)
+        {
+            CargoCustomer customer = CargoCustomer.Of(new CrewRecordId(CardRecord(viewer)));
             CargoLedger ledger = Ledger;
             CurrentRound(out int seconds);
 
@@ -492,8 +538,11 @@ namespace SS3D.UI.MachineInterface
                 {
                     Id = order.Id,
                     PackName = order.PackName,
-                    Cost = order.Department == Department.None ? order.Cost : 0,
+                    Cost = order.Department == Department.None ? order.Price : 0,
                     OrderedBy = order.Department == Department.None ? order.OrderedBy : $"{order.OrderedBy}, {DepartmentDisplay.GetName(order.Department)}",
+                    PaidBy = order.IsPrivate ? "private purchase"
+                        : order.ChargedTo != Department.None ? DepartmentDisplay.GetName(order.ChargedTo) + " budget" : string.Empty,
+                    Note = order.Recipient.Length > 0 ? "For " + order.Recipient : order.Reason,
                     State = (byte)order.State,
                     DecidedBy = order.DecidedBy ?? string.Empty,
                     ArrivesInSeconds = order.State == CargoOrderState.Approved ? Mathf.Max(0, order.DueAtSeconds - seconds) : 0,
@@ -545,6 +594,10 @@ namespace SS3D.UI.MachineInterface
                 Balance = ledger.Balance,
                 ApprovalAccess = _catalog != null ? _catalog.ApprovalAccess.ToString() : string.Empty,
                 Powered = IsPowered,
+                MayOrder = _catalog != null && customer.Access.HasAll(new AccessMask(_catalog.ApprovalAccess)),
+                PayingDepartment = (byte)customer.Department,
+                DepartmentBalance = SubSystems.TryGet(out EconomySubSystem economy) && economy.TryGetBudget(customer.Department, out int held) ? held : 0,
+                Funds = customer.Account?.Balance ?? -1,
                 Categories = categories,
                 Packs = packs,
                 Orders = orders,

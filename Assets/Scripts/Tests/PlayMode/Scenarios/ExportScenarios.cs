@@ -51,7 +51,7 @@ namespace SS3D.Tests
 
             // A crate with something to sell and something nobody buys, and a wrapped vest beside it.
             SupplyCrate crate = SupplyCrateSpawner.ServerSpawn(Reference(Items.SupplyCrate), crateCell);
-            crate.ServerPack(SupplyPack.Create("test", "Test", "Test", 100, new[] { Reference(Items.HelmetSecurity), Reference(Items.Mop) }), 9100, null, default);
+            crate.ServerPack(SupplyPack.Create("test", "Test", "Test", 100, new[] { Reference(Items.HelmetSecurity), Reference(Items.Mop) }), new CrateShipment { OrderId = 9100 });
             Item helmet = Stored(crate, "HelmetSecurity");
             Item mop = Stored(crate, "Mop");
             Item paper = items.SpawnItem(Items.Parcel, parcelCell + (Vector3.up * 0.1f), Quaternion.identity);

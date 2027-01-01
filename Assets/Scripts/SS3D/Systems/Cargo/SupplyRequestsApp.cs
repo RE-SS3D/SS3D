@@ -9,15 +9,21 @@ using SS3D.Systems.Rounds;
 namespace SS3D.Systems.Cargo
 {
     /// <summary>
-    /// Asks Cargo for something from anywhere (cargo.md §2; /tg/ <c>budgetordering.dm</c>). Whatever it costs, it waits for
-    /// approval at the ordering console, and the crate is locked to the card that asked.
+    /// Asks Cargo for something from anywhere (cargo.md §3; /tg/ <c>budgetordering.dm</c>). Whatever it costs, it waits for
+    /// approval at the ordering console, unless the card's own account pays (economy.md §6).
     /// </summary>
     public sealed class SupplyRequestsApp : ComputerApp
     {
         public const string AppId = "orders";
 
-        /// <summary>Asks for the pack whose id is <see cref="ComputerInput.Text"/>.</summary>
+        /// <summary>Asks for a pack, for Cargo to pay. <see cref="ComputerInput.Text"/> is its id and the reason (<see cref="Words"/>).</summary>
         public const byte Request = 1;
+
+        /// <summary>The same, for the department that pays the card's holder to pay.</summary>
+        public const byte RequestForDepartment = 2;
+
+        /// <summary>Buys the pack whose id is <see cref="ComputerInput.Text"/> with the card's own account.</summary>
+        public const byte Buy = 3;
 
         /// <summary>One card's requests that may wait for approval at a time.</summary>
         public const int MostWaiting = 5;
@@ -29,7 +35,7 @@ namespace SS3D.Systems.Cargo
 
         public override string Id => AppId;
 
-        public override int MaxTextLength => 64;
+        public override int MaxTextLength => 64 + 1 + CargoLedger.MaxWords;
 
         private static CargoLedger Ledger => CargoLedger.Shared;
 
@@ -37,9 +43,21 @@ namespace SS3D.Systems.Cargo
 
         private uint Owner => Device.Card != null ? Device.Card.BoundRecordId.Value : CrewRecordId.None;
 
+        private CargoCustomer Customer => CargoCustomer.Of(new CrewRecordId(Owner));
+
+        /// <summary>A request as its one line of text: the pack's id, and the reason on the line after it.</summary>
+        public static string Words(string packId, string reason) => packId + "\n" + reason;
+
         public override void Write(BinaryWriter data)
         {
-            SupplyRequestsReport report = new() { HasCard = Owner != CrewRecordId.None, Refusal = _refusal };
+            CargoCustomer customer = Customer;
+            SupplyRequestsReport report = new()
+            {
+                HasCard = Owner != CrewRecordId.None,
+                Refusal = _refusal,
+                Department = customer.Department,
+                Funds = customer.Account?.Balance ?? -1,
+            };
             if (Ledger.Rules != null)
             {
                 foreach (SupplyPack pack in Ledger.Rules.Packs)
@@ -55,7 +73,7 @@ namespace SS3D.Systems.Cargo
                 if (report.HasCard && order.OrderedByRecord == Owner)
                 {
                     int seconds = order.State == CargoOrderState.Approved ? Math.Max(0, order.DueAtSeconds - now) : 0;
-                    report.Orders.Add((order.Id, order.PackName, order.Cost, order.State, seconds));
+                    report.Orders.Add((order.Id, order.PackName, order.Price, order.State, seconds));
                 }
             }
 
@@ -64,12 +82,14 @@ namespace SS3D.Systems.Cargo
 
         public override void Input(in ComputerInput input)
         {
-            if (input.Action != Request || Owner == CrewRecordId.None || Ledger.Rules == null)
+            if (input.Action is not (Request or RequestForDepartment or Buy) || Owner == CrewRecordId.None || Ledger.Rules == null)
             {
                 return;
             }
 
-            _refusal = Ask(input.Text);
+            string[] words = input.Text.Split('\n', 2);
+            SupplyPack pack = Ledger.Rules.At(Ledger.Rules.IndexOf(words[0]));
+            _refusal = input.Action == Buy ? Purchase(pack) : Ask(pack, words.Length > 1 ? words[1] : string.Empty, input.Action == RequestForDepartment);
             Changed();
         }
 
@@ -103,7 +123,26 @@ namespace SS3D.Systems.Cargo
             }
         }
 
-        private string Ask(string packId)
+        private static void Announce(string text)
+        {
+            if (SubSystems.TryGet(out CommsSubSystem comms))
+            {
+                comms.SendDeviceRadio(RadioChannel, "Supply requests", text);
+            }
+        }
+
+        private string Purchase(SupplyPack pack)
+        {
+            CargoRefusal refusal = Customer.Buy(Ledger, pack, RoundSeconds, out CargoOrder order);
+            if (refusal == CargoRefusal.None)
+            {
+                Announce(CargoLedger.Announcement(order));
+            }
+
+            return CargoLedger.Explain(refusal);
+        }
+
+        private string Ask(SupplyPack pack, string reason, bool forDepartment)
         {
             int waiting = 0;
             foreach (CargoOrder placed in Ledger.Orders)
@@ -116,18 +155,15 @@ namespace SS3D.Systems.Cargo
                 return $"{MostWaiting} of your requests are waiting already";
             }
 
-            SupplyPack pack = Ledger.Rules.At(Ledger.Rules.IndexOf(packId));
-            CargoRefusal refusal = Ledger.TryRequest(pack, Device.Card.OwnerName, Owner, RoundSeconds, out CargoOrder order);
+            CargoCustomer customer = Customer;
+            CargoRefusal refusal = Ledger.TryRequest(pack, Device.Card.OwnerName, Owner, RoundSeconds, out CargoOrder order, reason,
+                forDepartment ? customer.Department : Department.None, customer.Access);
             if (refusal != CargoRefusal.None)
             {
                 return CargoLedger.Explain(refusal);
             }
 
-            if (SubSystems.TryGet(out CommsSubSystem comms))
-            {
-                comms.SendDeviceRadio(RadioChannel, "Supply requests", $"{order.OrderedBy} asks for {order.PackName} ({order.Cost} cr). Order #{order.Id} needs approval.");
-            }
-
+            Announce(CargoLedger.Announcement(order));
             return string.Empty;
         }
     }
