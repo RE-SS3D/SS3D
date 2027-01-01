@@ -38,6 +38,11 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Ensure()
         {
+            if (StandaloneSceneMarker.IsLoaded)
+            {
+                return;
+            }
+
             if (Running != null || !UnityEngine.Application.isPlaying)
                 return;
 

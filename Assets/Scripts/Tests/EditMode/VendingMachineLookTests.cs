@@ -27,7 +27,7 @@ namespace SS3D.Tests.EditMode
 
         private static readonly string[] Vendors =
         {
-            "VendorBoozeOMat", "VendorGetmore", "VendorHotDrinks", "VendorJaniDrobe", "VendorRobustSoftdrinks", "VendorSecTech", "VendorYouTool",
+            "VendorBoozeOMat", "VendorGetmore", "VendorHotDrinks", "VendorJaniDrobe", "VendorMegaSeed", "VendorRobustSoftdrinks", "VendorSecTech", "VendorYouTool",
         };
 
         private static readonly string[] WithShelves = { "VendorBoozeOMat", "VendorGetmore", "VendorJaniDrobe", "VendorSecTech" };
@@ -36,6 +36,7 @@ namespace SS3D.Tests.EditMode
         [TestCase("VendorGetmore", StructuralIntegrityStage.Damaged)]
         [TestCase("VendorBoozeOMat", StructuralIntegrityStage.Damaged)]
         [TestCase("VendorJaniDrobe", StructuralIntegrityStage.Damaged)]
+        [TestCase("VendorMegaSeed", StructuralIntegrityStage.Damaged)]
         [TestCase("VendorSecTech", StructuralIntegrityStage.Damaged)]
         public void TheWindowGoesAtItsStage_AndComesBackWithARepair(string name, StructuralIntegrityStage breaksAt)
         {

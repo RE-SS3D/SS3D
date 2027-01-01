@@ -6,6 +6,7 @@ using SS3D.Systems.Entities.Humanoid.Body;
 using System;
 using System.Text;
 using FishNet.Object;
+using SS3D.Systems.Entities.Humanoid.Procedural;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -81,14 +82,11 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Horizontal / downward / backhand cycle for melee AttackSwing.</summary>
         private static int MeleeSwingVariantCount => MeleeSwingAnimation.Variants.Length;
 
-        /// <summary>Leg brute at/above this → stumble idle on injured blend; prefer base over arm additive.</summary>
-        private const float StumbleLegThreshold = 0.65f;
-
         /// <summary>
         /// Soft Additive weight while Staggered so Additive Flinch (gut) fades in/out.
         /// Do not slam to 1 — Empty Additive is remapped to hurting idle and reads as a snap.
         /// </summary>
-        private const float StaggerAdditiveWeight = 0.75f;
+        internal const float StaggerAdditiveWeight = 0.75f;
 
         /// <summary>
         /// Soft fade when entering/leaving Melee stance (Upper Body layer on/off).
@@ -96,19 +94,10 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         [SerializeField] private float _upperBodyWeightLerp = 6f;
 
-        /// <summary>Upper Body fade rate around a throw: fast enough that the wind-up shows from its first frames.</summary>
-        private const float ThrowLayerWeightLerp = 12f;
-
-        /// <summary>
-        /// Upper Body fade-out after an interaction reach or a throw in Peaceful: the hold pose and the locomotion
-        /// arms differ, so a fast drop reads as a snap at the end of the motion.
-        /// </summary>
-        private const float InteractionLayerFadeOutLerp = 1f / InteractionAnimation.LayerFadeOutSeconds;
-
         [SerializeField] private float _additiveWeightLerp = 8f;
 
         /// <summary>Owner gait easing rate (1/s), Space Station 3D Deluxe's CharacterAnimator value.</summary>
-        private const float OwnerLocomotionSmoothing = 12f;
+        internal const float OwnerLocomotionSmoothing = 12f;
 
         private static readonly int[] SwingStateHashes = Array.ConvertAll(
             MeleeSwingAnimation.Variants, swing => Animator.StringToHash(swing.StateName));
@@ -121,6 +110,11 @@ namespace SS3D.Systems.Entities.Humanoid
         private HumanoidCombatMode _lastAppliedCombatMode = HumanoidCombatMode.Peaceful;
 
         public Animator Animator => _animator;
+
+        /// <summary>How fast the Upper Body layer follows the stance (the animation viewer's twin fades as this does).</summary>
+        internal float UpperBodyWeightLerp => _upperBodyWeightLerp;
+
+        internal float AdditiveWeightLerp => _additiveWeightLerp;
 
         /// <summary>Writes the layer weights and switches the Animator (F4); this class asks.</summary>
         private BodyAnimator Layers => _layers != null ? _layers : _layers = BodyAnimator.Of(_animator);
@@ -551,18 +545,8 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             bool alive = _lastSnapshot.State != BodyState.Ragdoll;
-            bool fullBody = alive && IsFullBodyInteractionPlaying;
-            bool oneshotUp = alive && !fullBody && (Time.time < _throwLayerUntil || Time.time < _interactUpperUntil);
-            float oneshotEnd = Mathf.Max(_throwLayerUntil, Mathf.Max(_interactUpperUntil, _interactFullBodyUntil));
-            float fadeOut = InteractionLayerFadeOutLerp; // throws hand back as gently as reaches
-            bool oneshotFading = !oneshotUp && !fullBody && Time.time < oneshotEnd + 1f / fadeOut;
-            float rate = oneshotUp || fullBody ? ThrowLayerWeightLerp
-                : oneshotFading ? fadeOut
-                : _upperBodyWeightLerp;
-            _upperBodyWeight = Mathf.MoveTowards(
-                _upperBodyWeight,
-                fullBody ? 0f : oneshotUp ? 1f : _upperBodyWeightTarget,
-                Time.deltaTime * rate);
+            _upperBodyWeight = UpperBodyLayerWeight.Step(_upperBodyWeight, Time.time, Mathf.Max(_throwLayerUntil, _interactUpperUntil),
+                _interactFullBodyUntil, alive, IsFullBodyInteractionPlaying, _upperBodyWeightTarget, _upperBodyWeightLerp, Time.deltaTime);
             Layers.SetLayerWeight(1, _upperBodyWeight);
         }
 
@@ -801,20 +785,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 float armMax = Mathf.Max(snapshot.InjuredArmLeft, snapshot.InjuredArmRight);
                 float leg = snapshot.InjuredLeg;
 
-                float injuryWeight;
-                if (leg >= StumbleLegThreshold && leg >= armMax)
-                {
-                    // Stumble idle already reads on base; keep arm additive light.
-                    injuryWeight = armMax * 0.25f;
-                }
-                else if (armMax > 0.01f)
-                {
-                    injuryWeight = Mathf.Lerp(0.15f, 0.55f, armMax);
-                }
-                else
-                {
-                    injuryWeight = 0f;
-                }
+                float injuryWeight = HurtingOverlay.TargetWeight(leg, armMax);
 
                 // Soft target only — TickAdditiveWeight lerps. Stagger raises Additive so unmuted
                 // Additive Flinch (gut) shows; never slam Empty Additive (hurting idle) to 1.

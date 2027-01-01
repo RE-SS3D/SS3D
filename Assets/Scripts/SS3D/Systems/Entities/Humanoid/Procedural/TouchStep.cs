@@ -7,7 +7,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// The step a hug or a pat on the head takes (<see cref="InteractionAnimation.TouchesSomeone"/>). Its clip reaches someone right
     /// in front (<see cref="ProceduralBodySettings.HugDistance"/>, <see cref="ProceduralBodySettings.PatDistance"/>), so the hips and
     /// both feet step in to them as the arms go out, sinking for someone seated, and back as the clip blends out. The root stays
-    /// where it stands, and a walking body keeps to its walk.
+    /// where it stands, and a walking body keeps to its walk. So it goes for what is held to someone at arm's length, a needle
+    /// (<see cref="ProceduralCombatState.StepsIn"/>), but without sinking, and for someone on the floor it bends down to
+    /// (<see cref="ProceduralCombatState.BendsTo"/>).
     /// </summary>
     internal sealed class TouchStep
     {
@@ -24,6 +26,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private const float BlockHeight = 0.6f;
         private const float BlockRadius = 0.15f;
 
+        /// <summary>From here a fist gets to someone's chest without straining, metres; what it holds comes on top.</summary>
+        private const float ArmsLength = 0.52f;
+
+        /// <summary>From here a body bent right over gets a hand to someone on the floor, metres.</summary>
+        private const float BentLength = 0.45f;
+
+        /// <summary>A step in with something held takes at least a second for this many metres: from far off it comes later than the arm.</summary>
+        private const float HeldOutPace = 1.4f;
+
         /// <summary>How fast the step follows someone who moves, per second. Two who hug each other follow each other: slow enough to meet half way.</summary>
         private const float FollowRate = 12f;
 
@@ -37,6 +48,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         // How far in, 0 to 1, and the whole way there, world space.
         private float _in;
         private Vector3 _way;
+        // The least it takes to go all the way in, and back once the touch is over, seconds.
+        private float _shortest = ShortestSeconds;
 
         /// <summary>
         /// How far in the body is <paramref name="time"/> into a touch that lands at <paramref name="contact"/> and which
@@ -67,18 +80,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             PreparedAction action = actions.Current;
             int touch = frame.Combat.ActionVariant;
             bool touches = action != null && actions.Kind == ProceduralAction.Interact && frame.Combat.HasActionTarget
-                && InteractionAnimation.TouchesSomeone(touch) && !frame.State.Seated && !frame.State.Floating;
+                && (InteractionAnimation.TouchesSomeone(touch) || frame.Combat.StepsIn) && !frame.State.Seated && !frame.State.Floating;
+            bool bends = !touches && frame.Combat.BendsTo && !frame.State.Seated && !frame.State.Floating;
             float target = touches
                 ? InAt(actions.Clock, InteractionAnimation.ContactSeconds(touch), action.Source.BlendOutStart, action.Source.BlendOutSeconds)
-                : 0f;
-            if (touches)
+                : bends ? 1f : 0f;
+            if (touches || bends)
             {
-                Vector3 way = WayTo(frame, touch);
+                Vector3 way = touches ? WayTo(frame, touch)
+                    : Way(frame.Root.position, 0f, frame.Combat.BendPoint, BentLength * frame.Rig.BodyScale, frame.Combat.BendRoom, 0f);
                 // It follows them: they may walk, or step in to hug back.
                 _way = _in > 0f ? Follow(_way, way, dt) : way;
+                _shortest = frame.Combat.StepsIn || bends ? Mathf.Max(ShortestSeconds, _way.magnitude / HeldOutPace) : ShortestSeconds;
             }
 
-            _in = float.IsNaN(actions.HeldTime) ? Mathf.MoveTowards(_in, target, dt / ShortestSeconds) : target;
+            _in = float.IsNaN(actions.HeldTime) ? Mathf.MoveTowards(_in, target, dt / _shortest) : target;
         }
 
         /// <summary>The way in a moment on, following the one <paramref name="wanted"/> now.</summary>
@@ -92,8 +108,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             bool hugs = touch == InteractionAnimation.Hug;
             // The body's own height without the step's sink, which is on the hips already.
             float own = frame.Root.position.y + ((hugs ? OwnChestHeight : OwnHeadHeight) * rig.BodyScale);
-            Vector3 way = Way(frame.Root.position, own, frame.Combat.ActionTarget, (hugs ? body.HugDistance : body.PatDistance) * rig.BodyScale,
-                body.MaxHugStep, body.MaxHugSink);
+            float distance = frame.Combat.StepsIn ? ArmsLength + frame.Combat.Standoff : hugs ? body.HugDistance : body.PatDistance;
+            Vector3 way = Way(frame.Root.position, own, frame.Combat.ActionTarget, distance * rig.BodyScale,
+                body.MaxHugStep, frame.Combat.StepsIn ? 0f : body.MaxHugSink);
             Vector3 level = Vector3.ProjectOnPlane(way, Vector3.up);
             Vector3 from = frame.Root.position + (Vector3.up * (BlockHeight * rig.BodyScale));
             if (Physics.SphereCast(from, BlockRadius, level, out RaycastHit hit, level.magnitude, frame.GroundMask, QueryTriggerInteraction.Ignore))

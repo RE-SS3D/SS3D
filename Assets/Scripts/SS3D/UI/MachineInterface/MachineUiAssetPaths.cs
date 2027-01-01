@@ -147,6 +147,19 @@ namespace SS3D.UI.MachineInterface
             "Assets/Content/Systems/UI/MachineInterface/Components/GasCompositionRow.uss",
         }).ToArray();
 
+        public const string BiogeneratorTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/BiogeneratorInterface.uxml";
+
+        public const string SeedExtractorTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/SeedExtractorInterface.uxml";
+
+        public const string PlantAnalyzerTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/PlantAnalyzerInterface.uxml";
+
+        /// <summary>The botany screens': what they put over the dispensers' sheet.</summary>
+        public const string BotanyTemplateStyle =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/BotanyInterface.uss";
+
         public const string ChemicalHeaterTemplate =
             "Assets/Content/Systems/UI/MachineInterface/Templates/ChemicalHeaterInterface.uxml";
 

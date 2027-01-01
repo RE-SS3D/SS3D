@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e83b77c9362559e8e9533c791ee9272c, type: 3}
+  m_Name: Watermelon
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Botany.PlantSpecies
+  _displayName: Watermelon
+  _potency: 10
+  _yield: 3
+  _maturation: 6
+  _production: 6
+  _lifespan: 50
+  _endurance: 40
+  _instability: 20
+  _weedRate: 1
+  _weedChance: 5
+  _traits: 1
+  _reagents:
+  - ReagentId: water
+    Rate: 0.2
+  - ReagentId: vitamin
+    Rate: 0.04
+  - ReagentId: nutriment
+    Rate: 0.2
+  _graftGene: 1
+  _mutations:
+  - {fileID: 11400000, guid: 79bb75af1e9d1d94e8ab084adf347567, type: 2}
+  _wild: 0
+  _stages:
+  - Mesh: {fileID: -4859357386435373327, guid: 6009aabcfb0f8b251b78a1790b201b2f, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: 442300771243730489, guid: 6009aabcfb0f8b251b78a1790b201b2f, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: 1192663960255040407, guid: 6009aabcfb0f8b251b78a1790b201b2f, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: -1622017588809056440, guid: 6009aabcfb0f8b251b78a1790b201b2f, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _ripe:
+    Mesh: {fileID: -4670203641123675094, guid: 6009aabcfb0f8b251b78a1790b201b2f, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _dead:
+    Mesh: {fileID: -9104573688777992560, guid: 6009aabcfb0f8b251b78a1790b201b2f, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _produce: {fileID: 11400000, guid: 888639a5c88ecb69d9a1da557d68f569, type: 2}
+  _seeds: {fileID: 11400000, guid: 0f32c242342c39cf5a10674e1e0cf73a, type: 2}

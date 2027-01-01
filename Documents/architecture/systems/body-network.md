@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Entities/Humanoid/ (Body*, Ragdoll*, HumanoidLivingController.Prediction.cs, ReachLead.cs)
 > Entry points: BodyTimeline, HumanoidLivingController (prediction), BodyMover, Ragdoll.IsRagdollPhysicsAuthority, BodyNetworkCounters
 > Status: shipped
-> Verified: 7dda711ee — 2026-12-05
+> Verified: 2d62835e1 — 2026-12-31
 
 # Body network
 
@@ -41,9 +41,11 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   Every peer swaps the prefab's `CharacterJoint`s for soft `ConfigurableJoint`s at Awake (`RagdollMuscles`), but only the
   server's joints act: the posture drive, the brace, the rest (kinematic bones once still) and every push and wake are
   server-side, and nothing about them is on the wire. Clients see their result in the pose stream.
-- **Shocks.** `Ragdoll.ServerShock(knockdown, stiff, jitter)` floors the body and tells every peer when the shock began.
-  Cables, doors and machines (`Electrocution`), the stun baton and the taser (a profile with `ShocksOnStun`) all use it;
-  the last two pass `StunBatonRules`' 0.8 s stiff and 8 s jitter. While the body is down the server convulses it
+- **Shocks.** `Ragdoll.ServerShock(knockdown, stiff, jitter, stutter)` floors the body, makes it stutter
+  (`LocalSpeechEmitter.ServerStutterFor`) and tells every peer when the shock began. Cables, doors and machines
+  (`Electrocution`), the stun baton and the taser (a profile with `ShocksOnStun`) all use it; the last two with
+  `StunBatonRules`' 0.8 s stiff, 8 s jitter and 8 s of stutter. A cyborg has no `Ragdoll`, so `Electrocution` gives it
+  only the stutter. While the body is down the server convulses it
   (`ShockSpasm`: a clench through `RagdollMuscles.SetShockClench`, limb locks and random kicks, all scaled by its `Scale`)
   and clients see that in the pose stream. The arcs (`ShockArcsView`) and the shake once it stands (`ShockJitterView`) are
   drawn by each peer itself.
@@ -102,8 +104,10 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   server-written and read only through rules that re-check the hands ([combat](combat.md)), so a stale flag holds nothing.
 - **A new `BodyFacing`:** add its case to `BodyMoveStep.Turn` and raise the bound in `BodyMoveReplicate.Sanitize`, or the server drops it
   to `Keep`. A turn rate it carries is reset by the step, not by the owner (see the pitfall below).
-- **Moving a standing body from server code:** `BodyMover.ServerTeleport`, or a push into the step (`HumanoidLivingController.ServerShove`, `ServerAddCoastImpulse`). Never write the root.
-- **Holding a body inside something:** implement `IBodyStow` and register it with `StowRegistry`; its `Position` is where the step puts the body. Never write a stowed body's root or walking controller from outside the step.
+- **Moving a standing body from server code:** `BodyMover.ServerTeleport`, or a push into the step (`HumanoidLivingController.ServerShove`, `ServerAddCoastImpulse`). Never write the root. `ServerTeleport`'s `hold` keeps the body standing there that many seconds whatever its owner presses (`BodyMoveState.Hold`, reconciled): a climb uses it, as keys pressed before the teleport are still on their way.
+- **How far up a body steps** depends on how high it stands (`ClimbStep.LimitStepUp`, `ClimbRules.StepOffset`): 0.3 m from the floor, and off it never past 0.9 m, or a table would be a staircase to the wall tops. Every code path that moves a `CharacterController` over ground must call it first; `BodyGround.Step` and `BodyMover.Slide` do. It reads only the root's height, so the owner and the server agree.
+- **A standing body that doesn't walk** (stuck after a climb, stunned) gets gravity from `ClimbStep.Fall`, and only off the floor: before it, a body hung in the air where its table had been. One that nobody owns has its own (`UnownedStep.Fall`).
+- **Holding a body inside something:** implement `IBodyStow` and register it with `StowRegistry`; its `Position` is where the step puts the body, and `Turned` which way it faces. Move `Position` a little each frame and the feet step along. Never write a stowed body's root or walking controller from outside the step.
 - **Something new that holds a body's bones still or takes its colliders off:** a new reason in `BodyPhysics`. Never write either component, or remember a value to put back. The Animator likewise: a new `Suppression` or `FullBody` reason in `BodyAnimator`.
 - **Wire changes** need `Protocol-Bump: yes` ([game versioning](../2026-10_game-versioning.md)).
 - **Line caps:** `HumanoidLivingController` and `BodyTimeline` sit near the 900-line class-size cap (partials summed; the check counts `Split('\n')`, so `wc -l` + 1 per file). New helpers go in their own files (`BodyMoveServer.cs`, `BodyPushStep.cs`).
@@ -134,7 +138,11 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   `RestoreMove` (`BodyStepDeterminismTests` fails without one).
 - **The host draws remote bodies behind their step:** server code reading `transform.position` in `Update` sees the drawn root. Use `HumanoidLivingController.ServerRoot` for the stepped one. The ragdoll drag's `FixedUpdate` pull is the exception: it reads the dragger's drawn root, to match the drawn hand it holds by (`BodyDraggable.Tether`).
 - **FishNet 4 reconciles after `OnPreTick`, before `OnTick`:** without `BodyRootSmoother.Restart` on a new `BodyMoveReconcile.Teleports` count, the owner eases a tick across a teleport.
-- **Don't stamp the server's step from the replicate's tick via the packet offset:** the owner's `Tick` and `LocalTick` offsets drift 7–8 ticks apart and the root goes off its aim. The step keeps `MotionTick`, held to at most 30 ticks behind (`ServerStepMotion.MaxLagTicks`). Don't reject stamps that go back: they drop real samples after a gap.
+- **Don't stamp the server's step from the replicate's tick via the packet offset:** the owner's `Tick` and `LocalTick` offsets drift 7–8 ticks apart and the root goes off its aim. The step keeps `MotionTick`, held to at most 30 ticks behind (`ServerStepMotion.MaxLagTicks`).
+- **The step's stamp must never go back:** a quicker packet shrinks the owner's offset, by 18 ticks on a client that had just joined.
+  Steps stamped before one already sent lose to it in every buffer, so the server and the watchers drew a body put into a locker where
+  it had stood for up to a second, and the locker's door, which goes by the drawn body, missed it. `ServerStepMotion.NextStamp`, which
+  gives every sample the server sends its tick, holds such a stamp at the last one, where the newer sample replaces the older. Don't reject those steps instead: that drops real samples after a gap.
 - **The server's input queue for a client body only shrinks by dropping:** FishNet's server never steps two of an owner's inputs in one tick (`DropExcessiveReplicates`, which stops a client from speeding by sending more), and its default cap is 15. Any burst (a client hitch, a load) left the queue near 15, so that body ran ~0.4 s behind its owner for the rest of the session and reach checks refused the owner's clicks (1–3 m eye gaps on refusals in the 2026-12-06 playtest; `mppm:client-stall` measured 11–15 queued at rest). `NetworkSessionSubSystem.ServerInputQueueCap` (5) caps it: a burst costs the inputs past it, which the reconcile corrects. Don't turn on FishNet's client tick dropping against this: while a client freezes the server stands in with its last input, so a client that skips those ticks lands behind the server's copy and is snapped forward after every hitch (`mppm:server-walking` honest saw 66 cm, 2026-12-08). Sending the missed inputs and letting the cap drop the extras keeps the two together. `BodyInput` lines and the refusal line's `inputs queued` show the queue in playtest logs.
 - **A death destroys the living controller without `OnStopNetwork`:** its tick handlers stay on the `TimeManager`, throw, and stall every later handler. FishNet still calls `OnOwnershipClient`/`OnStopNetwork` on the destroyed component, which must check `this == null`.
 - **FishNet 4 drops RPCs sent from `OnSpawnServer`** (they arrive before the spawn): the timeline's spawn state goes in `WritePayload`/`ReadPayload` (`BodySpawnCopy`).

@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using SS3D.Core;
-using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Health;
 using UnityEngine;
 
 namespace SS3D.Systems.Furniture
@@ -35,8 +35,8 @@ namespace SS3D.Systems.Furniture
         [SerializeField]
         private Transform _leaf;
 
-        private readonly Dictionary<Entity, bool> _outside = new();
-        private readonly List<Entity> _left = new();
+        private readonly Dictionary<HumanHealthController, bool> _outside = new();
+        private readonly List<HumanHealthController> _left = new();
 
         private Locker _locker;
         private Quaternion _leafRest;
@@ -131,6 +131,15 @@ namespace SS3D.Systems.Furniture
             }
         }
 
+        /// <summary>Keeps a door that is to shut where it is for <paramref name="seconds"/> more: someone is still on their way in.</summary>
+        public void WaitToShut(float seconds)
+        {
+            if (!_open)
+            {
+                _holdFor = seconds;
+            }
+        }
+
         /// <summary>What lies inside is there: the door swings.</summary>
         public void LetGo() => _holdFor = 0f;
 
@@ -206,10 +215,11 @@ namespace SS3D.Systems.Furniture
             _left.Clear();
             _left.AddRange(_outside.Keys);
 
-            IReadOnlyList<Entity> bodies = SceneRegistry<Entity>.All;
+            // Not SceneRegistry<Entity>, which lists the bodies a client sees: on a dedicated server, which decides the push, it is empty.
+            IReadOnlyList<HumanHealthController> bodies = SceneRegistry<HumanHealthController>.All;
             for (int i = 0; i < bodies.Count; i++)
             {
-                Entity body = bodies[i];
+                HumanHealthController body = bodies[i];
                 if (body == null || !CanPush(body, hinge, out Vector3 fromHinge, out float radius))
                 {
                     continue;
@@ -235,7 +245,7 @@ namespace SS3D.Systems.Furniture
                     : Mathf.Max(_angle, Mathf.Min(LockerDoorRules.MaxAngle, bearing + clearance));
             }
 
-            foreach (Entity gone in _left)
+            foreach (HumanHealthController gone in _left)
             {
                 _outside.Remove(gone);
             }
@@ -256,7 +266,7 @@ namespace SS3D.Systems.Furniture
             return true;
         }
 
-        private bool CanPush(Entity body, Vector3 hinge, out Vector3 fromHinge, out float radius)
+        private bool CanPush(HumanHealthController body, Vector3 hinge, out Vector3 fromHinge, out float radius)
         {
             radius = DefaultBodyRadius;
             fromHinge = transform.InverseTransformPoint(body.transform.position) - hinge;

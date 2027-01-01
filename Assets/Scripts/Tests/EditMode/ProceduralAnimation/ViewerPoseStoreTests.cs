@@ -55,6 +55,30 @@ namespace EditorTests
         }
 
         [Test]
+        public void ACapturedGrip_IsSavedByWhicheverSaveWritesItsItem()
+        {
+            HeldItemPoseLibrary asset = Library();
+            GameObject gun = Item("Gun");
+            GameObject other = Item("Other");
+            ViewerPoseStore store = new(asset);
+            try
+            {
+                store.MarkCaptured(gun);
+                store.MarkCaptured(other);
+
+                Assert.IsTrue(store.SaveItem(gun, out _));
+                CollectionAssert.AreEqual(new[] { other }, store.Captured());
+
+                Assert.IsTrue(store.SaveAll(out _));
+                Assert.AreEqual(0, store.CapturedCount);
+            }
+            finally
+            {
+                store.Dispose();
+            }
+        }
+
+        [Test]
         public void CopyItem_CopiesEveryHoldOfOneItemAndLeavesTheOthers()
         {
             HeldItemPoseLibrary from = Library();

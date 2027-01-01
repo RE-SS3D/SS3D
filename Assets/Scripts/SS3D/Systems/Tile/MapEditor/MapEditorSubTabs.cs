@@ -106,7 +106,9 @@ namespace SS3D.Systems.Tile.MapEditor
             Item(MapEditorSubcategory.FoodAndDrink, 4, "Food & Drink", "box"),
             Item(MapEditorSubcategory.Devices, 5, "Devices", "bolt"),
             Item(MapEditorSubcategory.Weapons, 6, "Weapons", "bolt"),
-            Item(MapEditorSubcategory.Misc, 7, "Misc", "dots9"),
+            Item(MapEditorSubcategory.Botany, 7, "Botany", "drop"),
+            Item(MapEditorSubcategory.Containers, 8, "Containers", "box"),
+            Item(MapEditorSubcategory.Misc, 9, "Misc", "dots9"),
 
             Row(MapEditorSubcategory.SpawnPoints, MapEditorMode.Scripting, 0, "Spawn Points", "pin", MapEditorDeleteScope.SpawnPoint,
                 MapEditorSubTabFlags.IsMarker | MapEditorSubTabFlags.SandboxRestricted),

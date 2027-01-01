@@ -29,6 +29,11 @@ namespace SS3D.Systems.Audio
         /// <summary>Heavy breathing at full intensity. The loop sat on top of every other sound in the 2026-12-06 playtest.</summary>
         private const float HeavyBreathingVolume = 0.6f;
 
+        /// <summary>The ringing at its worst. It is a bare high tone, which carries far more than its level says.</summary>
+        private const float RingingVolume = 0.12f;
+
+        private const int RingingSampleRate = 44100;
+
         /// <summary>Minimum gap between alert cues — a burst of chips appearing together (or in
         /// quick succession) still reads as one restrained "ding," not a machine-gun (audio.md §6).</summary>
         private const float AlertCueCooldownSeconds = 1f;
@@ -37,6 +42,8 @@ namespace SS3D.Systems.Audio
         private AudioSource _breathingSource;
         private AudioSource _calmBreathingSource;
         private AudioSource _alertCueSource;
+        private AudioSource _ringingSource;
+        private AudioClip _ringingClip;
 
         private float _heartbeatTarget;
         private string _heartbeatTrack;
@@ -45,6 +52,7 @@ namespace SS3D.Systems.Audio
         private float _breathingTarget;
         private bool _onInternals;
         private float _calmBreathingTarget;
+        private float _ringingTarget;
         private float _nextAlertCueTime;
         private GameObject _localPlayerObject;
         private BreathingHabituation _heavyBreathingHabituation;
@@ -58,6 +66,7 @@ namespace SS3D.Systems.Audio
             _breathingSource = BuildPersonalSource("BreathingSource");
             _calmBreathingSource = BuildPersonalSource("CalmBreathingSource");
             _alertCueSource = BuildPersonalSource("AlertCueSource", loop: false);
+            _ringingSource = BuildPersonalSource("RingingSource");
 
             AddHandle(UpdateEvent.AddListener(HandleUpdate));
             AddHandle(LocalPlayerObjectChanged.AddListener(HandleLocalPlayerObjectChanged));
@@ -67,6 +76,7 @@ namespace SS3D.Systems.Audio
         protected override void OnDestroyed()
         {
             SessionScope.Unregister(this);
+            Destroy(_ringingClip);
             base.OnDestroyed();
         }
 
@@ -113,13 +123,14 @@ namespace SS3D.Systems.Audio
             _breathingTarget = 0f;
             _onInternals = false;
             _calmBreathingTarget = 0f;
+            _ringingTarget = 0f;
         }
 
         /// <summary>Zeroes every loop target and stops every source immediately.</summary>
         public void SilenceAll()
         {
             ClearTargets();
-            AudioSource[] sources = { _heartbeatSource, _breathingSource, _calmBreathingSource, _alertCueSource };
+            AudioSource[] sources = { _heartbeatSource, _breathingSource, _calmBreathingSource, _alertCueSource, _ringingSource };
             foreach (AudioSource source in sources)
             {
                 if (source == null)
@@ -213,6 +224,42 @@ namespace SS3D.Systems.Audio
             EnsurePlayingIfAudible(_calmBreathingSource, AudioTrackIds.Breathing, _calmBreathingTarget);
         }
 
+        /// <summary>Ringing ears after a bang (audio.md §4), 0 for none to 1.</summary>
+        public void SetRinging(float level)
+        {
+            _ringingTarget = Mathf.Clamp01(level);
+            if (_ringingTarget <= 0f || _ringingSource.isPlaying)
+            {
+                return;
+            }
+
+            if (_ringingClip == null)
+            {
+                _ringingClip = BuildRingingClip();
+            }
+
+            _ringingSource.clip = _ringingClip;
+            _ringingSource.Play();
+        }
+
+        /// <summary>
+        /// No sound in the repo rings, so this is made here: three high tones close together, which beat slowly against each
+        /// other. A second holds a whole number of each, so the loop has no seam.
+        /// </summary>
+        private static AudioClip BuildRingingClip()
+        {
+            float[] samples = new float[RingingSampleRate];
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float turn = 2f * Mathf.PI * i / RingingSampleRate;
+                samples[i] = (0.5f * Mathf.Sin(3200f * turn)) + (0.3f * Mathf.Sin(3203f * turn)) + (0.15f * Mathf.Sin(4100f * turn));
+            }
+
+            AudioClip clip = AudioClip.Create("Ringing", samples.Length, 1, RingingSampleRate, false);
+            clip.SetData(samples, 0);
+            return clip;
+        }
+
         private void RefreshBreathingTarget()
         {
             _breathingTarget = Mathf.Max(_staminaBreathingTarget, _healthBreathingTarget);
@@ -287,10 +334,12 @@ namespace SS3D.Systems.Audio
             float calmIntensity = _onInternals ? 0f : Mathf.Max(_calmBreathingTarget - _breathingTarget, 0f);
             float calmTarget = CalmBreathingVolume * calmIntensity * _calmBreathingHabituation.Step(calmIntensity, Time.deltaTime);
             _calmBreathingSource.volume = Mathf.MoveTowards(_calmBreathingSource.volume, calmTarget, step);
+            _ringingSource.volume = Mathf.MoveTowards(_ringingSource.volume, RingingVolume * _ringingTarget, step);
 
             StopIfSilent(_heartbeatSource, _heartbeatTarget);
             StopIfSilent(_breathingSource, _breathingTarget);
             StopIfSilent(_calmBreathingSource, _calmBreathingTarget);
+            StopIfSilent(_ringingSource, _ringingTarget);
         }
 
         private static void StopIfSilent(AudioSource source, float target)

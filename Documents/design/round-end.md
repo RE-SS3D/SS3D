@@ -61,6 +61,8 @@ A round ends when one canonical thing becomes true, mirroring the single-trigger
   A bounded fallback so a stalled round still concludes; the gamemode
   decides what a timeout means for its outcome. A gamemode may set its own length in a later pass.
 - **An admin ends it** — an out-of-band manual end, always available, invoked through `admin-tools.md` §6.
+  With no admin online, the players can **vote to restart** (`round-config.md` §7a), which ends it the same way
+  and says so in the summary.
 - **The emergency shuttle completes its journey** — arrives at CentCom (`shuttles.md`). This is the
   common path for any gamemode that resolves through evacuating rather than a bespoke win check. §3
   defines the full call/countdown/arrival sequence this trigger runs on.

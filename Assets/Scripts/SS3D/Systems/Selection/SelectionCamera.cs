@@ -77,6 +77,8 @@ namespace SS3D.Systems.Selection
 
         protected override void OnDestroyed()
         {
+            if (InteractionSilhouettes.PlayerCamera == _playerCamera)
+                InteractionSilhouettes.PlayerCamera = null;
             RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
             RenderPipelineManager.endCameraRendering -= OnEndCameraRendering;
             SelectionPickContext.ClearRequest();
@@ -93,6 +95,8 @@ namespace SS3D.Systems.Selection
             {
                 return;
             }
+
+            InteractionSilhouettes.PlayerCamera = _playerCamera;
 
             // Pointer over UI: skip the entire pick pass (hundreds of DrawMesh) — hover is cleared
             // in OnEndCameraRendering via black colour anyway.
@@ -178,6 +182,9 @@ namespace SS3D.Systems.Selection
 
         private void OnEndCameraRendering(ScriptableRenderContext context, Camera camera)
         {
+            if (camera == InteractionSilhouettes.PlayerCamera)
+                InteractionSilhouettes.PlayerCamera = null;
+
             if (camera != _playerCamera || _renderTexture == null || _readbackTexture == null)
             {
                 return;

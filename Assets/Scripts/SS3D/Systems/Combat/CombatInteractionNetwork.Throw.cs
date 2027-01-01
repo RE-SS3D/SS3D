@@ -19,16 +19,6 @@ using InputSubSystem = SS3D.Systems.Inputs.InputSubSystem;
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 namespace SS3D.Systems.Combat
 {
-    /// <summary>How a body readies a throw (throw mode on, a throwable item in hand), as the other clients are told.</summary>
-    public struct ThrowReadyState
-    {
-        public bool Active;
-        /// <summary>The throw it readies (<see cref="ThrowAnimation"/>).</summary>
-        public byte Variant;
-        /// <summary>How far the cursor is, 0 to 255 of the item's range: the further, the further it winds back.</summary>
-        public byte Reach;
-    }
-
     /// <summary>
     /// Throw mode (R) and the server throw (Documents/architecture/2026-11_humanoid-animation-pass.md,
     /// Phase 3). The owner toggles throw mode, and the body readies a throw toward the cursor; the next primary click throws
@@ -38,7 +28,7 @@ namespace SS3D.Systems.Combat
     public sealed partial class CombatInteractionNetwork
     {
         /// <summary>Extra facing hold after the release, so the follow-through does not swing away.</summary>
-        private const float FacingHoldAfterRelease = 0.15f;
+        internal const float FacingHoldAfterRelease = 0.15f;
         /// <summary>A cursor closer to the feet than this says nothing about the way, metres.</summary>
         private const float AimDeadZone = 0.35f;
         /// <summary>The aim's facing is asked for this long each frame of throw mode, seconds.</summary>
@@ -237,9 +227,9 @@ namespace SS3D.Systems.Combat
                 return;
             }
 
-            ThrowReadyState ready = default;
             Hand hand = GetActiveHand();
             Item item = hand != null ? hand.ItemInHand : null;
+            ThrowReadyState ready = item == null ? ThrowReadyState.ToCatch : default;
             if (item != null && _throwHotkeys.ThrowMode.enabled && !DropAim.ClaimsEscape
                 && CanThrow(hand, item, out float range) && TryGetThrowAim(out Vector3 aimPoint))
             {
@@ -297,7 +287,7 @@ namespace SS3D.Systems.Combat
 
         private void PublishThrowReady(ThrowReadyState ready)
         {
-            if (ready.Active == _ownerReady.Active && ready.Variant == _ownerReady.Variant && ready.Reach == _ownerReady.Reach)
+            if (ready.Equals(_ownerReady))
             {
                 return;
             }
@@ -311,14 +301,14 @@ namespace SS3D.Systems.Combat
 
         /// <summary>
         /// Readied only for a throw the server would allow: it poses the server's body too, so a client cannot hold a
-        /// wind-up with nothing to throw.
+        /// wind-up with nothing to throw. Whether the hand can catch is asked when something reaches it (<see cref="ThrownCatch"/>).
         /// </summary>
         [ServerRpc]
         private void CmdSetThrowReady(ThrowReadyState ready)
         {
             Hand hand = GetActiveHand();
             bool allowed = ready.Active && hand != null && CanThrow(hand, hand.ItemInHand, out _);
-            _syncedThrowReady.Value = allowed ? ready : default;
+            _syncedThrowReady.Value = ready.Catching ? ThrowReadyState.ToCatch : allowed ? ready : default;
         }
 
         public override void OnOwnershipServer(NetworkConnection prevOwner)
@@ -423,7 +413,7 @@ namespace SS3D.Systems.Combat
                 heading = transform.forward;
             }
 
-            Vector3 origin = ThrowRelease.Clear(transform, DefaultLayerMask, feet, ThrowRules.ReleasePoint(feet, heading, hand.Side == HandSide.Left, underhand));
+            Vector3 origin = ThrowRelease.Clear(transform, DefaultLayerMask, feet, ClimbRules.ThrowRelease(ThrowRules.ReleasePoint(feet, heading, hand.Side == HandSide.Left, underhand), ThrowRules.ReleaseHeight));
             float thrownWeight = ThrowRules.ThrownWeight(item);
             hand.PlaceHeldItemOutOfHand(origin, ItemPlacement.WorldRotation(item, ItemPlacement.YawOf(heading)), NetworkObject);
             ServerPushFloatingThrower(heading, thrownWeight);
@@ -437,10 +427,7 @@ namespace SS3D.Systems.Combat
                     Vector3.Cross(Vector3.up, heading.normalized) * 6f, continuous: true);
             }
 
-            foreach (IThrowReleaseHandler handler in item.GetComponents<IThrowReleaseHandler>())
-            {
-                handler.ServerOnThrown(SS3D.Systems.Gamemodes.GamemodeEventLog.CkeyOf(hand));
-            }
+            ThrownItem.ServerBegin(item, NetworkObject, SS3D.Systems.Gamemodes.GamemodeEventLog.CkeyOf(hand));
         }
 
         /// <summary>

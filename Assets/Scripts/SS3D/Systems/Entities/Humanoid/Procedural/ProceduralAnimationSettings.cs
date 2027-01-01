@@ -31,5 +31,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         [Tooltip("The pelvis, spine, feet, arms, head, stances and aim.")]
         public ProceduralBodySettings Body = new();
+
+        /// <summary>
+        /// Gives a body everything it takes from here: the tunables, the pose and action libraries, and what its feet stand on. The
+        /// game's bodies and the viewer's are both set up with this, so what is tuned in the viewer is what a round shows.
+        /// </summary>
+        public void SetUp(ProceduralHumanoidAnimator body)
+        {
+            body.UseSettings(Gait, Body);
+            body.Configure(KeyPoses, Actions);
+            body.GroundMask = ProceduralGameBody.GroundMask;
+        }
     }
 }

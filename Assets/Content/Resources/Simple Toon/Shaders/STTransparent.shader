@@ -130,7 +130,7 @@
 
                 StationSurface surface;
                 surface.albedo = albedo.rgb;
-                surface.emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, uv).rgb * _EmissionColor.rgb;
+                surface.emission = Station_MappedEmission(TEXTURE2D_ARGS(_EmissionMap, sampler_EmissionMap), uv, _EmissionColor.rgb);
                 surface.normalWS = input.normalWS;
                 surface.positionWS = input.positionWS;
                 surface.viewDirWS = input.viewDirWS;

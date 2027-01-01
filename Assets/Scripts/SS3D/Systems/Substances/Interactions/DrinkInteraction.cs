@@ -105,6 +105,7 @@ namespace SS3D.Systems.Substances
             if (interactionEvent.TryGetHeldTarget(out SubstanceContainer vessel) && !vessel.IsOpen)
             {
                 vessel.ServerOpen();
+                VesselAudio.ServerPlayCanOpen(vessel.transform.position);
                 _opened = vessel;
             }
 

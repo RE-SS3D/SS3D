@@ -33,6 +33,7 @@ hand-tool recipes belong to their own domain aggregators.
 - `Assets/Scripts/SS3D/Systems/Entities/Editor/RagdollJointLimitsPrefabSetup.cs` — the ragdoll's limb joint limits on Human (upper arms, forearms, thighs, lower legs); `RagdollMuscles` softens them at runtime ([entities](entities.md))
 - `Assets/Scripts/SS3D/Systems/Entities/Editor/FallDownActionPrefabSetup.cs` — `FallDownAction` on Human's root, appended to the NetworkObject's list so no other index moves ([entities](entities.md))
 - `Assets/Scripts/SS3D/Systems/Entities/Editor/MouthPresenterPrefabSetup.cs` — `MouthPresenter` on the mask slot of `HumanHead.prefab`, so a smoke sits between the lips; leaves one that is there as tuned ([smoking](smoking.md))
+- `Assets/Scripts/SS3D/Systems/Entities/Editor/BuiltInHairPrefabSetup.cs` — every shape key off on the hair, beard and eyebrows built into Human and TestHuman ([health-anatomy-map](health-anatomy-map.md#the-model-humanfbx))
 - `Assets/Scripts/Tests/EditMode/HumanPrefabIntegrityTests.cs` — committed prefab integrity assertions
 
 ## Extension points
@@ -46,13 +47,14 @@ hand-tool recipes belong to their own domain aggregators.
 ## Pitfalls
 
 - **Dangling stripped mirrors after body-part edits:** changing a nested prefab does not refresh Human's serialized mirror automatically. Resave/resync Human after all recipes run.
+- **Empty joint links in the diff:** saving Human or TestHuman after the body parts were baked can add `m_ConnectedBody` = None overrides on the parts' middle joints (forearms, lower legs, spine). Those links are already empty in the body, where the rigidbody they point to is removed; commit them with the recipe's change.
 - **Body-part behaviours disappear from FishNet's list:** flat-prefab collectors stop at every child `NetworkObject`. Human collection must traverse children marked nested and stop only at separate spawn roots.
 - **Worn clothing renderer must not carry its own `NetworkObject`:** clothing is addressed by `ClothType`, and a new empty nested Nob on a renderer like `Overwear` does not resolve reliably. `ExoSuitPrefabSetup` removes it and rebuilds the root's behaviour list; do the same for any new worn slot.
 - **Hand Search is missing despite correct hand order:** the hand recipe also ensures `HandSearchExtension` on both hand assets; run the aggregator rather than editing only `PlayerHands`.
 
 ## Tests
 
-- `HumanPrefabIntegrityTests` checks script GUID resolution, dev-hack exclusion, head/torso root `ContainerInteractive` absence, Left/Right hand order, and combat-network presence.
+- `HumanPrefabIntegrityTests` checks script GUID resolution, dev-hack exclusion, head/torso root `ContainerInteractive` absence, Left/Right hand order, combat-network presence, and the built-in hair's shape keys being off.
 - These assertions cover specific contracts; they do not impose a general component budget or validate all domain wiring.
 - After recipe changes, inspect Human/TestHuman for missing-script warnings and exercise affected runtime paths (movement, equip/drop in both hands, health, combat dummy, examine, speech). Source inspection is not a runtime pass.
 

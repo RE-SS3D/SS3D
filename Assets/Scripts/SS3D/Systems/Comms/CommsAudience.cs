@@ -3,6 +3,7 @@ using FishNet.Connection;
 using SS3D.Core;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Observing;
+using SS3D.Systems.Health;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -36,8 +37,8 @@ namespace SS3D.Systems.Comms
             return listeners;
         }
 
-        /// <summary>A ghost hears every channel; anyone else needs it on a worn headset or built in.</summary>
+        /// <summary>A ghost hears every channel; anyone else needs it on a worn headset or built in, and ears that work.</summary>
         public static bool Hears(bool isGhost, GameObject body, CommsChannel channel) =>
-            isGhost || HeadsetRadio.Carries(body, channel);
+            isGhost || (HeadsetRadio.Carries(body, channel) && !Senses.IsDeaf(body));
     }
 }

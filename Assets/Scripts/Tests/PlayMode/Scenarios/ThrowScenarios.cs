@@ -1,20 +1,33 @@
 using System.Collections;
+using System.Linq;
+using FishNet.Object;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
+using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
+using SS3D.Systems.ActionMessages;
+using SS3D.Systems.Botany;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Health;
+using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Inventory.Restraints;
+using SS3D.Systems.Liquids;
 using SS3D.Systems.StructuralDamage;
+using SS3D.Systems.Substances;
+using SS3D.Systems.Tile;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: throw mode's server path (humanoid animation pass Phase 3): the item stays in hand until the clip's release frame, lands where it was aimed or at its weight's range, arms a minibomb at release, and stays in hand when a knockdown interrupts the wind-up · Not cheaper because: the launch runs through the live hand container, rigidbody flight against the room's colliders, the networked trigger and the ragdoll together
+    // Guards: throw mode's server path (humanoid animation pass Phase 3): the item stays in hand until the clip's release frame, lands where it was aimed or at its weight's range, arms a minibomb at release, stays in hand when a knockdown interrupts the wind-up, and jolts whoever it hits without hurting them, stopping what they do or flying on past them, while glass breaks and bred produce pricks or bursts on them · Not cheaper because: the launch runs through the live hand container, rigidbody flight against the room's colliders, the networked trigger and the ragdoll together
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Combat)]
     public class ThrowScenarios : ScenarioFixture
@@ -134,6 +147,201 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator Toolbox_HitsSomeone_WhoFlinchesAndGivesWay_Unhurt_AndDropsAtTheirFeet()
+        {
+            Entity person = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(
+                new Vector3(Stand.x + 2.5f, Body.transform.position.y, Stand.z), Quaternion.Euler(0f, 270f, 0f));
+            Item toolbox = GiveActiveHand(Items.ToolboxBlue, out Hand hand);
+            HumanoidBodyStateMachine state = person.GetComponent<HumanoidBodyStateMachine>();
+            HumanHealthController health = person.GetComponent<HumanHealthController>();
+            yield return Hold(0.5f);
+            Vector3 stood = person.transform.position;
+            float brute = health.Snapshot.WorstZoneBrute;
+            byte oneShots = state.OneShotsApplied;
+
+            Assert.IsTrue(Combat.TryThrowAt(stood + (Vector3.up * 1.2f)), "The toolbox can be thrown");
+            yield return WaitFor(() => hand.ItemInHand != toolbox, "the toolbox leaves the hand", 2f);
+            yield return WaitFor(() => state.OneShotsApplied != oneShots, "they flinch", 1f);
+            yield return Hold(1.5f);
+
+            float pushed = person.transform.position.x - stood.x;
+            float lies = Planar(toolbox.transform.position - person.transform.position);
+            Debug.Log($"[ThrowScenarios] toolbox pushed them {pushed:F2} m and lies {lies:F2} m from them");
+            Assert.That(pushed, Is.InRange(0.05f, 0.4f), "They give way a little, along the throw");
+            Assert.Less(toolbox.transform.position.x, person.transform.position.x, "It bounced off rather than flying through them");
+            Assert.Less(lies, 1.5f, "and lies near their feet");
+            Assert.AreEqual(brute, health.Snapshot.WorstZoneBrute, "It doesn't hurt them");
+            Assert.AreEqual(BodyPresentationState.Locomotion, person.GetComponent<Ragdoll>().Presentation, "nor floor them");
+            toolbox.Delete();
+        }
+
+        [UnityTest]
+        public IEnumerator Toolbox_HitsThePlayer_WhoFlinches_Unhurt()
+        {
+            yield return Hold(0.5f);
+            HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
+            byte oneShots = state.OneShotsApplied;
+            Item toolbox = ThrowAt(Body, Items.ToolboxBlue, Vector3.left);
+            yield return WaitFor(() => state.OneShotsApplied != oneShots, "the player flinches", 1f);
+            yield return Hold(1f);
+
+            Assert.Greater(toolbox.transform.position.x, Body.transform.position.x, "It bounced off rather than flying through them");
+            toolbox.Delete();
+        }
+
+        // One tank pushes them further than a timed action lets them move, and a second adds to it.
+        [UnityTest]
+        public IEnumerator HeavyThrows_PushThePlayer_WhoGoesOnWithWhatTheyDo()
+        {
+            EmptyHands(Body);
+            Teleport(Body, new Vector3(Stand.x, Body.transform.position.y, Stand.z));
+            BodyRestraint restraint = Body.GetComponent<BodyRestraint>();
+            Assert.IsTrue(restraint.ServerCuff());
+            yield return Hold(0.5f);
+            Assert.IsTrue(restraint.RequestStruggle());
+            yield return WaitFor(() => restraint.IsStruggling, "they work at their cuffs");
+            Vector3 stood = Body.transform.position;
+            yield return Strike(Body, Vector3.left);
+            yield return Strike(Body, Vector3.left);
+
+            float pushed = stood.x - Body.transform.position.x;
+            Debug.Log($"[ThrowScenarios] two tanks pushed the player {pushed:F2} m");
+            Assert.Greater(pushed, 0.15f, "The tanks push them back");
+            Assert.IsTrue(restraint.IsStruggling, "and they are still at it");
+
+            Teleport(Body, Body.transform.position + (Vector3.left * 0.3f));
+            yield return WaitFor(() => !restraint.IsStruggling, "being moved any other way ends it, as ever");
+            restraint.ServerRelease();
+        }
+
+        [UnityTest]
+        public IEnumerator HeavyThrows_AtSomeoneBeingCuffed_DontGetThemOutOfIt()
+        {
+            EmptyHands(Body);
+            Teleport(Body, new Vector3(Stand.x, Body.transform.position.y, Stand.z));
+            Body.transform.rotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
+            Entity person = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(
+                Body.transform.position + (Vector3.back * 0.9f), Quaternion.identity);
+            yield return Hold(0.5f);
+            SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Items.Handcuffs, Body.GetComponent<Hands>().SelectedHand.Container);
+            yield return Hold(0.2f);
+            Assert.IsNull(Body.GetComponent<InteractionController>().RunInteractionForTesting(person.gameObject, person.transform.position,
+                nameof(CuffInteraction), IntentType.Help), "The cuffs start to go on");
+            Vector3 stood = person.transform.position;
+            yield return Strike(person, Vector3.left);
+            yield return Strike(person, Vector3.left);
+
+            Assert.Greater(stood.x - person.transform.position.x, 0.15f, "The tanks push them aside");
+            yield return WaitFor(() => person.GetComponent<BodyRestraint>().IsCuffed, "the cuffs go on all the same", CuffInteraction.Seconds + 1f);
+        }
+
+        // Its links are bodies of their own, so turning back only the first let the rest fly on past.
+        [UnityTest]
+        public IEnumerator AGut_BouncesOffSomeoneWhole()
+        {
+            Entity person = Bystander();
+            HumanoidBodyStateMachine state = person.GetComponent<HumanoidBodyStateMachine>();
+            byte oneShots = state.OneShotsApplied;
+            yield return Hold(0.5f);
+            Item gut = ThrowAt(person, Items.HumanIntestineLarge, Vector3.right);
+            ThrownItem flight = gut.GetComponent<ThrownItem>();
+            yield return WaitFor(() => !flight.enabled, "its flight ends", 1f);
+            Debug.Log($"[ThrowScenarios] the gut's flight ended {person.transform.position.x - gut.transform.position.x:F2} m short of them");
+            yield return WaitFor(() => state.OneShotsApplied != oneShots, "it hits them", 1f);
+            yield return Hold(1.5f);
+
+            float furthest = gut.GetComponentsInChildren<Rigidbody>().Max(part => part.worldCenterOfMass.x) - person.transform.position.x;
+            Debug.Log($"[ThrowScenarios] the gut's furthest link lies {furthest:F2} m past them");
+            Assert.Less(furthest, 0.3f, "No link of it lies past them");
+            gut.Delete();
+        }
+
+        [UnityTest]
+        public IEnumerator AGlass_BreaksOnThePersonItHits()
+        {
+            Entity person = Bystander();
+            yield return Hold(0.5f);
+            Item glass = ThrowAt(person, Items.DrinkingGlass, Vector3.right);
+            float height = 0f;
+            for (float waited = 0f; waited < 2f && glass != null; waited += Time.deltaTime)
+            {
+                height = glass.transform.position.y - person.transform.position.y;
+                yield return null;
+            }
+
+            Assert.IsTrue(glass == null, "The glass breaks");
+            Assert.Greater(height, 0.7f, "on them, not on the floor at their feet");
+        }
+
+        [UnityTest]
+        public IEnumerator PricklyProduce_InjectsThePersonItHits()
+        {
+            Entity person = Bystander();
+            IInjectable blood = person.GetComponent<IInjectable>();
+            yield return Hold(0.5f);
+            Produce fruit = ThrowProduce(person, PlantTrait.HypodermicPrickles);
+            float held = fruit.Contents.CurrentVolumeMl;
+            float room = blood.BloodRoomMl;
+            Assert.Greater(held, 10f, "It holds more than one prick");
+            yield return WaitFor(() => fruit.Contents.CurrentVolumeMl < held - 1f, "it pricks them", 1f);
+
+            Assert.AreEqual(10f, held - fruit.Contents.CurrentVolumeMl, 0.1f, "one prick's worth leaves it");
+            Assert.AreEqual(10f, room - blood.BloodRoomMl, 1f, "and is in their blood");
+            yield return Hold(1f);
+            Assert.AreEqual(10f, held - fruit.Contents.CurrentVolumeMl, 0.1f, "The floor is no second hit");
+            fruit.GetComponent<Item>().Delete();
+        }
+
+        [UnityTest]
+        public IEnumerator LiquidProduce_BurstsOnThePersonItHits()
+        {
+            Entity person = Bystander();
+            yield return Hold(0.5f);
+            Produce fruit = ThrowProduce(person, PlantTrait.LiquidContents);
+            float height = 0f;
+            for (float waited = 0f; waited < 2f && fruit != null; waited += Time.deltaTime)
+            {
+                height = fruit.transform.position.y - person.transform.position.y;
+                yield return null;
+            }
+
+            Assert.IsTrue(fruit == null, "It bursts");
+            Assert.Greater(height, 0.7f, "on them, not on the floor at their feet");
+        }
+
+        // A station wall's thin face lies inside its own tile, which has no floor to pour on; testroom's own walls fill theirs.
+        [UnityTest]
+        public IEnumerator LiquidProduce_ThrownAtAWall_LeavesItsPuddleAtTheFoot()
+        {
+            ChangesRoom = true;
+            Teleport(Body, new Vector3(2f, Body.transform.position.y, 1f));
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            for (int x = -1; x <= 1; x++)
+            {
+                Assert.IsTrue(tiles.CurrentMap.PlaceTileObject((TileObjectSo)tiles.GetAsset("DualGridSteelWall"), new Vector3(x, 0f, -2f),
+                    Direction.North, true, true, false, out _), "a wall goes up across the room");
+            }
+
+            yield return Hold(0.5f);
+            Item thrown = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.Banana, new Vector3(0f, 1.3f, -0.2f), Quaternion.identity);
+            Produce fruit = Breed(thrown.GetComponent<Produce>(), PlantTrait.LiquidContents);
+            float litres = fruit.Contents.LooseVolumeMl * 0.001f;
+            Assert.Greater(litres, 0.001f, "It holds something that pours");
+            yield return null;
+            // Another test's spill may still lie there.
+            float before = LitresBeforeTheWall();
+            Assert.IsTrue(thrown.ServerLaunch(new Vector3(0f, 1.5f, -7f), Vector3.zero, continuous: true));
+            ThrownItem.ServerBegin(thrown, null, null);
+
+            yield return WaitFor(() => fruit == null, "it bursts on the wall", 2f);
+            yield return Hold(0.5f);
+            Assert.Greater(LitresBeforeTheWall() - before, litres * 0.5f, "and its liquid lies at the foot of the wall, on this side");
+        }
+
+        private static float LitresBeforeTheWall() => Enumerable.Range(-1, 3)
+            .Sum(x => SubSystems.Get<FloorLiquidSubSystem>().ServerLitresAt(new Vector3(x, 0f, -1f)));
+
+        [UnityTest]
         public IEnumerator ThrowMode_ReadiesTheThrow_UntilAThrow()
         {
             Item wrench = GiveActiveHand(Wrench, out _);
@@ -156,7 +364,133 @@ namespace SS3D.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator ThrowMode_WithAnEmptyHand_CatchesWhatComesFromAhead_AndEnds()
+        {
+            EmptyHands(Body);
+            Teleport(Body, new Vector3(Stand.x, Body.transform.position.y, Stand.z));
+            Body.transform.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
+            Combat.SetThrowMode(true);
+            yield return Hold(0.5f);
+            byte oneShots = state.OneShotsApplied;
+            Item glass = ThrowAt(Body, Items.DrinkingGlass, Vector3.left);
+            yield return WaitFor(() => hand.ItemInHand == glass, "the glass is caught in the active hand", 1f);
+
+            Assert.IsFalse(Combat.ThrowModeActive, "Catching ends throw mode");
+            yield return Hold(0.5f);
+            Assert.AreSame(glass, hand.ItemInHand, "It stays in the hand, whole");
+            Assert.AreEqual(oneShots, state.OneShotsApplied, "and jolts nobody");
+            glass.Delete();
+        }
+
+        [UnityTest]
+        public IEnumerator ACaughtStack_JoinsTheOneInTheOtherHand_AndTheLineNamesThat()
+        {
+            EmptyHands(Body);
+            Teleport(Body, new Vector3(Stand.x, Body.transform.position.y, Stand.z));
+            Body.transform.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
+            Hands hands = Body.GetComponent<Hands>();
+            Hand other = hands.PlayerHands.First(hand => hand != hands.SelectedHand);
+            Item held = SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Items.SteelSheet, other.Container);
+            held.SetStackCount(5);
+            Combat.SetThrowMode(true);
+            yield return Hold(0.5f);
+
+            NetworkObject named = null;
+            int lines = 0;
+            void Heard(InteractionNarration narration)
+            {
+                if (narration.Key == ActionMessageKeys.CaughtItem)
+                {
+                    (named, lines) = (narration.Item, lines + 1);
+                }
+            }
+
+            InteractionNarration.ServerNarrated += Heard;
+            try
+            {
+                Item thrown = ThrowAt(Body, Items.SteelSheet, Vector3.left);
+                thrown.SetStackCount(3);
+                yield return WaitFor(() => lines > 0, "the sheets are caught", 1f);
+                yield return Hold(0.3f);
+            }
+            finally
+            {
+                InteractionNarration.ServerNarrated -= Heard;
+            }
+
+            Assert.AreEqual(8, held.StackCount, "they join the stack in the other hand");
+            Assert.IsTrue(hands.SelectedHand.IsEmpty(), "and fill no second one");
+            Assert.AreEqual(1, lines);
+            Assert.AreSame(held.NetworkObject, named, "what is said to be caught is still there to be named");
+            Assert.IsFalse(Combat.ThrowModeActive, "Catching ends throw mode");
+            held.Delete();
+        }
+
+        [UnityTest]
+        public IEnumerator NobodyCatches_BehindTheirBack_NorOutOfThrowMode()
+        {
+            EmptyHands(Body);
+            // Clear of the wall behind, for the throw that comes from there.
+            Teleport(Body, new Vector3(Stand.x + 2f, Body.transform.position.y, Stand.z));
+            Body.transform.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            yield return Hold(0.5f);
+            yield return Strike(Body, Vector3.left);
+            Assert.IsTrue(hand.IsEmpty(), "Without throw mode the tank hits");
+
+            Combat.SetThrowMode(true);
+            yield return Hold(0.3f);
+            yield return Strike(Body, Vector3.right);
+            Assert.IsTrue(hand.IsEmpty(), "From behind it hits too");
+            Combat.SetThrowMode(false);
+        }
+
         private CombatInteractionNetwork Combat => Body.GetComponent<CombatInteractionNetwork>();
+
+        /// <summary>Someone who just stands there, in the room's open floor east of <see cref="Stand"/>.</summary>
+        private Entity Bystander() => SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(
+            new Vector3(Stand.x + 2.5f, Body.transform.position.y, Stand.z), Quaternion.Euler(0f, 270f, 0f));
+
+        /// <summary>An item flying at a person's chest along <paramref name="way"/>, thrown by nobody.</summary>
+        private static Item ThrowAt(Component person, string asset, Vector3 way)
+        {
+            Vector3 chest = person.transform.position + (Vector3.up * 1.25f);
+            Vector3 from = chest - (way * 2f) + (Vector3.up * 0.25f);
+            Item item = SubSystems.Get<ItemSubSystem>().SpawnItemAtRest(asset, from, ItemPlacement.YawOf(way));
+            Assert.IsTrue(item.ServerLaunch(ThrowRules.LaunchVelocity(from, chest, Physics.gravity, 0.35f), Vector3.zero, continuous: true));
+            ThrownItem.ServerBegin(item, null, null);
+            return item;
+        }
+
+        /// <summary>A banana full of its reagents, with <paramref name="gene"/>, flying at a person.</summary>
+        private static Produce ThrowProduce(Component person, PlantTrait gene)
+        {
+            return Breed(ThrowAt(person, Items.Banana, Vector3.right).GetComponent<Produce>(), gene);
+        }
+
+        /// <summary>Fills <paramref name="fruit"/> with all its reagents, and gives it <paramref name="gene"/>.</summary>
+        private static Produce Breed(Produce fruit, PlantTrait gene)
+        {
+            SeedGenome genome = fruit.Genome;
+            genome.Potency = 100;
+            genome.Traits |= gene;
+            fruit.ServerSet(genome);
+            return fruit;
+        }
+
+        /// <summary>A heavy tank hits <paramref name="person"/>, and its push runs out.</summary>
+        private IEnumerator Strike(Component person, Vector3 way)
+        {
+            HumanoidBodyStateMachine state = person.GetComponent<HumanoidBodyStateMachine>();
+            byte oneShots = state.OneShotsApplied;
+            Item tank = ThrowAt(person, OxygenTank, way);
+            yield return WaitFor(() => state.OneShotsApplied != oneShots, "the tank hits them", 1f);
+            yield return Hold(0.7f);
+            tank.Delete();
+        }
 
         private Item GiveActiveHand(string asset, out Hand hand)
         {

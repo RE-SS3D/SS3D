@@ -1,0 +1,20 @@
+# Client side of mppm:climb: watches the host climb a table and get shoved off it, leaves and rejoins while the host stands on one, then climbs it itself at 75 ms each way, holding first the key toward the table and then the one away from it.
+wait_timeout 120
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+watch_climbs
+disconnect
+wait_seconds 8
+reconnect
+wait_connected
+assert_embarked
+assert_stands_on_table
+walking_latency 75
+climb_holding W
+climb_holding S
+wait_seconds 3
+disconnect

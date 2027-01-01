@@ -143,6 +143,15 @@ namespace EditorTests
             Assert.AreEqual(NukeOpsRules.AdminDiskSafeReason, safe.Reason);
         }
 
+        // round-end.md §2: the summary names the vote, not an admin.
+        [Test]
+        public void AReasonThatCameWithTheRequest_Stays()
+        {
+            RoundEndRequest vote = NukeOpsRules.Resolve(new RoundEndRequest(RoundEndTrigger.Admin, reason: "The players voted."), Snapshot(null, Up("a")));
+            Assert.AreEqual("The players voted.", vote.Reason);
+            Assert.AreEqual(RoundWinner.Crew, vote.Winner);
+        }
+
         [Test]
         public void NoSquad_TimerAndAdminKeepNoWinner()
         {

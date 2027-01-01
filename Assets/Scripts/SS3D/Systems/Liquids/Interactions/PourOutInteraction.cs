@@ -11,10 +11,10 @@ namespace SS3D.Systems.Liquids
     /// <summary>
     /// Pours the held container's amount onto the floor where the player clicked (cleaning.md §2; chemistry.md §3): as much as
     /// a pour into a cup would move, so filling, pouring and scooping all go by the one amount (owner, 2026-12-19: a shaker that
-    /// filled by 250 mL emptied all at once). A bucket's amount is all of it. What is frozen stays. Only from an open, drainable one. Under Drop, so a plain click
-    /// with a mug still puts the mug down.
+    /// filled by 250 mL emptied all at once). A bucket's amount is all of it. What is frozen stays. Only from an open, drainable one. Picked from the
+    /// menu: a plain click puts the vessel down (owner, 2026-12-29).
     /// </summary>
-    public sealed class PourOutInteraction : IInteraction
+    public sealed class PourOutInteraction : IInteraction, IMenuOnlyInteraction
     {
         public string GetName(InteractionEvent interactionEvent) =>
             TryGetContainer(interactionEvent, out SubstanceContainer container) ? PourSteps.PourOutName(container.TransferAmountMl) : "Pour out";

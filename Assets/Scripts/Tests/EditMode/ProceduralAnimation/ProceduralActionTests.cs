@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Entities.Humanoid.Procedural.Viewer;
@@ -302,7 +303,7 @@ namespace EditorTests
         public void HeldFacing_KeepsAStandingBodyTurned_AndWalkingInPeacefulEndsIt()
         {
             // As HumanoidController.HoldFacing for a throw: the body eases round to the target quickly and stays while it stands.
-            ViewerLocomotionDriver driver = new();
+            ViewerLocomotionDriver driver = new() { Tuning = AssetDatabase.LoadAssetAtPath<GameObject>(HumanPath).GetComponentInChildren<HumanoidController>(true).Tuning };
             driver.HoldFacing(90f, 2f);
             driver.Tick(ViewerProgram.Manual, Vector2.zero, false, false, 0f, null, 1f / 60f);
             Assert.That(driver.Yaw, Is.GreaterThan(0.5f).And.LessThan(89f), "The held facing snapped, or did not turn.");

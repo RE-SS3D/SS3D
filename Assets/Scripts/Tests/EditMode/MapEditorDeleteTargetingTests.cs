@@ -37,6 +37,8 @@ namespace SS3D.Tests.EditMode
             { MapEditorSubcategory.FoodAndDrink, MapEditorDeleteScope.ItemUnderCursor },
             { MapEditorSubcategory.Devices, MapEditorDeleteScope.ItemUnderCursor },
             { MapEditorSubcategory.Weapons, MapEditorDeleteScope.ItemUnderCursor },
+            { MapEditorSubcategory.Botany, MapEditorDeleteScope.ItemUnderCursor },
+            { MapEditorSubcategory.Containers, MapEditorDeleteScope.ItemUnderCursor },
             { MapEditorSubcategory.Misc, MapEditorDeleteScope.ItemUnderCursor },
             { MapEditorSubcategory.SpawnPoints, MapEditorDeleteScope.SpawnPoint },
             { MapEditorSubcategory.Creatures, MapEditorDeleteScope.SpawnPoint },

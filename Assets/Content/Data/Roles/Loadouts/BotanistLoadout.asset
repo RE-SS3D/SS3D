@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9fbd6da0c74d76746b141068081e0dc3, type: 3}
+  m_Name: BotanistLoadout
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Roles.RoleLoadout
+  HandLeftAsset: {fileID: 0}
+  HandRightAsset: {fileID: 0}
+  EquipmentAssets:
+    _list:
+    - _key: 512
+      _value: {fileID: 11400000, guid: 6a9a8af0ce91a634ab42f12ebc7b24a6, type: 2}
+    - _key: 16
+      _value: {fileID: 11400000, guid: 3faf266634e2a1c4eb092d0952f28335, type: 2}
+    - _key: 8192
+      _value: {fileID: 11400000, guid: 67c336449c854faabd35e968134e6561, type: 2}
+    - _key: 4
+      _value: {fileID: 11400000, guid: 9435365903a79d64184af9ee71e060e5, type: 2}
+    _new: 0
+  PocketAssets: []
+  EquipmentContents:
+  - Slot: 4
+    Items:
+    - {fileID: 11400000, guid: a25f42ae1a4499542a585a7b2ebfbed9, type: 2}
+    - {fileID: 11400000, guid: 12fa17178f6711cedb34b50d511cbcb8, type: 2}
+    - {fileID: 11400000, guid: 8fbdc202786e918eb9e8f973d0682e13, type: 2}
+  FirstHolderContents: []
+  HandLeftContents: []
+  HandRightContents: []

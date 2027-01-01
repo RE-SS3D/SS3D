@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T21:30:30.450153+00:00",
+  "generated_at": "2026-12-28T23:39:10.227627+00:00",
   "purpose": "Agent reference for locating icon assets under Assets/Art/Icons/ (plus Phase 2 InteractionIcons scatter; see asset-file-structure-taxonomy).",
   "sources": [
     {
@@ -215,6 +215,72 @@
     }
   ],
   "icons": [
+    {
+      "name": "hand_small_point_n.svg",
+      "stem": "hand_small_point_n",
+      "extension": "svg",
+      "source": "external",
+      "pack": "Outline",
+      "path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/hand_small_point_n.svg",
+      "tags": [
+        "hand_small_point_n"
+      ]
+    },
+    {
+      "name": "hand_thin_closed.svg",
+      "stem": "hand_thin_closed",
+      "extension": "svg",
+      "source": "external",
+      "pack": "Outline",
+      "path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/hand_thin_closed.svg",
+      "tags": [
+        "hand_thin_closed"
+      ]
+    },
+    {
+      "name": "hand_thin_open.svg",
+      "stem": "hand_thin_open",
+      "extension": "svg",
+      "source": "external",
+      "pack": "Outline",
+      "path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/hand_thin_open.svg",
+      "tags": [
+        "hand_thin_open"
+      ]
+    },
+    {
+      "name": "hand_thin_point.svg",
+      "stem": "hand_thin_point",
+      "extension": "svg",
+      "source": "external",
+      "pack": "Outline",
+      "path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/hand_thin_point.svg",
+      "tags": [
+        "hand_thin_point"
+      ]
+    },
+    {
+      "name": "resize_d_cross_diagonal.svg",
+      "stem": "resize_d_cross_diagonal",
+      "extension": "svg",
+      "source": "external",
+      "pack": "Outline",
+      "path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/resize_d_cross_diagonal.svg",
+      "tags": [
+        "resize_d_cross_diagonal"
+      ]
+    },
+    {
+      "name": "tool_wrench.svg",
+      "stem": "tool_wrench",
+      "extension": "svg",
+      "source": "external",
+      "pack": "Outline",
+      "path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/tool_wrench.svg",
+      "tags": [
+        "tool_wrench"
+      ]
+    },
     {
       "name": "police-badge.svg",
       "stem": "police-badge",
@@ -27275,72 +27341,6 @@
       ]
     },
     {
-      "name": "hand_small_point_n.svg",
-      "stem": "hand_small_point_n",
-      "extension": "svg",
-      "source": "external",
-      "pack": "Outline",
-      "path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/hand_small_point_n.svg",
-      "tags": [
-        "hand_small_point_n"
-      ]
-    },
-    {
-      "name": "hand_thin_closed.svg",
-      "stem": "hand_thin_closed",
-      "extension": "svg",
-      "source": "external",
-      "pack": "Outline",
-      "path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/hand_thin_closed.svg",
-      "tags": [
-        "hand_thin_closed"
-      ]
-    },
-    {
-      "name": "hand_thin_open.svg",
-      "stem": "hand_thin_open",
-      "extension": "svg",
-      "source": "external",
-      "pack": "Outline",
-      "path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/hand_thin_open.svg",
-      "tags": [
-        "hand_thin_open"
-      ]
-    },
-    {
-      "name": "hand_thin_point.svg",
-      "stem": "hand_thin_point",
-      "extension": "svg",
-      "source": "external",
-      "pack": "Outline",
-      "path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/hand_thin_point.svg",
-      "tags": [
-        "hand_thin_point"
-      ]
-    },
-    {
-      "name": "resize_d_cross_diagonal.svg",
-      "stem": "resize_d_cross_diagonal",
-      "extension": "svg",
-      "source": "external",
-      "pack": "Outline",
-      "path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/resize_d_cross_diagonal.svg",
-      "tags": [
-        "resize_d_cross_diagonal"
-      ]
-    },
-    {
-      "name": "tool_wrench.svg",
-      "stem": "tool_wrench",
-      "extension": "svg",
-      "source": "external",
-      "pack": "Outline",
-      "path": "Assets/Art/Icons/External/Kenney_CursorPack/Vector/Outline/tool_wrench.svg",
-      "tags": [
-        "tool_wrench"
-      ]
-    },
-    {
       "name": "dwarf-helmet.svg",
       "stem": "dwarf-helmet",
       "extension": "svg",
@@ -50069,17 +50069,6 @@
       ]
     },
     {
-      "name": "ArrowsExpand.png",
-      "stem": "ArrowsExpand",
-      "extension": "png",
-      "source": "heroicons",
-      "pack": "Outline",
-      "path": "Assets/Art/Icons/Heroicons/Outline/ArrowsExpand.png",
-      "tags": [
-        "arrowsexpand"
-      ]
-    },
-    {
       "name": "ArrowSmDown.png",
       "stem": "ArrowSmDown",
       "extension": "png",
@@ -50132,6 +50121,17 @@
       "path": "Assets/Art/Icons/Heroicons/Outline/ArrowUp.png",
       "tags": [
         "arrowup"
+      ]
+    },
+    {
+      "name": "ArrowsExpand.png",
+      "stem": "ArrowsExpand",
+      "extension": "png",
+      "source": "heroicons",
+      "pack": "Outline",
+      "path": "Assets/Art/Icons/Heroicons/Outline/ArrowsExpand.png",
+      "tags": [
+        "arrowsexpand"
       ]
     },
     {
@@ -50201,6 +50201,17 @@
       ]
     },
     {
+      "name": "BookOpen.png",
+      "stem": "BookOpen",
+      "extension": "png",
+      "source": "heroicons",
+      "pack": "Outline",
+      "path": "Assets/Art/Icons/Heroicons/Outline/BookOpen.png",
+      "tags": [
+        "bookopen"
+      ]
+    },
+    {
       "name": "Bookmark.png",
       "stem": "Bookmark",
       "extension": "png",
@@ -50220,17 +50231,6 @@
       "path": "Assets/Art/Icons/Heroicons/Outline/BookmarkAlt.png",
       "tags": [
         "bookmarkalt"
-      ]
-    },
-    {
-      "name": "BookOpen.png",
-      "stem": "BookOpen",
-      "extension": "png",
-      "source": "heroicons",
-      "pack": "Outline",
-      "path": "Assets/Art/Icons/Heroicons/Outline/BookOpen.png",
-      "tags": [
-        "bookopen"
       ]
     },
     {
@@ -52599,17 +52599,6 @@
       ]
     },
     {
-      "name": "ArrowsExpand.png",
-      "stem": "ArrowsExpand",
-      "extension": "png",
-      "source": "heroicons",
-      "pack": "Solid",
-      "path": "Assets/Art/Icons/Heroicons/Solid/ArrowsExpand.png",
-      "tags": [
-        "arrowsexpand"
-      ]
-    },
-    {
       "name": "ArrowSmDown.png",
       "stem": "ArrowSmDown",
       "extension": "png",
@@ -52662,6 +52651,17 @@
       "path": "Assets/Art/Icons/Heroicons/Solid/ArrowUp.png",
       "tags": [
         "arrowup"
+      ]
+    },
+    {
+      "name": "ArrowsExpand.png",
+      "stem": "ArrowsExpand",
+      "extension": "png",
+      "source": "heroicons",
+      "pack": "Solid",
+      "path": "Assets/Art/Icons/Heroicons/Solid/ArrowsExpand.png",
+      "tags": [
+        "arrowsexpand"
       ]
     },
     {
@@ -52731,6 +52731,17 @@
       ]
     },
     {
+      "name": "BookOpen.png",
+      "stem": "BookOpen",
+      "extension": "png",
+      "source": "heroicons",
+      "pack": "Solid",
+      "path": "Assets/Art/Icons/Heroicons/Solid/BookOpen.png",
+      "tags": [
+        "bookopen"
+      ]
+    },
+    {
       "name": "Bookmark.png",
       "stem": "Bookmark",
       "extension": "png",
@@ -52750,17 +52761,6 @@
       "path": "Assets/Art/Icons/Heroicons/Solid/BookmarkAlt.png",
       "tags": [
         "bookmarkalt"
-      ]
-    },
-    {
-      "name": "BookOpen.png",
-      "stem": "BookOpen",
-      "extension": "png",
-      "source": "heroicons",
-      "pack": "Solid",
-      "path": "Assets/Art/Icons/Heroicons/Solid/BookOpen.png",
-      "tags": [
-        "bookopen"
       ]
     },
     {

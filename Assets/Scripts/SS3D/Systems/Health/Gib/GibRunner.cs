@@ -33,6 +33,11 @@ namespace SS3D.Systems.Health
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Ensure()
         {
+            if (StandaloneSceneMarker.IsLoaded)
+            {
+                return;
+            }
+
             if (Running != null || !UnityEngine.Application.isPlaying)
             {
                 return;

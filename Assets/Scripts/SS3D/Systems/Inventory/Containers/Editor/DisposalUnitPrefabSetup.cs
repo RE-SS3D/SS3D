@@ -54,7 +54,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string BagTemplate = "Assets/Content/WorldObjects/Items/Functional/Storage/Objects/SurvivalBox.prefab";
         private const string BagArt = "Assets/Art/Models/Items/Functional/Tools/Custodial/";
         private const string BagExamine = "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/TrashBag.asset";
-        private const string BagMapFolder = "Assets/Content/Data/TileMap/Resources/Items/Functional/Tools";
+        private const string BagMapFolder = "Assets/Content/Data/TileMap/Resources/Items/Functional/Tools/Janitorial";
         private const string BagContainerChild = "Container";
         private const string BagModel = BagArt + "TrashBag.fbx";
 

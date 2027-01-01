@@ -35,6 +35,12 @@ namespace SS3D.Systems.Health
         /// <summary>The stage of the body's worst withdrawal, 0 for none (<see cref="Addiction"/>).</summary>
         int Withdrawal => 0;
 
+        /// <summary>How blinded it leaves the body, and until when (<see cref="Senses"/>).</summary>
+        SenseLoss Flash => default;
+
+        /// <summary>How deaf it leaves the body, and until when (<see cref="Senses"/>).</summary>
+        SenseLoss Deafness => default;
+
         /// <summary>What its last <see cref="ApplyTick"/> did to the zones and the brain, for the controller to apply.</summary>
         BodyChange Change => default;
 

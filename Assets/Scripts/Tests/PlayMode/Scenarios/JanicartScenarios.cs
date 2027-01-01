@@ -16,6 +16,7 @@ using SS3D.Systems.Interactions;
 using SS3D.Systems.Furniture.TrashRoom;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Substances;
@@ -74,6 +75,25 @@ namespace SS3D.Tests
             yield return Hold(0.5f);
             Assert.Less(Vector3.Distance(left, cart.transform.position), 0.05f, "It stays where it was left");
             Assert.IsTrue(cart.MayDrive, "The key stays in it");
+        }
+
+        // Guards: C got its rider off at speed, though the run key brakes first (PR 2083's review)
+        [UnityTest]
+        public IEnumerator TheResistKey_LeavesItsRiderOnWhileItMoves_AndGetsThemOffOnceItHasStopped()
+        {
+            RiddenVehicle cart = PlaceCart(new Vector3(-1f, 0f, -1f), Vector3.right);
+            PutKeyIn(cart);
+            yield return Ride(cart);
+            BodyRestraint resist = Body.GetComponent<BodyRestraint>();
+            float from = cart.transform.position.x;
+            Steer(Vector3.right);
+            yield return WaitFor(() => cart.transform.position.x > from + 0.5f, "it drives", 4f);
+            Assert.IsFalse(resist.RequestResist(), "Nobody jumps off at speed");
+            Release();
+            yield return Hold(1.5f);
+            Assert.AreEqual(SeatPhase.Seated, cart.Phase, "Its rider is still on");
+            Assert.IsTrue(resist.RequestResist(), "Stopped, C gets off");
+            yield return WaitFor(() => cart.Phase == SeatPhase.Empty, "its rider is off");
         }
 
         [UnityTest]

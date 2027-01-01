@@ -30,7 +30,7 @@ namespace SS3D.Systems.Inventory.Containers
     /// <summary>
     /// A hand is what an entity uses to grab and hold items, to interact with things in range.
     /// </summary>
-    public class Hand : InteractionSource, IInteractionRangeLimit, IInteractionOriginProvider, IInteractionReachLead
+    public partial class Hand : InteractionSource, IInteractionRangeLimit, IInteractionOriginProvider, IInteractionReachLead
     {
         /// <summary>
         /// Container linked to this hand, necessary to hold stuff.
@@ -91,7 +91,7 @@ namespace SS3D.Systems.Inventory.Containers
 
                 HumanHealthController health = GetComponentInParent<HumanHealthController>();
                 Ragdoll ragdoll = GetComponentInParent<Ragdoll>();
-                if (ragdoll != null && StowRegistry.IsUnderCover(ragdoll.gameObject))
+                if (ragdoll != null && (StowRegistry.IsUnderCover(ragdoll.gameObject) || ClimbRegistry.IsRecovering(ragdoll.gameObject)))
                 {
                     return false;
                 }

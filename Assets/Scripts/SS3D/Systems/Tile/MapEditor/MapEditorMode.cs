@@ -51,6 +51,10 @@ namespace SS3D.Systems.Tile.MapEditor
         Devices = 305,
         Weapons = 306,
         Misc = 307,
+        /// <summary>Seeds, fertilisers and a gardener's tools; what grows is Food &amp; Drink.</summary>
+        Botany = 308,
+        /// <summary>Things other things go in: beakers and bottles, buckets, boxes.</summary>
+        Containers = 309,
 
         // Scripts
         SpawnPoints = 400,

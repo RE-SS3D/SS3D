@@ -33,6 +33,11 @@ namespace SS3D.Systems.Paper
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (StandaloneSceneMarker.IsLoaded)
+            {
+                return;
+            }
+
             if (Instance != null)
             {
                 return;
@@ -61,7 +66,7 @@ namespace SS3D.Systems.Paper
         private void HandleEditorOpened(NetworkedCanvas canvas, CanvasEditorContext context)
         {
             Close(sendClose: _view != null && _view.Canvas != canvas);
-            if (!SubSystems.TryGet(out UiShellSubSystem shell) || !shell.TryGetLayer(UiLayer.Modal, out var layer))
+            if (!SubSystems.TryGet(out UiShellSubSystem shell) || !shell.TryGetLayer(UiLayer.Diegetic, out var layer))
             {
                 return;
             }

@@ -69,6 +69,11 @@ namespace SS3D.UI.MachineInterface
         public StyleSheet ReagentDispenserTemplateStyle { get; init; }
         public StyleSheet[] ReagentDispenserComponentStyles { get; init; }
 
+        public VisualTreeAsset BiogeneratorTemplate { get; init; }
+        public VisualTreeAsset SeedExtractorTemplate { get; init; }
+        public VisualTreeAsset PlantAnalyzerTemplate { get; init; }
+        public StyleSheet BotanyTemplateStyle { get; init; }
+
         public VisualTreeAsset ChemicalHeaterTemplate { get; init; }
         public VisualTreeAsset ChemMasterTemplate { get; init; }
         public StyleSheet ChemMachinesTemplateStyle { get; init; }
@@ -282,6 +287,46 @@ namespace SS3D.UI.MachineInterface
                     ComponentStyles = assets.ReagentDispenserComponentStyles,
                     ShellKind = MachineInterfaceShellKind.DiegeticDevice,
                     CreateBinder = root => new ReagentDispenserBinder(root),
+                });
+            }
+
+            // Botany's three wear it too.
+            if (assets.BiogeneratorTemplate != null)
+            {
+                MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
+                {
+                    InterfaceId = MachineInterfaceIds.Biogenerator,
+                    Template = assets.BiogeneratorTemplate,
+                    TemplateStyle = assets.BotanyTemplateStyle,
+                    ComponentStyles = assets.ReagentDispenserComponentStyles,
+                    ShellKind = MachineInterfaceShellKind.DiegeticDevice,
+                    CreateBinder = root => new BiogeneratorBinder(root),
+                });
+            }
+
+            if (assets.SeedExtractorTemplate != null)
+            {
+                MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
+                {
+                    InterfaceId = MachineInterfaceIds.SeedExtractor,
+                    Template = assets.SeedExtractorTemplate,
+                    TemplateStyle = assets.BotanyTemplateStyle,
+                    ComponentStyles = assets.ReagentDispenserComponentStyles,
+                    ShellKind = MachineInterfaceShellKind.DiegeticDevice,
+                    CreateBinder = root => new SeedExtractorBinder(root),
+                });
+            }
+
+            if (assets.PlantAnalyzerTemplate != null)
+            {
+                MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
+                {
+                    InterfaceId = MachineInterfaceIds.PlantAnalyzer,
+                    Template = assets.PlantAnalyzerTemplate,
+                    TemplateStyle = assets.BotanyTemplateStyle,
+                    ComponentStyles = assets.ReagentDispenserComponentStyles,
+                    ShellKind = MachineInterfaceShellKind.DiegeticDevice,
+                    CreateBinder = root => new PlantAnalyzerBinder(root),
                 });
             }
 

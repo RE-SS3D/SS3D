@@ -56,8 +56,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 return;
             }
 
-            string reason = ItemPoseEdit.WhyNotEditable(item, ItemPose.Icon);
-
             detail.Add(ItemIconBakerUi.Row("View", ItemIconBakerUi.Segments(ViewLabels, -1, pick =>
             {
                 ItemIconView view = (ItemIconView)pick;
@@ -92,7 +90,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 () => EditPose($"roll left {step:0}°", edited => ItemIconCamera.Roll(edited, -step))));
             turns.Add(Glyph("rotateRight.svg", 0f, $"Roll the picture {step:0}° clockwise.",
                 () => EditPose($"roll right {step:0}°", edited => ItemIconCamera.Roll(edited, step))));
-            turns.SetEnabled(reason == null);
             detail.Add(ItemIconBakerUi.Row("Orbit", turns));
 
             IconFrame frame = ItemIconCamera.Framing(item);
@@ -167,7 +164,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             VisualElement actions = ItemIconBakerUi.Element("icon-baker__row");
             Button followRest = ItemIconBakerUi.Button("FOLLOW REST", () => EditPose("follow rest", ItemPoseEdit.FollowRest),
                 "Drop the rotation override: the icon renders the item at its floor rest pose again.");
-            followRest.SetEnabled(reason == null && item.OverridesIconRotation);
+            followRest.SetEnabled(item.OverridesIconRotation);
             actions.Add(followRest);
             Button resetAll = ItemIconBakerUi.Button("RESET ALL", ResetCamera, "Follow the rest pose, 100 %, centred on the bounds, orthographic.");
             resetAll.SetEnabled(item.OverridesIconRotation || !frame.IsDefault);
@@ -184,7 +181,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             Button paste = ItemIconBakerUi.Button("PASTE", () => Paste(clipboard), clipboard != null
                 ? $"Give this item the camera copied from {clipboard.Value.Source}."
                 : "Copy an item's camera first.");
-            paste.SetEnabled(clipboard != null && reason == null);
+            paste.SetEnabled(clipboard != null);
             poseRow.Add(paste);
             int marked = _host.Marked().Count;
             Button pasteMarked = ItemIconBakerUi.Button($"PASTE → MARKED · {marked}", () => PasteMarked(clipboard),
@@ -194,7 +191,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             detail.Add(ItemIconBakerUi.Row("Pose", poseRow));
 
             detail.Add(ItemIconBakerUi.Label(
-                reason ?? "Changes are saved into the prefab a moment after you stop, and the game's HUD icon follows them "
+                "Changes are saved into the prefab a moment after you stop, and the game's HUD icon follows them "
                 + "(FishNet may rewrite the PrefabId: commit that too). Drag the preview to move, scroll it to zoom.", "icon-baker__note"));
         }
 

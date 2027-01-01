@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e83b77c9362559e8e9533c791ee9272c, type: 3}
+  m_Name: Garlic
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Botany.PlantSpecies
+  _displayName: Garlic
+  _potency: 25
+  _yield: 6
+  _maturation: 6
+  _production: 6
+  _lifespan: 25
+  _endurance: 15
+  _instability: 5
+  _weedRate: 1
+  _weedChance: 5
+  _traits: 0
+  _reagents:
+  - ReagentId: garlic_juice
+    Rate: 0.15
+  - ReagentId: nutriment
+    Rate: 0.1
+  _graftGene: 1
+  _mutations: []
+  _wild: 0
+  _stages:
+  - Mesh: {fileID: -5113240600401580421, guid: 046940d675eaca8fcbf9ecbb77ea011c, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: 4350624852552567917, guid: 046940d675eaca8fcbf9ecbb77ea011c, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: 6624286695623680263, guid: 046940d675eaca8fcbf9ecbb77ea011c, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: -1784082265244254860, guid: 046940d675eaca8fcbf9ecbb77ea011c, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _ripe:
+    Mesh: {fileID: -5660624536514314968, guid: 046940d675eaca8fcbf9ecbb77ea011c, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _dead:
+    Mesh: {fileID: -3173578555229430883, guid: 046940d675eaca8fcbf9ecbb77ea011c, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _produce: {fileID: 11400000, guid: 5285c3395b5d77c09902354cebd4150d, type: 2}
+  _seeds: {fileID: 11400000, guid: 925072a8d97a77142a5e391a498c89da, type: 2}

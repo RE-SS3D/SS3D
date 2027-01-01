@@ -1,5 +1,6 @@
 using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 
@@ -375,10 +376,13 @@ namespace SS3D.Systems.Entities.Dragging
             return overSeconds >= limitSeconds;
         }
 
-        /// <summary>The dragger is on its feet with a hand to drag with: a knockdown, handcuffs or being held itself end what it drags.</summary>
+        /// <summary>
+        /// The dragger is on its feet with a hand to drag with: a knockdown, handcuffs, being held itself or being shut away (a
+        /// locker) end what it drags.
+        /// </summary>
         public static bool CanDraggerAct(Transform dragger) =>
             (!dragger.TryGetComponent(out Ragdoll body) || body.Presentation == BodyPresentationState.Locomotion)
-            && !BodyGrab.HandsBound(dragger);
+            && !BodyGrab.HandsBound(dragger) && !StowRegistry.IsHidden(dragger.gameObject);
 
         /// <summary>
         /// Any body can be dragged, standing, SSD, Downed, Critical or dead (Decision 86, owner 2026-11-30). A standing
@@ -387,9 +391,11 @@ namespace SS3D.Systems.Entities.Dragging
         /// dead and knocked-down bodies can't move at all. <paramref name="presentation"/> is the body's
         /// <c>Ragdoll.Presentation</c>; <paramref name="healthIntent"/> is what health wants it to be
         /// (<c>BodyPresentationIntent.FromSnapshot</c>), so a body health has just Downed doesn't slip out on its way down.
+        /// One still <paramref name="gettingUp"/> (<c>Ragdoll.IsGettingUp</c>), whose presentation already says it stands, is
+        /// dragged along until it does.
         /// </summary>
-        public static bool MayBreakFree(BodyPresentationState presentation, BodyPresentationState healthIntent, bool moving) =>
-            moving && presentation == BodyPresentationState.Locomotion && healthIntent == BodyPresentationState.Locomotion;
+        public static bool MayBreakFree(BodyPresentationState presentation, BodyPresentationState healthIntent, bool gettingUp, bool moving) =>
+            moving && !gettingUp && presentation == BodyPresentationState.Locomotion && healthIntent == BodyPresentationState.Locomotion;
 
         /// <summary>
         /// Whether <paramref name="target"/> (the hips) lies within <see cref="StartConeDegrees"/> of the dragger's

@@ -206,7 +206,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return false;
             }
 
-            ViewerItemPositioning positioning = _viewer.ItemPositioning;
+            ViewerHeldPlacement positioning = _viewer.HeldPlacement;
             switch (target.CombatTarget)
             {
                 case ViewerCombatTarget.Weapon:
@@ -218,7 +218,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
                     // The weapon's middle moves with it, so the gizmo goes with the drag (as it does for the item in the hand), unless the
                     // body carries it: a weapon that moves with its hand is where the arm puts it, one frame after the edit.
-                    SetFrame(ViewerItemPositioning.ItemCentre(item), item.rotation, _tools.Tool, _tools.Tool == ViewerGizmo.Tool.Move && !target.MovesWeaponHand);
+                    SetFrame(ViewerItemOutline.Centre(item), item.rotation, _tools.Tool, _tools.Tool == ViewerGizmo.Tool.Move && !target.MovesWeaponHand);
                     return true;
                 case ViewerCombatTarget.OtherHand:
                     return SetFrameOnMarker(positioning.SecondaryGrip);
@@ -331,7 +331,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 }
 
                 bool edited = hand.Left == target.EditLeft;
-                ViewerItemPositioning.DrawItemOutline(itemRoot, edited ? new Color(1f, 1f, 1f, 0.8f) : new Color(1f, 1f, 1f, 0.3f));
+                ViewerItemOutline.Draw(itemRoot, edited ? new Color(1f, 1f, 1f, 0.8f) : new Color(1f, 1f, 1f, 0.3f));
                 if (camera != null)
                 {
                     // The grip point: where the hand takes the item, kept in view while the gizmo follows a drag.
@@ -356,14 +356,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void DrawCombat(Camera camera)
         {
             ViewerHoldTarget target = _setup.Target;
-            ViewerItemPositioning positioning = _viewer.ItemPositioning;
+            ViewerHeldPlacement positioning = _viewer.HeldPlacement;
             if (positioning.HeldItemRoot == null)
             {
                 return;
             }
 
             ViewerCombatTarget edited = target.CombatTarget;
-            ViewerItemPositioning.DrawItemOutline(positioning.HeldItemRoot, new Color(1f, 1f, 1f, edited == ViewerCombatTarget.Weapon ? 0.9f : 0.5f));
+            ViewerItemOutline.Draw(positioning.HeldItemRoot, new Color(1f, 1f, 1f, edited == ViewerCombatTarget.Weapon ? 0.9f : 0.5f));
             if (camera == null)
             {
                 return;
@@ -392,12 +392,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 if (positioning.PrimaryHand != null && primary != null)
                 {
-                    ViewerItemPositioning.DrawReach(positioning.PrimaryHand.position, primary.position);
+                    ViewerItemOutline.DrawReach(positioning.PrimaryHand.position, primary.position);
                 }
 
                 if (hasSecondary && positioning.OtherHand != null)
                 {
-                    ViewerItemPositioning.DrawReach(positioning.OtherHand.position, positioning.SecondaryGrip.position);
+                    ViewerItemOutline.DrawReach(positioning.OtherHand.position, positioning.SecondaryGrip.position);
                 }
             }
 

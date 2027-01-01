@@ -173,6 +173,18 @@ namespace SS3D.UI.MachineInterface
         private StyleSheet[] _reagentDispenserComponentStyles;
 
         [SerializeField]
+        private VisualTreeAsset _biogeneratorTemplate;
+
+        [SerializeField]
+        private VisualTreeAsset _seedExtractorTemplate;
+
+        [SerializeField]
+        private VisualTreeAsset _plantAnalyzerTemplate;
+
+        [SerializeField]
+        private StyleSheet _botanyTemplateStyle;
+
+        [SerializeField]
         private VisualTreeAsset _chemicalHeaterTemplate;
 
         [SerializeField]
@@ -308,6 +320,10 @@ namespace SS3D.UI.MachineInterface
                 ReagentDispenserTemplate = _reagentDispenserTemplate,
                 ReagentDispenserTemplateStyle = _reagentDispenserTemplateStyle,
                 ReagentDispenserComponentStyles = _reagentDispenserComponentStyles,
+                BiogeneratorTemplate = _biogeneratorTemplate,
+                SeedExtractorTemplate = _seedExtractorTemplate,
+                PlantAnalyzerTemplate = _plantAnalyzerTemplate,
+                BotanyTemplateStyle = _botanyTemplateStyle,
                 ChemicalHeaterTemplate = _chemicalHeaterTemplate,
                 ChemMasterTemplate = _chemMasterTemplate,
                 ChemMachinesTemplateStyle = _chemMachinesTemplateStyle,
@@ -441,6 +457,10 @@ namespace SS3D.UI.MachineInterface
             VisualTreeAsset reagentDispenserTemplate,
             StyleSheet reagentDispenserTemplateStyle,
             StyleSheet[] reagentDispenserComponentStyles,
+            VisualTreeAsset biogeneratorTemplate,
+            VisualTreeAsset seedExtractorTemplate,
+            VisualTreeAsset plantAnalyzerTemplate,
+            StyleSheet botanyTemplateStyle,
             VisualTreeAsset chemicalHeaterTemplate,
             VisualTreeAsset chemMasterTemplate,
             StyleSheet chemMachinesTemplateStyle,
@@ -521,6 +541,10 @@ namespace SS3D.UI.MachineInterface
             _reagentDispenserTemplate = reagentDispenserTemplate;
             _reagentDispenserTemplateStyle = reagentDispenserTemplateStyle;
             _reagentDispenserComponentStyles = reagentDispenserComponentStyles;
+            _biogeneratorTemplate = biogeneratorTemplate;
+            _seedExtractorTemplate = seedExtractorTemplate;
+            _plantAnalyzerTemplate = plantAnalyzerTemplate;
+            _botanyTemplateStyle = botanyTemplateStyle;
             _chemicalHeaterTemplate = chemicalHeaterTemplate;
             _chemMasterTemplate = chemMasterTemplate;
             _chemMachinesTemplateStyle = chemMachinesTemplateStyle;

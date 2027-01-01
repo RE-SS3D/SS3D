@@ -6,7 +6,7 @@ using UnityEngine;
 namespace SS3D.Systems.Inventory.Containers.Editor
 {
     /// <summary>
-    /// The poses the Item Pose Editor tunes on an item prefab: the right-hand grip, the left-hand grip when it has its
+    /// The poses tuned by eye on an item prefab (in the animation viewer and the Icon Baker): the right-hand grip, the left-hand grip when it has its
     /// own, the rest pose and the icon rotation. A recipe that rebuilds an existing prefab from its template reads them
     /// first and puts them back on the rebuilt prefab, so a rebuild keeps them; a first build takes the template's.
     /// </summary>
@@ -51,7 +51,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         /// <summary>
         /// Puts the poses back on a rebuilt prefab whose grip is <paramref name="grip"/>. A left-hand grip of its own is
-        /// reused if the rebuild kept it, else made again beside the grip as the Item Pose Editor makes one.
+        /// reused if the rebuild kept it, else made again beside the grip where the animation viewer puts one.
         /// </summary>
         public void Apply(GameObject root, Transform grip)
         {

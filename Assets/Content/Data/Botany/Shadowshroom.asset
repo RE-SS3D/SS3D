@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e83b77c9362559e8e9533c791ee9272c, type: 3}
+  m_Name: Shadowshroom
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Botany.PlantSpecies
+  _displayName: Shadowshroom
+  _potency: 30
+  _yield: 3
+  _maturation: 15
+  _production: 1
+  _lifespan: 100
+  _endurance: 30
+  _instability: 20
+  _weedRate: 1
+  _weedChance: 5
+  _traits: 32800
+  _reagents:
+  - ReagentId: radium
+    Rate: 0.2
+  - ReagentId: nutriment
+    Rate: 0.04
+  _graftGene: 32
+  _mutations: []
+  _wild: 0
+  _stages:
+  - Mesh: {fileID: -7071610994726249850, guid: 0b570418e320a994382037d5b7185c94, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  - Mesh: {fileID: -6824767110622903477, guid: 0b570418e320a994382037d5b7185c94, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  - Mesh: {fileID: 2595080757776149011, guid: 0b570418e320a994382037d5b7185c94, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  - Mesh: {fileID: -8317601298267334801, guid: 0b570418e320a994382037d5b7185c94, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  _ripe:
+    Mesh: {fileID: 1560631666610762362, guid: 0b570418e320a994382037d5b7185c94, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  _dead:
+    Mesh: {fileID: 6626708480845925379, guid: 0b570418e320a994382037d5b7185c94, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _produce: {fileID: 11400000, guid: c3b407a91e89ae2c8a214de64987698d, type: 2}
+  _seeds: {fileID: 11400000, guid: b832bc186c8973080b2812eb1d1334f1, type: 2}

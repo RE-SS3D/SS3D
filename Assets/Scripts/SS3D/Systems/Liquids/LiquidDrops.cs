@@ -104,7 +104,11 @@ namespace SS3D.Systems.Liquids
         /// Where liquid leaving <paramref name="from"/> at <paramref name="velocity"/> comes down, and after how long. False if
         /// it meets nothing solid before it is given up on. Passes through loose items, as a pool doesn't lie on them.
         /// </summary>
-        public static bool Land(Vector3 from, Vector3 velocity, out Vector3 point, out float seconds)
+        public static bool Land(Vector3 from, Vector3 velocity, out Vector3 point, out float seconds) =>
+            Land(from, velocity, out point, out seconds, out _);
+
+        /// <summary>As <see cref="Land(Vector3, Vector3, out Vector3, out float)"/>, with the way what it met faces.</summary>
+        public static bool Land(Vector3 from, Vector3 velocity, out Vector3 point, out float seconds, out Vector3 normal)
         {
             Vector3 gravity = Physics.gravity;
             Vector3 at = from;
@@ -116,6 +120,7 @@ namespace SS3D.Systems.Liquids
                 if (length > 1e-5f && FloorLiquidGround.RaycastSolid(at, path / length, length, out RaycastHit hit))
                 {
                     point = hit.point;
+                    normal = hit.normal;
                     seconds = t + TraceStep * hit.distance / length;
                     return true;
                 }
@@ -125,6 +130,7 @@ namespace SS3D.Systems.Liquids
             }
 
             point = at;
+            normal = Vector3.up;
             seconds = LongestFall;
             return false;
         }

@@ -9,8 +9,8 @@ New here after working on SS3D before November 2026? Read the [merge guide](Docu
 
 ## Before you start
 
-- **Questions and ideas** go to [Discussions](https://github.com/RE-SS3D/SS3D/discussions) or
-  [Discord](https://discord.gg/Z3sPhyS). **Bugs** go in [issues](https://github.com/RE-SS3D/SS3D/issues/new/choose);
+- **Questions and ideas** go to [Discussions](https://github.com/SpaceStation3D/SS3D/discussions) or
+  [Discord](https://discord.gg/Z3sPhyS). **Bugs** go in [issues](https://github.com/SpaceStation3D/SS3D/issues/new/choose);
   in game, press **F8** to bundle a report with logs and a screenshot.
 - **What to work on:** the current focus is in [Documents/milestones/](Documents/milestones/INDEX.md). Say on the
   issue or in Discussions what you're picking up, so two people don't build the same thing.
@@ -18,7 +18,7 @@ New here after working on SS3D before November 2026? Read the [merge guide](Docu
 ## Set up
 
 ```bash
-git clone https://github.com/RE-SS3D/SS3D.git
+git clone https://github.com/SpaceStation3D/SS3D.git
 cd SS3D
 git checkout develop
 Tools/merge/setup.sh   # once per clone: lets git merge asset database lists and station maps by itself
@@ -63,7 +63,7 @@ The rules agents follow apply to you as well. The ones that cost the most when b
   such as `Human.prefab` ([agent-first composition](Documents/architecture/2026-07_agent-first-composition.md)).
 - New UI is UI Toolkit (UXML/USS); uGUI is not extended.
 - Art and icons go where the [art index](Documents/art-asset-index.md) and [icon index](Documents/icon-index.md) say.
-  Most source art lives in [RE-SS3D/SS3D-Art](https://github.com/RE-SS3D/SS3D-Art); the
+  Most source art lives in [SpaceStation3D/SS3D-Art](https://github.com/SpaceStation3D/SS3D-Art); the
   [art guide](https://ss3d.gitbook.io/art-guide/) covers making it.
 
 ## What a mergeable PR looks like
@@ -120,7 +120,7 @@ block-scoped namespaces. Match the surrounding code.
 
 ## Playing and releases
 
-To play, download the latest [release](https://github.com/RE-SS3D/SS3D/releases/latest), unzip it and run
+To play, download the latest [release](https://github.com/SpaceStation3D/SS3D/releases/latest), unzip it and run
 `Game\SS3D.exe` (Linux: `./play_ss3d.sh`); the [testers' guide](Builds/TESTERS.md) covers map building and
 bug reports. Maintainers publish numbered releases from `develop` with **Develop Release**
 ([release pipeline](Documents/architecture/2026-07_ci-develop-release-pipeline.md)).

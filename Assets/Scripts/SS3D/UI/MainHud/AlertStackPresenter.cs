@@ -1,5 +1,6 @@
 using SS3D.Core;
 using SS3D.Systems.Audio;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
@@ -11,8 +12,8 @@ using UnityEngine;
 namespace SS3D.UI.MainHud
 {
     /// <summary>
-    /// Feeds the main HUD's alert stack from the bound body: its health snapshot, its hunger, its cuffs and who holds it, or the debug
-    /// override while one is set. Hunger, cuffs and a hold are sources of their own, as a healthy body's snapshot doesn't change with them. Kept out of
+    /// Feeds the main HUD's alert stack from the bound body: its health snapshot, its hunger, its cuffs, who holds it and whether it burns, or the debug
+    /// override while one is set. Hunger, cuffs, a hold and a fire are sources of their own, as a healthy body's snapshot doesn't change with them. Kept out of
     /// <see cref="MainHudSubSystem"/>, which is at its class-size ratchet.
     /// </summary>
     public sealed class AlertStackPresenter
@@ -21,6 +22,7 @@ namespace SS3D.UI.MainHud
         private HumanHealthController _health;
         private HungerController _hunger;
         private BodyDraggable _draggable;
+        private NapalmSubSystem _napalm;
         private AlertStackState? _debugOverride;
 
         /// <summary>The stack on the HUD now.</summary>
@@ -57,6 +59,10 @@ namespace SS3D.UI.MainHud
             }
 
             BodyRestraint.LocalChanged += Refresh;
+            if (SubSystems.TryGet(out _napalm) && _napalm != null)
+            {
+                _napalm.BurningChanged += Refresh;
+            }
 
             Refresh();
         }
@@ -79,6 +85,12 @@ namespace SS3D.UI.MainHud
             }
 
             BodyRestraint.LocalChanged -= Refresh;
+            if (_napalm != null)
+            {
+                _napalm.BurningChanged -= Refresh;
+            }
+
+            _napalm = null;
 
             _health = null;
             _hunger = null;
@@ -113,7 +125,8 @@ namespace SS3D.UI.MainHud
                 AtmosAlertStackMapper.Compute(snapshot.Environment),
                 _hunger != null ? _hunger.Stage : HungerStage.NotHungry,
                 _hunger != null && _hunger.IsFull,
-                BodyGrab.StageOn(_draggable)));
+                BodyGrab.StageOn(_draggable),
+                NapalmSubSystem.IsAlight(_health.NetworkObject)));
 
         /// <summary>
         /// Single funnel for every stack shown. Fires the personal alert cue (audio.md §6) when a hazard newly appears (an

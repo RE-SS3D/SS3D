@@ -70,11 +70,17 @@ namespace SS3D.Tests
         /// <summary>Cable laid, cut and read by hand.</summary>
         public const string Cable = "Cable";
 
+        /// <summary>Crops grown, picked and bred in hydroponics trays.</summary>
+        public const string Botany = "Botany";
+
         /// <summary>Machine frames, teardown and hand-assembled items in the test room.</summary>
         public const string Assembly = "Assembly";
 
         /// <summary>Dragging bodies and furniture in the test room: the rope, the hand, walls and airlocks (M15).</summary>
         public const string Drag = "Drag";
+
+        /// <summary>Climbing onto tables in the test room: the climb, walking on top, glass, shoves (U45).</summary>
+        public const string Climb = "Climb";
 
         /// <summary>A ghost's jump to a player from the ability bar: the roster, the jump, refusals, the bar and its keys.</summary>
         public const string GhostJump = "GhostJump";

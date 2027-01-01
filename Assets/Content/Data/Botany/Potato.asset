@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e83b77c9362559e8e9533c791ee9272c, type: 3}
+  m_Name: Potato
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Botany.PlantSpecies
+  _displayName: Potato
+  _potency: 10
+  _yield: 4
+  _maturation: 10
+  _production: 1
+  _lifespan: 30
+  _endurance: 15
+  _instability: 5
+  _weedRate: 1
+  _weedChance: 5
+  _traits: 131072
+  _reagents:
+  - ReagentId: vitamin
+    Rate: 0.04
+  - ReagentId: nutriment
+    Rate: 0.1
+  _graftGene: 1
+  _mutations: []
+  _wild: 0
+  _stages:
+  - Mesh: {fileID: 8748995523230416671, guid: 1cdacda62f5c97d19b6fe776faaa0526, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: 6204413396251103771, guid: 1cdacda62f5c97d19b6fe776faaa0526, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: -6848339271319859269, guid: 1cdacda62f5c97d19b6fe776faaa0526, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: -1166510597485252722, guid: 1cdacda62f5c97d19b6fe776faaa0526, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _ripe:
+    Mesh: {fileID: 8738018990985877330, guid: 1cdacda62f5c97d19b6fe776faaa0526, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _dead:
+    Mesh: {fileID: -5372276162141541756, guid: 1cdacda62f5c97d19b6fe776faaa0526, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _produce: {fileID: 11400000, guid: 35ee198c72dbfe643b528e444ab0f52c, type: 2}
+  _seeds: {fileID: 11400000, guid: cbc94774aa7007ff8930630584676985, type: 2}

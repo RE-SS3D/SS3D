@@ -139,6 +139,7 @@ namespace SS3D.Tests.EditMode
                 SeatSpin = -120f,
                 Brace = new Vector3(-4.5f, 0f, 0f),
                 Drive = new DriveState { Speed = -1.2f, Reversing = true, ReverseYaw = 80f, LinesUp = true, Axis = 90f },
+                Hold = 0.4f,
             };
 
             BodyMoveState restored = default;

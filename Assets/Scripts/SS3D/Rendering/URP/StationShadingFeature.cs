@@ -78,20 +78,25 @@ namespace SS3D.Rendering.URP
         {
             if (UnlitCameras.Contains(renderingData.cameraData.camera))
             {
-                SetGlobals(UnlitAmbient, UnlitLights, Falloff);
+                Vector4 unlitFalloff = Falloff;
+                unlitFalloff.z = 0f;
+                SetGlobals(UnlitAmbient, UnlitLights, unlitFalloff);
                 return;
             }
 
-            Publish(VolumeManager.instance.stack?.GetComponent<StationShading>());
+            VolumeStack stack = VolumeManager.instance.stack;
+            bool bloom = renderingData.cameraData.postProcessEnabled && stack?.GetComponent<Bloom>()?.IsActive() == true;
+            Publish(stack?.GetComponent<StationShading>(), bloom);
         }
 
         /// <summary>Sets the station globals from <paramref name="shading"/>, or its defaults when null.</summary>
-        public static void Publish(StationShading shading)
+        public static void Publish(StationShading shading, bool bloom = false)
         {
             Ambient = shading != null ? shading.ToAmbientParams() : StationShading.DefaultAmbientParams;
             Ambient.x = Mathf.Max(Ambient.x, StationLightingRequests.AmbientFloor);
             Lights = shading != null ? shading.ToLightParams() : StationShading.DefaultLightParams;
             Falloff = shading != null ? shading.ToFalloffParams() : StationShading.DefaultFalloffParams;
+            Falloff.z = bloom && shading != null ? shading.EmissionBoost.value : 0f;
             SetGlobals(Ambient, Lights, Falloff);
         }
 

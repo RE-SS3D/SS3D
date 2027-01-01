@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e83b77c9362559e8e9533c791ee9272c, type: 3}
+  m_Name: Holymelon
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Botany.PlantSpecies
+  _displayName: Holymelon
+  _potency: 10
+  _yield: 3
+  _maturation: 6
+  _production: 6
+  _lifespan: 50
+  _endurance: 40
+  _instability: 5
+  _weedRate: 1
+  _weedChance: 5
+  _traits: 9
+  _reagents:
+  - ReagentId: holy_water
+    Rate: 0.2
+  - ReagentId: vitamin
+    Rate: 0.04
+  - ReagentId: nutriment
+    Rate: 0.1
+  _graftGene: 8
+  _mutations: []
+  _wild: 0
+  _stages:
+  - Mesh: {fileID: -6476455898160800304, guid: 6009aabcfb0f8b251b78a1790b201b2f, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  - Mesh: {fileID: 6794745939587402205, guid: 6009aabcfb0f8b251b78a1790b201b2f, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  - Mesh: {fileID: 1797370088286331568, guid: 6009aabcfb0f8b251b78a1790b201b2f, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  - Mesh: {fileID: -8237000811898341235, guid: 6009aabcfb0f8b251b78a1790b201b2f, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  _ripe:
+    Mesh: {fileID: 5376937239664137972, guid: 6009aabcfb0f8b251b78a1790b201b2f, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  _dead:
+    Mesh: {fileID: -6832370820239081236, guid: 6009aabcfb0f8b251b78a1790b201b2f, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _produce: {fileID: 11400000, guid: 0ab7e9f5525a1b2a7834348f6db3506c, type: 2}
+  _seeds: {fileID: 11400000, guid: a433a0ffea3dd465fbd717403d7b4d9a, type: 2}

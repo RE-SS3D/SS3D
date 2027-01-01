@@ -23,7 +23,8 @@ namespace SS3D.UI.MainHud
             AtmosAlertStackMapper.AtmosAlertSignals atmos,
             HungerStage hunger,
             bool isFull,
-            GrabStage grip = GrabStage.Drag)
+            GrabStage grip = GrabStage.Drag,
+            bool alight = false)
         {
             return new AlertStackState
             {
@@ -34,6 +35,7 @@ namespace SS3D.UI.MainHud
                     ToAlertSeverity(health.LowOxygen),
                     ToAlertSeverity(atmos.LowOxygen)),
                 Fire = ToAlertSeverity(atmos.Fire),
+                Alight = alight ? AlertSeverity.Critical : AlertSeverity.None,
                 Hot = ToAlertSeverity(atmos.Hot),
                 Cold = ToAlertSeverity(atmos.Cold),
                 LowPressure = ToAlertSeverity(atmos.LowPressure),

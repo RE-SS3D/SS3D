@@ -328,6 +328,14 @@ namespace SS3D.Systems.Settings
             Changed?.Invoke();
         }
 
+        /// <summary>Flashes that darken the view instead of whiting it out; the next flash reads it.</summary>
+        public void SetDarkFlashes(bool on)
+        {
+            Settings.Display.DarkFlashes = on;
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
         /// <summary>Alternative camera controls on or off; <see cref="AlternativeCameraControls"/> carries it to the camera.</summary>
         public void SetAlternativeCamera(bool on)
         {

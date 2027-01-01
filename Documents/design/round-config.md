@@ -68,9 +68,20 @@ Once there are several antagonist modes and several maps, Secret grows into a dr
 - **A pool** per kind (gamemodes, maps): enabled entries, each with a relative weight and preconditions — chiefly a min/max connected-player range.
 - **The draw** happens as the countdown ends, against the **live** player count, so players leaving during the lobby are accounted for.
 - **Fallback** to Extended when no entry's preconditions hold, logged for admins like §3's fallback.
-- **An optional, advisory map poll** players can vote in, feeding the weights rather than binding them.
+- **The map vote** (§7a) feeds the weights rather than binding them.
 
 Nothing in §2–§5 has to change shape for this; Secret just draws from a weighted pool instead of from every enabled mode equally.
+
+## 7a. Player votes
+
+A server with no admin on still needs a way out of a dead round, and players like a say in where they go next. So players can vote, as on /tg/station: one vote at a time, a minute long, one vote each, which can be changed until it closes. It runs in chat (`comms.md` §5): `/vote restart`, `/vote map`, then `/vote yes`, `/vote no` or a number.
+
+- **Who** — any connected player starts one, except the Restricted role (`admin-tools.md` §2), and everyone connected votes: ghosts and the lobby included. Ten minutes pass from one start to the next; an administrator needn't wait. Only the votes of players still connected at the end count.
+- **Restart the round** — only while a round runs. More than half of everyone connected must say yes, so not voting counts as no. **While an administrator is online a passed vote restarts nothing**: everyone is told it is up to them. Otherwise the round ends as any other does (`round-end.md` §2), so in Nuclear Emergency it still names a winner.
+- **The next map** — among the official stations, once a round. Most votes wins; a tie keeps the current map if it is among the tied, else it is chance; with no votes nothing changes. Until there are pools (§7) the winner simply becomes the next round's map, and an admin can still change it. If it can't start a round, the server goes back to the map before it, unless an admin has saved settings since: then it is their choice. Another map's failed start doesn't cost it its try. In the last round before the server restarts, and until it has gone down, there is no map vote: the map setting doesn't outlive a restart yet (§2), so the pick would be lost. A lobby whose countdown was cancelled may still vote, as another round follows.
+- **Admins** can cancel a running vote and turn votes off. They are on by default (/tg/ leaves both off until the server's config asks for them). The sandbox server has none (`sandbox-server.md` §6).
+
+A vote to remove a player isn't one of them (`admin-tools.md` §11).
 
 ## 8. Station events
 
@@ -118,7 +129,7 @@ Moved to [event-director](event-director.md): a director paces events to how the
 
 ## 11. Out of scope for this pass
 
-- Weighted pools, preconditions and the map poll (§7)
+- Weighted pools and preconditions, and the map vote (§7a) feeding their weights (§7)
 - Dynamic/threat-budget-style meta-gamemodes
 - Per-gamemode round length
 - The exact antagonist minimums and ratios (a balancing decision)

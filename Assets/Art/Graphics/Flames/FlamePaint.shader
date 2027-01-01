@@ -16,6 +16,7 @@ Shader "SS3D/FlamePaint"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Assets/Content/Resources/Simple Toon/Shaders/StationEmission.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 
             // Heat at which the colour is halfway to the core. Rising ever slower keeps orange in a thick fire.
@@ -47,6 +48,7 @@ Shader "SS3D/FlamePaint"
                 [unroll]
                 for (int i = 1; i < StopCount; i++)
                     colour = lerp(colour, StopColour[i], smoothstep(StopAt[i - 1], StopAt[i], heat));
+                colour *= 1.0h + Station_EmissionBoost() * 0.55h * smoothstep(0.24h, 0.63h, heat);
                 return half4(colour * smoothstep(0.0, 0.36, heat), smoothstep(0.05, 0.6, heat) * 0.92);
             }
             ENDHLSL

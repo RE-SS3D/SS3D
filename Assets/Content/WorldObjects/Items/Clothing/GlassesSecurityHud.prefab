@@ -53,6 +53,7 @@ GameObject:
   - component: {fileID: 7073519862865429754}
   - component: {fileID: 2294426417010077955}
   - component: {fileID: 2973229793662629}
+  - component: {fileID: 556073226619430163}
   m_Layer: 10
   m_Name: GlassesSecurityHud
   m_TagString: Untagged
@@ -408,3 +409,17 @@ MonoBehaviour:
     Glass: 0.5
     Plasma: 0
     Wood: 0
+--- !u!114 &556073226619430163
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2667451333340596270}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e874dd48d3c044cc9d0d6bbff008659f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.SenseProtectionItemExtension
+  _eyes: 1
+  _ears: 0

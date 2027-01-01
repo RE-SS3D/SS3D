@@ -313,7 +313,7 @@ namespace SS3D.Tests.EditMode.Matter
 
             public float StomachRoomMl { get; set; }
 
-            public float ServerIngestFrom(SubstanceContainer vessel, float volumeMl) => vessel.TransferVolume(Into, volumeMl);
+            public float ServerIngestFrom(SubstanceContainer vessel, float volumeMl, bool silent = false) => vessel.TransferVolume(Into, volumeMl);
         }
     }
 }

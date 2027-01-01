@@ -65,6 +65,13 @@ namespace SS3D.Systems.Combat
             if (ZoneTargetResolver.TryResolveLivingTarget(shotRay, excludeHealth, maxRange, out LivingTarget living))
             {
                 Vector3 hitPoint = living.HitPoint;
+                if (ShotOverWalls.TryLower(shotRay.origin, hitPoint, CoverOcclusionMask, out Vector3 lowered))
+                {
+                    hitPoint = lowered;
+                    shotDirection = shotDir = (lowered - shotRay.origin).normalized;
+                    shotRay = new Ray(shotRay.origin, shotDir);
+                }
+
                 zone = living.Zone;
                 health = living.Human;
                 creature = living.Creature;

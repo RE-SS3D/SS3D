@@ -2418,8 +2418,8 @@ SkinnedMeshRenderer:
   - {fileID: 1342008326084027676}
   - {fileID: 6355804955344212816}
   m_BlendShapeWeights:
-  - 100
-  - 100
+  - 0
+  - 0
   m_RootBone: {fileID: 9089863125375551091}
   m_AABB:
     m_Center: {x: -0.00065279007, y: 0.106628984, z: 0.035876624}
@@ -11495,6 +11495,10 @@ PrefabInstance:
       propertyPath: 'm_Bones.Array.data[48]'
       value: 
       objectReference: {fileID: 6355804955344212816}
+    - target: {fileID: 813857150290429890, guid: 06b6be83779804245b7f6411fe07b851, type: 3}
+      propertyPath: m_ConnectedBody
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 1888615333292121711, guid: 06b6be83779804245b7f6411fe07b851, type: 3}
       propertyPath: m_Name
       value: HumanArmLeft
@@ -11758,6 +11762,10 @@ PrefabInstance:
     - target: {fileID: 2805978293965679539, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
       propertyPath: _componentIndexCache
       value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2981017483990047727, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
+      propertyPath: m_ConnectedBody
+      value: 
       objectReference: {fileID: 0}
     - target: {fileID: 3838321365547895286, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
       propertyPath: <ComponentIndex>k__BackingField
@@ -13003,6 +13011,10 @@ PrefabInstance:
       propertyPath: m_ConnectedBody
       value: 
       objectReference: {fileID: 0}
+    - target: {fileID: 792379083028552149, guid: ecaf79b0a74bdb443a350e88daa94a66, type: 3}
+      propertyPath: m_ConnectedBody
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 1192191145184306947, guid: ecaf79b0a74bdb443a350e88daa94a66, type: 3}
       propertyPath: m_RootOrder
       value: 8
@@ -13366,6 +13378,10 @@ PrefabInstance:
     - target: {fileID: 2418581071287317477, guid: 432a4ad70e41e5c4f8f913f76fe0e66c, type: 3}
       propertyPath: _componentIndexCache
       value: 30
+      objectReference: {fileID: 0}
+    - target: {fileID: 2843802617371940311, guid: 432a4ad70e41e5c4f8f913f76fe0e66c, type: 3}
+      propertyPath: m_ConnectedBody
+      value: 
       objectReference: {fileID: 0}
     - target: {fileID: 3122482809118279502, guid: 432a4ad70e41e5c4f8f913f76fe0e66c, type: 3}
       propertyPath: m_ConnectedBody
@@ -15846,6 +15862,10 @@ PrefabInstance:
       propertyPath: 'm_Bones.Array.data[48]'
       value: 
       objectReference: {fileID: 6355804955344212816}
+    - target: {fileID: 1208457734676750185, guid: 242a937784a622f4f8a6e6d097e0737c, type: 3}
+      propertyPath: m_ConnectedBody
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 1454556291825162564, guid: 242a937784a622f4f8a6e6d097e0737c, type: 3}
       propertyPath: _bodyPartItem
       value: 
