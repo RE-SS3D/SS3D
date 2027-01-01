@@ -270,6 +270,13 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(1000 + CargoLedger.DepartmentReward(200), _ledger.Balance, "Central pays Cargo for the trip");
             Assert.IsTrue(_ledger.TryEndDepartmentWait(Department.Medical, 21 + wait));
             Assert.IsFalse(_ledger.TryEndDepartmentWait(Department.Medical, 21 + wait), "Told once");
+
+            int later = 30 + wait;
+            Assert.IsFalse(_ledger.TryResetDepartmentWait(Department.Medical, later), "It isn't waiting");
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryOrderForDepartment(_catalog.At(0), Department.Medical, "Ada", 7, later, out _));
+            Assert.IsTrue(_ledger.TryResetDepartmentWait(Department.Medical, later));
+            Assert.AreEqual(0, _ledger.DepartmentWaitLeft(Department.Medical, later));
+            Assert.IsTrue(_ledger.TryEndDepartmentWait(Department.Medical, later), "The department is still told");
         }
 
         [Test]

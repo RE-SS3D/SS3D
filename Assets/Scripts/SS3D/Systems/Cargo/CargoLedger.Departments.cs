@@ -32,6 +32,18 @@ namespace SS3D.Systems.Cargo
         public int DepartmentWaitLeft(Department department, int roundSeconds) =>
             _departmentReadyAt.TryGetValue(department, out int readyAt) ? Math.Max(0, readyAt - roundSeconds) : 0;
 
+        /// <summary>Ends <paramref name="department"/>'s wait now, which its computer then tells it. False when it wasn't waiting.</summary>
+        public bool TryResetDepartmentWait(Department department, int roundSeconds)
+        {
+            if (DepartmentWaitLeft(department, roundSeconds) == 0)
+            {
+                return false;
+            }
+
+            _departmentReadyAt[department] = roundSeconds;
+            return true;
+        }
+
         /// <summary>True once when a department's wait has run out, for whoever asks first: they tell the rest.</summary>
         public bool TryEndDepartmentWait(Department department, int roundSeconds) =>
             _departmentReadyAt.TryGetValue(department, out int readyAt) && readyAt <= roundSeconds && _departmentReadyAt.Remove(department);

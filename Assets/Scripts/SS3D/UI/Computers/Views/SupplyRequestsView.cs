@@ -272,7 +272,7 @@ namespace SS3D.UI.Computers.Views
         private VisualElement PrivateSwitch()
         {
             _isPrivate &= _supply.Funds >= 0;
-            Label money = OnComputer ? null : ComputerParts.Text(_supply.Funds >= 0 ? _supply.Funds + " cr" : _supply.HasCard ? "No account" : "No ID card", "pda-row__now");
+            Label money = OnComputer ? null : ComputerParts.Text(_supply.Funds >= 0 ? $"You have {_supply.Funds} cr" : _supply.HasCard ? "No account" : "No ID card", "pda-row__now");
             VisualElement row = ComputerParts.Choice("Buy privately", _isPrivate, false, () =>
             {
                 _isPrivate = !_isPrivate;

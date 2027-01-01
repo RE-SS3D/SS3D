@@ -96,8 +96,16 @@ namespace SS3D.UI.Computers.Views
                 ComputerTap order = ComputerParts.Push("Order", () => Send(DepartmentOrdersApp.Order, 0, id));
                 order.SetEnabled(_orders.MayOrder && _orders.Wait == 0);
                 VisualElement cost = ComputerParts.Box("pda-orders__cost");
-                cost.Add(ComputerParts.Text($"then {ComputerParts.Minutes(wait)} wait", "pda-side__dim"));
-                cost.Add(ComputerParts.Text("FREE", "pda-orders__tag", "is-good"));
+                if (_orders.Wait > 0)
+                {
+                    cost.Add(ComputerParts.Clock(() => "WAIT " + ComputerParts.Minutes(Left(_orders.Wait)), "pda-orders__tag", "is-own"));
+                }
+                else
+                {
+                    cost.Add(ComputerParts.Text($"then {ComputerParts.Minutes(wait)} wait", "pda-side__dim"));
+                    cost.Add(ComputerParts.Text("FREE", "pda-orders__tag", "is-good"));
+                }
+
                 packs.Add(ShopParts.Pack(name, cost, order, () => Toggle(id),
                     _pack == id ? under => ShopParts.AddContents(under, description, contents) : null));
             }
