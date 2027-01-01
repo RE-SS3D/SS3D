@@ -34,6 +34,8 @@ A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-
 
 **Holopads:** `StationAiEyes.Mouths` prefers a working `HoloPad` in the person's room within 6 m to a camera. The server sends only the line, with where it comes from and where the person stands (`DeviceSpeechSource`); each client's `DeviceSpeech` finds the `IDeviceMouth` at that point and tells it when the line begins and ends. So the figure, like the voice, is client-side and adds no network state.
 
+**APCs:** `StationAiApcs` names the rooms that run on their cell, those that go dark first leading, and gives a look the breakers, cell and load. `StationAiAlarms` puts its `Fault` beside a dark room, in "Now" and in the news. A dead panel "doesn't answer". The survey reads an APC through `IApcPanel`, because `ApcController` is in the UI assembly.
+
 **Power supply:** `StationAiPower` puts what the main grid generates and its SMES charge in "Now", with the time left while it drains (`ElectricitySubSystem.TryReadMainGrid`, the circuit with the most rooms). Below 20 % it is news that wakes the AI.
 
 **Cameras:** `SecurityCamera` (`Furniture/Security/`) is the machine. `StationAiEyes` works out who a working one sees: within 7 tiles, with a clear line at eye height, named as examine names them, and which door they stand by (within 2 tiles). `StationAiCameras` turns that into words: where the speaker is seen, on their own log line; what a `look` finds; and a camera lost or back, which wakes nothing. An answer with `look` in it is not said or done: the sight goes into the log and the model is asked again.

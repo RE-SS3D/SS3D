@@ -26,7 +26,7 @@ namespace SS3D.UI.MachineInterface
     /// </summary>
     [RequireComponent(typeof(ElectricDeviceAdjacencyConnector))]
     [RequireComponent(typeof(AuthLogDeviceBehaviour))]
-    public sealed class ApcController : AccessGatedMachineInterfaceBehaviour, IApcChannelSource, IApcLoadShedder, IPowerStorage, IAreaApcOrigin, IAmbientLoopState
+    public sealed class ApcController : AccessGatedMachineInterfaceBehaviour, IApcPanel, IApcLoadShedder, IAreaApcOrigin, IAmbientLoopState
     {
         private const float ChargePerSecond = 0.01f;
 

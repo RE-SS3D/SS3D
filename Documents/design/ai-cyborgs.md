@@ -45,10 +45,11 @@ This is SS13's rule: an AI whose room loses power lives on an internal battery, 
 | The station's rooms | Their names, departments and which doors lead into them |
 | Doors | Open, closed or bolted, who bolted it if it was the AI itself, and whether they have power |
 | Power, air and fire alarms | What the room's own alarms and APC report, with the readings of a room that isn't normal |
+| APCs | Why a dark room is dark, as far as its APC shows: a breaker that is off, a low cell, or no answer. Which rooms run on their cell, and for how long |
 | The power supply | How much the station generates, what its batteries hold, and how long that lasts if it drains |
 | Cameras | Who is where, and what a person looking from the camera would notice |
 
-**It is told what is wrong, and looks up the rest** (owner, 2027-01-01). All the time it knows only what isn't normal: a door left open, a burning room, a failing power supply. Looking into a room gives it everything there: the people, the exact air, the alarms, the vents, the doors and a machine such as the supermatter. So it can know the whole station without being buried in it, and every new machine belongs in the look, not in the standing report.
+**It is told what is wrong, and looks up the rest** (owner, 2027-01-01). All the time it knows only what isn't normal: a door left open, a burning room, a failing power supply. Looking into a room gives it everything there: the people, the exact air, the alarms, the vents, the APC, the doors and a machine such as the supermatter. So it can know the whole station without being buried in it, and every new machine belongs in the look, not in the standing report.
 
 **Dead equipment reports nothing.** A room without power, or a door without power or with its AI wire cut, is one the AI knows nothing about, except that it stopped hearing from it. It says so when asked, and never calls it normal. Whatever people tell it is a report, not a fact, and the AI keeps the two apart.
 
@@ -72,7 +73,7 @@ This is SS13's rule: an AI whose room loses power lives on an internal battery, 
 
 **It works every door except those of the armory, the Captain's office and its own room.** Those are the places where one persuasive liar would cost the station most. This departs from SS13, where the AI can work nearly any door and only its judgement keeps the armory shut.
 
-**It can't switch a breaker.** Power comes back when somebody walks to the room's APC (*proposed*, 2027-01-01): the AI says that this is where to look, and the crew keeps the job.
+**It reads an APC and can't switch its breakers.** Power comes back when somebody walks to the room's APC (*proposed*, 2027-01-01): the AI says what is wrong with it, and the crew keeps the job. In SS13 the AI can work APCs as well.
 
 **A door the AI works obeys the door's own rules.** One that is bolted, welded or without power doesn't open for the AI either. A door that keeps an auth log records the AI in it, as it does anyone (`id-access.md` §6).
 

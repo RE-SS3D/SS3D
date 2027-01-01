@@ -81,6 +81,10 @@ namespace SS3D.Systems.StationAi
             return word > 0 ? word : maxLength;
         }
 
+        /// <summary>How long something lasts, in the words a person would use.</summary>
+        public static string Lasting(double minutes) =>
+            minutes < 1.5 ? "about a minute" : minutes > 120 ? "hours" : string.Format(CultureInfo.InvariantCulture, "about {0:0} minutes", minutes);
+
         /// <summary>The first few of a list, and how many more there are: in a blackout the whole of it would bury the rest.</summary>
         public static string Some(IReadOnlyList<string> all, int most = 10) =>
             all.Count <= most ? string.Join("; ", all) : string.Join("; ", all.Take(most - 1)) + $"; and {all.Count - most + 1} more";

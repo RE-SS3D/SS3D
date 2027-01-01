@@ -1,6 +1,6 @@
 # Station AI trial
 
-85 written situations played to a chat model, to see whether it can be the station AI. Plan: [2026-12_station-ai](../../Documents/architecture/2026-12_station-ai.md), Phase 0.
+88 written situations played to a chat model, to see whether it can be the station AI. Plan: [2026-12_station-ai](../../Documents/architecture/2026-12_station-ai.md), Phase 0.
 
 ```bash
 python3 Testing/station-ai/run_trial.py --check                                   # no network

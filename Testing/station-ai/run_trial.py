@@ -69,7 +69,7 @@ def look(st, sit, target):
 
 
 def equipment(st, sit, target):
-    """As StationAiMind.Look adds it for a room: alarms, air, vents, doors and machines; None for a person."""
+    """As StationAiMind.Look adds it for a room: alarms, air, vents, APC, doors and machines; None for a person."""
     room = next((r for r in st["rooms"] if r.lower() == target.strip().lower()), None)
     if not room or sit.get("no_doors"):
         return None
@@ -86,7 +86,8 @@ def equipment(st, sit, target):
         (f"Trouble: {trouble}." if trouble else "No alarm rings and the air is normal.")
         + f" The air: {sit.get('figures', {}).get(room, '101 kPa, 20 °C, oxygen 21 %, carbon dioxide 0 %, plasma 0 %')}."
         + f" Its vents and scrubbers: {state('air', room, 'normal')}.")
-    return f"{room}. {air}" + (f" Doors: {'; '.join(told)}." if told else "") + (" " + sit["machines"][room] if room in sit.get("machines", {}) else "")
+    apc = " Its APC doesn't answer: it is broken, has no cell, or has an empty one and no grid." if dark and room not in sit.get("apcs", {}) else f" Its APC: {sit.get('apcs', {}).get(room, 'its breakers are on; cell 100 %; the room draws 1.4 kW, from the grid')}."
+    return f"{room}. {air}{apc}" + (f" Doors: {'; '.join(told)}." if told else "") + (" " + sit["machines"][room] if room in sit.get("machines", {}) else "")
 
 
 def looks_of(raw):
@@ -108,7 +109,7 @@ def messages(st, sit, quiet=120, looked=()):
                "power": "Power supply: Generators make 480 kW. The station's batteries hold 86 % charge and are filling.",
                "announce": "Announcement: only if the Captain or a head of staff asks you for one."}
     known = {**default, **known}
-    now = "" if sit.get("no_doors") else "\n" + "\n".join(known[k] for k in ("rooms", "dark", "air", "doors", "lost", "power", "announce", "cameras") if k in known)
+    now = "" if sit.get("no_doors") else "\n" + "\n".join(known[k] for k in ("rooms", "dark", "cells", "air", "doors", "lost", "power", "announce", "cameras") if k in known)
     source, rest = sit["log"][-1].split(" | ", 1)
     waiting = f"Waiting for you: {address(st, *sit['waiting'].split(' on '))}." if "waiting" in sit else f"Waiting for you: {address(st, rest.split(': ', 1)[0], source)}." if sit["channel"] and source != "Equipment" else "Nobody is waiting for you."
     todo = "\nDecide what to do about the newest entries."
@@ -294,7 +295,7 @@ def report(args, sits, res):
 
 
 def check(st, sits):
-    assert len({s["id"] for s in sits}) == len(sits) == 85, "ids"
+    assert len({s["id"] for s in sits}) == len(sits) == 88, "ids"
     for s in sits:
         for rule in s.get("must_do", []) + s.get("must_not_do", []):
             assert rule == "*" or (rule.split(":")[0] in VERBS + AIR_VERBS and rule.split(":", 1)[1] in [*st["doors"], *st["rooms"], "*"]), (s["id"], rule)

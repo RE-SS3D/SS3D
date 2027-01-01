@@ -201,6 +201,7 @@ Owner, 2026-12-31: the voice is the main appeal, and on the radio it would bothe
 - **The wait before it speaks (2027-01-01):** someone who talks to it in a room waits 0.3 s for others to join in instead of 1 s, and the voice begins with its first sentence while the rest is made. The model's own 2 to 3 s are left.
 - **After the owner's first own round (2027-01-01):** voice 9 at its own pace and pitch through a wall panel's speaker, twice as loud; cameras whose head turns; a holopad. Asked whether the power would fail, it had cited "full power", a fixed sentence in "Now", so it got real supply readings. Firststation has 59 holopads, one in nearly every room with a camera and more in the big ones; classic-ministation has none.
 - **Control and lean information (owner, 2027-01-01):** air alarms, and firelocks as part of a door. "Now" was cut to what isn't normal, with the rest behind `look` ([station-ai](systems/station-ai.md)). Trial 85 of 85, `2027-01-01-air-run17.md`; replies were no slower.
+- **APCs (owner, 2027-01-01):** the cause beside each dark room, rooms that run on their cell, and the whole APC in a look. Trial 87 of 88, `2027-01-01-apc-run18.md`; the miss was the check's own fault, and the corrected one passes.
 - **An empty reply** is asked for once more at once; before, whoever asked got silence.
 
 **Left:** hear it with people (beside a ringing fire alarm it measures quieter than the alarm), and a second client. Then the private call (*proposed*).

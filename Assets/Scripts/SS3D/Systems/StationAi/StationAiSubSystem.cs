@@ -229,7 +229,8 @@ namespace SS3D.Systems.StationAi
             StationAiDoors doors = new(survey.Doors);
             _eyes = new StationAiEyes(survey);
             StationAiCameras cameras = new(_eyes, survey.Rooms);
-            StationAiAlarms alarms = new(survey.ReadAlarms, survey.MeasureAir);
+            StationAiApcs apcs = new(survey.Rooms, survey.ReadApc);
+            StationAiAlarms alarms = new(survey.ReadAlarms, survey.MeasureAir, apcs.Fault);
             StationAiAir air = new(survey.Air);
             StationAiPower power = new(StationAiSurvey.PowerSupply);
             StationAiAnnouncements announcements = new(alarms, StationAiSurvey.FailingSupermatter,
@@ -239,7 +240,7 @@ namespace SS3D.Systems.StationAi
             _roundStarted = Time.unscaledTimeAsDouble;
             Mind = new StationAiMind(new ChatApiModel(_config), this, brief, new StationAiWords(BlockedWords()), _config.Prices,
                 character, _channelNames.Values.ToArray(), settings.StationAiModel, settings.StationAiCapCents / 100d,
-                new IStationSense[] { alarms, air, doors, power, new StationAiMachines(survey.MachinesIn), announcements, cameras }, doors, air, cameras, announcements,
+                new IStationSense[] { alarms, apcs, air, doors, power, new StationAiMachines(survey.MachinesIn), announcements, cameras }, doors, air, cameras, announcements,
                 new StationAiCompany(_eyes));
             _record.Write($"{Mind.Character.Name} joins, on {settings.StationAiModel} at {_config.Service}, with {survey.Rooms.Count} rooms, {survey.Doors.Count} doors and cameras in {cameras.Rooms.Count} rooms");
             Log.Information(this, "Station AI {name} joins the round on {model} at {service}", Logs.ServerOnly,

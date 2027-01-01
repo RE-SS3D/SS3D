@@ -27,6 +27,7 @@ namespace SS3D.Systems.StationAi
         private const float DoorReach = 2f;
 
         private readonly Dictionary<ushort, AreaRecord> _known = new();
+        private readonly ILookup<string, AreaRecord> _named;
         private readonly HashSet<ushort> _hidden = new();
         private readonly Dictionary<string, HashSet<string>> _dangers = new();
         private readonly Dictionary<string, string[]> _air = new();
@@ -42,7 +43,8 @@ namespace SS3D.Systems.StationAi
                 else _known[room.Id.Value] = room;
             }
 
-            Rooms = _known.Values.Select(NameOf).Distinct().OrderBy(name => name, StringComparer.Ordinal).ToList();
+            _named = _known.Values.ToLookup(NameOf);
+            Rooms = _named.Select(room => room.Key).OrderBy(name => name, StringComparer.Ordinal).ToList();
             Doors = SurveyDoors(roles, aiName);
         }
 
@@ -100,6 +102,26 @@ namespace SS3D.Systems.StationAi
             SubSystems.TryGet(out ElectricitySubSystem electricity)
             && electricity.TryReadMainGrid(out float storedKwh, out float capacityKwh, out float generatedKw)
                 ? new StationAiPowerReading(storedKwh, capacityKwh, generatedKw) : null;
+
+        /// <summary>What the APC of a room shows; null when it has none. Of several rooms of one name, one in trouble counts.</summary>
+        public StationAiApcReading? ReadApc(string name)
+        {
+            if (!SubSystems.TryGet(out ElectricitySubSystem electricity)) return null;
+            StationAiApcReading? found = null;
+            foreach (AreaRecord room in _named[name])
+            {
+                if (!_areas.TryGetAreaApc(room.Id, out IApcChannelSource source) || source is not IApcPanel apc) continue;
+                if (!apc.PanelLit || !electricity.TryGetApcCircuitStats(apc, apc, out CircuitStats stats)) return default(StationAiApcReading);
+                ApcControlFlags off = ApcControlFlags.None;
+                foreach (ApcControlFlags channel in new[] { ApcControlFlags.Lighting, ApcControlFlags.Equipment, ApcControlFlags.Environment })
+                    if (apc.SettingOf(channel) == ApcChannelSetting.Off) off |= channel;
+                found = new StationAiApcReading(apc.MainBreakerOn, off, ApcControlFlags.All & ~off & ~apc.Channels, apc.StoredEnergyKwh,
+                    stats.ApcBatteryCharge * 100f, stats.TotalDemandKw, stats.BatteryDraining ? stats.TotalDemandKw - stats.TotalSupplyKw : 0f);
+                if (!apc.MainBreakerOn || apc.Channels != ApcControlFlags.All) return found;
+            }
+
+            return found;
+        }
 
         /// <summary>What the alarms of every room it knows show now. Rooms of one name read as one.</summary>
         public IEnumerable<StationAiRoomReading> ReadAlarms()

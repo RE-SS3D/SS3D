@@ -221,6 +221,9 @@ namespace EditorTests.StationAi
             alarms.Sense(20).ToList();
             Assert.AreEqual("ALARM. Kitchen has lost power. Nothing in it reports to you.", alarms.Sense(23).Single().Text);
             CollectionAssert.AreEqual(new[] { "Rooms in trouble now: none that you know of.", "Rooms without power, so nothing there reports: Kitchen." }, alarms.Standing);
+
+            StationAiAlarms told = new(kitchen.Read, fault: _ => "its APC doesn't answer");
+            CollectionAssert.Contains(told.Standing, "Rooms without power, so nothing there reports: Kitchen (its APC doesn't answer).");
         }
 
         /// <summary>An operative's spawn marks an enemy base, and the AI must never be told of one.</summary>

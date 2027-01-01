@@ -5,9 +5,11 @@ using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Systems.Area;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Roles;
 using SS3D.Systems.StationAi;
+using SS3D.UI.MachineInterface;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -16,8 +18,9 @@ namespace SS3D.Tests
     public partial class FirststationScenarios
     {
         // Guards: on the shipped map every holopad stands in a room the station AI knows and has power, a calm station reads
-        // as a few short lines, and its orders reach a room's vents and scrubbers (ai-cyborgs.md §3, §10) · Not cheaper
-        // because: the rooms, doors, pads and vents are the map's
+        // as a few short lines, and it reads why a room is
+        // dark from its APC, and its orders reach a room's vents and scrubbers (ai-cyborgs.md §3, §10) · Not cheaper
+        // because: the rooms, doors, pads, APCs and vents are the map's
         [UnityTest]
         public IEnumerator TheStationAi_ReadsFirststationBriefly_AndWorksItsAir()
         {
@@ -29,15 +32,23 @@ namespace SS3D.Tests
             yield return WaitFor(() => survey.ReadAlarms().Count(room => room.HasPower && room.Air != null) > 40, "the air alarms measure", 20f);
 
             StationAiDoors doors = new(survey.Doors);
-            StationAiAlarms alarms = new(survey.ReadAlarms, survey.MeasureAir);
+            StationAiApcs apcs = new(survey.Rooms, survey.ReadApc);
+            StationAiAlarms alarms = new(survey.ReadAlarms, survey.MeasureAir, apcs.Fault);
             StationAiAir air = new(survey.Air);
             StationAiMachines machines = new(survey.MachinesIn);
-            IStationSense[] senses = { alarms, air, doors, new StationAiPower(StationAiSurvey.PowerSupply), machines };
+            IStationSense[] senses = { alarms, apcs, air, doors, new StationAiPower(StationAiSurvey.PowerSupply), machines };
             string now = string.Join("\n", senses.SelectMany(sense => sense.Standing));
             string About(string room) => room + ". " + string.Join(" ", senses.Select(sense => sense.About(room)).Where(about => about != null));
             Debug.Log($"[StationAi] {survey.Rooms.Count} rooms, {survey.Doors.Count} doors\nNOW\n{now}\nLOOKS\n{About("Kitchen")}\n{About("Supermatter")}\n{About("Left Wing Hallway")}");
             Assert.Less(now.Length, 1500, now);
             StringAssert.Contains("supermatter crystal", About("Supermatter"));
+
+            StringAssert.Contains("Its APC: its breakers are on; cell ", About("Kitchen"));
+            ApcController apc = ApcOf("Kitchen");
+            apc.ServerSetChannel(ApcControlFlags.Equipment, ApcChannelSetting.Off);
+            yield return WaitFor(() => alarms.Standing.Any(line => line.Contains("Kitchen (the equipment breaker on its APC is off)")), "the AI reads why the Kitchen is dark", 5f);
+            apc.ServerSetChannel(ApcControlFlags.Equipment, ApcChannelSetting.Auto);
+            yield return WaitFor(() => survey.ReadAlarms().Single(room => room.Room == "Kitchen") is { HasPower: true, Air: not null }, "the Kitchen has power again", 20f);
 
             StationAiKnownAir kitchen = survey.Air.Single(room => room.Room == "Kitchen");
             AirAlarmPresetMode usual = kitchen.Air.Mode;
@@ -46,6 +57,13 @@ namespace SS3D.Tests
             StringAssert.Contains("Kitchen (taking all the air out, by you)", air.Standing.Single());
             StringAssert.Contains("Kitchen", air.LetGo());
             Assert.AreEqual(usual, kitchen.Air.Mode);
+        }
+
+        private static ApcController ApcOf(string room)
+        {
+            AreaSubSystem areas = SubSystems.Get<AreaSubSystem>();
+            Assert.IsTrue(areas.TryGetAreaApc(areas.GetAllAreas().Single(area => area.DisplayName == room).Id, out IApcChannelSource apc));
+            return (ApcController)apc;
         }
     }
 }

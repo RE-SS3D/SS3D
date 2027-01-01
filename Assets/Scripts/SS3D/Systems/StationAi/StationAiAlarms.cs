@@ -45,12 +45,15 @@ namespace SS3D.Systems.StationAi
 
         private readonly Func<IEnumerable<StationAiRoomReading>> _read;
         private readonly Func<string, string> _measure;
+        private readonly Func<string, string> _fault;
         private readonly SortedDictionary<string, Room> _rooms = new(StringComparer.Ordinal);
         private double _started = -1;
 
         /// <param name="measure">A room's air in figures, as its air alarm shows it; null for none.</param>
-        public StationAiAlarms(Func<IEnumerable<StationAiRoomReading>> read, Func<string, string> measure = null)
+        /// <param name="fault">Why a dark room is dark, as its APC shows it; null for unknown.</param>
+        public StationAiAlarms(Func<IEnumerable<StationAiRoomReading>> read, Func<string, string> measure = null, Func<string, string> fault = null)
         {
+            _fault = fault;
             _measure = measure;
             _read = read;
         }
@@ -70,7 +73,8 @@ namespace SS3D.Systems.StationAi
                 {
                     if (!room.HasPower)
                     {
-                        dark.Add(room.Room);
+                        string fault = _fault?.Invoke(room.Room);
+                        dark.Add(fault == null ? room.Room : $"{room.Room} ({fault})");
                         continue;
                     }
 
@@ -145,14 +149,14 @@ namespace SS3D.Systems.StationAi
 
         private static bool Has(Room room, string danger) => room.Told.Contains(danger) && !room.AtStart.Contains(danger);
 
-        private static void Tell(string name, Room room, double now, List<string> alarms, List<string> rest)
+        private void Tell(string name, Room room, double now, List<string> alarms, List<string> rest)
         {
             if (room.HadPower != room.HasPower)
             {
                 room.HadPower = room.HasPower;
                 room.LastNews = now;
                 if (room.HasPower) rest.Add($"{name} has power again.");
-                else alarms.Add($"{name} has lost power. Nothing in it reports to you.");
+                else alarms.Add($"{name} has lost power{(_fault?.Invoke(name) is { } fault ? ": " + fault : string.Empty)}. Nothing in it reports to you.");
             }
 
             // A dark room's alarms haven't cleared; they have gone quiet.

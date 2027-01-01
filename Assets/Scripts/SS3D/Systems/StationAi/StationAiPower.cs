@@ -101,9 +101,7 @@ namespace SS3D.Systems.StationAi
             float change = percent - before;
             if (seconds <= 0 || Math.Abs(change) < SteadyPercent) return charge + " and stay level.";
             if (change > 0) return charge + " and are filling.";
-            double minutes = percent / (-change / seconds) / 60;
-            string left = minutes < 1.5 ? "about a minute" : minutes > 120 ? "hours" : string.Format(CultureInfo.InvariantCulture, "about {0:0} minutes", minutes);
-            return $"{charge} and are draining: at this rate they last {left}.";
+            return $"{charge} and are draining: at this rate they last {StationAiText.Lasting(percent / (-change / seconds) / 60)}.";
         }
     }
 }
