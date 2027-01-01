@@ -169,10 +169,8 @@ namespace SS3D.Systems.Liquids
                 Emit(fire, dt);
                 if (lit < MostLights)
                 {
-                    Light light = LightAt(lit++);
-                    light.transform.position = fire.Centre + Vector3.up * 0.45f;
-                    light.intensity = (0.75f + Mathf.PerlinNoise(now * 9f, pair.Key.Grid.x * 0.37f + pair.Key.Grid.y * 0.73f) * 0.35f)
-                                      * Mathf.Lerp(0.5f, 1f, fire.Strength);
+                    Illuminate(LightAt(lit++), fire.Centre + Vector3.up * FloorLiquidFloat.Hover, fire.Strength, now,
+                        pair.Key.Grid.x * 0.37f + pair.Key.Grid.y * 0.73f);
                 }
 
                 float distance = hasListener ? (fire.Centre - listener).sqrMagnitude : float.MaxValue;
@@ -267,6 +265,13 @@ namespace SS3D.Systems.Liquids
             }
         }
 
+        private static void Illuminate(Light light, Vector3 centre, float strength, float time, float phase)
+        {
+            light.transform.position = centre + Vector3.up * 0.7f;
+            float flicker = Mathf.PerlinNoise(time * 9f, phase);
+            light.intensity = (0.85f + flicker * 0.4f) * Mathf.Lerp(0.5f, 1.35f, strength);
+        }
+
         private Light LightAt(int index)
         {
             while (_lights.Count <= index)
@@ -274,9 +279,9 @@ namespace SS3D.Systems.Liquids
                 GameObject host = new("LiquidFireLight");
                 host.transform.SetParent(transform, false);
                 Light light = host.AddComponent<Light>();
-                light.color = new Color(1f, 0.36f, 0.06f);
+                light.color = new Color(1f, 0.48f, 0.14f);
                 light.shadows = LightShadows.None;
-                light.range = 3.5f;
+                light.range = 2.85f;
                 _lights.Add(light);
             }
 

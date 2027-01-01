@@ -57,7 +57,7 @@ Shader "SS3D/Combat/FlameBed"
             {
                 float2 bed = SAMPLE_TEXTURE2D_LOD(_Bed, sampler_Bed, p.xz / _Lean.w, 0).rg;
                 float fire = bed.r;
-                if (fire <= 0.02) return 0;
+                if (fire <= 0.06) return 0;
 
                 // Up from what burns here: the floor, or the surface of deep liquid.
                 float y = p.y - _Lean.z - bed.g / fire * BED_RISE;
@@ -72,13 +72,9 @@ Shader "SS3D/Combat/FlameBed"
                     float3 sway = wave * (0.15 + 0.6 * h);
                     sway.xz -= _Lean.xy * h;
                     // Dense at the foot, torn into tongues above; weak fire and the noise's lows leave bare floor.
-                    float bar = 0.37 + 0.36 * h + 0.2 * (1 - fire) + 0.5 * (0.5 - broad.y);
+                    float bar = 0.39 + 0.35 * h + 0.2 * (1 - fire) + 0.5 * (0.5 - broad.y);
                     // In gas the flames share the room with the cloud, so they burn thinner.
-                    float streak = Streaks(p, sway, t);
-                    heat = (1 - h) * smoothstep(bar, bar + 0.2, streak) * saturate(fire * 4) * (_Cloud > 0 ? 0.42 : 0.65);
-                    float foot = saturate(1.0 - y * 5.0);
-                    float contact = fire * (0.16 + 0.48 * smoothstep(0.24, 0.66, streak + wave.x * 0.4));
-                    heat = max(heat, foot * contact);
+                    heat = (1 - h) * smoothstep(bar, bar + 0.175, Streaks(p, sway, t)) * smoothstep(0.06, 0.36, fire) * (_Cloud > 0 ? 0.42 : 0.65);
                 }
 
                 if (_Cloud > 0)
@@ -92,6 +88,18 @@ Shader "SS3D/Combat/FlameBed"
                 return heat;
             }
 
+            float FloorGlow(float3 surface, float t)
+            {
+                float2 bed = SAMPLE_TEXTURE2D_LOD(_Bed, sampler_Bed, surface.xz / _Lean.w, 0).rg;
+                if (bed.r < 0.12) return 0;
+                float height = _Lean.z + bed.g / bed.r * BED_RISE;
+                float contact = 1.0 - smoothstep(0.015, 0.06, abs(surface.y - height));
+                if (contact <= 0) return 0;
+                float ember = Streaks(surface, 0, t);
+                float core = smoothstep(0.52, 0.7, ember) * smoothstep(0.36, 0.7, bed.r);
+                return contact * (0.095 * smoothstep(0.12, 0.5, bed.r) + 2.4 * core);
+            }
+
             float Frag(Varyings input) : SV_Target
             {
                 float3 eye = GetCameraPositionWS();
@@ -101,7 +109,8 @@ Shader "SS3D/Combat/FlameBed"
                 float3 enter = min(nearSide, farSide), leave = max(nearSide, farSide);
                 float from = max(max(enter.x, max(enter.y, enter.z)), _ProjectionParams.y);
                 float depth = LinearEyeDepth(SampleSceneDepth(input.screen.xy / input.screen.w), _ZBufferParams);
-                float to = min(min(leave.x, min(leave.y, leave.z)), depth / max(dot(ray, -UNITY_MATRIX_V[2].xyz), 0.001));
+                float scene = depth / max(dot(ray, -UNITY_MATRIX_V[2].xyz), 0.001);
+                float to = min(min(leave.x, min(leave.y, leave.z)), scene);
                 if (to <= from) return 0;
 
                 int steps = clamp((int)ceil((to - from) * 9), 6, 48);
@@ -111,8 +120,11 @@ Shader "SS3D/Combat/FlameBed"
                 float heat = 0;
                 [loop]
                 for (int i = 0; i < steps; i++, at += stride)
-                    heat += Fire(eye + ray * at, _Time.y);
-                return heat * stride * HEAT_PER_METRE;
+                    heat += Fire(eye + ray * at, _Time.y) * saturate((scene - at) * 10.0);
+                float3 surface = eye + ray * scene;
+                float glow = surface.y >= _Lean.z - 0.06 && surface.y <= _Lean.z + _Top - BED_HEIGHT + 0.06
+                    ? FloorGlow(surface, _Time.y) : 0;
+                return heat * stride * HEAT_PER_METRE + glow;
             }
             ENDHLSL
         }
