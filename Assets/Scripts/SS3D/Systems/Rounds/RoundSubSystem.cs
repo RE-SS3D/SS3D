@@ -77,9 +77,9 @@ namespace SS3D.Systems.Rounds
                 return;
             }
 
-            // A stop cancelled after its unload skipped the round reset (E-8). Only with no station loaded: one still up is
-            // despawned by the load below, and a reset now would wipe its objects' live registrations.
-            if (_stationLoadState.Value == StationLoadState.NotLoaded) SessionScope.EndRound();
+            // A stop cancelled after its unload skipped the round reset (E-8). Only with no station up, whatever the load state says
+            // (picking another map clears that): the load below despawns it, and a reset now would wipe its objects' live registrations.
+            if (!SubSystems.TryGet(out Tile.TileSubSystem old) || !old.HasStation) SessionScope.EndRound();
             RoundState = RoundState.Preparing;
             RoundSeconds = 0;
             BeginRoundId();
@@ -126,6 +126,7 @@ namespace SS3D.Systems.Rounds
                 await PrepareRound(cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
                 _stationLoadState.Value = StationLoadState.Ready;
+                SettingsService.RoundStartedOn(settings.Map);
             }
             catch (OperationCanceledException)
             {
@@ -147,18 +148,16 @@ namespace SS3D.Systems.Rounds
             Log.Warning(this, "Round start aborted: {reason}", Logs.ServerOnly, message);
             SettingsService.SetStatusNotice(message);
             _stationLoadState.Value = state;
-            // Retrying the same broken map every countdown would only spam the log.
-            SetAutoStartHeld(true, "the station failed to load");
+            // Retrying the same broken map every countdown would only spam the log. A voted one gives way to the map before it, and
+            // one voted for while this map was loading still gets its try.
+            SetAutoStartHeld(!SettingsService.DropVotedMap(_stationName.Value), "the station failed to load");
             RoundState = RoundState.Stopped;
             RoundSeconds = 0;
         }
 
         private async UniTask StopRoundSequence(CancellationToken cancellationToken)
         {
-            if (RoundState == RoundState.Stopped)
-            {
-                return;
-            }
+            if (RoundState == RoundState.Stopped) return;
 
             if (RoundState != RoundState.Ending)
             {
@@ -290,11 +289,9 @@ namespace SS3D.Systems.Rounds
         protected override async UniTask StopRound(CancellationToken cancellationToken)
         {
             if (this.RefuseOnClient()) return;
-            if (RoundState == RoundState.Stopped)
-            {
-                return;
-            }
+            if (RoundState == RoundState.Stopped) return;
 
+            _finishedRound = _roundId.Value;
             RoundState = RoundState.Stopped;
             RoundSeconds = 0;
             await UnloadStation(cancellationToken);

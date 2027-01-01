@@ -16,21 +16,12 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         /// <summary>The inventory icon: <c>Item._iconRotation</c>; editing it turns the icon override on.</summary>
         Icon,
-
-        /// <summary>In the right hand: <see cref="Item.AttachmentPoint"/>'s local rotation.</summary>
-        HeldRight,
-
-        /// <summary>In the left hand: <see cref="Item.AttachmentPointAlt"/>'s local rotation.</summary>
-        HeldLeft,
     }
 
     /// <summary>
-    /// Turns an item's Rest, Icon or Held pose about a fixed axis and writes it into the prefab, for the
-    /// <see cref="ItemPoseEditorWindow"/> (Documents/architecture/systems/inventory.md). Rest and Icon turn about world
-    /// axes; Held turns the item about the hand's axes (its hold bone: -X out the right hand's knuckles, +Z toward the
-    /// thumb), since an <c>AttachmentPoint</c> is the grip point that lands on the hold bone: turning the item one way
-    /// in the hand turns the grip point the other way in the item. Held turns pivot on the grip point, which stays in
-    /// the hand.
+    /// Turns an item's Rest or Icon pose about a world axis and writes it into the prefab: the edits of the animation viewer's Floor
+    /// mode and of the Icon Baker (Documents/architecture/systems/inventory.md). How a hand holds an item is the viewer's Item holds
+    /// mode's.
     /// </summary>
     public static class ItemPoseEdit
     {
@@ -65,71 +56,11 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             return new Vector3(CleanAngle(euler.x), CleanAngle(euler.y), CleanAngle(euler.z));
         }
 
-        /// <summary>
-        /// True when the left hand holds the item by the right hand's <see cref="Item.AttachmentPoint"/>: no
-        /// <see cref="Item.AttachmentPointAlt"/>, or one that is the same transform (most items). Turning the right-hand
-        /// grip then turns both hands.
-        /// </summary>
-        public static bool LeftHandShared(Item item) =>
-            item.AttachmentPointAlt == null || item.AttachmentPointAlt == item.AttachmentPoint;
-
-        /// <summary>Why <paramref name="pose"/> cannot be edited on <paramref name="item"/>, or null if it can.</summary>
-        public static string WhyNotEditable(Item item, ItemPose pose) => pose switch
-        {
-            ItemPose.HeldRight when item.AttachmentPoint == null => "No AttachmentPoint: the item sits at the hand's origin.",
-            ItemPose.HeldLeft when item.AttachmentPointAlt == null && item.AttachmentPoint == null =>
-                "No AttachmentPoint: the item sits at the hand's origin.",
-            ItemPose.HeldLeft when LeftHandShared(item) =>
-                "Shares the right-hand grip, so turning that turns both hands. Split to turn the left hand alone.",
-            _ => null,
-        };
-
-        /// <summary>
-        /// Give the left hand its own grip: a new <c>AttachmentPointAlt</c> next to the <c>AttachmentPoint</c>, at the
-        /// shared grip mirrored across the item's X (what the left hand uses without one), so the item looks the same
-        /// until the left grip is turned.
-        /// </summary>
-        public static void SplitLeftHand(Item item)
-        {
-            if (item.AttachmentPoint == null || !LeftHandShared(item))
-            {
-                throw new InvalidOperationException("The left hand already has its own grip, or there is no AttachmentPoint to copy.");
-            }
-
-            Transform source = item.AttachmentPoint;
-            Transform root = item.transform;
-            Vector3 point = root.InverseTransformPoint(source.position);
-            Quaternion axes = Quaternion.Inverse(root.rotation) * source.rotation;
-            point.x = -point.x;
-            axes = new Quaternion(axes.x, -axes.y, -axes.z, axes.w);
-            Transform alt = new GameObject("AttachmentPointAlt").transform;
-            alt.SetParent(source.parent, false);
-            alt.SetPositionAndRotation(root.TransformPoint(point), root.rotation * axes);
-            alt.SetSiblingIndex(source.GetSiblingIndex() + 1);
-            item.AttachmentPointAlt = alt;
-        }
-
-        /// <summary>
-        /// Undo <see cref="SplitLeftHand"/>: delete the left grip and share the right one again, either through the
-        /// same transform (<paramref name="altWasAttachmentPoint"/>) or with no Alt at all.
-        /// </summary>
-        public static void JoinLeftHand(Item item, bool altWasAttachmentPoint)
-        {
-            if (item.AttachmentPointAlt != null && item.AttachmentPointAlt != item.AttachmentPoint)
-            {
-                UnityEngine.Object.DestroyImmediate(item.AttachmentPointAlt.gameObject);
-            }
-
-            item.AttachmentPointAlt = altWasAttachmentPoint ? item.AttachmentPoint : null;
-        }
-
         /// <summary>The pose's current rotation. Icon reads the rest pose while not overridden.</summary>
         public static Quaternion Current(Item item, ItemPose pose) => pose switch
         {
             ItemPose.Rest => item.WorldRestRotation,
             ItemPose.Icon => item.IconRotation,
-            ItemPose.HeldRight => item.AttachmentPoint != null ? item.AttachmentPoint.localRotation : Quaternion.identity,
-            ItemPose.HeldLeft => item.AttachmentPointAlt != null ? item.AttachmentPointAlt.localRotation : Quaternion.identity,
             _ => throw new ArgumentOutOfRangeException(nameof(pose)),
         };
 
@@ -139,28 +70,21 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         /// </remarks>
         public static Snapshot Capture(Item item, ItemPose pose)
         {
-            Vector3 euler = pose switch
-            {
-                ItemPose.Rest => new SerializedObject(item).FindProperty(RestField).vector3Value,
-                ItemPose.Icon => new SerializedObject(item).FindProperty(IconField).vector3Value,
-                _ => Current(item, pose).eulerAngles,
-            };
+            string field = pose == ItemPose.Rest ? RestField : IconField;
+            Vector3 euler = new SerializedObject(item).FindProperty(field).vector3Value;
             return new Snapshot(pose, euler, item.OverridesIconRotation);
         }
 
         /// <summary>Turn <paramref name="pose"/> on an in-memory item (prefab contents or a test object).</summary>
         public static void Turn(Item item, ItemPose pose, Vector3 axis, float degrees)
         {
-            if (WhyNotEditable(item, pose) is { } reason)
-            {
-                throw new InvalidOperationException(reason);
-            }
-
-            Quaternion turned = pose is ItemPose.HeldRight or ItemPose.HeldLeft
-                ? Current(item, pose) * Quaternion.AngleAxis(-degrees, axis)
-                : Turn(Current(item, pose), axis, degrees);
+            Quaternion turned = Turn(Current(item, pose), axis, degrees);
             Set(item, pose, CleanEuler(turned), iconOverride: true);
         }
+
+        /// <summary>Lay an in-memory item in <paramref name="rotation"/> on the floor.</summary>
+        public static void SetRest(Item item, Quaternion rotation) =>
+            Set(item, ItemPose.Rest, CleanEuler(rotation), item.OverridesIconRotation);
 
         /// <summary>Put a pose back as <paramref name="snapshot"/> recorded it.</summary>
         public static void Restore(Item item, Snapshot snapshot) =>
@@ -254,11 +178,18 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             return false;
         }
 
-        private static bool EditPrefabOnly(string path, Action<Item> edit, out string error)
+        /// <summary>As <see cref="EditPrefab"/>, for an edit that leaves the rest pose alone, so no variant's root has to follow.</summary>
+        public static bool EditPrefabOnly(string path, Action<Item> edit, out string error)
         {
             if (PrefabStageUtility.GetCurrentPrefabStage() is { } stage && stage.assetPath == path)
             {
                 error = "The prefab is open in Prefab Mode. Close it first.";
+                return false;
+            }
+
+            if (string.IsNullOrEmpty(path))
+            {
+                error = "This item has no prefab file to save to.";
                 return false;
             }
 
@@ -283,9 +214,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 error = saved ? null : $"Saving {path} failed.";
                 return saved;
             }
-            catch (InvalidOperationException exception)
+            catch (Exception exception)
             {
-                error = exception.Message;
+                // Unity refuses some edits of a variant, such as removing a child that comes from its base.
+                error = $"{path}: {exception.Message}";
                 return false;
             }
             finally
@@ -317,14 +249,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                     so.ApplyModifiedPropertiesWithoutUndo();
                     break;
                 }
-
-                case ItemPose.HeldRight:
-                    item.AttachmentPoint.localRotation = Quaternion.Euler(euler);
-                    break;
-
-                case ItemPose.HeldLeft:
-                    item.AttachmentPointAlt.localRotation = Quaternion.Euler(euler);
-                    break;
 
                 default:
                     throw new ArgumentOutOfRangeException(nameof(pose));

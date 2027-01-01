@@ -391,9 +391,11 @@ namespace SS3D.Systems.Entities.Dragging
         /// dead and knocked-down bodies can't move at all. <paramref name="presentation"/> is the body's
         /// <c>Ragdoll.Presentation</c>; <paramref name="healthIntent"/> is what health wants it to be
         /// (<c>BodyPresentationIntent.FromSnapshot</c>), so a body health has just Downed doesn't slip out on its way down.
+        /// One still <paramref name="gettingUp"/> (<c>Ragdoll.IsGettingUp</c>), whose presentation already says it stands, is
+        /// dragged along until it does.
         /// </summary>
-        public static bool MayBreakFree(BodyPresentationState presentation, BodyPresentationState healthIntent, bool moving) =>
-            moving && presentation == BodyPresentationState.Locomotion && healthIntent == BodyPresentationState.Locomotion;
+        public static bool MayBreakFree(BodyPresentationState presentation, BodyPresentationState healthIntent, bool gettingUp, bool moving) =>
+            moving && !gettingUp && presentation == BodyPresentationState.Locomotion && healthIntent == BodyPresentationState.Locomotion;
 
         /// <summary>
         /// Whether <paramref name="target"/> (the hips) lies within <see cref="StartConeDegrees"/> of the dragger's

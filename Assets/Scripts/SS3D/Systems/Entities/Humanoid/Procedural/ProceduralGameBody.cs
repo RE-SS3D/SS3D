@@ -93,10 +93,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _gameAnimator.WriteDefaultValues();
             _procedural = gameObject.AddComponent<ProceduralHumanoidAnimator>();
             _procedural.RunOverAnimator();
-            _procedural.UseSettings(_settings.Gait, _settings.Body);
-            _procedural.Configure(_settings.KeyPoses, _settings.Actions);
+            _settings.SetUp(_procedural);
             _procedural.DebugDraw = false;
-            _procedural.GroundMask = GroundMask;
             GridRider.Of(gameObject, _procedural.Carry);
             _held = new GameBodyHeldItem(gameObject, _procedural, _hands, _settings);
             _offHand = new GameBodyOffHandGun(_procedural, _hands, _settings);
@@ -336,6 +334,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             posed |= _held.PoseHands(GameBodyHandPoses.HandsPosed.Other);
             posed |= _procedural != null && _procedural.PoseReloadHand(_hands);
+            posed |= PointNeedle();
             // Last: a change of which gun is aimed, or a second one, eases in from the pose shown before it.
             posed |= _gunSwitch.Blend();
             if (posed && _procedural != null)

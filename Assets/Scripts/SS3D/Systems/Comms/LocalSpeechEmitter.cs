@@ -1,12 +1,15 @@
 using System;
+using Coimbra;
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Systems.Comms.Emotes;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Health;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 
 namespace SS3D.Systems.Comms
@@ -37,6 +40,12 @@ namespace SS3D.Systems.Comms
 
         /// <summary>Server: speech stutters until this time (<see cref="SpeechStutter"/>).</summary>
         private float _stutterUntil;
+
+        /// <summary>Client: this body emoted, whether or not the local viewer sees or hears it.</summary>
+        public event Action<EmoteDefinition, EmoteHow> EmoteReceived;
+
+        /// <summary>Server: when this body may emote again.</summary>
+        internal EmoteCooldowns EmoteCooldowns { get; } = new();
 
         /// <summary>Server: whether this speaker's words come out stuttered right now (/tg/ <c>adjust_stutter</c>).</summary>
         public bool IsStuttering => Time.time < _stutterUntil;
@@ -131,6 +140,27 @@ namespace SS3D.Systems.Comms
             SubSystems.Get<CommsSubSystem>().HandleRadioRequest(this, channelId, text);
         }
 
+        /// <summary>Client -> server: do an emote (comms.md §5a), named only by its number; the line and the rest are the server's.</summary>
+        [ServerRpc]
+        public void CmdEmote(EmoteId id) => EmoteServer.Handle(this, id);
+
+        /// <summary>Server: shows everyone the emote this body does.</summary>
+        internal void ServerBroadcastEmote(EmoteId id, EmoteHow how)
+        {
+            if (this.RefuseOnClient()) return;
+            RpcReceiveEmote(id, how);
+        }
+
+        /// <summary>Server: tells this body's player alone why their emote didn't go out.</summary>
+        internal void ServerRefuseEmote(EmoteRefusal refusal)
+        {
+            if (this.RefuseOnClient()) return;
+            if (Owner != null && Owner.IsActive)
+            {
+                TargetEmoteRefused(Owner, refusal);
+            }
+        }
+
         /// <summary>
         /// Server-only: broadcasts a validated speech event to this entity's current observers.
         /// </summary>
@@ -150,5 +180,31 @@ namespace SS3D.Systems.Comms
             _typingQuietUntil = Time.time + LandedQuietSeconds;
             SubSystems.Get<CommsSubSystem>().NotifyLocalSpeechReceived(_entity, speechEvent);
         }
+
+        /// <summary>Everyone gets every emote: each client then shows what its viewer sees or hears of it.</summary>
+        [ObserversRpc]
+        private void RpcReceiveEmote(EmoteId id, EmoteHow how)
+        {
+            if (!EmoteTable.TryGet(id, out EmoteDefinition emote))
+            {
+                return;
+            }
+
+            _typingQuietUntil = Time.time + LandedQuietSeconds;
+            if ((how & EmoteHow.Posed) != 0 && TryGetComponent(out Hands _))
+            {
+                HandSide side = (how & EmoteHow.LeftArm) != 0 ? HandSide.Left : HandSide.Right;
+                gameObject.GetOrAddComponent<HumanoidEmoteGesture>().Play(emote.Gesture, side, (how & EmoteHow.ShouldersOnly) == 0);
+            }
+
+            EmoteReceived?.Invoke(emote, how);
+            foreach (LocalSpeechBubbleController bubbles in SceneRegistry<LocalSpeechBubbleController>.All)
+            {
+                bubbles.ShowEmote(_entity, emote, how);
+            }
+        }
+
+        [TargetRpc]
+        private void TargetEmoteRefused(NetworkConnection connection, EmoteRefusal refusal) => EmoteMenu.Tell(EmoteText.Refusal(refusal));
     }
 }

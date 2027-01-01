@@ -39,6 +39,8 @@ Low also trades outside its URP asset (owner, 2026-12-23: it may look worse):
   1440p on an RX 6950 XT, with bloom off too: 2.6 → 1.7 ms. At 67 %, FSR 1 with FXAA took 1.71 ms, STP 1.85 and Bilinear
   with FXAA 1.49, but Bilinear is clearly softer.
 - **No bloom.** `PlayerDisplayApplier.ApplyBloom` adds a global volume that holds it at zero.
+- **Half the fire samples.** `FlameBed.Show` sets `_Sampling` to 4.5 steps per metre, 4 to 24 a ray, against 9 and 6 to 48 on
+  the other tiers. Fire's edges are rougher up close.
 
 While a tier's flag is on, fixture spots ask for the **Medium** resolution tier and the **pipeline's** soft-shadow
 quality, so each URP asset decides both: `AdditionalLightsShadowResolutionTierMedium` and `SoftShadowQuality`. Each atlas holds 64

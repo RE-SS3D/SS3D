@@ -44,6 +44,11 @@ namespace SS3D.UI.MainHud.Components
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (StandaloneSceneMarker.IsLoaded)
+            {
+                return;
+            }
+
             if (Bootstrapped || PlayerSettingsSubSystem.IsHeadless)
             {
                 return;
@@ -61,7 +66,8 @@ namespace SS3D.UI.MainHud.Components
         /// </summary>
         private static string PingText()
         {
-            NetworkManager network = InstanceFinder.NetworkManager;
+            // InstanceFinder logs and rescans the scenes on every miss.
+            NetworkManager network = NetworkManager.Instances.Count > 0 ? InstanceFinder.NetworkManager : null;
             if (network == null || !network.IsClientStarted)
             {
                 return null;

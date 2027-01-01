@@ -20,6 +20,11 @@ namespace SS3D.Systems.Bots.SystemsView
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Spawn()
         {
+            if (StandaloneSceneMarker.IsLoaded)
+            {
+                return;
+            }
+
             GameObject host = new(nameof(PatrolSystemsViewHost));
             SessionScope.KeepAcrossScenes(host, typeof(PatrolSystemsViewHost));
             host.AddComponent<PatrolSystemsViewHost>();
@@ -27,7 +32,7 @@ namespace SS3D.Systems.Bots.SystemsView
 
         private void Update()
         {
-            // InstanceFinder logs each time it finds no manager, and the pose viewer has none: a line a frame, 0.8 GB of them in one sitting.
+            // InstanceFinder logs and rescans the scenes on every miss, and this runs each frame.
             if (NetworkManager.Instances.Count > 0 && InstanceFinder.IsServerStarted)
             {
                 _registration.Ensure(_source ??= PatrolSystemsViewSource.ForStation());

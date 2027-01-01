@@ -1,8 +1,6 @@
-#if UNITY_EDITOR
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Inventory.Containers.Editor;
 using SS3D.Systems.Inventory.Items;
-using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
@@ -21,63 +19,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Saves <paramref name="edit"/> into the prefab at <paramref name="path"/>. Refuses while it is open in Prefab Mode.</summary>
         internal static bool Save(string path, ViewerHoldEdit edit, out string error)
         {
-            if (string.IsNullOrEmpty(path))
+            return ItemPoseEdit.EditPrefabOnly(path, item =>
             {
-                error = "This item has no prefab file to save to.";
-                return false;
-            }
-
-            if (PrefabStageUtility.GetCurrentPrefabStage() is { } stage && stage.assetPath == path)
-            {
-                error = "The prefab is open in Prefab Mode. Close it first.";
-                return false;
-            }
-
-            GameObject root = PrefabUtility.LoadPrefabContents(path);
-            if (root == null)
-            {
-                error = $"Could not load {path}.";
-                return false;
-            }
-
-            try
-            {
-                Item item = root.GetComponent<Item>();
-                if (item == null)
-                {
-                    error = $"{path} has no Item on its root.";
-                    return false;
-                }
-
+                Transform root = item.transform;
                 if (edit.RightDirty)
                 {
-                    WriteRight(root.transform, item, edit.Right);
+                    WriteRight(root, item, edit.Right);
                 }
 
                 if (edit.LeftDirty)
                 {
-                    WriteLeft(root.transform, item, edit);
+                    WriteLeft(root, item, edit);
                 }
 
                 if (edit.StyleDirty)
                 {
-                    WriteStyle(root, edit.OwnStyle);
+                    WriteStyle(item.gameObject, edit.OwnStyle);
                 }
-
-                PrefabUtility.SaveAsPrefabAsset(root, path, out bool saved);
-                error = saved ? null : $"Saving {path} failed.";
-                return saved;
-            }
-            catch (System.Exception exception)
-            {
-                // Unity refuses to remove a child that comes from a base prefab, and some other edits of a variant.
-                error = $"{path}: {exception.Message}";
-                return false;
-            }
-            finally
-            {
-                PrefabUtility.UnloadPrefabContents(root);
-            }
+            }, out error);
         }
 
         private static void WriteRight(Transform root, Item item, ItemGrip grip)
@@ -161,4 +120,3 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
     }
 }
-#endif

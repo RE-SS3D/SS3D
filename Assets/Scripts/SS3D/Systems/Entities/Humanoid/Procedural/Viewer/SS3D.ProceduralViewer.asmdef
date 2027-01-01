@@ -1,0 +1,31 @@
+{
+    "name": "SS3D.ProceduralViewer",
+    "rootNamespace": "",
+    "references": [
+        "SS3D.Systems",
+        "SS3D.Core",
+        "SS3D.Data",
+        "SS3D.Interactions",
+        "SS3D.Rendering.URP",
+        "SS3D.Hacks",
+        "SS3D.Utils",
+        "SS3D.Attributes",
+        "SS3D.Logging",
+        "SS3D.Networking",
+        "ContainerEditorAssembly",
+        "FishNet.Runtime",
+        "Coimbra",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_EDITOR"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

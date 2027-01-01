@@ -16,9 +16,15 @@ namespace SS3D.Rendering.URP
         static readonly int BlitTexelSizeId = Shader.PropertyToID("_BlitTexture_TexelSize");
         static readonly int BlurOffsetId = Shader.PropertyToID("_BlurOffset");
         static readonly int BlackoutIntensityId = Shader.PropertyToID("_BlackoutIntensity");
+        static readonly int EdgeIntensityId = Shader.PropertyToID("_EdgeIntensity");
         static readonly MaterialPropertyBlock PropertyBlock = new();
 
         const int MaxIterations = 4;
+        const int UpPass = 1;
+        const int EdgePass = 3;
+
+        /// <summary>How far down the edges' blur goes: fixed, or the picture would jump as its strength moves.</summary>
+        const int EdgeIterations = 3;
 
         readonly Material _material;
 
@@ -33,7 +39,8 @@ namespace SS3D.Rendering.URP
         {
             float intensity = UiBackdropBlurContext.Intensity;
             float blackout = Mathf.Clamp01(UiBackdropBlurContext.BlackoutIntensity);
-            if (_material == null || (intensity < 0.001f && blackout < 0.001f))
+            float edges = EdgeBlurVolume.Current;
+            if (_material == null || (intensity < 0.001f && blackout < 0.001f && edges < 0.001f))
             {
                 return;
             }
@@ -46,7 +53,16 @@ namespace SS3D.Rendering.URP
             }
 
             if (intensity >= 0.001f)
-                RecordBlur(renderGraph, activeColor, intensity);
+            {
+                // intensity 1 ≈ soft modal focus (3 half-res steps), not a milky wash.
+                int iterations = Mathf.Clamp(Mathf.RoundToInt(Mathf.Lerp(2f, 3.5f, intensity)), 2, MaxIterations);
+                RecordBlur(renderGraph, activeColor, iterations, Mathf.Lerp(0.75f, 1.5f, intensity), UpPass, 0f);
+            }
+
+            if (edges >= 0.001f)
+            {
+                RecordBlur(renderGraph, activeColor, EdgeIterations, Mathf.Lerp(0.5f, 1.5f, edges), EdgePass, edges);
+            }
 
             if (blackout >= 0.001f)
             {
@@ -66,12 +82,9 @@ namespace SS3D.Rendering.URP
             }
         }
 
-        void RecordBlur(RenderGraph renderGraph, TextureHandle activeColor, float intensity)
+        /// <summary>Blurs the picture and lays it back with <paramref name="finalPass"/>: over all of it, or over its edges by <paramref name="edges"/>.</summary>
+        void RecordBlur(RenderGraph renderGraph, TextureHandle activeColor, int iterations, float offset, int finalPass, float edges)
         {
-            // intensity 1 ≈ soft modal focus (3 half-res steps), not a milky wash.
-            int iterations = Mathf.Clamp(Mathf.RoundToInt(Mathf.Lerp(2f, 3.5f, intensity)), 2, MaxIterations);
-            float offset = Mathf.Lerp(0.75f, 1.5f, intensity);
-
             TextureDesc sourceDesc = activeColor.GetDescriptor(renderGraph);
             TextureHandle[] pyramid = new TextureHandle[iterations];
 
@@ -86,17 +99,17 @@ namespace SS3D.Rendering.URP
                 downDesc.msaaSamples = MSAASamples.None;
                 downDesc.clearBuffer = false;
                 pyramid[i] = renderGraph.CreateTexture(downDesc);
-                RecordKawaseBlit(renderGraph, current, pyramid[i], passIndex: 0, offset, $"UI Backdrop Down {i}");
+                RecordKawaseBlit(renderGraph, current, pyramid[i], passIndex: 0, offset, 0f, $"UI Backdrop Down {i}");
                 current = pyramid[i];
             }
 
             for (int i = iterations - 2; i >= 0; i--)
             {
-                RecordKawaseBlit(renderGraph, current, pyramid[i], passIndex: 1, offset, $"UI Backdrop Up {i}");
+                RecordKawaseBlit(renderGraph, current, pyramid[i], UpPass, offset, 0f, $"UI Backdrop Up {i}");
                 current = pyramid[i];
             }
 
-            RecordKawaseBlit(renderGraph, current, activeColor, passIndex: 1, offset, "UI Backdrop Final");
+            RecordKawaseBlit(renderGraph, current, activeColor, finalPass, offset, edges, "UI Backdrop Final");
         }
 
         void RecordKawaseBlit(
@@ -105,6 +118,7 @@ namespace SS3D.Rendering.URP
             TextureHandle destination,
             int passIndex,
             float offset,
+            float edges,
             string passName)
         {
             using var builder = renderGraph.AddRasterRenderPass<PassData>(
@@ -116,9 +130,11 @@ namespace SS3D.Rendering.URP
             passData.Source = source;
             passData.PassIndex = passIndex;
             passData.Offset = offset;
+            passData.Edges = edges;
 
             builder.UseTexture(source, AccessFlags.Read);
-            builder.SetRenderAttachment(destination, 0, AccessFlags.Write);
+            // The edges blend over the picture, so it has to be loaded.
+            builder.SetRenderAttachment(destination, 0, passIndex == EdgePass ? AccessFlags.ReadWrite : AccessFlags.Write);
 
             builder.SetRenderFunc(static (PassData data, RasterGraphContext context) =>
             {
@@ -139,6 +155,7 @@ namespace SS3D.Rendering.URP
                 }
 
                 PropertyBlock.SetFloat(BlurOffsetId, data.Offset);
+                PropertyBlock.SetFloat(EdgeIntensityId, data.Edges);
                 context.cmd.DrawProcedural(
                     Matrix4x4.identity,
                     data.Material,
@@ -156,6 +173,7 @@ namespace SS3D.Rendering.URP
             public TextureHandle Source;
             public int PassIndex;
             public float Offset;
+            public float Edges;
         }
 
         sealed class BlackoutPassData

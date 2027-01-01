@@ -139,7 +139,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal void WeaponHand(out Vector3 position, out Quaternion rotation)
         {
             ViewerHoldHand hand = _setup.Bench.HandOf(_setup.Target.WeaponLeft);
-            Transform wrist = _viewer.ItemPositioning.PrimaryHand;
+            Transform wrist = _viewer.HeldPlacement.PrimaryHand;
             position = wrist != null ? wrist.position : Vector3.zero;
             rotation = wrist != null ? wrist.rotation : Quaternion.identity;
             if (CanMoveHand(hand, false) && TryHoldArm(hand, _setup.Posing.WeaponAim, false, out ViewerArmChain arm))
@@ -315,7 +315,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             // The weapon's middle on the hand: it hangs from the hand, so where it is on the hand holds whatever the arm does.
             Transform wrist = hand.Bones[ArmBoneNames[2]];
-            Vector3 middle = Quaternion.Inverse(wrist.rotation) * (ViewerItemPositioning.ItemCentre(item) - wrist.position);
+            Vector3 middle = Quaternion.Inverse(wrist.rotation) * (ViewerItemOutline.Centre(item) - wrist.position);
             if (Reach(ref arm, arm.Wrist + (arm.HandWorld * middle), move, turn))
             {
                 WriteAimArm(hand, arm);
@@ -411,7 +411,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         internal void StartTracking()
         {
-            Transform item = _viewer.ItemPositioning.HeldItemRoot;
+            Transform item = _viewer.HeldPlacement.HeldItemRoot;
             ProceduralRig rig = _viewer.ProceduralAnimator != null ? _viewer.ProceduralAnimator.Rig : null;
             Transform frame = rig?.Root;
             if (item == null || frame == null)
@@ -466,7 +466,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            if (!_setup.Target.HandMovesOnWeapon || _viewer.ItemPositioning.HeldItemRoot != _trackItem || _trackFrame == null)
+            if (!_setup.Target.HandMovesOnWeapon || _viewer.HeldPlacement.HeldItemRoot != _trackItem || _trackFrame == null)
             {
                 _tracking = false;
                 return;
@@ -508,7 +508,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         internal bool FollowGrip(bool quiet)
         {
-            Transform shown = _viewer.ItemPositioning.PrimaryHand;
+            Transform shown = _viewer.HeldPlacement.PrimaryHand;
             if (shown == null || !TryGetPinnedHand(out Vector3 position, out Quaternion rotation))
             {
                 return false;

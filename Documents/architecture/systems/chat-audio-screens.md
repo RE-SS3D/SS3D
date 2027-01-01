@@ -13,6 +13,8 @@ controllers. Audio has its own map — [audio](audio.md). Camera pose is still m
 
 **Chat command:** `/bug <note>` is intercepted in the server's OOC handler (`CommsSubSystem.Ooc.cs`) and in-round compose forwards it to OOC; it writes `bugs.jsonl` and answers with a notice instead of posting ([rounds-lobby](rounds-lobby.md)). `Comms/BugCommand` parses it and answers one with no note; the rest goes out through `BugReports/BugReportRequests`. Comms depends on BugReports and never the other way: a reference back fails `SystemsFolderCycleTests`. A bare `/bug` never reaches the server: `CommsSubSystem.SendOoc` opens the bug report dialog through `BugReportRequests` ([ui-shell](ui-shell.md)).
 
+**A slash word of another system** (`/vote`): implement `IChatCommand` and register it with `SceneRegistry<IChatCommand>` on every peer (`ChatCommands.cs`). The server's OOC handler runs it before the mute and rate checks, so bound it yourself, and answers only the sender; compose and the typing dots ask `ChatCommands.IsCommand`, so the line is never spoken aloud. Comms knows no system that uses it.
+
 **Comms hub:** `CommsSubSystem` owns local speech (proximity ObserversRpc) and non-positional radio /
 announcements (`CommsMessage` broadcast to `CommsAudience.Of(channel)`: ghosts, and bodies wearing a
 headset that carries the channel, so lobby clients get neither). Legacy `ChatSubSystem` / `Engine.Chat` purged;
@@ -70,6 +72,7 @@ the end the panel cuts off.
 - Chip look (`LocalSpeechBubble.uss`, ported 2026-12-04 from the UI bible's speech card; `LocalSpeechBubbleChip`, `LocalSpeechBubbleComposeHint` (the Tab hints under the compose box; Settings → Display → Interface turns them off, `PlayerDisplaySettings.ShowChatHints`), `LocalSpeechSpeakerLooks`, `LocalSpeechChipText`): two codes. WHO is the speaker's department (the job on the ID they present, read twice a second; no ID is grey): it colours the name and a 2 px edge under the chip (`comms-subtitle--dept-*`). HOW is an icon and an outline: shout warn all round, whisper access blue, muffled faint, radio info on the left, an announcement warn on top. Padding 3 / 9 / 4 px; the OOC compose box is one row (icon, tag, text). The line's face is chosen once under "THE BUBBLE FACE" at the top of the USS: Chakra Petch (OFL, the owner's pick; TTFs in `Assets/Art/Font/Fonts/`, static assets `ChakraPetchRegularSDF` and `ChakraPetchSemiBoldSDF` in `Content/Systems/UI/Font/Fonts/`, both baked and in `UiFontFallbacks`), with the sizes at 0.85 of the old ones. A shout uses the SemiBold asset through its USS rules, so the C# asks for no synthetic bold.
 - Voice typing (comms.md §5; `Systems/Comms/Voice/`): `VoiceTypingSubSystem` (client only, hold *Voice Typing*, V) → `VoiceMicrophone` → `VoiceTranscriber` (sherpa-onnx, `Scripts/External/SherpaOnnx`, off the main thread) → `VoiceTextFixes` → `LocalSpeechBubbleController.ComposeWith`. `VoiceTypingChip` is the chip over your head. `VoiceModelDownload` fetches the model into `persistentDataPath/VoiceModel` from the `speech-model-1` release. Settings: `SettingsVoiceGroup.cs`. Licences ship in `StreamingAssets/Licenses/VoiceTyping`.
 - Typing dots (comms.md §5; look from the UI bible's speech card, its typing states): `TypingReporter` (owner) reads the compose box or voice typing each frame and, when the answer changes, sends a `TypingState` through `LocalSpeechEmitter.CmdReportTyping`; the server keeps it in a `SyncVar` on the speaker. `LocalSpeechEmitter.Typing` is what to draw: none for half a second after a line lands and while `CanSpeak` is false. `TypingBubbles` (viewer) picks who gets a `TypingChip`: within `LocalSpeechConfig.Speak.Reach`, and drawn by the field of view (`VisionSubSystem.IsShown`), in the places the crowd cap leaves. It lifts the speaker's last line one slot (`LiftOf`), and a line that lands on the dots pops in (`ActiveSpeech.FromDots`).
+- Emotes (comms.md §5a; `Systems/Comms/Emotes/`): `EmoteTable` lists them. `*word` in compose (`EmoteParser`) or the wheel on Z (`EmoteMenu`, over `RadialInteractionSubSystem`) → `LocalSpeechEmitter.CmdEmote(id)` → `EmoteServer.Handle` (`EmoteRules`, the emitter's `EmoteCooldowns`, `EmoteArms` for the arm, the clip, the transcript) → `RpcReceiveEmote(id, how)`, or a private notice. Only the number and the server's flags travel. Each client words the line (`EmoteText`) and decides what its viewer gets (`EmoteBubbles`, `EmotePerception`), and the body's gesture is `HumanoidEmoteGesture` ([entities](entities.md)).
 - `CommsFeedController` + `CommsFeedView` — attaches to `UiLayer.Hud`; radio middle-left (header +
   radio-tower icon + sender top row), announce top. Ported from the UI bible 2026-12-16 (`CommsFeed.uss`): one 300 px
   column of near-black cards (`--ui-float`) with the channel's colour on the edge, header and icon, the sender's full
@@ -96,6 +99,7 @@ the end the panel cuts off.
 
 - Not built yet from comms.md: a shout's priority in the crowd cap (§8; `CrowdCapRanker` ranks shouts with speech, by distance), its screen-edge direction ping past its reach (§8), and the feed's scrollback with
   timestamps, channel filters and location tags (§9). Muffled lines aren't kept anywhere either.
+- A new emote: a number in `EmoteId` (fixed, it goes over the network) and a row in `EmoteTable`; the word, the wheel and `*help` follow. A new gesture is a curve in `EmoteGestureCurves`. A clap, a laugh and a sigh have no recording yet: add the clip ids to their rows. Server code goes in `EmoteServer`: `CommsSubSystem` is at the class-size cap.
 - A player setting that hides your own typing dots from the others (/tg/ has one, on by default): make `TypingReporter` report none.
 - Admin help past the first pass (admin-tools.md §3): ticket claiming, kept threads, an Admin help channel for admins in the Chat tab. Ban moderation; persistent history.
 - PDA log / history ([comms.md](../../design/comms.md) §9).
@@ -178,24 +182,30 @@ the end the panel cuts off.
 - **Never replace a speech model release's file:** shipped games pin its SHA-256 (`VoiceModelDownload`). A new model gets a new release tag and a new URL and hash.
 - **Starting or stopping the microphone holds up a frame** (about 25 ms, also when a clip fills up by itself), so `VoiceTypingSubSystem` leaves it on for `KeepOnSeconds` after a line.
 - **Text set in the draft field the frame it opens scrolls out of view:** the field is still one narrow line. `LocalSpeechBubbleView.FillDraft` waits for its layout.
-- **A draft that starts with a slash word shows no dots until the word ends** (`TypingReporter`): "/oo" still routes to local speech, so every /ooc line would flash dots.
+- **A draft that starts with a slash word shows no dots until the word ends** (`TypingReporter`): "/oo" still routes to local speech, so every /ooc line would flash dots. An emote shows none either, by the route (`ComposeRoute.IsEmote`, which the box and the send ask too), not by the draft's first letter: `/eng *wave` is one, a starred announcement isn't.
 - **The "stopped typing" change arrives after the line it belongs to** (the `SyncVar` goes out at most every 0.1 s), hence the quiet half second in `LocalSpeechEmitter.Typing`. Don't drop fast reports on the server instead: a lost "none" leaves the dots up for good.
 - **A text field's rounded well goes on the field, never its input:** the input clips its text (the theme's `overflow: hidden`), and a rounded element that clips draws as a white block over the text ([inventory](inventory.md) pitfalls). The OOC field was a white bar with no text until its corners moved to `.ooc-compose__field` (2026-12-16).
 
+- **Free text must not arrive as an emote:** `CommsSubSystem.HandleSpeakRequest` turns `SpeechMode.Emote` into Speak, or a changed client could put any words over its head with no speaker's name. An emote goes by `CmdEmote`.
+- **`RadialMenuFlow` keeps listening after a menu closes without a pick**, so a second flow gets the first one's picks. `EmoteMenu` has one listener of its own and acts only on an `EmoteInteraction`. It opens nothing while something waits for the next click (`EscapeOrder.State.Aiming`: throw mode, an armed tool, a drop's aim), which would be the pick.
+- **`EmoteText` keys (`emote.*`) are not in the Examine table yet**, so each logs one missing-key warning in the editor and shows its English.
+
 ## Tests
 
+- `EmoteTests` (EditMode): the table, the parser, the rules, the waits, the arms and who gets what. `StarredLine_IsAnEmote_NeverSaid` in `SpeechScenarios`: a typed wave, a critical body's refusal, and free text sent as an emote. A second client has not been checked.
 - `Testing/ui/validate.sh --steps compile,scenarios:Speech` (`SpeechScenarios`) exercises healthy delivery, critical refusal, treatment recovery and corpse refusal for speak/whisper/shout and radio; radio by worn headset and for ghosts; and `/announce` by role, headset and ghost, in a host session. Remote clients and OOC are outside it.
 - `HeadsetRadioTests` (the headset rule, who hears) and `HeadsetChannelDataTests` (the shipped headsets, channels and job loadouts) are EditMode.
 
 ## Depends on / Used by
 
-- **Depends on:** [health](health.md) (speech capability), [player-control](player-control.md), [inputs](inputs.md), [ui-shell](ui-shell.md), [fov](fov.md) (`VisionSubSystem.IsShown`: no typing dots over someone out of sight)
+- **Depends on:** [health](health.md) (speech capability), [player-control](player-control.md), [inputs](inputs.md), [ui-shell](ui-shell.md), [fov](fov.md) (`VisionSubSystem.IsShown`: no typing dots or silent emotes from someone out of sight), [interactions-runtime](interactions-runtime.md) (the wheel), [entities](entities.md) (the gestures), [dragging](dragging.md) (`BodyGrab`: a hold, a choke)
 - **Used by:** [rounds-lobby](rounds-lobby.md) (announcements), [gamemodes](gamemodes-roles-traits.md) (operative briefing), [tile](tile.md) (map editor camera),
   [interactions-runtime](interactions-runtime.md)
 
 ## Related docs
 
 - Design: [Documents/design/comms.md](../../design/comms.md)
+- Plan: [emotes.plan.md](../../plans/emotes.plan.md) — in-progress
 - Effort: [2026-07_comms-non-diegetic-feed.md](../../archive/architecture/2026-07_comms-non-diegetic-feed.md)
 - Plan: [comms_non_diegetic_feed.plan.md](../../archive/plans/comms_non_diegetic_feed.plan.md)
 - [2026-07_agent-first-composition](../2026-07_agent-first-composition.md)

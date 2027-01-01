@@ -25,6 +25,7 @@ namespace SS3D.Rendering.URP
         SelectionPickRenderPass _pickPass;
         SelectionPickDebugBlitPass _debugBlitPass;
         Material _selectionMaterial;
+        InteractionSilhouettePass _silhouette;
 
         public override void Create()
         {
@@ -38,6 +39,7 @@ namespace SS3D.Rendering.URP
                 _selectionMaterial = CoreUtils.CreateEngineMaterial(_selectionShader);
             }
 
+            _silhouette ??= new InteractionSilhouettePass();
             _pickPass = new SelectionPickRenderPass(_selectionMaterial)
             {
                 renderPassEvent = RenderPassEvent.AfterRenderingOpaques
@@ -51,6 +53,9 @@ namespace SS3D.Rendering.URP
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
+            if (_silhouette.ShouldDraw(renderingData.cameraData.camera))
+                renderer.EnqueuePass(_silhouette);
+
             if (_selectionMaterial == null || !SelectionPickContext.TryGetRequest(out var request))
             {
                 return;
@@ -77,6 +82,8 @@ namespace SS3D.Rendering.URP
         // pass for good and hover read whatever the pick target last held.
         protected override void Dispose(bool disposing)
         {
+            _silhouette?.Release();
+            _silhouette = null;
             _pickPass?.DisposePass();
             _debugBlitPass?.DisposePass();
             CoreUtils.Destroy(_selectionMaterial);

@@ -795,6 +795,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 86dedc9ed4a7419280777c82345255e7
+    m_Address: CanOpen2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8726ad0df5784cb390fd310b73546e27
     m_Address: FootstepWood5
     m_ReadOnly: 0
@@ -827,6 +832,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8d93fdf9dcada204a952e29213f0293f
     m_Address: Assets/Art/Sound/World/Collisions/can2.mp3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8ee6d81a724449679013bbe81cb6e7d5
+    m_Address: CanOpen1
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1482,6 +1492,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f6bc36249d21f6542b547305dcd2d8fa
     m_Address: DisposalBoxCut
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f6fb6e8488a04e628bbb5eed481c8bce
+    m_Address: CanOpen3
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

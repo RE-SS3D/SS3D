@@ -20,7 +20,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     /// Repeatable build of what a janitor cleans with (cleaning.md §3): the mop and the bucket, from SS3D-Art through
     /// Tools/export_item_meshes.py; and the sink, which only gains its tap. Mop and bucket start as a copy of the mug, the open
     /// container there already was. The galoshes are not built here: they are the human model's rubber boots. A
-    /// rebuild keeps the poses and grips set in the Item Pose Editor. Runs from <see cref="InventoryContentPrefabRecipes"/>,
+    /// rebuild keeps the poses and grips set in the animation viewer. Runs from <see cref="InventoryContentPrefabRecipes"/>,
     /// before the size/weight recipe.
     /// </summary>
     public static class JanitorPrefabSetup

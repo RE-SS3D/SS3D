@@ -40,6 +40,11 @@ namespace SS3D.UI.MainHud.Dev
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (StandaloneSceneMarker.IsLoaded)
+            {
+                return;
+            }
+
             if (Bootstrapped)
             {
                 return;

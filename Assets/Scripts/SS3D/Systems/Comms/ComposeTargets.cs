@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Systems.Comms.Emotes;
 
 namespace SS3D.Systems.Comms
 {
@@ -162,6 +163,9 @@ namespace SS3D.Systems.Comms
 
         /// <summary>An admin's /pm: the player to answer. Null otherwise.</summary>
         public readonly string Target;
+
+        /// <summary>A line starting with a star, in character. It stays in the room whatever radio is picked. An announcement may open with stars.</summary>
+        public bool IsEmote => !Ooc.HasValue && (Radio == null || Radio.Kind != CommsChannelKind.Announcement) && EmoteParser.IsEmote(Body);
 
         public ComposeRoute(OocChannel? ooc, CommsChannel radio, string body, string target = null)
         {

@@ -370,12 +370,10 @@ namespace SS3D.Systems.Interactions
             List<InteractionEntry> viableInteractions = InteractionDispatch.FilterRadialInteractions(
                 GetViableInteractionsFromSelection(out InteractionEvent interactionEvent));
 
-            // Menu-only interactions (crumpling paper) never run on a plain click.
+            // Menu-only interactions (crumpling paper) never run on a plain click. A stack that won't join the one clicked says why.
             int defaultIndex = InteractionPipeline.DefaultIndex(viableInteractions);
-            if (defaultIndex >= 0)
-            {
-                TryRunEntry(viableInteractions[defaultIndex], interactionEvent);
-            }
+            if (defaultIndex >= 0) TryRunEntry(viableInteractions[defaultIndex], interactionEvent);
+            else StackRefusalNotice.Show(interactionEvent);
         }
 
         /// <summary>Runs the viable entry of type <paramref name="interactionType"/> under the cursor, if there is one (search, shove).</summary>

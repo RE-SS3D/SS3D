@@ -19,7 +19,8 @@
         "SS3D.UI.Examine",
         "SS3D.UI.Lobby",
         "SS3D.UI.AdminInspector",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "SS3D.ProceduralViewer"
     ],
     "includePlatforms": [
         "Editor"

@@ -33,6 +33,11 @@ namespace SS3D.Systems.Paper
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (StandaloneSceneMarker.IsLoaded)
+            {
+                return;
+            }
+
             if (Instance != null)
             {
                 return;

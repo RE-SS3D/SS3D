@@ -25,6 +25,11 @@ namespace SS3D.Systems.Tile.MapEditor.TileGroups
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Ensure()
         {
+            if (StandaloneSceneMarker.IsLoaded)
+            {
+                return;
+            }
+
             GameObject holder = new("Map Editor Tile Groups") { hideFlags = HideFlags.HideInHierarchy };
             SessionScope.KeepAcrossScenes(holder, typeof(MapEditorTileGroupsServer));
             holder.AddComponent<MapEditorTileGroupsServer>();

@@ -64,14 +64,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            if (keyboard.downArrowKey.wasPressedThisFrame || keyboard.pageDownKey.wasPressedThisFrame)
+            if (ViewerSharedKeys.ListStep(keyboard) is int step and not 0)
             {
-                holds.Step(1);
-            }
-
-            if (keyboard.upArrowKey.wasPressedThisFrame || keyboard.pageUpKey.wasPressedThisFrame)
-            {
-                holds.Step(-1);
+                holds.Step(step);
             }
 
             if (ctrl && keyboard.sKey.wasPressedThisFrame)

@@ -32,6 +32,7 @@ Shader "SS3D/Station Screen"
         // StationFlat.hlsl's passes with this shader's own inputs (its custom-input contract).
         #define STATION_CUSTOM_INPUT
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "StationEmission.hlsl"
 
         TEXTURE2D(_MainTex);
         SAMPLER(sampler_MainTex);
@@ -96,7 +97,7 @@ Shader "SS3D/Station Screen"
                     picture += max(Station_ScreenFrame(input.uv, index - back) - picture, 0.0) * left;
                 }
 
-                return half4(_BaseColor.rgb + picture * _EmissionColor.rgb, 1.0);
+                return half4(_BaseColor.rgb + Station_Emission(picture * _EmissionColor.rgb), 1.0);
             }
             ENDHLSL
         }

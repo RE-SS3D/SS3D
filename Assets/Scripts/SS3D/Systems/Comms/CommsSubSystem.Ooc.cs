@@ -142,6 +142,7 @@ namespace SS3D.Systems.Comms
             if (string.IsNullOrEmpty(ckey)) return;
 
             ServerRoleTypes role = GetRole(ckey);
+            if (ChatCommands.TryRun(text, ckey, role, answer => SendOocNotice(conn, OocChannel.Ooc, answer))) return;
             OocRefusal refusal = OocChatRules.CanPost(request.Channel, role, OocMuted, IsDead(conn, players), ReadsDeadChat(conn, players));
             if (refusal != OocRefusal.None)
             {
@@ -206,6 +207,8 @@ namespace SS3D.Systems.Comms
                 copy.Replay = true;
                 InstanceFinder.ServerManager.Broadcast(conn, copy);
             }
+
+            if (GetRole(ckey) >= ServerRoleTypes.Administrator && players.Bans?.Problem is { } problem) SendOocNotice(conn, OocChannel.Admin, problem);
         }
 
         private void SendLooc(NetworkConnection conn, string ckey, ServerRoleTypes role, string text)

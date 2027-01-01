@@ -28,6 +28,7 @@ Shader "SS3D/Station Backlit Ad"
         // StationFlat.hlsl's passes with this shader's own inputs (its custom-input contract).
         #define STATION_CUSTOM_INPUT
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "StationEmission.hlsl"
 
         TEXTURE2D(_MainTex);
         SAMPLER(sampler_MainTex);
@@ -110,7 +111,8 @@ Shader "SS3D/Station Backlit Ad"
 
                 float2 fromLamp = (input.uv - _LampArea.xy) / max(_LampArea.zw, 0.001);
                 half lamp = 1.0 - _Falloff * saturate(dot(fromLamp, fromLamp) * 0.5);
-                return half4(Station_Blurred(input.uv) * (_BaseColor.rgb + _EmissionColor.rgb * lamp), 1.0);
+                half3 picture = Station_Blurred(input.uv);
+                return half4(picture * _BaseColor.rgb + Station_Emission(picture * _EmissionColor.rgb * lamp), 1.0);
             }
             ENDHLSL
         }

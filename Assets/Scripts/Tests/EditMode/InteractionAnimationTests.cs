@@ -62,6 +62,9 @@ namespace SS3D.Tests.EditMode
         [TestCase(InteractionClip.PickUp, 0.85f, false, InteractionAnimation.Reach)]
         [TestCase(InteractionClip.HoldOut, 0.1f, false, InteractionAnimation.FloorPickup)]
         [TestCase(InteractionClip.HoldOut, 1.35f, false, InteractionAnimation.LockerTap)]
+        [TestCase(InteractionClip.IntoThigh, 1f, false, InteractionAnimation.IntoThigh)]
+        [TestCase(InteractionClip.Jab, 1.2f, false, InteractionAnimation.Jab)]
+        [TestCase(InteractionClip.Jab, 0.1f, false, InteractionAnimation.JabOnFloor)]
         [TestCase(InteractionClip.Shove, 1.1f, false, InteractionAnimation.Shove)]
         [TestCase(InteractionClip.Shove, 0.05f, false, InteractionAnimation.FloorPickup)]
         [TestCase(InteractionClip.PutDown, 0.02f, false, InteractionAnimation.FloorPutDown)]
@@ -109,6 +112,15 @@ namespace SS3D.Tests.EditMode
                 .FirstOrDefault(t => t != null);
             Assert.IsNotNull(type, typeName);
             Assert.AreEqual(expected, ((IInteraction)FormatterServices.GetUninitializedObject(type)).Clip, typeName);
+        }
+
+        [TestCase(InteractionAnimation.Jab, InteractionAnimation.LockerTap)]
+        [TestCase(InteractionAnimation.JabOnFloor, InteractionAnimation.FloorPickup)]
+        public void AJab_PlaysAsTheTakeItBorrows_AndLandsWhenThatDoes(int jab, int take)
+        {
+            Assert.AreEqual(InteractionAnimation.ActionName(take), InteractionAnimation.ActionName(jab));
+            Assert.AreEqual(InteractionAnimation.ContactSeconds(take), InteractionAnimation.ContactSeconds(jab));
+            Assert.AreEqual(InteractionAnimation.UsesReachIk(take), InteractionAnimation.UsesReachIk(jab));
         }
 
         [Test]

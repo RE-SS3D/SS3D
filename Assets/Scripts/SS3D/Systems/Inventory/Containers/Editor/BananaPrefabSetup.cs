@@ -13,7 +13,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     /// <c>Banana.fbx</c> and <c>BananaPeel.fbx</c>. Both copy the donk pocket, the plain food item. The banana is
     /// food (its <c>EdibleItemExtension</c>, set on the prefab, leaves the peel); the peel draws its mesh on a <c>Visual</c> child so <see cref="SquishVisual"/> can squash it
     /// without touching the networked root, and carries <see cref="Slippery"/> (cleaning.md §3). A rebuild keeps the poses
-    /// set in the Item Pose Editor. Runs from <see cref="InventoryContentPrefabRecipes"/>, before the size/weight recipe.
+    /// set in the animation viewer. Runs from <see cref="InventoryContentPrefabRecipes"/>, before the size/weight recipe.
     /// </summary>
     public static class BananaPrefabSetup
     {

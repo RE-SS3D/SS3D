@@ -1,43 +1,43 @@
 {
-  "generated_at": "2026-12-29T21:49:20.341543+00:00",
+  "generated_at": "2027-01-01T11:57:44.085176+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6246
+      "file_count": 6250
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
       "branch": "main",
-      "file_count": 2603
+      "file_count": 2612
     }
   },
   "summary": {
-    "in_game_files": 6246,
-    "ss3d_art_files": 2603,
-    "unique_assets": 8389,
-    "imported": 460,
-    "in_game_only": 5786,
-    "ss3d_art_only": 2143,
-    "available_for_import": 1926,
-    "artwork_only": 217
+    "in_game_files": 6250,
+    "ss3d_art_files": 2612,
+    "unique_assets": 8393,
+    "imported": 469,
+    "in_game_only": 5791,
+    "ss3d_art_only": 2133,
+    "available_for_import": 1917,
+    "artwork_only": 216
   },
   "categories": [
     {
       "path": "Animations",
       "in_game": 195,
       "ss3d_art": 32,
-      "imported": 0,
+      "imported": 3,
       "in_game_only": 195,
-      "ss3d_art_only": 32
+      "ss3d_art_only": 29
     },
     {
       "path": "Artwork",
       "in_game": 0,
       "ss3d_art": 217,
-      "imported": 0,
+      "imported": 1,
       "in_game_only": 0,
-      "ss3d_art_only": 217
+      "ss3d_art_only": 216
     },
     {
       "path": "Font",
@@ -73,27 +73,27 @@
     },
     {
       "path": "Models",
-      "in_game": 334,
-      "ss3d_art": 764,
-      "imported": 189,
-      "in_game_only": 145,
+      "in_game": 335,
+      "ss3d_art": 763,
+      "imported": 188,
+      "in_game_only": 147,
       "ss3d_art_only": 575
     },
     {
       "path": "Sound",
-      "in_game": 481,
+      "in_game": 484,
       "ss3d_art": 266,
       "imported": 95,
-      "in_game_only": 386,
+      "in_game_only": 389,
       "ss3d_art_only": 171
     },
     {
       "path": "Textures",
       "in_game": 236,
       "ss3d_art": 590,
-      "imported": 153,
+      "imported": 159,
       "in_game_only": 83,
-      "ss3d_art_only": 437
+      "ss3d_art_only": 431
     },
     {
       "path": "Videos",
@@ -165,9 +165,9 @@
       "path": "Animations/Characters/Humanoid/Locomotion",
       "in_game": 0,
       "ss3d_art": 5,
-      "imported": 0,
+      "imported": 3,
       "in_game_only": 0,
-      "ss3d_art_only": 5
+      "ss3d_art_only": 2
     },
     {
       "path": "Animations/Characters/Humanoid/Misc",
@@ -309,9 +309,9 @@
       "path": "Artwork/Banners/BorderedBanners",
       "in_game": 0,
       "ss3d_art": 13,
-      "imported": 0,
+      "imported": 1,
       "in_game_only": 0,
-      "ss3d_art_only": 13
+      "ss3d_art_only": 12
     },
     {
       "path": "Artwork/Banners/ClassicBanners",
@@ -1300,10 +1300,10 @@
     {
       "path": "Models/Entities/Humanoids/Human",
       "in_game": 2,
-      "ss3d_art": 2,
+      "ss3d_art": 3,
       "imported": 1,
       "in_game_only": 1,
-      "ss3d_art_only": 1
+      "ss3d_art_only": 2
     },
     {
       "path": "Models/Entities/Humanoids/Human/Hair/Facial",
@@ -1612,10 +1612,10 @@
     {
       "path": "Models/Items/Clothing",
       "in_game": 1,
-      "ss3d_art": 1,
+      "ss3d_art": 0,
       "imported": 0,
       "in_game_only": 1,
-      "ss3d_art_only": 1
+      "ss3d_art_only": 0
     },
     {
       "path": "Models/Items/Clothing/Atmos",
@@ -1632,14 +1632,6 @@
       "imported": 0,
       "in_game_only": 1,
       "ss3d_art_only": 0
-    },
-    {
-      "path": "Models/Items/Clothing/Headwear/Helmets",
-      "in_game": 0,
-      "ss3d_art": 1,
-      "imported": 0,
-      "in_game_only": 0,
-      "ss3d_art_only": 1
     },
     {
       "path": "Models/Items/Clothing/Jobs",
@@ -1675,10 +1667,10 @@
     },
     {
       "path": "Models/Items/Consumable/Chemical/Medications",
-      "in_game": 5,
+      "in_game": 6,
       "ss3d_art": 4,
       "imported": 1,
-      "in_game_only": 4,
+      "in_game_only": 5,
       "ss3d_art_only": 3
     },
     {
@@ -2132,10 +2124,10 @@
     {
       "path": "Models/Items/Weapons/Ranged/Physical/SMGs",
       "in_game": 0,
-      "ss3d_art": 8,
+      "ss3d_art": 9,
       "imported": 0,
       "in_game_only": 0,
-      "ss3d_art_only": 8
+      "ss3d_art_only": 9
     },
     {
       "path": "Models/Items/Weapons/Ranged/Physical/Shotguns",
@@ -2172,9 +2164,9 @@
     {
       "path": "Models/Structures/Doors",
       "in_game": 8,
-      "ss3d_art": 11,
-      "imported": 4,
-      "in_game_only": 4,
+      "ss3d_art": 10,
+      "imported": 3,
+      "in_game_only": 5,
       "ss3d_art_only": 7
     },
     {
@@ -2571,10 +2563,10 @@
     },
     {
       "path": "Sound/Items/Functional/TG",
-      "in_game": 4,
+      "in_game": 7,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 4,
+      "in_game_only": 7,
       "ss3d_art_only": 0
     },
     {
@@ -3565,9 +3557,9 @@
       "path": "Textures/World/VFX/Tracks/Footprints",
       "in_game": 0,
       "ss3d_art": 6,
-      "imported": 0,
+      "imported": 6,
       "in_game_only": 0,
-      "ss3d_art_only": 6
+      "ss3d_art_only": 0
     },
     {
       "path": "Textures/World/VFX/Tracks/Vehicle",
@@ -3595,15 +3587,15 @@
     }
   ],
   "extensions": {
-    "svg": 4266,
-    "png": 2269,
-    "blend": 579,
-    "fbx": 542,
-    "ogg": 417,
+    "svg": 4260,
+    "png": 2274,
+    "blend": 580,
+    "fbx": 546,
+    "ogg": 420,
     "wav": 207,
     "ttf": 31,
     "mp3": 28,
-    "ma": 16,
+    "ma": 13,
     "mp4": 12,
     "webm": 7,
     "jpg": 6,
@@ -4141,15 +4133,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "HumanCrawlProneSetDef.ma",
+      "name": "HumanCrawlProneSetDef.fbx",
       "stem": "humancrawlpronesetdef",
-      "extension": "ma",
+      "extension": "fbx",
       "category": "Animations/Characters/Humanoid/Locomotion",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Locomotion/HumanCrawlProneSetDef.ma",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Locomotion/HumanCrawlProneSetDef.ma",
       "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Locomotion/HumanCrawlProneSetDef.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "HumanCrouchSet.ma",
@@ -4174,26 +4166,26 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "HumanRunningSetDef.ma",
+      "name": "HumanRunningSetDef.fbx",
       "stem": "humanrunningsetdef",
-      "extension": "ma",
+      "extension": "fbx",
       "category": "Animations/Characters/Humanoid/Locomotion",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Locomotion/HumanRunningSetDef.ma",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Locomotion/HumanRunningSetDef.ma",
       "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Locomotion/HumanRunningSetDef.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "HumanWalkingSetDef.ma",
+      "name": "HumanWalkingSetDef.fbx",
       "stem": "humanwalkingsetdef",
-      "extension": "ma",
+      "extension": "fbx",
       "category": "Animations/Characters/Humanoid/Locomotion",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Animations/Characters/Humanoid/Locomotion/HumanWalkingSetDef.ma",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Animations/Characters/Humanoid/Locomotion/HumanWalkingSetDef.ma",
       "import_target_path": "Assets/Art/Animations/Characters/Humanoid/Locomotion/HumanWalkingSetDef.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "HumanBreathingDef.fbx",
@@ -6121,15 +6113,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Border.png",
+      "name": "Border.blend",
       "stem": "border",
-      "extension": "png",
+      "extension": "blend",
       "category": "Artwork/Banners/BorderedBanners",
       "in_game_path": null,
       "ss3d_art_path": "Artwork/Banners/BorderedBanners/Border.png",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Artwork/Banners/BorderedBanners/Border.png",
       "import_target_path": null,
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "SS3DBanner1.png",
@@ -71846,6 +71838,17 @@
       "status": "imported"
     },
     {
+      "name": "HumanOld.blend",
+      "stem": "humanold",
+      "extension": "blend",
+      "category": "Models/Entities/Humanoids/Human",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Models/Entities/Humanoids/Human/HumanOld.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Humanoids/Human/HumanOld.blend",
+      "import_target_path": "Assets/Art/Models/Entities/Humanoids/Human/HumanOld.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
       "name": "Amish.fbx",
       "stem": "amish",
       "extension": "fbx",
@@ -74695,17 +74698,6 @@
       "status": "in_game_only"
     },
     {
-      "name": "JumpsuitsFoldedTemporary.blend",
-      "stem": "jumpsuitsfoldedtemporary",
-      "extension": "blend",
-      "category": "Models/Items/Clothing",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Models/Items/Clothing/JumpsuitsFoldedTemporary.blend",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Clothing/JumpsuitsFoldedTemporary.blend",
-      "import_target_path": "Assets/Art/Models/Items/Clothing/JumpsuitsFoldedTemporary.fbx",
-      "status": "ss3d_art_only"
-    },
-    {
       "name": "AtmosHardsuit.fbx",
       "stem": "atmoshardsuit",
       "extension": "fbx",
@@ -74726,17 +74718,6 @@
       "github_url": null,
       "import_target_path": null,
       "status": "in_game_only"
-    },
-    {
-      "name": "HardHats.blend",
-      "stem": "hardhats",
-      "extension": "blend",
-      "category": "Models/Items/Clothing/Headwear/Helmets",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Models/Items/Clothing/Headwear/Helmets/HardHats.blend",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Clothing/Headwear/Helmets/HardHats.blend",
-      "import_target_path": "Assets/Art/Models/Items/Clothing/Headwear/Helmets/HardHats.fbx",
-      "status": "ss3d_art_only"
     },
     {
       "name": "Command.fbx",
@@ -74986,6 +74967,17 @@
       "extension": "fbx",
       "category": "Models/Items/Consumable/Chemical/Medications",
       "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Medications/EpinephrineMedipen.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "EpinephrineMedipenSpent.fbx",
+      "stem": "epinephrinemedipenspent",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Chemical/Medications",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Medications/EpinephrineMedipenSpent.fbx",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -79975,6 +79967,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "9mm SMG.blend",
+      "stem": "9mm smg",
+      "extension": "blend",
+      "category": "Models/Items/Weapons/Ranged/Physical/SMGs",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Models/Items/Weapons/Ranged/Physical/SMGs/9mm SMG.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Weapons/Ranged/Physical/SMGs/9mm SMG.blend",
+      "import_target_path": "Assets/Art/Models/Items/Weapons/Ranged/Physical/SMGs/9mm SMG.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
       "name": "KZSMG.blend",
       "stem": "kzsmg",
       "extension": "blend",
@@ -80398,10 +80401,10 @@
       "extension": "fbx",
       "category": "Models/Structures/Doors",
       "in_game_path": "Assets/Art/Models/Structures/Doors/SS13Airlocks.fbx",
-      "ss3d_art_path": "Assets/Models/Structures/Doors/SS13Airlocks.blend",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Doors/SS13Airlocks.blend",
-      "import_target_path": "Assets/Art/Models/Structures/Doors/SS13Airlocks.fbx",
-      "status": "imported"
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "StationAirlocks.blend",
@@ -84120,6 +84123,39 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Functional/FireSource/MatchesStrike.wav",
       "import_target_path": "Assets/Art/Sound/Items/Functional/FireSource/MatchesStrike.wav",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "CanOpen1.ogg",
+      "stem": "canopen1",
+      "extension": "ogg",
+      "category": "Sound/Items/Functional/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Functional/TG/CanOpen1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CanOpen2.ogg",
+      "stem": "canopen2",
+      "extension": "ogg",
+      "category": "Sound/Items/Functional/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Functional/TG/CanOpen2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CanOpen3.ogg",
+      "stem": "canopen3",
+      "extension": "ogg",
+      "category": "Sound/Items/Functional/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Functional/TG/CanOpen3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "Extinguish.ogg",
@@ -95705,70 +95741,70 @@
       "status": "in_game_only"
     },
     {
-      "name": "FootprintAlien.svg",
+      "name": "FootprintAlien.png",
       "stem": "footprintalien",
-      "extension": "svg",
+      "extension": "png",
       "category": "Textures/World/VFX/Tracks/Footprints",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Textures/World/VFX/Tracks/Footprints/FootprintAlien.svg",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Tracks/Footprints/FootprintAlien.svg",
       "import_target_path": "Assets/Art/Textures/World/VFX/Tracks/Footprints/FootprintAlien.svg",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "FootprintBean.svg",
+      "name": "FootprintBean.png",
       "stem": "footprintbean",
-      "extension": "svg",
+      "extension": "png",
       "category": "Textures/World/VFX/Tracks/Footprints",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Textures/World/VFX/Tracks/Footprints/FootprintBean.svg",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Tracks/Footprints/FootprintBean.svg",
       "import_target_path": "Assets/Art/Textures/World/VFX/Tracks/Footprints/FootprintBean.svg",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "FootprintBoot.svg",
+      "name": "FootprintBoot.png",
       "stem": "footprintboot",
-      "extension": "svg",
+      "extension": "png",
       "category": "Textures/World/VFX/Tracks/Footprints",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Textures/World/VFX/Tracks/Footprints/FootprintBoot.svg",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Tracks/Footprints/FootprintBoot.svg",
       "import_target_path": "Assets/Art/Textures/World/VFX/Tracks/Footprints/FootprintBoot.svg",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "FootprintHuman.svg",
+      "name": "FootprintHuman.png",
       "stem": "footprinthuman",
-      "extension": "svg",
+      "extension": "png",
       "category": "Textures/World/VFX/Tracks/Footprints",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Textures/World/VFX/Tracks/Footprints/FootprintHuman.svg",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Tracks/Footprints/FootprintHuman.svg",
       "import_target_path": "Assets/Art/Textures/World/VFX/Tracks/Footprints/FootprintHuman.svg",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "FootprintHuman2.svg",
+      "name": "FootprintHuman2.png",
       "stem": "footprinthuman2",
-      "extension": "svg",
+      "extension": "png",
       "category": "Textures/World/VFX/Tracks/Footprints",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Textures/World/VFX/Tracks/Footprints/FootprintHuman2.svg",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Tracks/Footprints/FootprintHuman2.svg",
       "import_target_path": "Assets/Art/Textures/World/VFX/Tracks/Footprints/FootprintHuman2.svg",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "FootprintShoe.svg",
+      "name": "FootprintShoe.png",
       "stem": "footprintshoe",
-      "extension": "svg",
+      "extension": "png",
       "category": "Textures/World/VFX/Tracks/Footprints",
       "in_game_path": null,
       "ss3d_art_path": "Assets/Textures/World/VFX/Tracks/Footprints/FootprintShoe.svg",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/World/VFX/Tracks/Footprints/FootprintShoe.svg",
       "import_target_path": "Assets/Art/Textures/World/VFX/Tracks/Footprints/FootprintShoe.svg",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "TireMarks.png",

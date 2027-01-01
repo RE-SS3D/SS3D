@@ -394,7 +394,7 @@ namespace EditorTests
                 Vector3 position = new(1.2f, 1.7f, 3.4f);
                 Quaternion rotation = Quaternion.Euler(-35f, 15f, 60f);
 
-                HandGrip local = ViewerItemPositioning.PoseIn(frame.transform, position, rotation);
+                HandGrip local = HeldItemPlacement.PoseIn(frame.transform, position, rotation);
 
                 Assert.That(Vector3.Distance(frame.transform.position + (frame.transform.rotation * local.Position), position), Is.LessThan(0.0001f));
                 Assert.That(Quaternion.Angle(frame.transform.rotation * local.RotationQuaternion, rotation), Is.LessThan(0.05f));
@@ -402,21 +402,6 @@ namespace EditorTests
             finally
             {
                 Object.DestroyImmediate(frame);
-            }
-        }
-
-        [Test]
-        public void HandGizmo_IsAPalmFingersAndThumbAroundTheWrist()
-        {
-            HandAxes axes = new(Vector3.forward, Vector3.down, Vector3.left);
-
-            var points = ViewerHandGizmo.Segments(Vector3.zero, Quaternion.identity, axes);
-
-            Assert.AreEqual(0, points.Count % 2, "Segments come in pairs.");
-            Assert.That(points.Count / 2, Is.EqualTo(14), "Palm quad (4), four two-part fingers (8), thumb and palm line (2).");
-            foreach (Vector3 point in points)
-            {
-                Assert.That(point.magnitude, Is.LessThan(0.2f), "The hand stays a hand's size round the wrist.");
             }
         }
 

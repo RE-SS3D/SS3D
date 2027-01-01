@@ -1,6 +1,7 @@
 using Coimbra.Services.Events;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Systems.Comms.Emotes;
 using SS3D.Systems.Comms.UI;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Events;
@@ -50,6 +51,8 @@ namespace SS3D.Systems.Comms
         private readonly ComposeTargets _composeTargets = new();
         private readonly LocalSpeechSpeakerLooks _speakerLooks = new();
         private readonly TypingReporter _typingReporter = new();
+        private readonly EmoteMenu _emoteMenu = new();
+        private EmoteBubbles _emoteBubbles;
         private TypingBubbles _typingBubbles;
         private Func<string, CommsChannel> _radioWord;
 
@@ -65,6 +68,7 @@ namespace SS3D.Systems.Comms
 #endif
 
             _listener = new LocalSpeechListener(_config);
+            _emoteBubbles = new EmoteBubbles(_config, _listener);
             _ranker = new CrowdCapRanker();
             _typingBubbles = new TypingBubbles(_config, _speakerLooks);
             _radioWord = ResolveRadioWord;
@@ -89,6 +93,7 @@ namespace SS3D.Systems.Comms
             if (_inputSubSystem != null)
             {
                 _inputSubSystem.OpenLocalSpeechCompose.performed += HandleOpenCompose;
+                _inputSubSystem.Emotes.performed += HandleEmoteKey;
             }
 
             EnsureOverlay();
@@ -108,7 +113,10 @@ namespace SS3D.Systems.Comms
             if (_inputSubSystem != null)
             {
                 _inputSubSystem.OpenLocalSpeechCompose.performed -= HandleOpenCompose;
+                _inputSubSystem.Emotes.performed -= HandleEmoteKey;
             }
+
+            _emoteMenu.Release();
 
             EndCompose(clearText: true);
             TearDownOverlay();
@@ -139,6 +147,9 @@ namespace SS3D.Systems.Comms
 
             BeginCompose(null);
         }
+
+        /// <summary>Z: the emote wheel (comms.md §5a).</summary>
+        private void HandleEmoteKey(InputAction.CallbackContext context) => _emoteMenu.Toggle(_localViewer);
 
         /// <summary>
         /// "Click to reply" on a direct message (comms.md §7): opens compose on admin help to the admins, or, with
@@ -242,6 +253,15 @@ namespace SS3D.Systems.Comms
             ooc = route.Ooc;
             oocHeader = string.IsNullOrEmpty(route.Target) ? null : "PM " + route.Target;
             isAnnouncement = route.Radio != null && route.Radio.Kind == CommsChannelKind.Announcement;
+            if (route.IsEmote)
+            {
+                // It stays in the room whatever radio is picked, and the box says so.
+                mode = SpeechMode.Emote;
+                channelHeader = null;
+                radioColour = null;
+                return;
+            }
+
             mode = isAnnouncement ? SpeechMode.Announcement
                 : ooc.HasValue || route.Radio != null ? SpeechMode.Speak
                 : _composeMode;
@@ -286,8 +306,8 @@ namespace SS3D.Systems.Comms
             }
 
             CommsSubSystem comms = _commsSubSystem != null ? _commsSubSystem : SubSystems.Get<CommsSubSystem>();
-            // /bug is a chat command handled with OOC, never spoken aloud.
-            if (comms != null && BugCommand.TryParse(text, out _))
+            // /bug, and a word of another system such as /vote, are handled with OOC, never spoken aloud.
+            if (comms != null && (BugCommand.TryParse(text, out _) || ChatCommands.IsCommand(text)))
             {
                 comms.SendOoc(OocChannel.Ooc, text);
                 EndCompose(clearText: true);
@@ -297,6 +317,14 @@ namespace SS3D.Systems.Comms
             // The route the draft's frame showed; the server checks who may use which channel.
             ComposeRoute route = _composeTargets.Route(text, _radioWord);
             string body = route.Body.Trim();
+            if (route.IsEmote)
+            {
+                // Closed first: *help opens the wheel, which is no use under a text box.
+                EndCompose(clearText: true);
+                _emoteMenu.Submit(body, _localViewer);
+                return;
+            }
+
             if (route.Ooc.HasValue)
             {
                 if (comms != null && body.Length > 0)
@@ -438,6 +466,16 @@ namespace SS3D.Systems.Comms
                 HeardTier = heard,
                 FromDots = landed,
             });
+        }
+
+        /// <summary>A body emoted: its line goes up if the local viewer sees or hears it (comms.md §5a).</summary>
+        internal void ShowEmote(Entity actor, EmoteDefinition emote, EmoteHow how)
+        {
+            if (actor != null && _emoteBubbles.TryRead(_localViewer, actor, emote, how, Time.time, out ActiveSpeech line))
+            {
+                SpeechStacks.Push(_activeSpeeches, actor, _config.MaxStackedMessagesPerSpeaker, line);
+                _nextRerankTime = 0f;
+            }
         }
 
         /// <summary>
@@ -584,8 +622,8 @@ namespace SS3D.Systems.Comms
                         continue;
                     }
 
-                    AudibilityTier tier = inReach
-                        ? LocalSpeechListener.Classify(distance, blocked, _config.RangeOf(entry.Mode))
+                    AudibilityTier tier = entry.Emote != null ? _emoteBubbles.TierOf(entry, _localViewer, speaker, inReach, distance, blocked)
+                        : inReach ? LocalSpeechListener.Classify(distance, blocked, _config.RangeOf(entry.Mode))
                         : AudibilityTier.Inaudible;
                     entry.CurrentTier = LocalSpeechListener.Settle(entry.HeardTier, tier);
                     stack[i] = entry;
@@ -654,7 +692,7 @@ namespace SS3D.Systems.Comms
                         bool isNewest = fromNewest == 0 && stackBias == 0;
                         int visualAge = fromNewest + stackBias;
 
-                        string displayText = LocalSpeechChipText.FormatDisplayText(entry.Text, entry.Mode, entry.GarbleSeed, entry.CurrentTier, speakerName, isNewest);
+                        string displayText = LocalSpeechChipText.FormatDisplayText(entry.Text, entry.Mode, entry.GarbleSeed, entry.CurrentTier, entry.Name ?? speakerName, isNewest);
                         float age = now - entry.StartTime;
                         float drift = age * _config.DriftPixelsPerSecond;
                         float stackLift = (visualAge + dotsLift) * _config.StackSpacingPixels;
@@ -671,7 +709,7 @@ namespace SS3D.Systems.Comms
                             entry.CurrentTier,
                             opacity,
                             visualAge,
-                            speakerDepartment,
+                            entry.IsUnnamed ? Department.None : speakerDepartment,
                             entry.FromDots ? TypingBubbles.Landed(age) : 1f);
                         shownCount++;
                     }
