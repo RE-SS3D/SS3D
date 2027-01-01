@@ -16,7 +16,8 @@ half3 Station_Emission(half3 emission)
     {
         half peak = Max3(emission.r, emission.g, emission.b);
         half gain = smoothstep(0.075h, 0.32h, peak) * boost;
-        emission += emission * (gain / max(0.24h, peak));
+        half3 share = emission / max(peak, 0.001h);
+        emission += emission * share * share * (gain / max(0.24h, peak));
     }
     return emission;
 }

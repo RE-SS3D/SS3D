@@ -109,6 +109,34 @@ namespace SS3D.Tests.EditMode
             Assert.That(bare.r, Is.LessThan(0.02f));
         }
 
+        [Test]
+        public void AGreenLamp_StaysGreenUnderTheGlow()
+        {
+            const string profile = "Assets/Settings/URP/VolumeProfiles/SS3D_GameplayVolumeProfile.asset";
+            const string lamp = "Assets/Content/WorldObjects/World/Materials/LampGreen.mat";
+            LookFrom(Vector3.back * 2f, Vector3.zero);
+            _camera.allowHDR = true;
+            _camera.GetComponent<UniversalAdditionalCameraData>().renderPostProcessing = true;
+            Volume volume = Track(new GameObject("Grading")).AddComponent<Volume>();
+            volume.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profile);
+            Box(Vector3.zero, Vector3.one * 0.5f, Color.black).sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(lamp);
+            Color shown = Patch(Render(), new Vector3(0.5f, 0.5f));
+            Assert.That(shown.g - shown.r, Is.GreaterThan(0.1f), "yellow means a low cell on an APC");
+        }
+
+        [Test]
+        public void NearlySpentPuddles_StillShowFlames()
+        {
+            LookFrom(new Vector3(0f, 16f, -3f), Vector3.zero);
+            Box(Vector3.down * 0.05f, new Vector3(30f, 0.1f, 30f), Color.black);
+            Vector3[] spots = new Vector3[81];
+            for (int i = 0; i < spots.Length; i++)
+                spots[i] = new Vector3((i % 9) - 4f, 0f, (i / 9) - 4f) * 1.2f;
+            Light(0.2f, 0.3f, spots);
+            int lit = LitPixels(Render());
+            Assert.That(lit, Is.GreaterThan(6000));
+        }
+
         private static void Call(MonoBehaviour target, string method) =>
             target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(target, null);
 
@@ -161,7 +189,9 @@ namespace SS3D.Tests.EditMode
             _created.Insert(0, source);
         }
 
-        private void Light(params Vector3[] spots)
+        private void Light(params Vector3[] spots) => Light(0.7f, 0.8f, spots);
+
+        private void Light(float reach, float strength, Vector3[] spots)
         {
             GameObject host = Track(new GameObject("Fire"));
             FlameBed bed = FlameBed.Create(host.transform, "Test fire", 0f);
@@ -169,7 +199,7 @@ namespace SS3D.Tests.EditMode
             {
                 bed.TryRestart(Vector3.zero, 0.2f);
                 foreach (Vector3 spot in spots)
-                    bed.Burn(spot, 0.7f, 0.8f);
+                    bed.Burn(spot, reach, strength);
                 bed.Show(Vector2.zero);
             }
 

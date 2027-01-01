@@ -55,11 +55,12 @@ Shader "SS3D/Combat/FlameBed"
                 return output;
             }
 
-            float Fire(float3 p, float t)
+            float Fire(float3 p, float t, float clearance)
             {
                 float2 bed = SAMPLE_TEXTURE2D_LOD(_Bed, sampler_Bed, p.xz / _Lean.w, 0).rg;
                 float fire = bed.r;
-                if (fire <= 0.06) return 0;
+                if (fire <= 0.02) return 0;
+                float strong = smoothstep(0.4, 0.7, fire);
 
                 // Up from what burns here: the floor, or the surface of deep liquid.
                 float y = p.y - _Lean.z - bed.g / fire * BED_RISE;
@@ -74,9 +75,9 @@ Shader "SS3D/Combat/FlameBed"
                     float3 sway = wave * (0.15 + 0.6 * h);
                     sway.xz -= _Lean.xy * h;
                     // Dense at the foot, torn into tongues above; weak fire and the noise's lows leave bare floor.
-                    float bar = 0.39 + 0.35 * h + 0.2 * (1 - fire) + 0.5 * (0.5 - broad.y);
+                    float bar = lerp(0.37, 0.39, strong) + lerp(0.36, 0.35, strong) * h + 0.2 * (1 - fire) + 0.5 * (0.5 - broad.y);
                     // In gas the flames share the room with the cloud, so they burn thinner.
-                    heat = (1 - h) * smoothstep(bar, bar + 0.175, Streaks(p, sway, t)) * smoothstep(0.06, 0.36, fire) * (_Cloud > 0 ? 0.42 : 0.65);
+                    heat = (1 - h) * smoothstep(bar, bar + lerp(0.2, 0.175, strong), Streaks(p, sway, t)) * saturate(fire * 4) * (_Cloud > 0 ? 0.42 : 0.65);
                 }
 
                 if (_Cloud > 0)
@@ -87,7 +88,7 @@ Shader "SS3D/Combat/FlameBed"
                     heat += _Cloud * smoothstep(0.35, 0.9, fire) * smoothstep(0.48, 0.85, roll) * saturate((BED_HEIGHT - y) * 2.5);
                 }
 
-                return heat;
+                return heat * lerp(1, saturate(clearance * 10.0), strong);
             }
 
             float2 Foot(float3 p)
@@ -138,7 +139,7 @@ Shader "SS3D/Combat/FlameBed"
                 float heat = 0;
                 [loop]
                 for (int i = 0; i < steps; i++, at += stride)
-                    heat += Fire(eye + ray * at, _Time.y) * saturate((scene - at) * 10.0);
+                    heat += Fire(eye + ray * at, _Time.y, scene - at);
                 return heat * stride * HEAT_PER_METRE + FloorGlow(eye, ray, scene, _Time.y);
             }
             ENDHLSL
