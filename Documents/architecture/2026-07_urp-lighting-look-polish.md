@@ -75,7 +75,7 @@ Prefer those over the brief 857-literal prefab numbers (wall-hug point + intensi
 - [x] Near-field limiter preserves partial shadow visibility
 - [ ] Visually accept the fixtures: one unshadowed spot each; tube intensity 5, range 6.2 m, 132° cone; bulb intensity 3.4, range 6.12 m, 179° cone
 - [ ] Spot angle/range without washing walls or leaking far into the next room
-- [ ] Visually accept the grade: no tonemapping, contrast −33, faint violet filter, split toning, bloom 1 / threshold 1 / scatter 0.164, vignette 0.122
+- [ ] Visually accept the grade: no tonemapping, contrast −33, faint violet filter, split toning, bloom 1 / threshold 1 / scatter 0.62, emission boost 1.65, vignette 0.122
 - [ ] Visually accept contact occlusion: CORTAO, per-tier settings in [rendering-quality-tiers](systems/rendering-quality-tiers.md); gameplay `LightOcclusion` 1
 - [ ] Floor specular vs prop `Palette` specular (keep characters `_SpecIntensity: 0`)
 - [ ] Give Emergency its reduced set (design §4): today both fixture prefabs are `EmergencyCapable`, so every fixture turns dim red

@@ -29,6 +29,7 @@ namespace SS3D.Rendering.URP
         private static readonly int BoxId = Shader.PropertyToID("_Box");
         private static readonly int LeanId = Shader.PropertyToID("_Lean");
         private static readonly int CloudId = Shader.PropertyToID("_Cloud");
+        private static readonly int SamplingId = Shader.PropertyToID("_Sampling");
         private static readonly int TopId = Shader.PropertyToID("_Top");
 
         private readonly float[] _aim = new float[Side * Side];
@@ -184,6 +185,9 @@ namespace SS3D.Rendering.URP
             transform.position = new Vector3((low.x + high.x) * 0.5f, _floorY + top * 0.5f, (low.y + high.y) * 0.5f);
             transform.localScale = new Vector3(high.x - low.x, top, high.y - low.y);
             _material.SetFloat(TopId, top);
+            _material.SetVector(SamplingId, QualitySettings.GetQualityLevel() == 0
+                ? new Vector4(4.5f, 4f, 24f, 0f)
+                : new Vector4(9f, 6f, 48f, 0f));
             _material.SetVector(BoxId, new Vector4(low.x, low.y, high.x, high.y));
             _material.SetVector(LeanId, new Vector4(lean.x, lean.y, _floorY, Tiles));
         }
