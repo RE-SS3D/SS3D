@@ -1,6 +1,7 @@
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Cargo.Bounties;
+using SS3D.Systems.Cargo.Market;
 using SS3D.Systems.Construction;
 using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Hunger;
@@ -72,9 +73,15 @@ namespace SS3D.Systems.Cargo
                 return;
             }
 
+            if (thing.TryGetComponent(out StockBlock block) && block.Material != null)
+            {
+                TrySell(thing, block.Material, block.PriceOn(market), block.Sheets, market, report, tag);
+                return;
+            }
+
             foreach (ExportRow row in catalog.Rows)
             {
-                if (TryPrice(thing, row, out float price, out int amount) && TrySell(thing, row, price, amount, market, report, tag))
+                if (TryPrice(thing, row, out float price, out int amount) && TrySell(thing, row, market.PriceOf(row, price), amount, market, report, tag))
                 {
                     return;
                 }

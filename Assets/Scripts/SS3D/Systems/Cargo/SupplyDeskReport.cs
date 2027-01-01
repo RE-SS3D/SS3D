@@ -130,6 +130,9 @@ namespace SS3D.Systems.Cargo
             /// <summary>A department's free order, which only the department takes back.</summary>
             public bool IsDepartments { get; set; }
 
+            /// <summary>It can't be taken out from here: a department's, or one from the materials market.</summary>
+            public bool IsFixed { get; set; }
+
             /// <summary>The console may add more of it.</summary>
             public bool TakesMore { get; set; }
 
@@ -143,6 +146,7 @@ namespace SS3D.Systems.Cargo
                 PaidBy = data.ReadString(),
                 Reason = data.ReadString(),
                 IsDepartments = data.ReadBoolean(),
+                IsFixed = data.ReadBoolean(),
                 TakesMore = data.ReadBoolean(),
             };
 
@@ -156,6 +160,7 @@ namespace SS3D.Systems.Cargo
                 data.Write(PaidBy);
                 data.Write(Reason);
                 data.Write(IsDepartments);
+                data.Write(IsFixed);
                 data.Write(TakesMore);
             }
         }

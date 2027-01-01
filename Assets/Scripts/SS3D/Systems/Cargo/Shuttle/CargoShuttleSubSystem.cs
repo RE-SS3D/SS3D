@@ -234,7 +234,8 @@ namespace SS3D.Systems.Cargo.Shuttle
         {
             if (this.RefuseOnClient()) return;
             CargoLedger ledger = CargoLedger.Shared;
-            CargoDispatch dispatch = ledger.Ship(RoundSeconds, Mathf.CeilToInt(_clock.SecondsLeft), _loader.Room);
+            CargoDispatch dispatch = ledger.Ship(RoundSeconds, Mathf.CeilToInt(_clock.SecondsLeft), _loader.Room,
+                ExportMarket.Shared.Materials);
             CargoCustomer.TellOf(dispatch);
             ServerBrings = dispatch.Shipped;
             _loader.Add(dispatch.Shipped, ledger.Rules);
@@ -367,6 +368,11 @@ namespace SS3D.Systems.Cargo.Shuttle
             if (SubSystems.TryGet(out RoundSubSystem rounds) && rounds.CurrentRoundState == RoundState.Ongoing)
             {
                 ServerMail.Tick(e.Seconds, System.DateTime.Now.DayOfWeek, () => MailAddressee.Living().Count);
+                if (_exports != null)
+                {
+                    ExportMarket.Shared.Sync(rounds.RoundId, e.Seconds, _exports.Rows);
+                    ExportMarket.Shared.Materials.Tick(e.Seconds);
+                }
             }
         }
 

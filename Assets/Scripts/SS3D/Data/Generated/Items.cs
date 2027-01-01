@@ -68,6 +68,7 @@ namespace SS3D.Data.Generated
         public const string BiosuitJanitor = "881083f216b5b844f820bb1422f72a65";
         public const string BiosuitJanitorHood = "f06ae1e942f5ab5408beab41f7d1258b";
         public const string Blender = "5a09b3e93f0022b468da150e3c4a78c6";
+        public const string BluespaceCrystalSheet = "deea24861e8cf1f2edc00a933e15d81f";
         public const string BluespaceMatterBin = "4cd802a1b3f35074e9a1900198bb8d94";
         public const string BoneloafBone = "94b1abb6ad1e9cf4ca6e947539701b2b";
         public const string BoneloafCooked = "79433ce826567494cbd3c345b2af6367";
@@ -166,6 +167,7 @@ namespace SS3D.Data.Generated
         public const string DeliveryChute = "fe9ad59f08d941644abcf5168ef88b16";
         public const string DestinationTagger = "2f5c3782e596b0a4e981f89c89725f33";
         public const string DetectivePDA = "15c1205573f857e383a3f70f5712de22";
+        public const string DiamondSheet = "4884d9e2cd612db3356356f6dbecd74e";
         public const string DinnerBooth = "85fa4c9b76b4b23458dcf24a745a1dfe";
         public const string DisposalBin = "23a169aefca62c4418b6efec13df595e";
         public const string DisposalConstruct = "b9397907f043e4947a499b39a8e7fc6e";
@@ -267,6 +269,7 @@ namespace SS3D.Data.Generated
         public const string GloveSyndicate = "61694d340b7f90adda425df08c72243a";
         public const string GloveYellow = "c189c5808bbbbb442aa5d17e3fc0a73d";
         public const string GogglesMeson = "40769ae118a5aa2a1969308e4cf94e00";
+        public const string GoldSheet = "9fd2c532e46e715f2c879e6e9c2cef2b";
         public const string GroundingRod = "e0c7624ca18998059948e63ce8f64d83";
         public const string Handcuffs = "03c20862053b4ed1bd6db8ca65192605";
         public const string HandLabeler = "00650d0c1a208ef44b5e17f0c4bf937a";
@@ -654,6 +657,7 @@ namespace SS3D.Data.Generated
         public const string ShoeWorkBoots = "4afde6296256106e6a85c6c5b574b6ca";
         public const string ShotgunShell = "3b1e1a732b53e794e8c9c4aa72b0da44";
         public const string ShotgunShellSpent = "13b6cb69f622a0846b97591259da85a2";
+        public const string SilverSheet = "345383e22135d8071ab3250c57f8eb5d";
         public const string Sink = "1e0936c2ffa28eb419deda61c5c1cb8a";
         public const string SleeperBed = "d27600b4734eb3a4284be037a2f9d02b";
         public const string SlotMachine = "9f028e95d4196b141acf363c01d24806";
@@ -704,6 +708,7 @@ namespace SS3D.Data.Generated
         public const string SteelWallReinforced = "abcc60752234e584d8d98c9dec03e7cc";
         public const string SteelWindow = "b9c224febb4233f4e912745553097652";
         public const string SteelWindowReinforced = "f2493b5478dd8e946ba98861f533362e";
+        public const string StockBlock = "e91782a3786cc1cc81d2882c250363da";
         public const string StunBaton = "97dce40f8d2611022992adb6518078e8";
         public const string Sunglasses = "9b9f6bd470226a74b903e74dbe9e423a";
         public const string SuperCapacitor = "5e9c65767feee7547a870be3a9567654";
@@ -752,6 +757,7 @@ namespace SS3D.Data.Generated
         public const string TileReinforced = "df4cf328d472de046bcbc073cbda2868";
         public const string TileWhite = "61201f10ccc2856459a9de99d9cdc52e";
         public const string TileWood = "49f2097d4710d114a89821d9164dfce2";
+        public const string TitaniumSheet = "130be1afde6ce916b066c37d2169282b";
         public const string TonerCartridge = "f35e540c188707b4daf41144b129da1a";
         public const string Toolbelt = "40d904629802fc942860ce878e78efef";
         public const string ToolboxBlue = "264ea51d92067c14ebc6633999afac78";
@@ -762,6 +768,7 @@ namespace SS3D.Data.Generated
         public const string TruckerCap = "1ef3c21a685ec2d4e9f0876719839d5f";
         public const string UltraHighPowerMicroLaser = "073b0e853979abb40b9aa2051e5d62c3";
         public const string UniversalScanner = "d554a82b48d006e4fabf53e0987d1ead";
+        public const string UraniumSheet = "0360088ca16d9f141e2a3a21f5693a51";
         public const string VendorBoozeOMat = "e31af400055fca7489e323f48bb7364c";
         public const string VendorGetmore = "ed0e0599d044856458bfb9c2ccf24682";
         public const string VendorHotDrinks = "b7976a98a25be4543ba45f1d5e26c072";

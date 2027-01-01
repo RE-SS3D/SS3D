@@ -104,6 +104,12 @@ namespace SS3D.Systems.ActionMessages
         public const string MailNotYours = "action.mail_not_yours";
         public const string CashNoAccount = "action.cash_no_account";
         public const string CashNoCard = "action.cash_no_card";
+        public const string MarketNoPower = "action.market_no_power";
+        public const string MarketAlloy = "action.market_alloy";
+        public const string MarketWorthless = "action.market_worthless";
+        public const string MarketBlock = "action.market_block";
+        public const string StockTurning = "action.stock_turning";
+        public const string StockLiquid = "action.stock_liquid";
         public const string DisposalTaggerHung = "action.disposal_tagger_hung";
         public const string DisposalTaggerTaken = "action.disposal_tagger_taken";
         public const string DisposalTaggerThere = "action.disposal_tagger_there";
@@ -403,6 +409,12 @@ namespace SS3D.Systems.ActionMessages
             { MailNotYours, "You can't open somebody else's mail! That's illegal!" },
             { CashNoAccount, "There is no bank account behind that card." },
             { CashNoCard, "There is no ID card in it to pay the money to." },
+            { MarketNoPower, "It has no power!" },
+            { MarketAlloy, "Alloy sheets are not allowed on the market." },
+            { MarketWorthless, "The materials in that stack are worthless." },
+            { MarketBlock, "You have created a stock block worth {0} credits! Sell it before it becomes liquid!" },
+            { StockTurning, "The {1} is starting to become liquid!" },
+            { StockLiquid, "The {1} becomes liquid!" },
             { DisposalTaggerHung, "{0} snaps a destination tagger onto the disposal unit." },
             { DisposalTaggerTaken, "{0} unhooks the destination tagger from the disposal unit." },
             { DisposalTaggerThere, "It already has a tagger." },

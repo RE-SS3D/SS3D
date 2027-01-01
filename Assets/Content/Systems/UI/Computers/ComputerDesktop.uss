@@ -161,7 +161,7 @@
 .pda-install__end > .pda-push { height: 28px; min-width: 150px; margin: 2px 0 2px 12px; }
 
 /* ── Shops, and the bounty terminal: a program that fills its window, with a column at its right ── */
-.pda--mouse .pda-window--orders, .pda--mouse .pda-window--department-orders, .pda--mouse .pda-window--bounties { margin: 4px; }
+.pda--mouse .pda-window--orders, .pda--mouse .pda-window--department-orders, .pda--mouse .pda-window--materials-market, .pda--mouse .pda-window--bounties { margin: 4px; }
 .pda-program.pda-shop { padding: 0; }
 .pda-shop__top { flex-direction: row; align-items: center; flex-shrink: 0; height: 62px; padding: 0 12px; border-bottom-width: 1px; border-bottom-color: var(--pda-line); background-color: var(--pda-field); }
 .pda-shop__send { flex-shrink: 0; }
@@ -280,6 +280,19 @@
 .pda .pda-orders__state.is-on { color: var(--pda-ink); }
 .pda .pda-orders__state.is-off { color: var(--pda-dim); }
 .pda--mouse .pda-side__row > .pda-orders__cancel { flex-shrink: 0; height: 26px; min-width: 76px; margin-left: 8px; padding: 0 8px; }
+
+/* ── The materials market ── */
+.pda-trade { flex-direction: row; align-items: center; flex-shrink: 0; min-height: 54px; padding: 4px 8px 4px 14px; border-bottom-width: 1px; border-bottom-color: var(--pda-line); }
+.pda-trade__words { flex-grow: 1; flex-basis: 0; }
+.pda-trade__trend { flex-shrink: 0; width: 22px; height: 22px; margin: 0 8px; }
+.pda-trade__trend.is-up { -unity-background-image-tint-color: var(--pda-ok); }
+.pda-trade__trend.is-down { -unity-background-image-tint-color: var(--pda-danger); }
+.pda-trade__trend.is-flat { -unity-background-image-tint-color: var(--pda-dim); }
+.pda-trade__price { flex-shrink: 0; width: 112px; }
+.pda .pda-trade__now { font-size: var(--pda-type-title); }
+.pda--mouse .pda-trade__buy { flex-shrink: 0; width: 46px; min-width: 0; height: 32px; margin-left: 4px; padding: 0; }
+.pda-trade__order { flex-grow: 3; flex-basis: 0; }
+.pda-trade__news { flex-grow: 2; flex-basis: 0; border-top-width: 1px; border-top-color: var(--pda-line); }
 
 /* ── The crew's requests, and the ledger ── */
 .pda-ask { flex-direction: row; align-items: center; flex-shrink: 0; padding: 7px 10px 7px 14px; border-bottom-width: 1px; border-bottom-color: var(--pda-line); }

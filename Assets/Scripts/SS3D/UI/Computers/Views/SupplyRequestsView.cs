@@ -208,7 +208,7 @@ namespace SS3D.UI.Computers.Views
             foreach (SupplyDeskReport.Line line in Desk.Cart)
             {
                 AddLine(page, line, line.PaidBy.Length > 0 ? $"{line.By}, {line.PaidBy}" : line.By);
-                if (!line.IsDepartments)
+                if (!line.IsFixed)
                 {
                     VisualElement ends = ComputerParts.Box("pda-ends", "pda-ends--row");
                     ComputerTap remove = ComputerParts.AskingPush("Take out", "Sure?", () => Send(SupplyRequestsApp.SetAmount, line.Id, "0"));

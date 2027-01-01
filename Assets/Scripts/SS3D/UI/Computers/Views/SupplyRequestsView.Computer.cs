@@ -396,7 +396,7 @@ namespace SS3D.UI.Computers.Views
         private void FillShipment(ComputerPane pane)
         {
             ComputerTap clear = null;
-            if (Desk.Cart.Exists(line => !line.IsDepartments))
+            if (Desk.Cart.Exists(line => !line.IsFixed))
             {
                 clear = ComputerParts.AskingPush("Clear", "Sure?", () => Send(SupplyRequestsApp.ClearCart));
             }
@@ -438,7 +438,7 @@ namespace SS3D.UI.Computers.Views
             row.Add(ComputerParts.Text(line.IsDepartments ? "Free" : ShopParts.Credits(line.Price * line.Amount), "pda-side__dim"));
             VisualElement steps = ComputerParts.Box("pda-side__steps");
             row.Add(steps);
-            if (!line.IsDepartments)
+            if (!line.IsFixed)
             {
                 ComputerTap less = IconPush("minus", () => Step(line.Id, -1));
                 less.SetEnabled(line.Id != 0);
@@ -555,7 +555,7 @@ namespace SS3D.UI.Computers.Views
             if (Desk != null)
             {
                 string paidBy = forDepartment ? CargoOrderLines.BudgetOf(_supply.Department) : string.Empty;
-                SupplyDeskReport.Line line = Desk.Cart.Find(line => !line.IsDepartments && line.PaidBy == paidBy && line.Name == pack.Name && line.By == _supply.Card
+                SupplyDeskReport.Line line = Desk.Cart.Find(line => !line.IsFixed && line.PaidBy == paidBy && line.Name == pack.Name && line.By == _supply.Card
                     && line.Price == pack.Price && line.Reason.Length == 0);
                 if (line != null)
                 {

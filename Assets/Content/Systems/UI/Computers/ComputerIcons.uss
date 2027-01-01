@@ -29,6 +29,8 @@
 .pda-icon--shut-down { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Moon.png"); }
 .pda-icon--signal { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Wifi.png"); }
 .pda-icon--theme { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ColorSwatch.png"); }
+.pda-icon--trend-down { background-image: url("project://database/Assets/Art/Icons/Heroicons/Solid/TrendingDown.png"); }
+.pda-icon--trend-up { background-image: url("project://database/Assets/Art/Icons/Heroicons/Solid/TrendingUp.png"); }
 .pda-icon--user { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/User.png"); }
 .pda-icon--warning { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Exclamation.png"); }
 .pda-icon--wired { background-image: url("project://database/Assets/Art/Icons/Pda/NetworkWired.svg"); }

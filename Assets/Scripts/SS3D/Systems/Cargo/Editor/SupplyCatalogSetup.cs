@@ -76,11 +76,6 @@ namespace SS3D.Systems.Cargo.Editor
                     "Three pairs of insulated gloves. The backbone of modern society, barely ever ordered for actual engineering.",
                     AccessLevel.None, AccessLevel.Engineering, 0,
                     ("GloveInsulated", 3)),
-                // What these sheets cost at /tg/'s materials market, which the game doesn't have, with its 200 for the crate.
-                Pack("engineering-materials", Engineering, "Construction materials", 800, SupplyCrateStyle.Plain,
-                    "Forty steel sheets and eighty glass sheets.",
-                    AccessLevel.None, AccessLevel.None, 0,
-                    ("SteelSheet", 4), ("GlassSheet", 4)),
                 Pack("engineering-fuel", Engineering, "Generator fuel", 2200, SupplyCrateStyle.Electrical,
                     "Ten plasma sheets for the portable generators.",
                     AccessLevel.None, AccessLevel.None, 0,

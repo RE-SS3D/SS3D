@@ -115,6 +115,9 @@ namespace SS3D.Systems.Cargo
         /// <summary>The goodies this is made of (<see cref="Together"/>), which are packed one after the other; empty for a pack of its own.</summary>
         public IReadOnlyList<SupplyPack> Goodies { get; private set; } = System.Array.Empty<SupplyPack>();
 
+        /// <summary>Each of <see cref="Contents"/> is one piece of a stack, even of what comes ten to the stack.</summary>
+        public bool IsByPiece { get; private set; }
+
         /// <summary>The <see cref="SS3D.Systems.Npc.NpcCatalog"/> id of what is delivered beside the crate, alive; empty for nothing.</summary>
         public string Creature => _creature ?? string.Empty;
 
@@ -159,6 +162,23 @@ namespace SS3D.Systems.Cargo
                 _picks = picks,
                 _fillsBoxes = fillsBoxes,
             };
+        }
+
+        /// <summary>What an order from the materials market brings, sheet by sheet.</summary>
+        public static SupplyPack OfSheets(CargoOrder order)
+        {
+            List<ObjectAssetReference> contents = new();
+            foreach (SheetOrder line in order.Sheets)
+            {
+                for (int i = 0; i < line.Amount; i++)
+                {
+                    contents.Add(line.Material.Sheet);
+                }
+            }
+
+            SupplyPack sheets = Create(order.PackId, "Materials", order.PackName, order.Cost, contents);
+            sheets.IsByPiece = true;
+            return sheets;
         }
 
         /// <summary>Everything one buyer's goodies hold, to pack together.</summary>

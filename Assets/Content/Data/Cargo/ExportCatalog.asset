@@ -30,6 +30,9 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 046b031b89081944285bdffb19577fd2, type: 2}
     - {fileID: 11400000, guid: 4c249ae8c7670f3338bf4fb6d1739c5a, type: 2}
     - {fileID: 11400000, guid: 7574c582fc1c0acd6bc8c10057d6f249, type: 2}
+    _sheet: {fileID: 11400000, guid: 8cfc0ba9b0715224ca017ad6ddfbd66b, type: 2}
+    _stock: 5000
+    _lowest: 0
   - _id: glass
     _name: glass sheets
     _measure: 3
@@ -40,6 +43,81 @@ MonoBehaviour:
     _goods:
     - {fileID: 11400000, guid: 3c8e8f4d958f81744a729dc344342955, type: 2}
     - {fileID: 11400000, guid: e8b9b8395d0c7624aa218df1abb9e29d, type: 2}
+    _sheet: {fileID: 11400000, guid: 3c8e8f4d958f81744a729dc344342955, type: 2}
+    _stock: 5000
+    _lowest: 0
+  - _id: silver
+    _name: silver sheets
+    _measure: 1
+    _price: 50
+    _contentsPrice: 0
+    _drop: 0.004
+    _recoverySeconds: 480
+    _goods:
+    - {fileID: 11400000, guid: b9a383b26bc516961e2e6cdb15a7daec, type: 2}
+    _sheet: {fileID: 11400000, guid: b9a383b26bc516961e2e6cdb15a7daec, type: 2}
+    _stock: 1000
+    _lowest: 25
+  - _id: gold
+    _name: gold sheets
+    _measure: 1
+    _price: 125
+    _contentsPrice: 0
+    _drop: 0.004
+    _recoverySeconds: 480
+    _goods:
+    - {fileID: 11400000, guid: 318593dd04152d667cc835e87435f228, type: 2}
+    _sheet: {fileID: 11400000, guid: 318593dd04152d667cc835e87435f228, type: 2}
+    _stock: 200
+    _lowest: 62
+  - _id: titanium
+    _name: titanium sheets
+    _measure: 1
+    _price: 125
+    _contentsPrice: 0
+    _drop: 0.004
+    _recoverySeconds: 480
+    _goods:
+    - {fileID: 11400000, guid: ef044b34ec5651ab82645a4caa486f1e, type: 2}
+    _sheet: {fileID: 11400000, guid: ef044b34ec5651ab82645a4caa486f1e, type: 2}
+    _stock: 1000
+    _lowest: 62
+  - _id: uranium
+    _name: uranium sheets
+    _measure: 1
+    _price: 100
+    _contentsPrice: 0
+    _drop: 0.004
+    _recoverySeconds: 480
+    _goods:
+    - {fileID: 11400000, guid: a9407587393d25cf22ba979588e56e03, type: 2}
+    _sheet: {fileID: 11400000, guid: a9407587393d25cf22ba979588e56e03, type: 2}
+    _stock: 200
+    _lowest: 50
+  - _id: bluespace
+    _name: bluespace crystals
+    _measure: 1
+    _price: 300
+    _contentsPrice: 0
+    _drop: 0.004
+    _recoverySeconds: 480
+    _goods:
+    - {fileID: 11400000, guid: e068cf032996845182219a40c817415d, type: 2}
+    _sheet: {fileID: 11400000, guid: e068cf032996845182219a40c817415d, type: 2}
+    _stock: 50
+    _lowest: 150
+  - _id: diamond
+    _name: diamonds
+    _measure: 1
+    _price: 500
+    _contentsPrice: 0
+    _drop: 0.004
+    _recoverySeconds: 480
+    _goods:
+    - {fileID: 11400000, guid: be354369c4c25e978515f3f9c0c2fa98, type: 2}
+    _sheet: {fileID: 11400000, guid: be354369c4c25e978515f3f9c0c2fa98, type: 2}
+    _stock: 50
+    _lowest: 250
   - _id: plasma
     _name: plasma sheets
     _measure: 4

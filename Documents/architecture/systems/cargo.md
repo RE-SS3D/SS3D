@@ -49,6 +49,12 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md).
 - `BountyPad.cs`, `BountyShipment.cs`: what stands on the pad and what of it a bounty wants. `BountyCube.cs`: the reward; `ExportAppraiser` asks it for its price and cuts before the price table.
 - The pad and the cube are stand-ins built by `Systems/Cargo/Editor/BountySetup.cs` (`BountySetup.SetupAll`), which also seeds the table once.
 
+**The materials market (cargo.md §7b).** `Assets/Scripts/SS3D/Systems/Cargo/Market/`:
+- `MaterialsMarket.cs`: the rules, plain C#: trends, events, news, and what a purchase or sale does to a price. The station's is `ExportMarket.Shared.Materials`, opened by `ExportMarket.Sync` and ticked by `CargoShuttleSubSystem` once the round runs. What is traded, its first price, stock and lowest price are on the rows of `ExportCatalog.asset` (`ExportRow.IsTraded`); `ExportMarket.PriceOf` gives the price the appraiser uses.
+- `CargoLedger.Materials.cs` (in the folder above): the one open order of each buyer (`CargoOrder.Sheets`), settled against the market when it ships (`TrySettleSheets`). `SupplyPack.OfSheets` makes the pack the shuttle loads.
+- `MarketTerminal.cs`, on `StationComputer.prefab`: the mapper's *Market terminal* setting, and using sheets on it. `MaterialsMarketApp.cs`, `MaterialsMarketReport.cs` and `UI/Computers/Views/MaterialsMarketView.cs`: its app.
+- `StockBlock.cs`: the item, which `ExportAppraiser` asks for its price. It and the six new sheets are the steel sheet's model in other colours.
+
 **The jobs.** Cargo Technician and Quartermaster ([gamemodes-roles-traits](gamemodes-roles-traits.md)). The `disposaltest` station has a small bay and a Quartermaster's office to try them in, with a photocopier and a hand labeler ([paper](paper.md)). South of the hall is one open room with Security's, Engineering's, Medical's, Science's and Service's computers. Its floor is five rooms without walls between them, so each department's crates open on its own colour only. A delivery chute in the bay sends a wrapped, tagged crate to the outlet beside its department's computer ([disposal](disposal.md)): Security, Engineering, Medbay, Research and Bar are the tags; the rest comes out at the room's east end.
 
 ## Start here
@@ -82,7 +88,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md).
 - `Assets/Scripts/SS3D/Systems/Cargo/SupplyCrateSpawner.cs`: stands a crate on a tile of any map, one to a tile and never on a player (`IsFree`, `ServerStand`). A pack's furniture (an emitter, the janitorial cart) is not spawned until the lid comes off: `SupplyCrate.Furniture` keeps it, `ServerOpen` stands it on free tiles around the crate with its bolts undone (`ServerStandBeside`), and `ExportAppraiser` prices it while it is still packed.
 - **Selling**, all in `Assets/Scripts/SS3D/Systems/Cargo/`:
   - `ExportCatalog.cs` and `Assets/Content/Data/Cargo/ExportCatalog.asset`: the price table. A row has a price, how it counts (`ExportMeasure`: each, by the piece, by whole sheets of a material, a tank's fill, food, crates), how much each sale takes off and how long it takes to recover. The first row that pays for a thing buys it. `ExportCatalogSetup` only seeds it when it is missing.
-  - `ExportMarket.cs`: how far each price has fallen this round, worked out from the round clock when asked. `Copy()` is for quotes.
+  - `ExportMarket.cs`: how far each price has fallen this round, worked out from the round clock when asked, and the materials market. `Copy()` is for quotes.
   - `ExportAppraiser.cs`: what a thing and everything in it sells for (an `ExportReport`), used by both the sale and the scanner, so they agree.
   - `ExportSale.cs`: sells a list of goods, grades the slips among them, pays the barcodes and removes everything. `MaySend` says what may never leave.
   - `UniversalScanner.cs`: the hand tool, an `IAimedTool` and `IAimMarker` like the light replacer. Aimed, its scan outranks every other click; carried, it comes last. Its raised hold is the security pistol's, moved onto its handle, in `HeldItemPoses.asset`. Its barcode is `ISaleTagged` ([disposal](disposal.md)) on `Parcel` and `FurnitureParcel`; the cut goes to the account through `EconomySubSystem.ServerCredit` ([economy](economy.md)).

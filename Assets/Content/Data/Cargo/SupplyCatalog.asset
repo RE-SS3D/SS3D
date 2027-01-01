@@ -159,29 +159,6 @@ MonoBehaviour:
     _coupons: 0
     _crateStyle: 2
     _secure: 0
-  - _id: engineering-materials
-    _category: Engineering
-    _department: 3
-    _name: Construction materials
-    _cost: 800
-    _description: Forty steel sheets and eighty glass sheets.
-    _contents:
-    - {fileID: 11400000, guid: 8cfc0ba9b0715224ca017ad6ddfbd66b, type: 2}
-    - {fileID: 11400000, guid: 8cfc0ba9b0715224ca017ad6ddfbd66b, type: 2}
-    - {fileID: 11400000, guid: 8cfc0ba9b0715224ca017ad6ddfbd66b, type: 2}
-    - {fileID: 11400000, guid: 8cfc0ba9b0715224ca017ad6ddfbd66b, type: 2}
-    - {fileID: 11400000, guid: 3c8e8f4d958f81744a729dc344342955, type: 2}
-    - {fileID: 11400000, guid: 3c8e8f4d958f81744a729dc344342955, type: 2}
-    - {fileID: 11400000, guid: 3c8e8f4d958f81744a729dc344342955, type: 2}
-    - {fileID: 11400000, guid: 3c8e8f4d958f81744a729dc344342955, type: 2}
-    _picks: 0
-    _creature: 
-    _lockAccessBits: 0
-    _buyAccessBits: 0
-    _goody: 0
-    _coupons: 0
-    _crateStyle: 0
-    _secure: 0
   - _id: engineering-fuel
     _category: Engineering
     _department: 3

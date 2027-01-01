@@ -48,8 +48,15 @@ namespace SS3D.Systems.Cargo.Editor
         private static IEnumerable<ExportRow> Rows() => new ExportRow[]
         {
             Row("steel", "steel sheets", ExportMeasure.Steel, 5f, SheetDrop, "SteelSheet", "SteelRod", "FloorTile", "FloorTileBar",
-                "FloorTileGreyDark", "FloorTileKitchen", "FloorTileLight", "FloorTilePlating", "FloorTileWhite"),
-            Row("glass", "glass sheets", ExportMeasure.Glass, 5f, SheetDrop, "GlassSheet", "GlassShard"),
+                "FloorTileGreyDark", "FloorTileKitchen", "FloorTileLight", "FloorTilePlating", "FloorTileWhite")
+                .Traded(CargoRecipeKit.LoadReference("SteelSheet"), 5000, 0),
+            Row("glass", "glass sheets", ExportMeasure.Glass, 5f, SheetDrop, "GlassSheet", "GlassShard").Traded(CargoRecipeKit.LoadReference("GlassSheet"), 5000, 0),
+            Row("silver", "silver sheets", ExportMeasure.Piece, 50f, SheetDrop, "SilverSheet").Traded(CargoRecipeKit.LoadReference("SilverSheet"), 1000, 25),
+            Row("gold", "gold sheets", ExportMeasure.Piece, 125f, SheetDrop, "GoldSheet").Traded(CargoRecipeKit.LoadReference("GoldSheet"), 200, 62),
+            Row("titanium", "titanium sheets", ExportMeasure.Piece, 125f, SheetDrop, "TitaniumSheet").Traded(CargoRecipeKit.LoadReference("TitaniumSheet"), 1000, 62),
+            Row("uranium", "uranium sheets", ExportMeasure.Piece, 100f, SheetDrop, "UraniumSheet").Traded(CargoRecipeKit.LoadReference("UraniumSheet"), 200, 50),
+            Row("bluespace", "bluespace crystals", ExportMeasure.Piece, 300f, SheetDrop, "BluespaceCrystalSheet").Traded(CargoRecipeKit.LoadReference("BluespaceCrystalSheet"), 50, 150),
+            Row("diamond", "diamonds", ExportMeasure.Piece, 500f, SheetDrop, "DiamondSheet").Traded(CargoRecipeKit.LoadReference("DiamondSheet"), 50, 250),
             Row("plasma", "plasma sheets", ExportMeasure.Plasma, 80f, Steady, "PlasmaSheet"),
             Row("plasteel", "reinforced steel sheets", ExportMeasure.Piece, 82f, "SteelReinforcedSheet"),
             Row("reinforced-glass", "reinforced glass sheets", ExportMeasure.Piece, 4f, "GlassReinforcedSheet"),

@@ -161,7 +161,8 @@ namespace SS3D.Systems.Cargo.Shuttle
             _letters = MailPost.ServerPost(_mailCrate, _addressees) != null ? _letters - 1 : 0;
         }
 
-        private static SupplyPack PackOf(CargoOrder order, SupplyCatalog catalog) => catalog.At(catalog.IndexOf(order.PackId));
+        private static SupplyPack PackOf(CargoOrder order, SupplyCatalog catalog) =>
+            order.IsSheets ? SupplyPack.OfSheets(order) : catalog.At(catalog.IndexOf(order.PackId));
 
         private bool TryLoad(CargoOrder[] orders, List<SupplyPack> packs, Vector3 tile)
         {

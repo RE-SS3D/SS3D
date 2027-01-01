@@ -2481,6 +2481,55 @@
             "EnDescription": "Solid plasma pressed into a sheet. Portable generators burn it for power."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/SilverSheet.asset",
+            "NameKey": "items.materials.silver_sheet.name",
+            "DescriptionKey": "items.materials.silver_sheet.desc",
+            "EnName": "Silver Sheet",
+            "EnDescription": "Silver pressed into a sheet. Electronics and medicine are full of it."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/GoldSheet.asset",
+            "NameKey": "items.materials.gold_sheet.name",
+            "DescriptionKey": "items.materials.gold_sheet.desc",
+            "EnName": "Gold Sheet",
+            "EnDescription": "Gold pressed into a sheet. It conducts well and it is worth more than you are."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/TitaniumSheet.asset",
+            "NameKey": "items.materials.titanium_sheet.name",
+            "DescriptionKey": "items.materials.titanium_sheet.desc",
+            "EnName": "Titanium Sheet",
+            "EnDescription": "Titanium pressed into a sheet. It is light, and it takes a shuttle to dent it."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/UraniumSheet.asset",
+            "NameKey": "items.materials.uranium_sheet.name",
+            "DescriptionKey": "items.materials.uranium_sheet.desc",
+            "EnName": "Uranium Sheet",
+            "EnDescription": "Uranium pressed into a sheet. It is warm to the touch."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/BluespaceCrystalSheet.asset",
+            "NameKey": "items.materials.bluespace_crystal.name",
+            "DescriptionKey": "items.materials.bluespace_crystal.desc",
+            "EnName": "Bluespace Crystal",
+            "EnDescription": "Bluespace crystal pressed into a sheet. It is not quite where it seems to be."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/DiamondSheet.asset",
+            "NameKey": "items.materials.diamond_sheet.name",
+            "DescriptionKey": "items.materials.diamond_sheet.desc",
+            "EnName": "Diamond",
+            "EnDescription": "Diamond pressed into a sheet. Nothing scratches it."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/StockBlock.asset",
+            "NameKey": "items.materials.stock_block.name",
+            "DescriptionKey": "items.materials.stock_block.desc",
+            "EnName": "Stock Block",
+            "EnDescription": "A block of stock. It's worth a certain amount of money, based on a sale on the materials market. Ship it on the cargo shuttle to claim your money."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/SteelReinforcedSheet.asset",
             "NameKey": "items.materials.steel_reinforced_sheet.name",
             "DescriptionKey": "items.materials.steel_reinforced_sheet.desc",

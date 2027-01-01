@@ -85,6 +85,11 @@ namespace SS3D.Systems.Cargo
         NoDock,
         ShuttleOnItsWay,
         DepartmentsOwn,
+        MarketsOwn,
+        MarketClosed,
+        NotInStock,
+        TooManySheets,
+        NoFunds,
     }
 
     public sealed class CargoOrder
@@ -132,6 +137,11 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>Round time the shuttle brings it; meaningful once shipped.</summary>
         public int DueAtSeconds;
+
+        /// <summary>What it brings from the materials market (<see cref="CargoLedger.TryOrderSheets"/>); empty for a pack from the catalog.</summary>
+        public List<SheetOrder> Sheets = new();
+
+        public bool IsSheets => PackId == CargoLedger.MaterialsPackId;
     }
 
     public sealed class CargoLedgerEntry
@@ -407,6 +417,11 @@ namespace SS3D.Systems.Cargo
             CargoRefusal.NoDock => "There is no free airlock near this console for the supply shuttle to dock at.",
             CargoRefusal.ShuttleOnItsWay => "The supply shuttle is on its way.",
             CargoRefusal.DepartmentsOwn => "Only the department that ordered this item may cancel it.",
+            CargoRefusal.MarketsOwn => "That order can only be cleared at the materials market.",
+            CargoRefusal.MarketClosed => "The market isn't trading that.",
+            CargoRefusal.NotInStock => "Not enough sheets on the market.",
+            CargoRefusal.TooManySheets => $"No more than {MaxSheets} sheets of any material may be ordered at once.",
+            CargoRefusal.NoFunds => "Insufficient funds.",
             _ => "Refused.",
         };
 

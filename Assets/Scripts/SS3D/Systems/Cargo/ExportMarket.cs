@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Systems.Cargo.Market;
 
 namespace SS3D.Systems.Cargo
 {
@@ -43,6 +44,9 @@ namespace SS3D.Systems.Cargo
         /// <summary>No goods are boosted while this is set, so that a test knows what things cost.</summary>
         public bool IsSteady { get; set; }
 
+        /// <summary>What traded sheets go for, whatever the table says.</summary>
+        public MaterialsMarket Materials { get; private set; } = new();
+
         /// <summary>
         /// Brings the market to this moment of this round; another round starts at full prices. The goods to boost are picked among
         /// <paramref name="rows"/>; without them none are.
@@ -55,6 +59,12 @@ namespace SS3D.Systems.Cargo
                 _standings.Clear();
                 _boosted.Clear();
                 _boostTick = 0;
+                Materials.Close();
+            }
+
+            if (rows != null && !Materials.IsOpen)
+            {
+                Materials.Open(rows, roundSeconds);
             }
 
             _seconds = roundSeconds;
@@ -68,6 +78,9 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>How many times its price <paramref name="row"/> pays now, whatever it has fallen to.</summary>
         public int TimesOf(ExportRow row) => !IsSteady && _boosted.Contains(row.Id) ? BoostTimes : 1;
+
+        /// <summary>What one of <paramref name="row"/> goes for before the rest is taken off: <paramref name="price"/>, or the market's.</summary>
+        public float PriceOf(ExportRow row, float price) => !IsSteady && Materials.Find(row.Id) is { } good ? good.Price : price;
 
         /// <summary>The part of its full price <paramref name="row"/> pays now, 0 to 1.</summary>
         public float ShareOf(ExportRow row)
@@ -83,6 +96,7 @@ namespace SS3D.Systems.Cargo
         /// <summary>Takes <paramref name="amount"/> of <paramref name="row"/> off the market.</summary>
         public void Sold(ExportRow row, int amount)
         {
+            Materials.Sold(row, amount);
             if (row.Drop > 0f && amount > 0)
             {
                 _standings[row.Id] = new Standing(Math.Max(0f, ShareOf(row) - (amount * row.Drop)), _seconds);
@@ -92,7 +106,7 @@ namespace SS3D.Systems.Cargo
         /// <summary>The market as it stands, to try a sale on: what it would pay, with the prices left where they are.</summary>
         public ExportMarket Copy()
         {
-            ExportMarket copy = new() { _roundId = _roundId, _seconds = _seconds, _boostTick = _boostTick, IsSteady = IsSteady };
+            ExportMarket copy = new() { _roundId = _roundId, _seconds = _seconds, _boostTick = _boostTick, IsSteady = IsSteady, Materials = Materials.Copy() };
             copy._boosted.UnionWith(_boosted);
             foreach (KeyValuePair<string, Standing> standing in _standings)
             {

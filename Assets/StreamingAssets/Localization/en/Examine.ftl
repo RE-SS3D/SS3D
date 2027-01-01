@@ -1533,6 +1533,10 @@ examine-cargo-crate_delivery_sale = This crate cannot be sold until it is opened
 examine-cargo-department_computer = It is set up to order supplies for <k=info>{ $arg0 }</k>.
 
 examine-cargo-bounty_terminal = It assigns civilian bounties to inserted ID cards, and controls the bounty pad.
+examine-cargo-market_terminal = It trades sheets on the galactic materials market. Use a stack of them on it to turn it into a stock block.
+examine-cargo-stock_locked = Its value is still locked in. Sell it before it becomes liquid!
+examine-cargo-stock_liquid = It is liquid: its value follows the market price.
+examine-cargo-stock_worth = It is worth <k=amount>{ $arg0 }</k> credits, from selling { $arg1 } sheets of { $arg2 }.
 examine-cargo-cube_bonus = { $arg0 } remains until the { $arg1 } credits speedy delivery bonus is lost.
 examine-cargo-cube_tip = Scan this on the cargo shuttle with an export scanner to register your bank account for the { $arg0 } credits handling tip.
 examine-cargo-card_bounty = There is an active civilian bounty.
@@ -2584,6 +2588,18 @@ action-mail_not_yours = You can't open somebody else's mail! That's illegal!
 
 action-cash_no_account = There is no bank account behind that card.
 
+action-market_no_power = It has no power!
+
+action-market_alloy = Alloy sheets are not allowed on the market.
+
+action-market_worthless = The materials in that stack are worthless.
+
+action-market_block = You have created a stock block worth { $arg0 } credits! Sell it before it becomes liquid!
+
+action-stock_turning = The { $arg1 } is starting to become liquid!
+
+action-stock_liquid = The { $arg1 } becomes liquid!
+
 action-disposal_tagger_hung = { $arg0 } snaps a destination tagger onto the disposal unit.
 
 action-disposal_tagger_taken = { $arg0 } unhooks the destination tagger from the disposal unit.
@@ -3531,6 +3547,34 @@ furniture-machines-engineering-shuttle_console-desc = The computer that flies th
 items-materials-plasma_sheet-name = Plasma Sheet
 
 items-materials-plasma_sheet-desc = Solid plasma pressed into a sheet. Portable generators burn it for power.
+
+items-materials-silver_sheet-name = Silver Sheet
+
+items-materials-silver_sheet-desc = Silver pressed into a sheet. Electronics and medicine are full of it.
+
+items-materials-gold_sheet-name = Gold Sheet
+
+items-materials-gold_sheet-desc = Gold pressed into a sheet. It conducts well and it is worth more than you are.
+
+items-materials-titanium_sheet-name = Titanium Sheet
+
+items-materials-titanium_sheet-desc = Titanium pressed into a sheet. It is light, and it takes a shuttle to dent it.
+
+items-materials-uranium_sheet-name = Uranium Sheet
+
+items-materials-uranium_sheet-desc = Uranium pressed into a sheet. It is warm to the touch.
+
+items-materials-bluespace_crystal-name = Bluespace Crystal
+
+items-materials-bluespace_crystal-desc = Bluespace crystal pressed into a sheet. It is not quite where it seems to be.
+
+items-materials-diamond_sheet-name = Diamond
+
+items-materials-diamond_sheet-desc = Diamond pressed into a sheet. Nothing scratches it.
+
+items-materials-stock_block-name = Stock Block
+
+items-materials-stock_block-desc = A block of stock. It's worth a certain amount of money, based on a sale on the materials market. Ship it on the cargo shuttle to claim your money.
 
 examine-generator-fuel = Plasma sheets loaded: <k=amount>{ $arg0 }</k>.
 

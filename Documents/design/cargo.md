@@ -163,7 +163,8 @@ Every ten minutes of the shift mail comes in at CentCom for the crew: two pieces
 | Good | Credits |
 |---|---|
 | Supply crate; a wooden one | 200; 40. Sending crates back is the job's steady income |
-| Steel, glass | 5 a sheet, by the whole sheets of it in rods, tiles and shards |
+| Steel, glass | What the materials market says (§7b), about 5 a sheet, by the whole sheets of it in rods, tiles and shards |
+| Silver, gold, titanium, uranium, bluespace crystal, diamond; stock blocks | What the materials market says (§7b) |
 | Plasma | 80 a sheet |
 | Reinforced steel; reinforced glass; wood; cable | 82; 4; 10 a plank; 0.2 a piece |
 | Emitter, disposal pipe dispenser, tesla coil, grounding rod | 550, 500, 450, 240 |
@@ -175,7 +176,7 @@ Every ten minutes of the shift mail comes in at CentCom for the crew: two pieces
 | Food | 10 a serving, but nothing Botany grows |
 | Organs | 20; a heart 40 |
 
-Circuit boards, power cells, machine parts and lockers sell for nothing, as in /tg/. Steel, glass and plasma follow a stock market there; here they keep its starting price.
+Circuit boards, power cells, machine parts and lockers sell for nothing, as in /tg/.
 
 **A good sells for less the more of it goes out,** a twentieth off for each, and its price comes back over ten minutes. Sheets fall slower. Crates, machines, tanks, organs and plasma never fall.
 
@@ -183,7 +184,7 @@ Circuit boards, power cells, machine parts and lockers sell for nothing, as in /
 
 **No pack sells back for more than it cost,** its crate included, unless its goods are among those. This is /tg/'s rule, which doesn't count the packing slip's reward.
 
-**Packs cost what /tg/'s do and hold what theirs do,** less what the game doesn't have. An emitter crate's lock takes both Command and Engineering access, for /tg/'s Chief Engineer's. Sheets, which /tg/ sells at a materials market, come as packs at its starting prices.
+**Packs cost what /tg/'s do and hold what theirs do,** less what the game doesn't have. An emitter crate's lock takes both Command and Engineering access, for /tg/'s Chief Engineer's. Sheets are not packs: they are bought at the materials market (§7b).
 
 **The universal scanner** (/tg/'s) is Cargo's hand tool; a Cargo Technician starts with one in hand. It is held out and aimed as the light replacer is (`cleaning.md` §3): what it points at shows green where a click would work and red where not, and a click does it, within arm's reach. Not aimed, clicks do what they always do, and it is in the right-click menu. It does two jobs, switched by using it or with the throw key while it is aimed:
 
@@ -223,6 +224,32 @@ It pays a fifth more for the first five minutes. After that Supply's radio asks 
 - **Goods they can only find,** only while the station has enough of them: paper bins, water and fuel tanks, a PACMAN, an emitter, a tesla coil. So a small station is asked for less.
 - **Not yet,** each for want of the work behind it: organs (surgery), crops (botany), popcorn and bread (cooking), contraband (nobody but an antagonist gets any), dead mice (rats don't come aboard by themselves), a flamethrower (no recipe), running tablets (nowhere to get spares).
 - **Never:** things SS3D lacks, and furniture that can't be dragged onto the bounty pad (potted plants, power storage units, computers).
+
+## 7b. The materials market
+
+/tg/'s galactic materials market, whole: sheets bought and sold at a price that moves all shift.
+
+**A market terminal** is a computer a mapper sets up as one. Like the bounty terminal it goes by the ID card in it, or the one its user has on them.
+
+| Material | Price to begin with | Range | Sheets, about |
+|---|---|---|---|
+| Steel; glass | 5 | 0 to 15 | 5,000 |
+| Silver | 50 | 25 to 150 | 1,000 |
+| Gold | 125 | 62 to 375 | 200 |
+| Titanium | 125 | 62 to 375 | 1,000 |
+| Uranium | 100 | 50 to 300 | 200 |
+| Bluespace crystal | 300 | 150 to 900 | 50 |
+| Diamond | 500 | 250 to 1,500 | 50 |
+
+**Prices move every minute,** the way each material's trend goes, which the screen shows: up, down or steady for a few minutes at a time. The further a price is from where it began, the likelier it turns back. Now and then something happens to one (a boost, a drop, a reset, a rush to the highest price, or an embargo that empties its stock for a minute), and the screen's news says what.
+
+**Buying:** 1, 5, 10, 25 or 50 sheets at a time, at the price of that moment, on one open order that comes in a crate with the next cargo shuttle. The crate adds 200 once. A card with Cargo access may have Cargo's budget pay; anybody else pays out of their own account, a tenth more. Only the market clears the order, not the supply console. Sheets that have sold out by the time the shuttle leaves don't come, and unlike in /tg/ aren't paid for.
+
+**Selling:** sheets put on the cargo shuttle go for what they cost when it gets to CentCom. A stack used on the terminal becomes a **stock block**, which goes on the shuttle the same and locks the price in for three minutes. After that it is liquid: it follows the market. It changes colour halfway and again when it is liquid.
+
+**Trade moves the price:** buying makes what is left dearer, and selling makes it cheaper, the more so the rarer it is.
+
+The six new sheets come from the market only, until there is mining (§8), and nothing is made of them yet. Plasma isn't traded, as in /tg/.
 
 ## 8. Mining — the natural hook, not designed here
 
@@ -303,7 +330,7 @@ No new permanent chrome.
 - /tg/'s express console and its drop pods
 - The mining/ore-extraction system itself (§8) — a separate, larger pass
 - Exact catalog contents and prices (a balancing pass, not a design decision)
-- Tuning export prices away from /tg/'s, and its stock market and custom vending machines (§7)
+- Tuning export prices away from /tg/'s, and its custom vending machines (§7)
 - Black-market or antag-specific ordering variants (a gamemode-specific extension, not a base mechanic)
 - Persistence of the budget across rounds — server meta layer (`persistence-save.md` §4)
 - Full server-side transaction logging beyond the console's own ledger tab (server logging, cross-cutting infra)

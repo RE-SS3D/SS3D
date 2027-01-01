@@ -94,13 +94,18 @@ namespace SS3D.Systems.Cargo
                 }
 
                 // Fifty planks are one stack, not fifty planks spawned and merged.
-                if (reference.Id == lastId && last.InitialStackCount == 1 && ItemStackRules.CanMerge(last.StackCount, 1, last.MaxStackSize))
+                if (reference.Id == lastId && (pack.IsByPiece || last.InitialStackCount == 1) && ItemStackRules.CanMerge(last.StackCount, 1, last.MaxStackSize))
                 {
                     last.SetStackCount(last.StackCount + 1);
                     continue;
                 }
 
                 last = Pack(items, reference.Id, places, box);
+                if (pack.IsByPiece && last != null)
+                {
+                    last.SetStackCount(1);
+                }
+
                 if (pack.FillsBoxes && last != null && last.TryGetComponent(out AttachedContainer opened))
                 {
                     box = opened;
@@ -113,7 +118,13 @@ namespace SS3D.Systems.Cargo
                 }
 
                 Vector3 beside = holder.position + (holder.right * (OverflowDistance + (0.15f * overflow))) + (Vector3.up * 0.1f);
-                items.SpawnItemAtRest(reference.Id, beside, holder.eulerAngles.y);
+                last = items.SpawnItemAtRest(reference.Id, beside, holder.eulerAngles.y);
+                if (pack.IsByPiece && last != null)
+                {
+                    last.SetStackCount(1);
+                    lastId = reference.Id;
+                }
+
                 overflow++;
             }
 

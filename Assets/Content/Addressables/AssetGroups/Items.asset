@@ -460,6 +460,41 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 345383e22135d8071ab3250c57f8eb5d
+    m_Address: SilverSheet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9fd2c532e46e715f2c879e6e9c2cef2b
+    m_Address: GoldSheet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 130be1afde6ce916b066c37d2169282b
+    m_Address: TitaniumSheet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0360088ca16d9f141e2a3a21f5693a51
+    m_Address: UraniumSheet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: deea24861e8cf1f2edc00a933e15d81f
+    m_Address: BluespaceCrystalSheet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4884d9e2cd612db3356356f6dbecd74e
+    m_Address: DiamondSheet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e91782a3786cc1cc81d2882c250363da
+    m_Address: StockBlock
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1ae18785d74e9fa4699b6f6de889c243
     m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Command/NuclearAuthenticationDisk.prefab
     m_ReadOnly: 0

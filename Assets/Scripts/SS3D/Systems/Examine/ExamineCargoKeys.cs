@@ -67,6 +67,14 @@ namespace SS3D.Systems.Examine
 
         public const string BountyTerminal = "examine.cargo.bounty_terminal";
         public const string BountyTerminalFallback = "It assigns civilian bounties to inserted ID cards, and controls the bounty pad.";
+        public const string MarketTerminal = "examine.cargo.market_terminal";
+        public const string MarketTerminalFallback = "It trades sheets on the galactic materials market. Use a stack of them on it to turn it into a stock block.";
+        public const string StockLocked = "examine.cargo.stock_locked";
+        public const string StockLockedFallback = "Its value is still locked in. Sell it before it becomes liquid!";
+        public const string StockLiquid = "examine.cargo.stock_liquid";
+        public const string StockLiquidFallback = "It is liquid: its value follows the market price.";
+        public const string StockWorth = "examine.cargo.stock_worth";
+        public const string StockWorthFallback = "It is worth <k=amount>{0}</k> credits, from selling {1} sheets of {2}.";
         public const string CubeBonus = "examine.cargo.cube_bonus";
         public const string CubeBonusFallback = "{0} remains until the {1} credits speedy delivery bonus is lost.";
         public const string CubeTip = "examine.cargo.cube_tip";
@@ -110,6 +118,8 @@ namespace SS3D.Systems.Examine
             (string, string)[] lines =
             {
                 (BountyTerminal, BountyTerminalFallback), (CubeBonus, CubeBonusFallback), (CubeTip, CubeTipFallback),
+                (MarketTerminal, MarketTerminalFallback), (StockLocked, StockLockedFallback), (StockLiquid, StockLiquidFallback),
+                (StockWorth, StockWorthFallback),
                 (CardBounty, CardBountyFallback), (ScannerScans, ScannerScansFallback), (ScannerTags, ScannerTagsFallback), (ScannerPaper, ScannerPaperFallback),
                 (ScannerPays, ScannerPaysFallback), (ScannerNobody, ScannerNobodyFallback),
                 (OrderCase, OrderCaseFallback), (Coupon, CouponFallback),

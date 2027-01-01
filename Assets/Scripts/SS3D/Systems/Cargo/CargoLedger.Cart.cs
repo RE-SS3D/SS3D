@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Systems.Cargo.Market;
 using SS3D.Systems.Economy;
 using SS3D.Systems.IdAccess;
 
@@ -15,6 +16,9 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>The goodies whose buyers had to pay for a crate (<see cref="CargoLedger.GoodyCrateFee"/>).</summary>
         public List<CargoOrder> Feed { get; } = new();
+
+        /// <summary>Orders the materials market could not fill, and what of them doesn't come.</summary>
+        public List<(CargoOrder Order, string What)> Adjusted { get; } = new();
     }
 
     /// <summary>
@@ -64,6 +68,11 @@ namespace SS3D.Systems.Cargo
                 return CargoRefusal.DepartmentsOwn;
             }
 
+            if (order.IsSheets)
+            {
+                return CargoRefusal.MarketsOwn;
+            }
+
             List<CargoOrder> alike = AllLike(orderId);
             for (int i = alike.Count - 1; i >= 0 && amount > 0; i--, amount--)
             {
@@ -75,10 +84,10 @@ namespace SS3D.Systems.Cargo
             return CargoRefusal.None;
         }
 
-        /// <summary>Empties the cart of everything but what departments ordered.</summary>
+        /// <summary>Empties the cart of everything but what departments ordered and what comes from the materials market.</summary>
         public CargoRefusal TryClearCart(string by, int roundSeconds, List<CargoOrder> removed)
         {
-            removed.AddRange(_orders.FindAll(order => order.State == CargoOrderState.Approved && order.Department == Department.None));
+            removed.AddRange(_orders.FindAll(order => order.State == CargoOrderState.Approved && order.Department == Department.None && !order.IsSheets));
             if (removed.Count == 0)
             {
                 return CargoRefusal.EmptyCart;
@@ -96,9 +105,10 @@ namespace SS3D.Systems.Cargo
         /// <summary>
         /// The shuttle leaves CentCom, to arrive in <paramref name="arrivesIn"/> seconds: charges each order in the cart to whoever
         /// pays and ships it. One nobody can pay for stays, and so does everything once there is no more <paramref name="room"/> for
-        /// containers. Of what an account or another department pays, Cargo gets what is above the pack's price.
+        /// containers. Of what an account or another department pays, Cargo gets what is above the pack's price. Sheets come off
+        /// <paramref name="market"/>.
         /// </summary>
-        public CargoDispatch Ship(int roundSeconds, int arrivesIn, int room)
+        public CargoDispatch Ship(int roundSeconds, int arrivesIn, int room, MaterialsMarket market = null)
         {
             CargoDispatch dispatch = new();
             List<CargoOrder> cart = Cart;
@@ -107,7 +117,7 @@ namespace SS3D.Systems.Cargo
             {
                 List<CargoOrder> alike = cart.FindAll(order => AreAlike(cart[0], order));
                 cart.RemoveAll(alike.Contains);
-                ShipAlike(alike, goodies, roundSeconds, arrivesIn, ref room, dispatch);
+                ShipAlike(alike, goodies, roundSeconds, arrivesIn, ref room, market, dispatch);
             }
 
             return dispatch;
@@ -141,7 +151,8 @@ namespace SS3D.Systems.Cargo
             order.DecidedBy = Who(by);
         }
 
-        private void ShipAlike(List<CargoOrder> alike, Dictionary<uint, int> goodies, int roundSeconds, int arrivesIn, ref int room, CargoDispatch dispatch)
+        private void ShipAlike(List<CargoOrder> alike, Dictionary<uint, int> goodies, int roundSeconds, int arrivesIn, ref int room,
+            MaterialsMarket market, CargoDispatch dispatch)
         {
             List<CargoOrder> shipped = new();
             int toCargo = 0;
@@ -156,11 +167,21 @@ namespace SS3D.Systems.Cargo
                     break;
                 }
 
+                if (order.IsSheets && !TrySettleSheets(order, market, roundSeconds, dispatch))
+                {
+                    continue;
+                }
+
                 int fee = order.IsGoody && before == FreeGoodies ? GoodyCrateFee : 0;
                 int price = order.Price + fee;
                 if (!TryCharge(order, price, Balance + toCargo, roundSeconds))
                 {
                     dispatch.Unpaid.Add((order, price));
+                    if (order.IsSheets)
+                    {
+                        Cancel(order, CentCom); // the sheets have left the market, so it can't wait for the next shuttle
+                    }
+
                     continue;
                 }
 

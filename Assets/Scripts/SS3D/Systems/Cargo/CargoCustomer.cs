@@ -56,6 +56,11 @@ namespace SS3D.Systems.Cargo
                 Tell(order, $"Goody order size exceeds free shipping limit: Assessing {CargoLedger.GoodyCrateFee} credit S&H fee.");
             }
 
+            foreach ((CargoOrder order, string what) in dispatch.Adjusted)
+            {
+                Tell(order, $"Order #{order.Id} ({order.PackName}) was changed by the market. {what}.");
+            }
+
             foreach (CargoOrder order in dispatch.Shipped)
             {
                 Tell(order, $"Cargo order #{order.Id} has shipped. {order.Price} credits have been charged to your bank account.");

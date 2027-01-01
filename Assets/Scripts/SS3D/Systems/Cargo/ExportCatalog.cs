@@ -75,6 +75,18 @@ namespace SS3D.Systems.Cargo
         [Tooltip("What this price is for. For food: what it is not for.")]
         private List<ObjectAssetReference> _goods = new();
 
+        [SerializeField]
+        [Tooltip("The materials market trades it in these sheets, and its price moves. Empty: it isn't traded.")]
+        private ObjectAssetReference _sheet;
+
+        [SerializeField]
+        [Tooltip("How many sheets the market has to begin with, give or take half.")]
+        private int _stock;
+
+        [SerializeField]
+        [Tooltip("The lowest price the market lets it fall to. The highest is three times its price.")]
+        private int _lowest;
+
         public string Id => _id;
 
         public string Name => _name;
@@ -91,6 +103,20 @@ namespace SS3D.Systems.Cargo
 
         public IReadOnlyList<ObjectAssetReference> Goods => _goods;
 
+        /// <summary>The materials market trades it (<see cref="SS3D.Systems.Cargo.Market.MaterialsMarket"/>).</summary>
+        public bool IsTraded => _stock > 0 && _sheet != null;
+
+        public ObjectAssetReference Sheet => _sheet;
+
+        public int Stock => _stock;
+
+        public int Lowest => _lowest;
+
+        public int Highest => (int)(_price * 3f);
+
+        /// <summary>"silver" for "silver sheets".</summary>
+        public string MaterialName => _name.EndsWith(" sheets", StringComparison.Ordinal) ? _name[..^" sheets".Length] : _name;
+
         public static ExportRow Create(string id, string name, ExportMeasure measure, float price,
             IEnumerable<ObjectAssetReference> goods, float drop = ExportCatalog.DefaultDrop,
             float recoverySeconds = ExportCatalog.DefaultRecoverySeconds, float contentsPrice = 0f) => new()
@@ -104,6 +130,13 @@ namespace SS3D.Systems.Cargo
             _recoverySeconds = recoverySeconds,
             _goods = goods != null ? new List<ObjectAssetReference>(goods) : new List<ObjectAssetReference>(),
         };
+
+        /// <summary>The same, traded on the materials market as <paramref name="sheet"/>.</summary>
+        public ExportRow Traded(ObjectAssetReference sheet, int stock, int lowest)
+        {
+            (_sheet, _stock, _lowest) = (sheet, stock, lowest);
+            return this;
+        }
 
         public bool Lists(string assetId)
         {
@@ -176,6 +209,11 @@ namespace SS3D.Systems.Cargo
                     problems.Add(where + ": lists no goods");
                 }
 
+                if (StockProblem(row) is { } problem)
+                {
+                    problems.Add(where + problem);
+                }
+
                 foreach (ObjectAssetReference good in row.Goods)
                 {
                     if (good == null)
@@ -191,5 +229,10 @@ namespace SS3D.Systems.Cargo
 
             return problems;
         }
+
+        private static string StockProblem(ExportRow row) =>
+            (row.Stock > 0) != (row.Sheet != null) ? ": needs both a sheet and a stock to be traded"
+            : row.IsTraded && (!row.Lists(row.Sheet.Id) || row.Lowest > row.Price) ? ": its sheet doesn't sell for its price"
+            : null;
     }
 }

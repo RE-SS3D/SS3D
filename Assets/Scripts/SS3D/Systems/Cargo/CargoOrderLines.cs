@@ -51,7 +51,8 @@ namespace SS3D.Systems.Cargo
                 PaidBy = order.IsPrivate ? "private purchase" : BudgetOf(order.ChargedTo),
                 Reason = order.Reason,
                 IsDepartments = isDepartments,
-                TakesMore = !isDepartments && !order.IsPrivate && order.ChargedTo == Department.None,
+                IsFixed = isDepartments || order.IsSheets,
+                TakesMore = !isDepartments && !order.IsSheets && !order.IsPrivate && order.ChargedTo == Department.None,
             };
         }
     }
