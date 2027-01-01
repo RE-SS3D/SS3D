@@ -181,8 +181,10 @@ namespace SS3D.Systems.Selection
                 return;
             }
 
+            // Not one on an inactive object (a worn-under body part's): it is never hit, and its nearest point is the point asked
+            // from, which put a click on someone's head at the camera.
             Collider collider = gameObject.GetComponent<Collider>();
-            if (collider != null && collider.enabled)
+            if (collider != null && collider.enabled && gameObject.activeInHierarchy)
             {
                 colliders.Add(collider);
             }

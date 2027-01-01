@@ -3550,6 +3550,14 @@ action-hug = { $arg0 } gives { $arg1 } a hug.
 
 action-pat_head = { $arg0 } gives { $arg1 } a pat on the head.
 
+action-medipen_self = { $arg0 } injects themselves with the { $arg2 }.
+
+action-medipen_other = { $arg0 } injects { $arg1 } with the { $arg2 }.
+
+examine-medipen-loaded = It's loaded.
+
+examine-medipen-spent = It's spent.
+
 action-shake = { $arg0 } tries to get { $arg1 } back up.
 
 action-helped_up = { $arg0 } helps { $arg1 } up.

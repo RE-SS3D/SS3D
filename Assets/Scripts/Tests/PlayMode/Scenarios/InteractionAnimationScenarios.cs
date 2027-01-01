@@ -380,7 +380,7 @@ namespace SS3D.Tests
             yield return Hold(0.5f);
             HumanoidReachIk reach = Body.GetComponent<HumanoidReachIk>();
             Animator animator = Body.GetComponent<Animator>();
-            foreach (StorageSpot spot in new[] { StorageSpot.Pocket, StorageSpot.Belt, StorageSpot.Back, StorageSpot.Chest, StorageSpot.SuitStorage, StorageSpot.OtherHand, StorageSpot.Hip, StorageSpot.HipAcross })
+            foreach (StorageSpot spot in new[] { StorageSpot.Pocket, StorageSpot.Belt, StorageSpot.Back, StorageSpot.Chest, StorageSpot.SuitStorage, StorageSpot.OtherHand, StorageSpot.Hip, StorageSpot.HipAcross, StorageSpot.Thigh })
             {
                 bool right = spot != StorageSpot.HipAcross;
                 // A long reach, so frames fall inside its contact however slow the editor runs.

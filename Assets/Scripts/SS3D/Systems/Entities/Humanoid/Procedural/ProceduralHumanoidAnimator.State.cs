@@ -180,5 +180,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>How many stumble steps the body has started (each stagger starts one).</summary>
         public int StumbleCount => _reactions.StumbleCount;
+        internal float ActionReach => _actions.Reach.WeightNow(_frame, _actions); // how far an interaction's hand is on its way, 0 to 1
     }
 }

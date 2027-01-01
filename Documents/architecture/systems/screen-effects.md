@@ -27,6 +27,8 @@ Bootstraps itself with `RuntimeInitializeOnLoadMethod` (not in Boot.unity) so it
 
 **Trip (chemistry.md §8b):** `HealthScreenEffectMapper` drives `Trip` from `HealthSnapshot.Trip`. No URP override can draw it, so the subsystem sets the strength on its own `TripVolume` (less while dying, short of oxygen or blood, or in shock, whose cues show through), and [rendering](rendering.md)'s `TripRendererFeature` draws it.
 
+**A medipen's rush (chemistry.md §9):** `Medipen` tells the injected body's owner (`TargetRush`), whose client calls `InjectionRushView.Play()`. The view is a component on this subsystem's object with a volume of its own, at priority 101 over the subsystem's 100: vignette, colour fringing and [rendering](rendering.md)'s `EdgeBlurVolume`, all at full, and the volume's **weight** follows `InjectionRush.Strength`. So it mixes with whatever the subsystem shows and needs no `ScreenEffectType`. Do the same for another short, one-off look.
+
 ## Start here
 
 - `Assets/Scripts/SS3D/Systems/ScreenEffects/ScreenEffectsSubSystem.cs` — Volume + world blackout + ember/frost particles; `SetEffect` / `TriggerHitFlash` / `TriggerBlastFlash` / `TriggerWhiteout` (post-exposure burn to white plus a white vignette) / `SetUiBackdropBlur`

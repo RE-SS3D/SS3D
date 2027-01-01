@@ -77,9 +77,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _interactions.OnInteractionAnimationPlayed += OnInteractionPlayed;
             }
 
-            if (TryGetComponent(out HumanoidReachIk reach))
+            if (TryGetComponent(out _reach))
             {
-                reach.PlaysClipInstead = PlayReachClip;
+                _reach.PlaysClipInstead = PlayReachClip;
+                _reach.Posed += PointReachedNeedle;
+                _onFloor ??= new FloorHoldOut(_reach, transform);
             }
 
             if (_ik != null)
@@ -100,9 +102,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _interactions.OnInteractionAnimationPlayed -= OnInteractionPlayed;
             }
 
-            if (TryGetComponent(out HumanoidReachIk reach))
+            if (_reach != null)
             {
-                reach.PlaysClipInstead = null;
+                _reach.PlaysClipInstead = null;
+                _reach.Posed -= PointReachedNeedle;
             }
 
             if (_ik != null)
@@ -183,6 +186,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 _actionClip = HeldItemClip(clip);
             }
+            else
+            {
+                BeginHeldOut(clip);
+            }
         }
 
         private string HeldItemClip(int clip)
@@ -198,6 +205,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         private bool PlayReachClip(int clip, Vector3 point)
         {
+            if (BeginOnFloor(clip, point))
+            {
+                return false;
+            }
+
             HumanoidActionLibrary library = _procedural != null && _procedural.isActiveAndEnabled ? _procedural.ActionLibrary : null;
             // The server lands what was asked for, whichever take shows it.
             float contact = InteractionAnimation.ContactSeconds(clip);
@@ -270,6 +282,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _touchedBone = null;
             _touchedBody = null;
             _throwTargetsYaw = false;
+            EndHeldOut();
             _actionSequence++;
         }
 
@@ -281,6 +294,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             state.ActionSequence = _actionSequence;
             state.ActionClip = _actionClip;
             state.ActionWindup = _actionWindup;
+            FillHeldOut(ref state);
             state.ShotSequence = _shotSequence;
             state.FlinchSequence = _flinchSequence;
             state.FlinchStrength = _flinchStrength;

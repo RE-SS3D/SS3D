@@ -322,6 +322,8 @@ namespace SS3D.Systems.ActionMessages
             { PourLines.IsSealed, "The {2} is sealed." },
             { PourLines.IsFrozen, "It's frozen solid." },
             { PourLines.StomachFull, "You can't drink any more." },
+            { MedipenLines.IntoYourself, "{0} injects themselves with the {2}." },
+            { MedipenLines.IntoOther, "{0} injects {1} with the {2}." },
             { PillLines.Trying, "{0} is trying to give you a pill." },
             { PillLines.Swallowed, "You swallow the pill." },
             { PillLines.Given, "{0} gives {1} a pill." },

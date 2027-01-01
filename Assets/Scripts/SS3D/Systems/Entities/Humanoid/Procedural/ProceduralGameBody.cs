@@ -334,6 +334,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             posed |= _held.PoseHands(GameBodyHandPoses.HandsPosed.Other);
             posed |= _procedural != null && _procedural.PoseReloadHand(_hands);
+            posed |= PointNeedle();
             // Last: a change of which gun is aimed, or a second one, eases in from the pose shown before it.
             posed |= _gunSwitch.Blend();
             if (posed && _procedural != null)
