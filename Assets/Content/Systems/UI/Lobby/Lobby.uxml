@@ -56,6 +56,8 @@
 
             <ui:VisualElement class="lobby__spacer" picking-mode="Ignore" />
 
+            <ui:Label name="lobby-voice-download" class="lobby__voice-download" />
+
             <ui:VisualElement name="lobby-music" class="lobby__music">
                 <ui:Button name="lobby-music-toggle" class="lobby__music-toggle" tooltip="Turn music off">
                     <ui:VisualElement name="lobby-music-icon" class="lobby__icon lobby__icon--music" picking-mode="Ignore" />

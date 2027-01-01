@@ -554,6 +554,24 @@
     color: var(--ui-danger);
 }
 
+/* The station AI's voice, while it downloads or when it couldn't (LobbyVoiceDownload). */
+.lobby .lobby__voice-download {
+    margin-bottom: 8px;
+    padding: 5px 8px 5px 6px;
+    border-left-width: 2px;
+    border-color: var(--ui-info);
+    background-color: var(--ui-info-soft);
+    font-size: 10.5px;
+    color: var(--ui-info);
+    white-space: normal;
+}
+
+.lobby .lobby__voice-download--failed {
+    border-color: var(--ui-warn);
+    background-color: var(--ui-warn-soft);
+    color: var(--ui-warn);
+}
+
 /* The character: the whole card opens the character window. */
 
 /* A lighter plate than the round and the rows, with a faint edge (the shipped lobby's inset card). */

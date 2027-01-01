@@ -49,13 +49,17 @@ namespace SS3D.Systems.Comms.StationVoice
 
         public static void OpenLicence() => UnityEngine.Application.OpenURL(new Uri(LicencePath).AbsoluteUri);
 
+        /// <summary>Whether <see cref="FetchOnce"/> would start the download now.</summary>
+        public bool WillFetch => !_isAutomated && !_hasFetched && !IsModelInstalled && !PlayerSettingsSubSystem.IsHeadless
+            && _settings != null && _settings.Settings.Voice.StationVoice;
+
         /// <summary>
         /// Starts the download for a player who agreed to play with an AI and left its voice on. Once per launch: a download
         /// that failed waits for the next one, or for "Try again" in the settings.
         /// </summary>
         public void FetchOnce()
         {
-            if (_isAutomated || _hasFetched || IsModelInstalled || PlayerSettingsSubSystem.IsHeadless || _settings == null || !_settings.Settings.Voice.StationVoice) return;
+            if (!WillFetch) return;
             _hasFetched = true;
             ModelDownload.Start();
         }

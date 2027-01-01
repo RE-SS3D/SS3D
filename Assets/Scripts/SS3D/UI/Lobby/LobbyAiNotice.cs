@@ -13,6 +13,7 @@ namespace SS3D.UI.Lobby
     {
         private readonly VisualElement _card;
         private readonly Label _sent;
+        private readonly Label _voice;
         private string _service = string.Empty;
 
         /// <summary>The service they agreed to.</summary>
@@ -37,6 +38,10 @@ namespace SS3D.UI.Lobby
             List("ai-notice-never", "Never sent", "Your account name and IP address", "OOC, LOOC, dead chat and admin help",
                 "Anything else you say in a room", "Sound from your microphone");
 
+            _voice = LobbyUi.Text("", "lobby-prompt__text");
+            _voice.name = "ai-notice-voice";
+            _card.Add(_voice);
+
             VisualElement buttons = LobbyUi.Box("lobby-prompt__buttons");
             buttons.Add(Button("ai-notice-leave", "Leave server", () => Declined?.Invoke()));
             Button accept = Button("ai-notice-accept", "I understand", Accept);
@@ -47,8 +52,11 @@ namespace SS3D.UI.Lobby
         }
 
         /// <summary>Asks about <paramref name="service"/>; empty hides it.</summary>
-        public void Set(string service)
+        /// <param name="voiceMegabytes">What the AI's voice will download once they agree; 0 when nothing will.</param>
+        public void Set(string service, int voiceMegabytes = 0)
         {
+            _voice.text = $"Its voice downloads once ({voiceMegabytes} MB). You can turn it off in the settings, under Audio.";
+            _voice.style.display = voiceMegabytes > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             service ??= string.Empty;
             if (service == _service) return;
             _service = service;

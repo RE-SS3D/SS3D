@@ -60,6 +60,7 @@ namespace SS3D.UI.Lobby
         private LobbyLastRoundView _lastRound;
         private LobbyMapStopPrompt _mapStop;
         private LobbyAiNotice _aiNotice;
+        private LobbyVoiceDownload _voiceDownload;
         private LobbyJoinPicker _join;
         private VisualElement _settingsHost;
 
@@ -192,6 +193,8 @@ namespace SS3D.UI.Lobby
 
         /// <summary>The question about the station AI, which the player answers before they play; the host owns its events.</summary>
         public LobbyAiNotice AiNotice => _aiNotice;
+
+        public LobbyVoiceDownload VoiceDownload => _voiceDownload;
 
         /// <summary>Hosts the character switcher; "Switch character" and the Join picker's "Change" toggle it.</summary>
         public void MountSwitcher(CharacterSwitcher switcher)
@@ -346,6 +349,7 @@ namespace SS3D.UI.Lobby
             _roundNote = _root.Q("lobby-round-note");
             _roundNoteText = _root.Q<Label>("lobby-round-note-text");
             _mapLoad = _root.Q<Label>("lobby-map-load-status");
+            _voiceDownload = new LobbyVoiceDownload(_root.Q<Label>("lobby-voice-download"));
 
             _stage = _root.Q("lobby-character-stage");
             _stagePlate = _root.Q("lobby-stage-plate");

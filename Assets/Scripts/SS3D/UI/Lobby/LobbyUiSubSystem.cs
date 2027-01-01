@@ -8,6 +8,7 @@ using SS3D.Permissions;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Comms.StationVoice;
+using SS3D.Systems.Comms.Voice;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Evacuation;
@@ -385,8 +386,11 @@ namespace SS3D.UI.Lobby
             if (!SubSystems.TryGet(out PlayerSettingsSubSystem settings)) return;
             bool isUsed = !string.IsNullOrEmpty(service);
             bool isKnown = isUsed && settings.Settings.KnowsAiService(service);
-            _shellView.AiNotice.Set(isUsed && !isKnown ? service : "");
-            if (isKnown && SubSystems.TryGet(out StationVoiceSubSystem voice)) voice.FetchOnce();
+            SubSystems.TryGet(out StationVoiceSubSystem voice);
+            _shellView.AiNotice.Set(isUsed && !isKnown ? service : "", voice != null && voice.WillFetch ? StationVoiceSubSystem.ModelMegabytes : 0);
+            if (isKnown && voice != null) voice.FetchOnce();
+            bool isWanted = isUsed && settings.Settings.Voice.StationVoice && voice != null;
+            _shellView.VoiceDownload.Show(isWanted ? voice.ModelDownload.State : VoiceModelDownload.Stage.Idle, isWanted ? voice.ModelDownload.Progress : 0f);
         }
 
         private void HandleAiNoticeAccepted(string service)

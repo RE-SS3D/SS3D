@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SS3D.Systems.Comms.Voice;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Roles;
@@ -185,12 +186,30 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void TheVoicesDownload_ShowsOnlyWhileItRunsOrWhenItFailed()
+        {
+            Label line = _view.Root.Q<Label>("lobby-voice-download");
+            Assert.IsFalse(Shown(line));
+            _view.VoiceDownload.Show(VoiceModelDownload.Stage.Downloading, 0.409f);
+            Assert.IsTrue(Shown(line));
+            StringAssert.Contains("40 %", line.text);
+            _view.VoiceDownload.Show(VoiceModelDownload.Stage.Failed, 0f);
+            StringAssert.Contains("Settings", line.text);
+            _view.VoiceDownload.Show(VoiceModelDownload.Stage.Idle, 0f);
+            Assert.IsFalse(Shown(line));
+        }
+
+        [Test]
         public void TheAiNotice_StaysUntilAnswered()
         {
             LobbyAiNotice notice = _view.AiNotice;
             Assert.IsFalse(notice.IsOpen, "A server without an AI asks nothing");
             notice.Set("DeepSeek");
             StringAssert.Contains("DEEPSEEK", _view.Root.Q("ai-notice-sent").Q<Label>().text);
+            Assert.IsFalse(Shown(_view.Root.Q("ai-notice-voice")), "nothing to download");
+            notice.Set("DeepSeek", 126);
+            Assert.IsTrue(Shown(_view.Root.Q("ai-notice-voice")));
+            StringAssert.Contains("126 MB", _view.Root.Q<Label>("ai-notice-voice").text);
 
             string accepted = null;
             notice.Accepted += service => accepted = service;
