@@ -214,13 +214,7 @@ namespace SS3D.Rendering.URP
                 return false;
             }
 
-            // An unlit camera (the character preview) multiplies occlusion by zero.
-            if (StationShadingFeature.IsUnlit(cameraData.camera))
-            {
-                return false;
-            }
-
-            return shading == null || shading.UsesOcclusion();
+            return !StationShadingFeature.IsUnlit(cameraData.camera) && (shading == null || shading.UsesOcclusion());
         }
 
         private void EnsureOccluderTable()

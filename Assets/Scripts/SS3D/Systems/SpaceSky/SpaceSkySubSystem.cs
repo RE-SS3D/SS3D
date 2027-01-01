@@ -119,17 +119,17 @@ namespace SS3D.Systems.SpaceSky
                 RenderSettings.skybox = _material;
             }
 
-            UpdateEmptyWorld();
-            UpdateExposure();
+            TileMap map = SubSystems.TryGet(out TileSubSystem tiles) ? tiles.CurrentMap : null;
+            UpdateEmptyWorld(map);
+            UpdateExposure(tiles, map);
         }
 
         /// <summary>
         /// Before a round no station is loaded and the lobby covers a view of nothing but sky, drawn over the whole screen
         /// and then blurred. It cost an integrated GPU 25 ms a frame, so the sky goes plain and the camera skips occlusion.
         /// </summary>
-        private void UpdateEmptyWorld()
+        private void UpdateEmptyWorld(TileMap map)
         {
-            TileMap map = SubSystems.TryGet(out TileSubSystem tiles) ? tiles.CurrentMap : null;
             bool empty = map == null || map.ChunkCount == 0;
             if (_material != null)
             {
@@ -174,9 +174,8 @@ namespace SS3D.Systems.SpaceSky
             Publish();
         }
 
-        private void UpdateExposure()
+        private void UpdateExposure(TileSubSystem tiles, TileMap map)
         {
-            TileMap map = SubSystems.TryGet(out TileSubSystem tiles) ? tiles.CurrentMap : null;
             if (map == null)
             {
                 ClearLight();
