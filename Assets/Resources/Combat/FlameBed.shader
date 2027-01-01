@@ -7,6 +7,7 @@ Shader "SS3D/Combat/FlameBed"
     {
         [NoScaleOffset] _Bed ("How hard each spot burns", 2D) = "black" {}
         _Top ("Metres from the lowest fire to the box's top", Float) = 2.05
+        _Sampling ("Steps per metre, minimum, maximum", Vector) = (9, 6, 48, 0)
         _Cloud ("Fire rolling through the gas above, 0 for none", Float) = 0
     }
     SubShader
@@ -30,6 +31,7 @@ Shader "SS3D/Combat/FlameBed"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Box;  // xz = low corner, zw = high corner
                 float4 _Lean; // xy = metres the tips lean, z = height of the lowest fire, w = tiles across the map
+                float4 _Sampling;
                 float _Cloud;
                 float _Top;
             CBUFFER_END
@@ -113,7 +115,7 @@ Shader "SS3D/Combat/FlameBed"
                 float to = min(min(leave.x, min(leave.y, leave.z)), scene);
                 if (to <= from) return 0;
 
-                int steps = clamp((int)ceil((to - from) * 9), 6, 48);
+                int steps = clamp((int)ceil((to - from) * _Sampling.x), (int)_Sampling.y, (int)_Sampling.z);
                 float stride = (to - from) / steps;
                 // A different start for each pixel turns the steps' bands into grain, which the upscale then smooths away.
                 float at = from + stride * InterleavedGradientNoise(input.positionCS.xy, 0);
