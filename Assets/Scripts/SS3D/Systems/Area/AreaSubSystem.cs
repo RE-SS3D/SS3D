@@ -33,6 +33,9 @@ namespace SS3D.Systems.Area
 
         public AreaFloorVisualCache FloorVisualCache { get; } = new();
 
+        /// <summary>Server: every APC there is. A painted room can hold several, and its <see cref="AreaRecord.Apc"/> is only the first.</summary>
+        public IReadOnlyList<IAreaApcOrigin> Apcs => _registeredApcs;
+
         private readonly AreaRegistry _registry = new();
         private readonly List<IAreaApcOrigin> _registeredApcs = new();
         private readonly HashSet<IAreaApcOrigin> _overlapFlaggedApcs = new();
@@ -478,10 +481,7 @@ namespace SS3D.Systems.Area
             }
 
             // Map load still placing tiles — queue only; EndDeferredAreaFlood will flood once.
-            if (_deferAreaFlood)
-            {
-                return;
-            }
+            if (_deferAreaFlood) return;
 
             if (_painting.IsInPaintedRoom(apc))
             {

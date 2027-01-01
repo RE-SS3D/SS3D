@@ -142,11 +142,11 @@ namespace SS3D.Systems.Director
             List<(TileCoord Tile, float Integrity)> apcs = new();
             if (SubSystems.TryGet(out AreaSubSystem areas))
             {
-                foreach (AreaRecord room in areas.GetAllAreas())
+                foreach (IAreaApcOrigin apc in areas.Apcs)
                 {
-                    if (room.Apc is Component apc && apc != null && apc.TryGetComponent(out BreakableDevice casing) && !casing.IsBroken)
+                    if (apc is Component part && part != null && part.TryGetComponent(out BreakableDevice casing) && !casing.IsBroken)
                     {
-                        apcs.Add((room.Apc.OriginTile, casing.Integrity));
+                        apcs.Add((apc.OriginTile, casing.Integrity));
                     }
                 }
             }

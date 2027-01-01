@@ -226,7 +226,7 @@ namespace SS3D.Tests
         public IEnumerator MeteorShower_OpensTheSideItNamed()
         {
             yield return null;
-            ApcController[] apcs = SubSystems.Get<AreaSubSystem>().GetAllAreas().Select(area => area.Apc).OfType<ApcController>()
+            ApcController[] apcs = SubSystems.Get<AreaSubSystem>().Apcs.OfType<ApcController>()
                 .Where(apc => !apc.IsBroken).ToArray();
             Assert.IsNotEmpty(apcs);
             foreach (string id in new[] { "meteor-shower", "meteor-shower-large" })
