@@ -98,6 +98,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float Standoff;
         /// <summary>The interaction is done to someone at arm's length with what the hand holds: the body steps in to them (<see cref="TouchStep"/>).</summary>
         public bool StepsIn;
+        /// <summary>The interaction's hand stays on the target once it is there, until this ends (food at someone's mouth).</summary>
+        public bool HoldsReach;
         /// <summary>
         /// The body bends down (<see cref="HumanoidReachIk"/>'s reach, not an action here) to someone on the floor at
         /// <see cref="BendPoint"/>, so it steps in to them, by at most <see cref="BendRoom"/> metres.

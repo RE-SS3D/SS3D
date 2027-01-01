@@ -410,6 +410,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         internal float TipLength() => _gripItem != null && _gripItem.TryGetComponent(out IHeldTip held)
             ? Vector3.Distance(Fist.position, _gripItem.transform.TransformPoint(held.TipLocal)) : 0f;
 
+        /// <summary>Half of the held item's size, metres: how far it sticks out of the fist sideways, up and ahead. Zero for no item.</summary>
+        internal Vector3 HalfSize()
+        {
+            MeshFilter model = _gripItem != null ? _gripItem.GetComponentInChildren<MeshFilter>() : null;
+            return model != null && model.sharedMesh != null ? Vector3.Scale(model.sharedMesh.bounds.extents, model.transform.lossyScale) : Vector3.zero;
+        }
+
         /// <summary>The hand and the held item turn so the item's tip points at <paramref name="target"/>; false without one.</summary>
         internal bool PointTip(Vector3 target, float weight)
         {

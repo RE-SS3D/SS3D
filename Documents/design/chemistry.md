@@ -184,6 +184,7 @@ A body that has used up enough of a drug starts to need it. The rule is /tg/'s (
 
 ## 9. Delivery methods
 
+- **Giving a drink** — an open vessel clicked on someone else, in help, gives them a gulp in 3 seconds, the vessel held to their mouth all the while; those near are told as it starts, and either of you moving stops it (/tg/ `_cup.dm`). The unconscious can be given one, the dead can't.
 - **Ingestion** (drinks, pills) — slowest onset; enters the bloodstream at a metabolism-gated rate rather than instantly, giving food/drink a real, if minor, timing cost.
 - **Pills** — swallowed at once by yourself; giving one to someone else takes 3 seconds, they're warned as it starts, and either of you moving stops it, as with a syringe (/tg/'s `applicator.dm`). An unconscious patient can be given one, a dead one can't. A pill can also be dissolved in any open vessel that has liquid in it. It goes through the stomach, so it is the wrong tool for a dying patient: that is what the syringe is for.
 - **Injection** (syringe) — a Tier 2 targeted action against an exposed zone; fastest onset, direct to bloodstream. Into yourself it's at once; into someone else it takes 3 seconds, they're warned as it starts, and either of you moving stops it (/tg/'s `CHEM_INTERACT_DELAY(3 SECONDS)`). No more goes in than the blood has room for. Thick clothing over the zone blocks a needle, as in /tg/ (`try_inject`).

@@ -58,7 +58,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private bool _touchLeftHanded;
         private bool _touchLeftFree;
         private bool _touchRightFree;
-        /// <summary>The bone a hug or a pat goes to, followed while it plays: whoever it is may walk, or step in to hug back.</summary>
+        /// <summary>The bone a hug, a pat or a meal goes to, followed while it plays: whoever it is may walk, or step in to hug back.</summary>
         private Transform _touchedBone;
         private ProceduralGameBody _touchedBody;
 
@@ -188,7 +188,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
             else
             {
-                BeginHeldOut(clip);
+                BeginHeldOut(clip, point);
             }
         }
 
@@ -233,7 +233,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private void OnShot() => _shotSequence++;
 
-        /// <summary>The chest or head of the person nearest to <paramref name="point"/>, where a hug or a pat was sent; null without one.</summary>
+        /// <summary>The chest, or for a pat or a meal the head, of the person nearest to <paramref name="point"/>, where it was sent; null without one.</summary>
         private Transform TouchedBone(int clip, Vector3 point)
         {
             Transform nearest = null;
@@ -241,7 +241,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             foreach (Collider other in Physics.OverlapSphere(point, TouchedRadius, LayerMask.GetMask("Characters", "BodyParts"), QueryTriggerInteraction.Collide))
             {
                 HumanoidRigReferences rig = other.GetComponentInParent<HumanoidRigReferences>();
-                Transform bone = rig == null || rig.transform == transform ? null : clip == InteractionAnimation.PatHead ? rig.Head : rig.Chest;
+                Transform bone = rig == null || rig.transform == transform ? null : clip is InteractionAnimation.PatHead or InteractionAnimation.ToMouth ? rig.Head : rig.Chest;
                 if (bone != null && (bone.position - point).sqrMagnitude < least)
                 {
                     least = (bone.position - point).sqrMagnitude;
@@ -255,9 +255,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Where they are shown: a body on its feet as it was last posed, a ragdoll by its bone.</summary>
         private Vector3 TouchedPoint()
         {
-            return _touchedBody != null && _touchedBody.HidesAnimatorPose && _touchedBody._procedural.BodyState.Presentation == ProceduralPresentation.Standing
-                ? _touchedBody._procedural.ShownPoint(_actionVariant == InteractionAnimation.PatHead)
+            Vector3 bone = _touchedBody != null && _touchedBody.HidesAnimatorPose && _touchedBody._procedural.BodyState.Presentation == ProceduralPresentation.Standing
+                ? _touchedBody._procedural.ShownPoint(_fed != null || _actionVariant == InteractionAnimation.PatHead)
                 : _touchedBone.position;
+            return _fed != null ? FedMouth(bone) : bone;
         }
 
         private Hand SwingingHand() =>

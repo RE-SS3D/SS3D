@@ -208,7 +208,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Medbay** | A medbay that knows who is hurt, fetches them and operates (treating the patients who reach it works) | 🟡⬜⬜⬜⬜⬜⬜⬜ |
 | 🟡 | **Cargo** | Order supplies, get them delivered and stamped, and sell goods to pay for more (no selling yet) | ✅✅✅✅🟡🟡🟡🟡⬜⬜⬜⬜⬜ |
 | 🟡 | **Cleaning and upkeep** | Join as the Janitor: mop, bag the trash, push the cart and replace the lights | ✅✅✅✅🟡 |
-| 🟡 | **Food and drink** | Grow it, cook it, pour it, and get drunk (growing, the drinks and getting drunk work) | ✅✅✅✅✅✅✅🟡🟡🟡🟡⬜⬜⬜ |
+| 🟡 | **Food and drink** | Grow it, cook it, pour it, and get drunk (growing, the drinks and getting drunk work) | ✅✅✅✅✅✅✅✅🟡🟡🟡🟡⬜⬜⬜ |
 | ✅ | **Pay and vending** | Get a paycheck on your ID and spend it at vending machines | ✅✅ |
 | 🟡 | **Maintenance tunnels** | Scavenge the tunnels for odd gear (only posters so far) | 🟡⬜ |
 | 🟡 | **Animals and bots** | Pet Ian, chase rats, fight space carp and let a Cleanbot do the mopping | ✅🟡🟡 |
@@ -278,6 +278,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Food and drink | Tend it: water and nutrients; it grows in stages and dies if neglected |
 | ✅ | Food and drink | Harvest produce and hand it to the kitchen or bar |
 | ✅ | Food and drink | Get seeds from the seed vendor and turn spare produce into nutrients at the biogenerator |
+| ✅ | Food and drink | Feed someone else, or give them a drink |
 | ✅ | Pay and vending | Get paid: an account that starts with five paychecks and takes another from the department budget every five minutes; the ID shows the balance |
 | ✅ | Pay and vending | Buy from a vending machine with your ID, cheaper at your own department's |
 | ⬜ | Maintenance tunnels | Scavenge maintenance for tools, insulated gloves and odd gear |

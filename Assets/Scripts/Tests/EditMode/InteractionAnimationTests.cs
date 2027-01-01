@@ -62,6 +62,8 @@ namespace SS3D.Tests.EditMode
         [TestCase(InteractionClip.PickUp, 0.85f, false, InteractionAnimation.Reach)]
         [TestCase(InteractionClip.HoldOut, 0.1f, false, InteractionAnimation.FloorPickup)]
         [TestCase(InteractionClip.HoldOut, 1.35f, false, InteractionAnimation.LockerTap)]
+        [TestCase(InteractionClip.ToMouth, 0.1f, false, InteractionAnimation.ToMouthOnFloor)]
+        [TestCase(InteractionClip.ToMouth, 1.45f, false, InteractionAnimation.ToMouth)]
         [TestCase(InteractionClip.IntoThigh, 1f, false, InteractionAnimation.IntoThigh)]
         [TestCase(InteractionClip.Jab, 1.2f, false, InteractionAnimation.Jab)]
         [TestCase(InteractionClip.Jab, 0.1f, false, InteractionAnimation.JabOnFloor)]
@@ -116,11 +118,13 @@ namespace SS3D.Tests.EditMode
 
         [TestCase(InteractionAnimation.Jab, InteractionAnimation.LockerTap)]
         [TestCase(InteractionAnimation.JabOnFloor, InteractionAnimation.FloorPickup)]
-        public void AJab_PlaysAsTheTakeItBorrows_AndLandsWhenThatDoes(int jab, int take)
+        [TestCase(InteractionAnimation.ToMouth, InteractionAnimation.LockerTap)]
+        [TestCase(InteractionAnimation.ToMouthOnFloor, InteractionAnimation.FloorPickup)]
+        public void WhatIsHeldToSomeone_PlaysAsTheTakeItBorrows_AndLandsWhenThatDoes(int held, int take)
         {
-            Assert.AreEqual(InteractionAnimation.ActionName(take), InteractionAnimation.ActionName(jab));
-            Assert.AreEqual(InteractionAnimation.ContactSeconds(take), InteractionAnimation.ContactSeconds(jab));
-            Assert.AreEqual(InteractionAnimation.UsesReachIk(take), InteractionAnimation.UsesReachIk(jab));
+            Assert.AreEqual(InteractionAnimation.ActionName(take), InteractionAnimation.ActionName(held));
+            Assert.AreEqual(InteractionAnimation.ContactSeconds(take), InteractionAnimation.ContactSeconds(held));
+            Assert.AreEqual(InteractionAnimation.UsesReachIk(take), InteractionAnimation.UsesReachIk(held));
         }
 
         [Test]
