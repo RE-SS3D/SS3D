@@ -29,8 +29,8 @@ namespace SS3D.Systems.Comms.StationVoice
         private OfflineTts _tts;
         private bool _disposed;
 
-        /// <param name="steps">How often the model refines a line: more sounds cleaner and takes longer.</param>
-        public StationVoiceSynthesizer(string modelFolder, int steps = 8)
+        /// <param name="steps">How often the model refines a line: more sounds cleaner and takes longer. 4 and 5 left glitches, 6 sounds fine (owner, 2027-01-01).</param>
+        public StationVoiceSynthesizer(string modelFolder, int steps = 6)
         {
             _modelFolder = modelFolder;
             _steps = steps;

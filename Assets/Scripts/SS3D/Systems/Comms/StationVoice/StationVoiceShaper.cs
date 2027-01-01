@@ -15,10 +15,8 @@ namespace SS3D.Systems.Comms.StationVoice
         public const float PitchMovement = 0.5f;
         public const float PitchSemitones = -1f;
 
-        private const float LowestPitch = 60f;
-        private const float HighestPitch = 220f;
-        private const float FrameSeconds = 0.01f;
-        private const float SilenceLevel = 0.006f;
+        private const float FrameSeconds = StationVoicePitch.FrameSeconds;
+        private const float SilenceLevel = StationVoicePitch.SilenceLevel;
         /// <summary>What <see cref="Trim"/> leaves of the silence before and after.</summary>
         private const float StartSeconds = 1f / 30f;
         private const float EndSeconds = 1f / 12f;
@@ -27,7 +25,6 @@ namespace SS3D.Systems.Comms.StationVoice
         private const int ShortestPauseFrames = 12;
         /// <summary>How far from where its text puts it a sentence's end may lie, as a share of the line.</summary>
         private const float PauseSearch = 0.15f;
-        private const float VoicedCorrelation = 0.5f;
 
         /// <summary>The whole treatment: even loudness, no silence at the ends, longer pauses, flatter and lower pitch.</summary>
         public static float[] Shape(float[] samples, int rate, string text)
@@ -131,163 +128,11 @@ namespace SS3D.Systems.Comms.StationVoice
             float middle = Median(pitch);
             if (middle <= 0f) return samples;
 
-            List<int> marks = Marks(samples, rate, pitch);
-            float shift = (float)Math.Pow(2, semitones / 12);
-            float[] output = new float[samples.Length];
-            float[] weight = new float[samples.Length];
-            int nearest = 0;
-            double at = marks[0];
-            while (at < samples.Length)
-            {
-                while (nearest + 1 < marks.Count && Math.Abs(marks[nearest + 1] - at) <= Math.Abs(marks[nearest] - at)) nearest++;
-
-                int mark = marks[nearest];
-                int before = nearest > 0 ? mark - marks[nearest - 1] : marks[1] - mark;
-                int after = nearest + 1 < marks.Count ? marks[nearest + 1] - mark : before;
-                float hertz = PitchAt(pitch, mark, rate);
-                bool voiced = hertz > 0f;
-                // A sound without pitch goes back exactly where it was.
-                int target = voiced ? (int)Math.Round(at) : mark;
-                for (int i = -before; i < after; i++)
-                {
-                    int from = mark + i;
-                    int to = target + i;
-                    if (from < 0 || from >= samples.Length || to < 0 || to >= samples.Length) continue;
-
-                    float window = 0.5f + 0.5f * (float)Math.Cos(Math.PI * i / (i < 0 ? before : after));
-                    output[to] += samples[from] * window;
-                    weight[to] += window;
-                }
-
-                if (voiced)
-                {
-                    float wanted = middle * (float)Math.Pow(hertz / middle, movement) * shift;
-                    at += after * hertz / wanted;
-                }
-                else
-                {
-                    if (nearest + 1 >= marks.Count) break;
-                    at = marks[nearest + 1];
-                }
-            }
-
-            for (int i = 0; i < output.Length; i++) output[i] /= Math.Max(weight[i], 0.6f);
-            return output;
+            return StationVoicePitch.Move(samples, rate, pitch, middle, movement, (float)Math.Pow(2, semitones / 12));
         }
 
         /// <summary>The pitch in hertz every 10 ms, 0 where there is none.</summary>
-        public static float[] TrackPitch(float[] samples, int rate)
-        {
-            // A quarter of the detail is plenty for a voice under 220 Hz, and 16 times as fast.
-            int step = Math.Max(1, rate / 11025);
-            float[] small = new float[samples.Length / step];
-            for (int i = 0; i < small.Length; i++)
-            {
-                float sum = 0f;
-                for (int j = 0; j < step; j++) sum += samples[i * step + j];
-                small[i] = sum / step;
-            }
-
-            float smallRate = (float)rate / step;
-            int shortest = (int)(smallRate / HighestPitch);
-            int longest = (int)(smallRate / LowestPitch) + 1;
-            int window = longest * 2;
-            float[] pitch = new float[(int)(samples.Length / (rate * FrameSeconds)) + 1];
-            float[] match = new float[longest + 2];
-            for (int f = 0; f < pitch.Length; f++)
-            {
-                int from = (int)(f * FrameSeconds * smallRate) - (window + longest) / 2;
-                if (from < 0 || from + window + longest + 1 >= small.Length) continue;
-                if (Rms(small, from, window) < SilenceLevel * 2f) continue;
-
-                float best = 0f;
-                for (int lag = shortest - 1; lag <= longest + 1; lag++)
-                {
-                    match[lag] = Correlation(small, from, from + lag, window);
-                    if (lag >= shortest && lag <= longest) best = Math.Max(best, match[lag]);
-                }
-
-                if (best < VoicedCorrelation) continue;
-
-                // The first strong peak: a later one is the same pitch, counted twice.
-                for (int lag = shortest; lag <= longest; lag++)
-                {
-                    if (match[lag] < best * 0.9f || match[lag] < match[lag - 1] || match[lag] < match[lag + 1]) continue;
-
-                    float curve = match[lag - 1] - 2f * match[lag] + match[lag + 1];
-                    float offset = curve < 0f ? 0.5f * (match[lag - 1] - match[lag + 1]) / curve : 0f;
-                    pitch[f] = smallRate / (lag + offset);
-                    break;
-                }
-            }
-
-            return WithoutJumps(pitch);
-        }
-
-        /// <summary>One mark per pitch period, each on the same point of the wave; every 5 ms where there is no pitch.</summary>
-        private static List<int> Marks(float[] samples, int rate, float[] pitch)
-        {
-            List<int> marks = new() { 0 };
-            bool wasVoiced = false;
-            while (true)
-            {
-                int last = marks[marks.Count - 1];
-                float hertz = PitchAt(pitch, last, rate);
-                int next;
-                if (hertz <= 0f)
-                {
-                    next = last + rate / 200;
-                }
-                else
-                {
-                    int period = (int)(rate / hertz);
-                    next = wasVoiced ? BestMatch(samples, last, period) : Peak(samples, last + period / 2, period);
-                }
-
-                if (next >= samples.Length) break;
-
-                marks.Add(next);
-                wasVoiced = hertz > 0f;
-            }
-
-            if (marks.Count == 1) marks.Add(samples.Length);
-            return marks;
-        }
-
-        /// <summary>The point about one period on where the wave looks most like it does at <paramref name="mark"/>.</summary>
-        private static int BestMatch(float[] samples, int mark, int period)
-        {
-            int half = period / 2;
-            int slack = period / 6;
-            if (mark - half < 0 || mark + period + slack + half >= samples.Length) return mark + period;
-
-            int best = mark + period;
-            float strongest = float.MinValue;
-            for (int candidate = mark + period - slack; candidate <= mark + period + slack; candidate++)
-            {
-                float match = Correlation(samples, mark - half, candidate - half, period, 4);
-                if (match <= strongest) continue;
-
-                strongest = match;
-                best = candidate;
-            }
-
-            return best;
-        }
-
-        private static int Peak(float[] samples, int from, int length)
-        {
-            int best = from;
-            for (int i = from; i < Math.Min(from + length, samples.Length); i++)
-            {
-                if (best >= samples.Length || Math.Abs(samples[i]) > Math.Abs(samples[best])) best = i;
-            }
-
-            return best;
-        }
-
-        private static float PitchAt(float[] pitch, int sample, int rate) =>
-            pitch[Math.Min(pitch.Length - 1, (int)(sample / (rate * FrameSeconds) + 0.5f))];
+        public static float[] TrackPitch(float[] samples, int rate) => WithoutJumps(StationVoicePitch.Track(samples, rate));
 
         /// <summary>Takes the middle of every five frames that have a pitch, so one misheard octave doesn't make the voice yelp.</summary>
         private static float[] WithoutJumps(float[] pitch)
@@ -375,21 +220,6 @@ namespace SS3D.Systems.Comms.StationVoice
             float sum = 0f;
             for (int i = from; i < from + length; i++) sum += samples[i] * samples[i];
             return (float)Math.Sqrt(sum / length);
-        }
-
-        private static float Correlation(float[] samples, int a, int b, int length, int step = 1)
-        {
-            float both = 0f, first = 0f, second = 0f;
-            for (int i = 0; i < length; i += step)
-            {
-                float x = samples[a + i];
-                float y = samples[b + i];
-                both += x * y;
-                first += x * x;
-                second += y * y;
-            }
-
-            return both / ((float)Math.Sqrt(first * second) + 1e-9f);
         }
     }
 }
