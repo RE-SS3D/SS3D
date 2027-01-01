@@ -1524,6 +1524,8 @@ examine-cargo-crate_locked = <k=danger>Locked</k>: opens for { $arg0 } access.
 
 examine-cargo-crate_open = <k=good>Open</k>.
 
+examine-cargo-crate_blocked = <k=warn>Something big is still inside</k>: clear the floor around it, then close and reopen it.
+
 examine-cargo-crate_delivery = An electronic delivery lock prevents this from opening until it reaches its destination, <k=warn>{ $arg0 }</k>.
 
 examine-cargo-crate_delivery_sale = This crate cannot be sold until it is opened.
@@ -1551,8 +1553,6 @@ examine-cargo-crate_manifest = It contains { $arg0 }.
 examine-cargo-crate_closed = The lid comes off by hand.
 
 examine-cargo-crate_locked_orderer = <k=danger>Locked</k>: opens for { $arg0 }'s ID.
-
-examine-cargo-crate_locked_both = <k=danger>Locked</k>: opens for { $arg0 }'s ID or { $arg1 } access.
 
 examine-cargo-crate_locked_any = <k=danger>Locked</k>: any ID opens it.
 

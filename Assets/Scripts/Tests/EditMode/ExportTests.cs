@@ -15,7 +15,7 @@ using DB = UnityEditor.AssetDatabase;
 
 namespace SS3D.Tests.EditMode
 {
-    // Guards: the export market (cargo.md §7): each sale lowers its own price and time brings it back, a new round starts at full prices, a quote leaves the market alone, a sale is one ledger line per kind of thing with the crew's cut kept out of the budget, the shipped prices are sound and fit the screen, and no supply pack can be ordered and sold straight back at a profit · Not cheaper because: already the cheapest tier; the audit reads the shipped prefabs, with no scene
+    // Guards: the export market (cargo.md §7): each sale lowers its own price and time brings it back, a new round starts at full prices, a quote leaves the market alone, the boosted goods sell for three times as much until the next tick, a sale is one ledger line per kind of thing with the crew's cut kept out of the budget, the shipped prices are sound and fit the screen, and no supply pack can be ordered and sold straight back at a profit · Not cheaper because: already the cheapest tier; the audit reads the shipped prefabs, with no scene
     public class ExportTests
     {
         private const string PricesPath = "Assets/Content/Data/Cargo/ExportCatalog.asset";
@@ -54,6 +54,28 @@ namespace SS3D.Tests.EditMode
             market.Sync(1, 0);
             market.Copy().Sold(vests, 10);
             Assert.AreEqual(1f, market.ShareOf(vests));
+        }
+
+        // Guards: tg parity, every economy tick other goods sell for more.
+        [Test]
+        public void AFewGoods_SellForMore_UntilTheNextTick()
+        {
+            List<ExportRow> rows = Enumerable.Range(0, 20).Select(i => Row("row" + i, 100f, 0.05f)).ToList();
+            ExportMarket market = new();
+            market.Sync(1, 299, rows);
+            Assert.IsEmpty(rows.Where(row => market.TimesOf(row) != 1), "None before the first tick");
+
+            market.Sync(1, 300, rows);
+            List<ExportRow> boosted = rows.Where(row => market.TimesOf(row) == ExportMarket.BoostTimes).ToList();
+            Assert.That(boosted.Count, Is.InRange(2, 4));
+            market.Sync(1, 599, rows);
+            CollectionAssert.AreEqual(boosted, rows.Where(row => market.Copy().TimesOf(row) != 1), "The same for the whole tick, and in a quote");
+
+            market.IsSteady = true;
+            Assert.AreEqual(1, market.TimesOf(boosted[0]));
+            market.IsSteady = false;
+            market.Sync(2, 0, rows);
+            Assert.AreEqual(1, market.TimesOf(boosted[0]), "A new round, a fresh market");
         }
 
         [Test]
@@ -101,10 +123,13 @@ namespace SS3D.Tests.EditMode
                         Sell(content, shelf.transform, prices, market, report);
                     }
 
+                    // Picked at random it is worth this much in the long run, as in /tg/.
+                    float share = pack.Picks > 0 ? (float)pack.Picks / pack.Contents.Count : 1f;
+
                     bool nailed = SupplyCrateStyles.NeedsCrowbar(pack.CrateStyle);
                     float crate = prices.Rows.First(row => row.Measure == (nailed ? ExportMeasure.WoodenCrate : ExportMeasure.Crate)).Price;
-                    // Goodies come in a case, or in a crate their buyer paid for.
-                    int back = report.Total + (pack.IsGoody ? 0 : Mathf.CeilToInt(crate)) + PackingSlipAudit.Reward(pack.Cost);
+                    // As /tg/'s cargo_crate_sanity counts it, without the slip's reward. Goodies come in a case, or in a crate their buyer paid for.
+                    int back = Mathf.CeilToInt(report.Total * share) + (pack.IsGoody ? 0 : Mathf.CeilToInt(crate));
                     TestContext.WriteLine($"{pack.Id}: costs {pack.Cost}, sells back for {back}");
                     if (back > pack.Cost)
                     {

@@ -44,7 +44,7 @@ Not built: cash and holochips (so a card that can't cover a price simply buys no
 ## Depends on / Used by
 
 - **Depends on:** [id-access](id-access.md) (crew records, ID cards), [rounds-lobby](rounds-lobby.md) (round clock, round-start spawns), [chat-audio-screens](chat-audio-screens.md) (private feed lines).
-- **Used by:** [gamemodes-roles-traits](gamemodes-roles-traits.md) (jobs), [machine-interface](machine-interface.md) (vendors, cargo console), [cargo](cargo.md), [examine](examine.md).
+- **Used by:** [gamemodes-roles-traits](gamemodes-roles-traits.md) (jobs), [machine-interface](machine-interface.md) (vendors), [cargo](cargo.md), [examine](examine.md).
 
 ## Related docs
 

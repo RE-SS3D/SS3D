@@ -72,7 +72,6 @@ namespace SS3D.Systems.Cargo
         NotPending,
         NoAuthority,
         UnsafeCargo,
-        NoShuttleAuthority,
         NotForDepartment,
         DepartmentWaits,
         AlreadyShipped,
@@ -130,15 +129,6 @@ namespace SS3D.Systems.Cargo
         public string Reason = string.Empty;
 
         public string DecidedBy;
-
-        /// <summary>The crew record of whoever approved it, the orderer's own when Cargo ordered it at the console; zero without an ID.</summary>
-        public uint ApprovedByRecord;
-
-        /// <summary>
-        /// Whether the orderer's own ID opens a crate locked to a department: only when someone else approved it, or
-        /// Cargo could order guns and let itself in (/tg/ locks budget orders to the pack's access alone).
-        /// </summary>
-        public bool OrdererMayUnlock => OrderedByRecord != ApprovedByRecord;
 
         /// <summary>Round time the shuttle brings it; meaningful once shipped.</summary>
         public int DueAtSeconds;
@@ -215,28 +205,23 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>
-        /// Places an order for <paramref name="amount"/> of <paramref name="pack"/> at the console. From someone who may spend
-        /// the budget (<paramref name="hasAuthority"/>, checked by the caller) it goes in the cart; anyone else's waits for
-        /// Cargo's approval (§2, §3). Nothing is paid before it ships. <paramref name="orderedByRecord"/> is their card, zero for none.
+        /// Puts <paramref name="amount"/> of <paramref name="pack"/> in the cart, at the console or for a head of staff, which the
+        /// caller has checked; anyone else asks for it (<see cref="TryRequest"/>). Nothing is paid before it ships.
+        /// <paramref name="orderedByRecord"/> is their card, zero for none, and <paramref name="chargedTo"/> pays when that isn't Cargo.
         /// </summary>
-        public CargoRefusal TryOrder(SupplyPack pack, string orderedBy, uint orderedByRecord, bool hasAuthority,
-            int roundSeconds, out CargoOrder order, int amount = 1, CargoCoupons coupons = null)
+        public CargoRefusal TryOrder(SupplyPack pack, string orderedBy, uint orderedByRecord, int roundSeconds, out CargoOrder order,
+            int amount = 1, CargoCoupons coupons = null, Department chargedTo = Department.None)
         {
-            if (!hasAuthority)
-            {
-                return TryRequest(pack, orderedBy, orderedByRecord, roundSeconds, out order, amount: amount, coupons: coupons);
-            }
-
             CargoRefusal refusal = Place(pack, amount, coupons, placed =>
             {
                 placed.OrderedBy = Who(orderedBy);
                 placed.OrderedByRecord = orderedByRecord;
-                placed.ApprovedByRecord = orderedByRecord;
+                placed.ChargedTo = PayerOf(chargedTo);
                 placed.State = CargoOrderState.Approved;
             }, roundSeconds, out order);
             if (refusal == CargoRefusal.None)
             {
-                Post(roundSeconds, CargoLedgerKind.Order, $"{Numbered(order)}, in the cart, by {order.OrderedBy}", 0);
+                Post(roundSeconds, CargoLedgerKind.Order, $"{Numbered(order)}, in the cart, by {order.OrderedBy}{ChargedText(order)}", 0);
             }
 
             return refusal;
@@ -251,8 +236,7 @@ namespace SS3D.Systems.Cargo
             string reason = null, Department chargedTo = Department.None, AccessMask access = default, int amount = 1, CargoCoupons coupons = null)
         {
             order = null;
-            bool charged = chargedTo != Department.None && chargedTo != Department.Cargo;
-            if (pack != null && charged && !access.HasAll(new AccessMask(pack.BuyAccess)))
+            if (pack != null && PayerOf(chargedTo) != Department.None && !access.HasAll(new AccessMask(pack.BuyAccess)))
             {
                 return CargoRefusal.NoPackAccess;
             }
@@ -262,7 +246,7 @@ namespace SS3D.Systems.Cargo
                 placed.OrderedBy = Who(orderedBy);
                 placed.OrderedByRecord = orderedByRecord;
                 placed.Reason = CleanWords(reason);
-                placed.ChargedTo = charged ? chargedTo : Department.None;
+                placed.ChargedTo = PayerOf(chargedTo);
             }, roundSeconds, out order);
             if (refusal == CargoRefusal.None)
             {
@@ -273,10 +257,11 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>
-        /// Puts pending order <paramref name="orderId"/> in the cart for <paramref name="approver"/>, who the caller has
-        /// already checked holds the approval access (<paramref name="hasAuthority"/>).
+        /// Puts pending order <paramref name="orderId"/> in the cart for <paramref name="approver"/>, whom the caller has checked. A
+        /// head of staff who approves it away from the console pays for it from their own department's budget
+        /// (<paramref name="payer"/>), as in /tg/; otherwise whoever was asked to pays.
         /// </summary>
-        public CargoRefusal TryApprove(int orderId, string approver, uint approverRecord, bool hasAuthority, int roundSeconds)
+        public CargoRefusal TryApprove(int orderId, string approver, int roundSeconds, Department? payer = null)
         {
             CargoOrder order = Find(orderId);
             if (order == null)
@@ -289,20 +274,15 @@ namespace SS3D.Systems.Cargo
                 return CargoRefusal.NotPending;
             }
 
-            if (!hasAuthority)
-            {
-                return CargoRefusal.NoAuthority;
-            }
-
             order.State = CargoOrderState.Approved;
-            order.ApprovedByRecord = approverRecord;
+            order.ChargedTo = payer is { } department ? PayerOf(department) : order.ChargedTo;
             order.DecidedBy = Who(approver);
             Post(roundSeconds, CargoLedgerKind.Approved, $"Order #{order.Id}: {order.PackName}, approved by {order.DecidedBy}{ChargedText(order)}", 0);
             return CargoRefusal.None;
         }
 
         /// <summary>Denies pending order <paramref name="orderId"/>. It costs nothing (§2).</summary>
-        public CargoRefusal TryDeny(int orderId, string approver, bool hasAuthority, int roundSeconds)
+        public CargoRefusal TryDeny(int orderId, string approver, int roundSeconds)
         {
             CargoOrder order = Find(orderId);
             if (order == null)
@@ -313,11 +293,6 @@ namespace SS3D.Systems.Cargo
             if (order.State != CargoOrderState.Pending)
             {
                 return CargoRefusal.NotPending;
-            }
-
-            if (!hasAuthority)
-            {
-                return CargoRefusal.NoAuthority;
             }
 
             order.State = CargoOrderState.Denied;
@@ -380,9 +355,8 @@ namespace SS3D.Systems.Cargo
             }
 
             order.State = approvedStamp ? CargoOrderState.Received : CargoOrderState.Disputed;
-            // A penalty takes what's left, never more: the budget doesn't go below zero (an order
-            // it can't cover doesn't ship).
-            int delta = Math.Max(verdict.Delta, -Balance);
+            // As in /tg/, a penalty the budget can't pay in full takes nothing.
+            int delta = verdict.Delta + Balance < 0 ? 0 : verdict.Delta;
             Post(roundSeconds, approvedStamp ? CargoLedgerKind.Received : CargoLedgerKind.Disputed,
                 $"Order #{order.Id}: {order.PackName}, paperwork returned. {verdict.Summary}", delta);
             return true;
@@ -417,10 +391,9 @@ namespace SS3D.Systems.Cargo
             CargoRefusal.NoSuchPack => "That pack isn't in the catalog.",
             CargoRefusal.NoSuchOrder => "That order no longer exists.",
             CargoRefusal.NotPending => "That order has already been decided.",
-            CargoRefusal.NoAuthority => "Approval needs a Cargo ID.",
+            CargoRefusal.NoAuthority => "That needs the ID card of a head of staff.",
             CargoRefusal.UnsafeCargo => "For safety and ethical reasons, the automated supply shuttle cannot transport live organisms, "
                 + "human remains, classified nuclear weaponry, or undelivered departmental order crates.",
-            CargoRefusal.NoShuttleAuthority => "Sending the shuttle needs a Cargo ID.",
             CargoRefusal.NotForDepartment => "Your department can't order that.",
             CargoRefusal.DepartmentWaits => "Your department has to wait before its next order.",
             CargoRefusal.AlreadyShipped => "The crate already shipped.",
@@ -547,6 +520,9 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>Whether <paramref name="name"/> names someone, rather than being empty or <see cref="UnknownName"/>.</summary>
         public static bool IsNamed(string name) => !string.IsNullOrWhiteSpace(name) && name.Trim() != UnknownName;
+
+        /// <summary><paramref name="name"/> as the ledger writes it.</summary>
+        public static string NameOf(string name) => Who(name);
 
         private static string Who(string name) => string.IsNullOrWhiteSpace(name) ? UnknownName : name.Trim();
     }

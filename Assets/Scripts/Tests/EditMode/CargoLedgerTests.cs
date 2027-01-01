@@ -54,7 +54,7 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void ACargoOrder_WaitsInTheCart_AndIsPaidAsTheShuttleLeavesCentCom()
         {
-            Assert.AreEqual(CargoRefusal.None, _ledger.TryOrder(_catalog.At(0), "Ada", 7, true, 10, out CargoOrder order));
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryOrder(_catalog.At(0), "Ada", 7, 10, out CargoOrder order));
             Assert.AreEqual(CargoOrderState.Approved, order.State);
             _ledger.Tick();
             Assert.AreEqual(1000, _ledger.Balance, "Nothing is paid for what is in the cart");
@@ -75,12 +75,12 @@ namespace SS3D.Tests.EditMode
         {
             StationBank bank = OpenBank();
             bank.Credit(bank.Open(new CrewRecordId(7), "Ada", Department.Medical, PayGrade.Head).Holder, 1000, "Test");
-            _ledger.TryOrder(_catalog.At(0), "Ada", 7, true, 10, out CargoOrder first);
+            _ledger.TryOrder(_catalog.At(0), "Ada", 7, 10, out CargoOrder first);
             _ledger.TryBuy(_catalog.At(2), new CrewRecordId(7), AccessMask.None, 10, out CargoOrder mug, 3);
             int before = _ledger.Balance;
             Assert.AreEqual(4, _ledger.Ship(11, Trip, 2).Shipped.Count, "A crate, and a case of three mugs");
 
-            _ledger.TryOrder(_catalog.At(0), "Ada", 7, true, 12, out _, 3);
+            _ledger.TryOrder(_catalog.At(0), "Ada", 7, 12, out _, 3);
             Assert.AreEqual((2, 1), (_ledger.Ship(13, Trip, 2).Shipped.Count, _ledger.Cart.Count));
             Assert.AreEqual(before - (3 * 200), _ledger.Balance, "The one left behind isn't paid for");
             Assert.AreEqual((CargoOrderState.Shipped, CargoOrderState.Shipped), (first.State, mug.State));
@@ -90,8 +90,8 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void WhatCannotBePaidFor_StaysInTheCart_AndTheRestShips()
         {
-            _ledger.TryOrder(_catalog.At(1), "Ada", 7, true, 10, out CargoOrder armor);
-            _ledger.TryOrder(_catalog.At(0), "Ada", 7, true, 10, out CargoOrder medical);
+            _ledger.TryOrder(_catalog.At(1), "Ada", 7, 10, out CargoOrder armor);
+            _ledger.TryOrder(_catalog.At(0), "Ada", 7, 10, out CargoOrder medical);
             CargoDispatch dispatch = Ship(11);
             Assert.AreEqual((CargoOrderState.Shipped, CargoOrderState.Approved), (armor.State, medical.State));
             Assert.AreEqual((medical, 200), dispatch.Unpaid.Single());
@@ -108,25 +108,24 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void TheCart_HoldsFiftyOfAPack_AndGivesThemUpAgain_ButNotADepartmentsOwn()
         {
-            Assert.AreEqual(CargoRefusal.None, _ledger.TryOrder(_catalog.At(0), "Ada", 7, true, 10, out CargoOrder first, 48));
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryOrder(_catalog.At(0), "Ada", 7, 10, out CargoOrder first, 48));
             Assert.AreEqual(CargoRefusal.None, _ledger.TryRequest(_catalog.At(0), "Bob", 8, 10, out CargoOrder asked, amount: 10));
             Assert.AreEqual((48, 2), (_ledger.AllLike(first.Id).Count, _ledger.AllLike(asked.Id).Count), "As many as there is room for");
-            Assert.AreEqual(CargoRefusal.TooMany, _ledger.TryOrder(_catalog.At(0), "Ada", 7, true, 10, out _));
+            Assert.AreEqual(CargoRefusal.TooMany, _ledger.TryOrder(_catalog.At(0), "Ada", 7, 10, out _));
 
             List<CargoOrder> removed = new();
-            Assert.AreEqual(CargoRefusal.NoAuthority, _ledger.TryRemove(first.Id, 1, "Bob", false, 11, removed));
-            Assert.AreEqual(CargoRefusal.None, _ledger.TryRemove(first.Id, 47, "Ada", true, 11, removed));
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryRemove(first.Id, 47, "Ada", 11, removed));
             Assert.AreEqual((47, CargoOrderState.Approved), (removed.Count, first.State), "The newest go first");
 
             _ledger.TryOrderForDepartment(_catalog.At(0), Department.Medical, "Cass", 9, 12, out CargoOrder free);
             removed.Clear();
-            Assert.AreEqual(CargoRefusal.DepartmentsOwn, _ledger.TryRemove(free.Id, 1, "Ada", true, 13, removed));
-            Assert.AreEqual(CargoRefusal.None, _ledger.TryClearCart("Ada", true, 13, removed));
+            Assert.AreEqual(CargoRefusal.DepartmentsOwn, _ledger.TryRemove(free.Id, 1, "Ada", 13, removed));
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryClearCart("Ada", 13, removed));
             Assert.AreEqual((first, CargoOrderState.Approved), (removed.Single(), free.State));
             Assert.AreEqual(1000, _ledger.Balance, "None of it cost anything");
 
             Send(14);
-            Assert.AreEqual(CargoRefusal.AlreadyShipped, _ledger.TryRemove(free.Id, 1, "Ada", true, 15, removed));
+            Assert.AreEqual(CargoRefusal.AlreadyShipped, _ledger.TryRemove(free.Id, 1, "Ada", 15, removed));
             Assert.IsTrue(_ledger.TryDenyAll("Ada", 16));
             Assert.AreEqual(CargoOrderState.Denied, asked.State);
         }
@@ -138,7 +137,7 @@ namespace SS3D.Tests.EditMode
             StationBank bank = OpenBank();
             BankAccount account = bank.Open(new CrewRecordId(7), "Ada", Department.Medical, PayGrade.Head);
             bank.Credit(account.Holder, 1000 - account.Balance, "Test");
-            Assert.AreEqual(CargoRefusal.GoodyNeedsAccount, _ledger.TryOrder(_catalog.At(2), "Ada", 7, true, 10, out _));
+            Assert.AreEqual(CargoRefusal.GoodyNeedsAccount, _ledger.TryOrder(_catalog.At(2), "Ada", 7, 10, out _));
             Assert.AreEqual(CargoRefusal.GoodyNeedsAccount, _ledger.TryRequest(_catalog.At(2), "Ada", 7, 10, out _));
             Assert.IsEmpty(_ledger.Orders);
 
@@ -157,8 +156,8 @@ namespace SS3D.Tests.EditMode
         {
             CargoCoupons coupons = new();
             coupons.Load("medical", 25);
-            _ledger.TryOrder(_catalog.At(1), "Ada", 7, true, 10, out CargoOrder armor, 1, coupons);
-            _ledger.TryOrder(_catalog.At(0), "Ada", 7, true, 10, out CargoOrder first, 2, coupons);
+            _ledger.TryOrder(_catalog.At(1), "Ada", 7, 10, out CargoOrder armor, 1, coupons);
+            _ledger.TryOrder(_catalog.At(0), "Ada", 7, 10, out CargoOrder first, 2, coupons);
             Assert.AreEqual((900, 150, 25), (armor.Price, first.Price, first.CouponPercent));
             Assert.AreEqual(200, _ledger.Orders.Last().Price, "The second pays in full");
             Assert.AreEqual(0, coupons.Next("medical"));
@@ -180,50 +179,65 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void ARequestFromAPda_WaitsForApproval_WhateverItCosts()
+        public void ARequest_WaitsForApproval_WhateverItCosts()
         {
             Assert.AreEqual(CargoRefusal.None, _ledger.TryRequest(_catalog.At(0), "Ada", 7, 10, out CargoOrder order));
             Assert.AreEqual(CargoOrderState.Pending, order.State);
-            Assert.AreEqual(7, order.OrderedByRecord, "Its crate opens to the card that asked");
             Assert.AreEqual(1000, _ledger.Balance);
             Assert.AreEqual(CargoRefusal.NoSuchPack, _ledger.TryRequest(null, "Ada", 7, 10, out _));
         }
 
         [Test]
-        public void AnyoneElsesOrder_WaitsForApproval_ThenInTheCart()
+        public void ARequest_WaitsInTheCart_OnceApproved()
         {
-            Assert.AreEqual(CargoRefusal.None, _ledger.TryOrder(_catalog.At(1), "Ada", 7, false, 10, out CargoOrder order));
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryRequest(_catalog.At(1), "Ada", 7, 10, out CargoOrder order));
             Assert.AreEqual(CargoOrderState.Pending, order.State);
             Assert.AreEqual(1000, _ledger.Balance, "Nothing is deducted while it's pending");
             Assert.AreEqual(0, _ledger.Entries.Last().Delta, "The pending order is logged but moves nothing");
             Assert.IsEmpty(Ship(15).Shipped, "A pending order never ships");
 
-            Assert.AreEqual(CargoRefusal.NoAuthority, _ledger.TryApprove(order.Id, "Bob", 8, false, 20));
-            Assert.AreEqual(CargoOrderState.Pending, order.State);
-
-            Assert.AreEqual(CargoRefusal.None, _ledger.TryApprove(order.Id, "Cass", 9, true, 20));
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryApprove(order.Id, "Cass", 20));
             Assert.AreEqual(CargoOrderState.Approved, order.State);
             Assert.AreEqual("Cass", order.DecidedBy);
             Assert.AreEqual(1000, _ledger.Balance, "Not paid yet");
             StringAssert.Contains("approved by Cass", _ledger.Entries.Last().Text);
-            Assert.AreEqual(CargoRefusal.NotPending, _ledger.TryApprove(order.Id, "Cass", 9, true, 21), "Only once");
+            Assert.AreEqual(CargoRefusal.NotPending, _ledger.TryApprove(order.Id, "Cass", 21), "Only once");
         }
 
-        // Guards: a cargo technician ordering guns and opening the crate with the ID that ordered them.
+        // Guards: tg parity, somebody ordering guns and opening the crate with the ID that ordered them.
         [Test]
-        public void TheOrderersId_OpensADepartmentsCrate_OnlyWhenSomeoneElseApprovedIt()
+        public void ALockedCrate_OpensForItsAccessAlone_NotForWhoeverOrderedIt()
         {
-            _budget.Adjust(5000);
-            _ledger.TryOrder(_catalog.At(1), "Ada", 7, true, 10, out CargoOrder own);
-            Assert.IsFalse(own.OrdererMayUnlock, "Ordered on Cargo's own say");
+            SupplyPack armor = _catalog.At(1);
+            _ledger.TryRequest(armor, "Bob", 8, 13, out CargoOrder asked);
+            _ledger.TryApprove(asked.Id, "Ada", 14);
+            CrateShipment crate = CrateShipment.Of(asked);
+            Assert.AreEqual((true, AccessLevel.Security), (crate.IsSecure(armor), crate.LockAccess(armor)));
+            Assert.AreEqual(new CrewRecordId(CrewRecordId.None), crate.Opener);
 
-            _ledger.TryRequest(_catalog.At(1), "Ada", 7, 11, out CargoOrder asked);
-            _ledger.TryApprove(asked.Id, "Ada", 7, true, 12);
-            Assert.IsFalse(asked.OrdererMayUnlock, "Asking first and approving it yourself is the same");
+            OpenBank();
+            _ledger.TryOrder(armor, "Cass", 9, 15, out CargoOrder charged, chargedTo: Department.Medical);
+            Assert.AreEqual(AccessLevel.Security | AccessLevel.Medical, CrateShipment.Of(charged).LockAccess(armor), "The pack's and the payer's, both");
+        }
 
-            _ledger.TryRequest(_catalog.At(1), "Bob", 8, 13, out CargoOrder crew);
-            _ledger.TryApprove(crew.Id, "Ada", 7, true, 14);
-            Assert.IsTrue(crew.OrdererMayUnlock, "Cargo let Bob have it");
+        // Guards: tg parity, a head of staff at their own PDA.
+        [Test]
+        public void AHead_PaysFromTheirOwnDepartment_ForWhatTheyOrderAndApprove()
+        {
+            StationBank bank = OpenBank();
+            DepartmentBudget medical = bank.BudgetOf(Department.Medical);
+            medical.Adjust(1000 - medical.Balance);
+            int cargo = _ledger.Balance;
+            Assert.AreEqual((1000, cargo), (_ledger.BalanceOf(Department.Medical), _ledger.BalanceOf(Department.Cargo)));
+
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryOrder(_catalog.At(0), "Cass", 9, 10, out CargoOrder own, chargedTo: Department.Medical));
+            Assert.AreEqual(CargoOrderState.Approved, own.State, "Straight in the cart");
+            _ledger.TryRequest(_catalog.At(0), "Bob", 8, 11, out CargoOrder asked);
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryApprove(asked.Id, "Cass", 12, Department.Medical));
+            _ledger.TryRequest(_catalog.At(0), "Bob", 8, 11, out CargoOrder another, chargedTo: Department.Medical);
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryApprove(another.Id, "Quinn", 12, Department.Cargo));
+            Send(13);
+            Assert.AreEqual((1000 - 400, cargo - 200), (medical.Balance, _ledger.Balance), "Whoever approves it away from the console pays");
         }
 
         [Test]
@@ -261,8 +275,8 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void Denied_CostsNothing()
         {
-            _ledger.TryOrder(_catalog.At(1), "Ada", 7, false, 10, out CargoOrder order);
-            Assert.AreEqual(CargoRefusal.None, _ledger.TryDeny(order.Id, "Cass", true, 15));
+            _ledger.TryRequest(_catalog.At(1), "Ada", 7, 10, out CargoOrder order);
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryDeny(order.Id, "Cass", 15));
             Assert.AreEqual(CargoOrderState.Denied, order.State);
             Assert.AreEqual(1000, _ledger.Balance);
             StringAssert.Contains("denied by Cass", _ledger.Entries.Last().Text);
@@ -273,7 +287,7 @@ namespace SS3D.Tests.EditMode
         {
             _budget.Post(300, BudgetLineKind.Grant, "Station grant", 500);
             _budget.Post(300, BudgetLineKind.Payroll, "Payroll: 2 crew", -100);
-            _ledger.TryOrder(_catalog.At(0), "Ada", 7, true, 310, out _);
+            _ledger.TryOrder(_catalog.At(0), "Ada", 7, 310, out _);
             Send(320);
             _budget.Post(600, BudgetLineKind.Grant, "Station grant", 500);
             _ledger.Tick();
@@ -291,7 +305,7 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void NewRound_StartsOver()
         {
-            _ledger.TryOrder(_catalog.At(0), "Ada", 7, true, 10, out _);
+            _ledger.TryOrder(_catalog.At(0), "Ada", 7, 10, out _);
             Send(10);
             _ledger.Sync(_round, _catalog, _budget);
             Assert.AreEqual(800, _ledger.Balance, "Same round keeps the books");
@@ -314,8 +328,8 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void Paperwork_PostsOnceForADeliveredOrder_WithItsVerdict()
         {
-            _ledger.TryOrder(_catalog.At(0), "Ada", 7, true, 10, out CargoOrder good);
-            _ledger.TryOrder(_catalog.At(0), "Ada", 7, true, 11, out CargoOrder bad);
+            _ledger.TryOrder(_catalog.At(0), "Ada", 7, 10, out CargoOrder good);
+            _ledger.TryOrder(_catalog.At(0), "Ada", 7, 11, out CargoOrder bad);
             PaperworkVerdict approved = PackingSlipAudit.Judge(ManifestError.None, true, false, good.Cost);
             Send(12);
             Assert.IsFalse(_ledger.PostPaperwork(good.Id, approved, true, 20), "Nothing to settle before it's delivered");
@@ -335,23 +349,35 @@ namespace SS3D.Tests.EditMode
             Assert.IsFalse(_ledger.PostPaperwork(bad.Id, PackingSlipAudit.Judge(ManifestError.None, false, false, 200), true, 83));
         }
 
-        [Test]
-        public void Paperwork_PenaltyNeverTakesTheBudgetBelowZero()
+        // Guards: tg parity, a fine the budget can't pay in full.
+        [TestCase(95, 0)]
+        [TestCase(96, -96)]
+        public void Paperwork_APenaltyIsTakenWhole_OrNotAtAll(int held, int taken)
         {
-            CargoOrder last = null;
-            for (int i = 0; i < 5; i++)
-            {
-                Assert.AreEqual(CargoRefusal.None, _ledger.TryOrder(_catalog.At(0), "Ada", 7, true, 10 + i, out last));
-            }
-
+            _ledger.TryOrder(_catalog.At(0), "Ada", 7, 10, out CargoOrder order);
             Send(15);
-            Assert.AreEqual(0, _ledger.Balance, "Five 200-credit orders spend the 1000 budget");
-            _ledger.MarkDelivered(last, 70);
-            PaperworkVerdict bad = PackingSlipAudit.Judge(ManifestError.None, false, true, last.Cost);
-            Assert.Less(bad.Delta, 0);
-            Assert.IsTrue(_ledger.PostPaperwork(last.Id, bad, false, 80));
-            Assert.AreEqual(0, _ledger.Balance, "The penalty takes what's left, never more");
-            Assert.AreEqual(0, _ledger.Entries.Last().Delta);
+            _ledger.MarkDelivered(order, 70);
+            _budget.Adjust(held - _budget.Balance);
+            PaperworkVerdict bad = PackingSlipAudit.Judge(ManifestError.None, false, true, order.Cost);
+            Assert.AreEqual(-96, bad.Delta);
+            Assert.IsTrue(_ledger.PostPaperwork(order.Id, bad, false, 80));
+            Assert.AreEqual((held + taken, taken), (_ledger.Balance, _ledger.Entries.Last().Delta));
+        }
+
+        // Guards: tg parity, what can be wrong with a slip, and with which crates.
+        [Test]
+        public void ASlip_CanHaveSeveralMistakes_ButNotThoseItsCrateRulesOut()
+        {
+            Assert.AreEqual(ManifestError.WrongStation | ManifestError.Unlisted, PackingSlipAudit.Roll(true, true, true, _ => true), "Never both kinds of wrong contents");
+            Assert.AreEqual(ManifestError.WrongStation, PackingSlipAudit.Roll(true, false, true, _ => true), "nor one for the other");
+            Assert.AreEqual(ManifestError.None, PackingSlipAudit.Roll(false, false, false, _ => true));
+            Assert.AreEqual(ManifestError.None, PackingSlipAudit.Roll(true, true, true, _ => false));
+            int roll = 0;
+            Assert.AreEqual(ManifestError.MissingItem, PackingSlipAudit.Roll(true, true, true, _ => ++roll == 3));
+            Assert.IsFalse(PackingSlipAudit.CanMisname(300));
+            Assert.IsTrue(PackingSlipAudit.CanMisname(301));
+            Assert.AreEqual((1, 1, 2), (PackingSlipAudit.Lost(1), PackingSlipAudit.Lost(19), PackingSlipAudit.Lost(20)));
+            Assert.AreEqual((1, 5), (PackingSlipAudit.MostUnlisted(1), PackingSlipAudit.MostUnlisted(11)));
         }
 
         [Test]
@@ -362,8 +388,8 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(PaperworkOutcome.Good, PackingSlipAudit.Judge(ManifestError.None, true, false, 200).Outcome);
             Assert.AreEqual(PaperworkOutcome.Bad, PackingSlipAudit.Judge(ManifestError.None, false, true, 200).Outcome);
             Assert.AreEqual(PaperworkOutcome.Bad, PackingSlipAudit.Judge(ManifestError.None, true, true, 200).Outcome, "a stray denial spoils it");
-            Assert.AreEqual(PaperworkOutcome.Good, PackingSlipAudit.Judge(ManifestError.WrongPack, false, true, 200).Outcome);
-            Assert.AreEqual(PaperworkOutcome.Bad, PackingSlipAudit.Judge(ManifestError.WrongOrderer, true, false, 200).Outcome);
+            Assert.AreEqual(PaperworkOutcome.Good, PackingSlipAudit.Judge(ManifestError.WrongStation, false, true, 200).Outcome);
+            Assert.AreEqual(PaperworkOutcome.Bad, PackingSlipAudit.Judge(ManifestError.Unlisted, true, false, 200).Outcome);
             Assert.AreEqual(PaperworkOutcome.Bad, PackingSlipAudit.Judge(ManifestError.MissingItem, true, true, 200).Outcome, "a stray approval spoils it");
 
             Assert.AreEqual(24, PackingSlipAudit.Judge(ManifestError.None, true, false, 200).Delta, "/tg/'s 12% of the price");
@@ -386,20 +412,20 @@ namespace SS3D.Tests.EditMode
                 _ledger.TryRequest(_catalog.At(1), "Ada", 7, 10, out _, "guns", Department.Medical, new AccessMask(AccessLevel.Medical)));
             Assert.AreEqual(CargoRefusal.None, _ledger.TryRequest(_catalog.At(0), "Ada", 7, 10, out CargoOrder order, " out of <b>pills\n", Department.Medical));
             Assert.AreEqual("out of bpills", order.Reason, "No markup in a player's words");
-            Assert.AreEqual(CargoRefusal.None, _ledger.TryApprove(order.Id, "Cass", 9, true, 20));
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryApprove(order.Id, "Cass", 20));
             Assert.AreEqual(held, medical.Balance, "Nothing leaves before it ships");
             Send(20);
             Assert.AreEqual(held - 200, medical.Balance);
             Assert.AreEqual(cargo, _ledger.Balance);
             StringAssert.Contains("charged to Medical", _ledger.Entries.Last().Text);
-            CrateShipment crate = CrateShipment.Of(order, _catalog.At(0));
+            CrateShipment crate = CrateShipment.Of(order);
             Assert.IsTrue(crate.IsSecure(_catalog.At(0)), "Its crate locks");
             Assert.AreEqual(AccessLevel.Medical, crate.LockAccess(_catalog.At(0)), "and the department opens it");
 
             medical.Adjust(-medical.Balance);
             _ledger.TryRequest(_catalog.At(0), "Ada", 7, 30, out CargoOrder dear, null, Department.Medical);
             _ledger.MarkDelivered(order, 80);
-            Assert.AreEqual(CargoRefusal.None, _ledger.TryApprove(dear.Id, "Cass", 9, true, 81));
+            Assert.AreEqual(CargoRefusal.None, _ledger.TryApprove(dear.Id, "Cass", 81));
             Assert.IsEmpty(Ship(82).Shipped, "Cargo's own money doesn't stand in");
         }
 
@@ -422,7 +448,7 @@ namespace SS3D.Tests.EditMode
             Send(10);
             Assert.AreEqual(held - 220, account.Balance);
             Assert.AreEqual(cargo + 20, _ledger.Balance);
-            CrateShipment crate = CrateShipment.Of(order, _catalog.At(0));
+            CrateShipment crate = CrateShipment.Of(order);
             Assert.AreEqual((true, AccessLevel.None, ada), (crate.IsSecure(_catalog.At(0)), crate.LockAccess(_catalog.At(0)), crate.Opener));
         }
 

@@ -98,7 +98,7 @@ namespace SS3D.Systems.Cargo.Editor
             Row("biohazard-suit", "biosuits", ExportMeasure.Each, 40f, "BiosuitJanitor"),
 
             Row("stun-baton", "stun batons", ExportMeasure.Each, 100f, "StunBaton"),
-            Row("taser", "tasers", ExportMeasure.Each, 200f, "Taser"),
+            Row("taser", "tasers", ExportMeasure.Each, 100f, "Taser"),
             Row("laser-gun", "laser guns", ExportMeasure.Each, 200f, "LaserRifle"),
             Row("handcuffs", "handcuffs", ExportMeasure.Each, 3f, "Handcuffs"),
 

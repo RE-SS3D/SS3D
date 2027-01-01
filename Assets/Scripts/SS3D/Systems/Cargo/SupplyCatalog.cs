@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using SS3D.Systems.IdAccess;
 using UnityEngine;
 
 namespace SS3D.Systems.Cargo
@@ -13,17 +12,11 @@ namespace SS3D.Systems.Cargo
     public sealed class SupplyCatalog : ScriptableObject
     {
         [SerializeField]
-        [Tooltip("Access bits an ID needs to spend the Cargo budget: to order at once, and to approve or deny what others ask for (§3).")]
-        private ulong _approvalAccessBits = (ulong)AccessLevel.Cargo; // a ulong: Unity can't save a ulong-backed enum
-
-        [SerializeField]
         [Tooltip("Tab order. Every pack's category must be one of these.")]
         private List<string> _categories = new();
 
         [SerializeField]
         private List<SupplyPack> _packs = new();
-
-        public AccessLevel ApprovalAccess => (AccessLevel)_approvalAccessBits;
 
         public IReadOnlyList<string> Categories => _categories;
 
@@ -45,19 +38,9 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>Content problems, empty when the catalog is sound. EditMode tests run this on the shipped asset.</summary>
-        public List<string> Validate(int maxPacks, int maxCategories)
+        public List<string> Validate()
         {
             List<string> problems = new();
-            if (_packs.Count > maxPacks)
-            {
-                problems.Add($"{_packs.Count} packs; the console sends at most {maxPacks}");
-            }
-
-            if (_categories.Count > maxCategories)
-            {
-                problems.Add($"{_categories.Count} categories; the console sends at most {maxCategories}");
-            }
-
             HashSet<string> ids = new();
             HashSet<string> used = new();
             for (int i = 0; i < _packs.Count; i++)
@@ -92,13 +75,11 @@ namespace SS3D.Systems.Cargo
             return problems;
         }
 
-        public static SupplyCatalog Create(IEnumerable<string> categories, IEnumerable<SupplyPack> packs,
-            AccessLevel approvalAccess = AccessLevel.Cargo)
+        public static SupplyCatalog Create(IEnumerable<string> categories, IEnumerable<SupplyPack> packs)
         {
             SupplyCatalog catalog = CreateInstance<SupplyCatalog>();
             catalog._categories = new List<string>(categories);
             catalog._packs = new List<SupplyPack>(packs);
-            catalog._approvalAccessBits = (ulong)approvalAccess;
             return catalog;
         }
     }

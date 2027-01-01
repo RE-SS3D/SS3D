@@ -179,7 +179,7 @@ namespace SS3D.Systems.Cargo
         {
             if (this.RefuseOnClient()) return null;
             RoundSubSystem rounds = SubSystems.GetOrNull<RoundSubSystem>();
-            ExportMarket.Shared.Sync(rounds != null ? rounds.RoundId : 0, rounds != null ? rounds.CurrentTimerSeconds : 0);
+            ExportMarket.Shared.Sync(rounds != null ? rounds.RoundId : 0, rounds != null ? rounds.CurrentTimerSeconds : 0, _prices.Rows);
             ExportReport report = new();
             ExportAppraiser.Appraise(thing, _prices, ExportMarket.Shared.Copy(), report);
 

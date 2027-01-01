@@ -91,6 +91,7 @@ The home page shows the apps installed on this device. A PDA has a small touch s
 | Every device | **Messaging**, **Notes**, **Crew manifest**, **Pay** |
 | A PDA issued to a job | The above plus that job's own apps |
 | A computer set up for a department | The above plus Department orders, which is up when the computer is turned on |
+| The supply ordering console | The above plus Supply, which is up when the computer is turned on (`cargo.md` §2) |
 
 A job's apps are part of its starting gear, like its uniform. They follow /tg/'s lists (`role_tablet_presets.dm`), as far as the apps exist:
 
@@ -98,8 +99,8 @@ A job's apps are part of its starting gear, like its uniform. They follow /tg/'s
 |---|---|
 | Engineer, Atmospheric Technician | Supermatter monitor, atmospheric scan |
 | Chief Engineer | The same, BotKeeper, and twice the storage |
-| Cargo Technician | Supply requests, BotKeeper |
-| Captain, Head of Personnel, Quartermaster | Supply requests, BotKeeper, and twice the storage |
+| Cargo Technician | Supply, BotKeeper |
+| Captain, Head of Personnel, Quartermaster | Supply, BotKeeper, and twice the storage |
 | Chief Medical Officer, Head of Security, Research Director | BotKeeper, and twice the storage |
 | Security Officer, Warden, Detective, Medical Doctor, Roboticist | BotKeeper |
 | Janitor | Custodial locator |
@@ -112,7 +113,7 @@ A job's apps are part of its starting gear, like its uniform. They follow /tg/'s
 - **Pay** — your balance, your history, and sending credits to someone (`economy.md` §11).
 - **Supermatter monitor** — the crystal's health, power and gas (`/tg/ supermatter_monitor.dm`).
 - **Atmospheric scan** — the air where the device is.
-- **Supply requests** — the cargo catalogue. It asks for a pack or buys it privately, one at a time; approving stays at the console (`cargo.md` §3).
+- **Supply** — the cargo catalogue. It asks for a pack or buys it privately, one at a time. For a head of staff it orders at once, and has the crew's requests to approve and the next shipment. The shuttle stays at the ordering console (`cargo.md` §3).
 - **Department orders** — a department's free packs from Cargo, for the department's own ID card (`cargo.md` §3). Computers only, and the Software Hub doesn't offer it: a mapper sets a computer up for a department. /tg/ also has a head link a blank computer with a silver ID card, which waits for that card.
 - **BotKeeper** — the station's bots that the device's ID card has access to, and orders for them (/tg/ `robocontrol.dm`): everything a MULEbot can be told, and a Cleanbot's patrol (`bots.md` §3a).
 - **Custodial locator** — where the mops, buckets, carts and cleanbots are (`cleaning.md`).
@@ -187,7 +188,7 @@ No new permanent chrome — same discipline as every other doc in this project.
 | Pay app | Accounts (`economy.md`) |
 | Crew manifest app | ID/access + connection data |
 | Messaging app | Comms message/log backend (`comms.md` §11) — new address mode (§4) |
-| Supply requests app | The cargo catalogue and its orders (`cargo.md` §3) |
+| Supply app | The cargo catalogue and its orders (`cargo.md` §3) |
 | Station computer | The room's power (`electricity.md`), the console sounds (`audio.md`) |
 | A message's line | The comms feed (`comms.md` §9) |
 | The light | Carried lights (`rendering-lighting.md` §3) |
@@ -222,9 +223,8 @@ No new permanent chrome — same discipline as every other doc in this project.
 
 - Live location/tracking tied to the manifest (§5) — deferred pending a tracking-implant or AI-sensor system that would actually gate it
 - Objectives, admin help, the comms feed, recipes and a traitor's uplink as apps. /tg/ has no such apps, and each has its own place: the Notes panel (`objectives.md` §8), the chat (`admin-tools.md` §3, `comms.md` §9), examine (`crafting.md` §2) and the disguised device (`antagonist-content.md` §4)
-- Approving supply orders from a PDA: it can ask for a pack, but approval stays at the console (`cargo.md` §3)
 - What each virus disk does, and rigged messages that make a PDA explode. The disk slot (§2) is where they will go
-- Laptops, and replacing the consoles that have a screen of their own (cargo, the supermatter monitor). A station computer is a machine of its own that mappers place
+- Laptops, and replacing the consoles that still have a screen of their own (the supermatter monitor). A station computer is a machine of its own that mappers place
 
 These are part of the design, and each waits for something that doesn't exist yet:
 

@@ -21,7 +21,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: cargo's first pass end to end (cargo.md §2–§5): an order is paid as it ships and comes as a crate in its pack's style, its manifest matches the pack, its lid comes off by hand and the open crate shows some of its contents; a wooden crate needs a crowbar; a secure crate opens for the orderer's ID or the department's and not for anyone else's, with its lock lights following; an order without a Cargo ID waits until one approves it; each crate carries a printed packing slip, and stamped and sold it is graded onto the ledger, naming no one; a crate stops a walking body, and dragged off its tile it leaves the tile free for the next · Not cheaper because: the crate is networked furniture, filled through the inventory system, and opened through the server interaction pipeline with held tools and IDs, in one host
+    // Guards: cargo's first pass end to end (cargo.md §2–§5): an order is paid as it ships and comes as a crate in its pack's style, its manifest matches the pack, its lid comes off by hand and the open crate shows some of its contents; a wooden crate needs a crowbar; a secure crate opens for its access and not for the ID that ordered it, a private one only for its buyer's, with its lock lights following; whoever is at the console, ID or none, orders and approves, while a head of staff does so from a PDA on their own department's budget and the rest of the crew asks; each crate carries a printed packing slip, and stamped and sold it is graded onto the ledger, naming no one; a crate stops a walking body, and dragged off its tile it leaves the tile free for the next · Not cheaper because: the crate is networked furniture, filled through the inventory system, and opened through the server interaction pipeline with held tools and IDs, in one host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Access)]
     public class CargoScenarios : ScenarioFixture
@@ -48,7 +48,7 @@ namespace SS3D.Tests
             ChangesRoom = true;
             GameObject consoleObject = Place("CargoOrderingConsole", out Vector3 consoleCell);
             Vector3 padCell = FreeCell(consoleCell);
-            CargoConsoleController console = consoleObject.GetComponent<CargoConsoleController>();
+            CargoConsole console = consoleObject.GetComponent<CargoConsole>();
             Assert.IsNotNull(console, "The console prefab carries its controller");
 
             MachineScreenVideo screen = consoleObject.GetComponent<MachineScreenVideo>();
@@ -64,11 +64,10 @@ namespace SS3D.Tests
 
             SupplyCatalog shipped = console.Catalog;
             Assert.IsNotNull(shipped, "The console is wired to the supply catalog");
-            Assert.IsEmpty(shipped.Validate(CargoConsoleSnapshot.MaxPacks, CargoConsoleSnapshot.MaxCategories), "The shipped catalog is sound");
+            Assert.IsEmpty(shipped.Validate(), "The shipped catalog is sound");
 
-            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs,
-                AccessLevel.None); // whoever is at the console spends the budget
-            typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, quick);
+            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs);
+            typeof(CargoConsole).GetField("_catalog", Private).SetValue(console, quick);
             FundCargo();
             CargoLedger.Shared.Sync(int.MinValue + 1, null, null); // forget any earlier binding; the console rebinds to `quick`
             float errorChance = PackingSlipAudit.ErrorChance;
@@ -139,7 +138,7 @@ namespace SS3D.Tests
             finally
             {
                 PackingSlipAudit.ErrorChance = errorChance;
-                typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, shipped);
+                typeof(CargoConsole).GetField("_catalog", Private).SetValue(console, shipped);
                 Object.DestroyImmediate(quick);
             }
         }
@@ -150,11 +149,10 @@ namespace SS3D.Tests
             ChangesRoom = true;
             GameObject consoleObject = Place("CargoOrderingConsole", out Vector3 consoleCell);
             Vector3 padCell = FreeCell(consoleCell);
-            CargoConsoleController console = consoleObject.GetComponent<CargoConsoleController>();
+            CargoConsole console = consoleObject.GetComponent<CargoConsole>();
             SupplyCatalog shipped = console.Catalog;
-            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs,
-                AccessLevel.None); // whoever is at the console spends the budget
-            typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, quick);
+            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs);
+            typeof(CargoConsole).GetField("_catalog", Private).SetValue(console, quick);
             FundCargo();
             CargoLedger.Shared.Sync(int.MinValue + 1, null, null);
             float errorChance = PackingSlipAudit.ErrorChance;
@@ -162,7 +160,7 @@ namespace SS3D.Tests
 
             try
             {
-                int plain = IndexOf(quick, pack => !pack.IsSecure && !SupplyCrateStyles.NeedsCrowbar(pack.CrateStyle) && pack.Cost <= CargoFunds);
+                int plain = IndexOf(quick, pack => !pack.IsSecure && !SupplyCrateStyles.NeedsCrowbar(pack.CrateStyle) && pack.Picks == 0 && pack.Cost <= CargoFunds);
                 SupplyPack pack = quick.At(plain);
                 yield return WaitFor(() => console.IsPowered, "the console's APC powers it", 2f);
                 Assert.AreEqual(CargoRefusal.None, console.ServerOrder(plain, null));
@@ -227,9 +225,34 @@ namespace SS3D.Tests
             finally
             {
                 PackingSlipAudit.ErrorChance = errorChance;
-                typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, shipped);
+                typeof(CargoConsole).GetField("_catalog", Private).SetValue(console, shipped);
                 Object.DestroyImmediate(quick);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator Machines_StayLockedInTheirCrate_AndComeOutLoose()
+        {
+            ChangesRoom = true;
+            SupplyCatalog shipped = Resources.FindObjectsOfTypeAll<SupplyCatalog>().First(catalog => catalog.Packs.Any(pack => pack.Id == "engineering-emitters"));
+            SupplyCrate crate = SpawnPacked(shipped.Packs.First(pack => pack.Id == "engineering-emitters"));
+            yield return Hold(0.2f);
+            Assert.AreEqual(2, crate.Furniture.Count, "Both emitters are packed inside");
+            Assert.IsFalse(crate.ServerOpen(), "The lock holds them");
+
+            Assert.IsTrue(crate.ServerAdminSetLocked(false));
+            Assert.IsTrue(crate.ServerOpen());
+            yield return Hold(0.3f);
+            FloorBolts[] machines = Object.FindObjectsByType<FloorBolts>(FindObjectsSortMode.None)
+                .Where(machine => machine.name.StartsWith("Emitter") && Vector3.Distance(machine.transform.position, crate.transform.position) < 1.6f).ToArray();
+            Assert.AreEqual(2, machines.Length, "They stand around it");
+            Assert.IsTrue(machines.All(machine => !machine.Anchored), "with their bolts undone");
+            Assert.AreEqual(0, crate.Furniture.Count, "Nothing is left inside");
+
+            SupplyCrate planks = SpawnPacked(shipped.Packs.First(pack => pack.Id == "engineering-wood"));
+            yield return Hold(0.2f);
+            AttachedContainer storage = planks.GetComponentsInChildren<AttachedContainer>().First(c => !c.TryGetComponent(out SS3D.Systems.Paper.PaperMount _));
+            Assert.LessOrEqual(storage.Items.Single().StackCount, 50, "Fifty planks are one stack, less what was lost on the way");
         }
 
         [UnityTest]
@@ -277,15 +300,14 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator SecureCrate_OpensForTheOrderer_OrTheDepartment()
+        public IEnumerator SecureCrate_OpensForItsAccess_AndAPrivateOneForItsBuyer()
         {
             ChangesRoom = true;
             IdAccessSubSystem idAccess = SubSystems.Get<IdAccessSubSystem>();
             CrewRecord orderer = idAccess.CreateCrewRecord("Orderer", "Assistant", Department.Civilian, new AccessMask(AccessLevel.None));
-            CrewRecord stranger = idAccess.CreateCrewRecord("Stranger", "Assistant", Department.Civilian, new AccessMask(AccessLevel.None));
             CrewRecord officer = idAccess.CreateCrewRecord("Officer", "Security Officer", Department.Security, new AccessMask(AccessLevel.Security));
             SupplyCrate crate = SpawnPacked(SupplyPack.Create("test-secure", "Test", "Test armour", 100,
-                new[] { ItemReference("Wrench") }, AccessLevel.Security, crateStyle: SupplyCrateStyle.Medical), orderer.Name, orderer.Id);
+                new[] { ItemReference("Wrench") }, AccessLevel.Security, crateStyle: SupplyCrateStyle.Medical), orderer.Name);
             yield return null;
             Assert.IsTrue(crate.IsSecure, "A locked pack ships with the lock topper");
             Assert.IsTrue(crate.IsLocked, "It arrives locked");
@@ -305,15 +327,15 @@ namespace SS3D.Tests
 
             yield return Console.Expect("spawn IDCard hand", "spawned in hand");
             IDCard card = inventory.Hands.SelectedHand.ItemInHand.GetComponent<IDCard>();
-            idAccess.BindIdCard(card, stranger.Id);
-            yield return null;
-            Assert.IsFalse(crate.ServerTryUnlock(inventory), "Someone else's ID, without the access, doesn't open it");
-
             idAccess.BindIdCard(card, orderer.Id);
+            yield return null;
+            Assert.IsFalse(crate.ServerTryUnlock(inventory), "The ID that ordered it, without the access, doesn't open it");
+
+            idAccess.BindIdCard(card, officer.Id);
             yield return null;
             string refusal = Run(crate, "UnlockInteraction");
             Assert.IsNull(refusal, refusal);
-            yield return WaitFor(() => !crate.IsLocked, "the orderer's ID unlocks it", 1f);
+            yield return WaitFor(() => !crate.IsLocked, "an ID with the department's access unlocks it", 1f);
             if (Drawn)
             {
                 yield return null;
@@ -322,75 +344,55 @@ namespace SS3D.Tests
             }
 
             Assert.IsTrue(crate.ServerTryLock(inventory), "The same ID locks it again");
-            idAccess.BindIdCard(card, officer.Id);
-            yield return null;
-            Assert.IsTrue(crate.ServerTryUnlock(inventory), "An ID with the department's access unlocks it");
+            Assert.IsTrue(crate.ServerTryUnlock(inventory));
             refusal = Run(crate, "OpenInteraction");
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => crate.IsOpen, "unlocked, the lid comes off by hand", 2f);
+
+            // Bought with their own money, it is theirs, and Security's access doesn't help.
+            SupplyCrate bought = SpawnPacked(SupplyPack.Create("test-private", "Test", "Test armour", 100,
+                new[] { ItemReference("Wrench") }, AccessLevel.Security, crateStyle: SupplyCrateStyle.Medical), orderer.Name, orderer.Id);
+            yield return null;
+            Assert.IsFalse(bought.ServerTryUnlock(inventory));
+            idAccess.BindIdCard(card, orderer.Id);
+            yield return null;
+            Assert.IsTrue(bought.ServerTryUnlock(inventory));
         }
 
         [UnityTest]
-        public IEnumerator WithoutACargoId_AnOrderWaits_AndACargoIdApprovesIt()
+        public IEnumerator AnybodyOrdersAtTheConsole_AndAHeadOfStaffAnywhere_WhileTheRestAsk()
         {
             ChangesRoom = true;
-            GameObject consoleObject = Place("CargoOrderingConsole", out Vector3 consoleCell);
-            Vector3 padCell = FreeCell(consoleCell);
-            CargoConsoleController console = consoleObject.GetComponent<CargoConsoleController>();
-            SupplyCatalog shipped = console.Catalog;
-            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs,
-                shipped.ApprovalAccess);
-            typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, quick);
+            CargoConsole console = Place("CargoOrderingConsole", out Vector3 consoleCell).GetComponent<CargoConsole>();
             FundCargo();
             CargoLedger.Shared.Sync(int.MinValue + 1, null, null);
+            yield return WaitFor(() => console.IsPowered, "the console's APC powers it", 2f);
+            int locked = IndexOf(console.Catalog, pack => pack.LockAccess != AccessLevel.None && pack.Cost <= CargoFunds);
+            Assert.GreaterOrEqual(locked, 0, "The catalog has an affordable pack locked to a department");
 
-            try
-            {
-                int big = IndexOf(quick, pack => pack.IsSecure && pack.LockAccess != AccessLevel.None && pack.Cost <= CargoFunds);
-                Assert.GreaterOrEqual(big, 0, "The catalog has an affordable pack locked to a department");
+            // No card at all at the console: the door of the bay is what keeps others out.
+            Assert.AreEqual(CargoRefusal.None, console.ServerOrder(locked, null));
+            CargoOrder order = console.Ledger.Orders.Last();
+            Assert.AreEqual(CargoOrderState.Approved, order.State);
+            Assert.AreEqual(CargoRefusal.NoCard, console.ServerOrder(locked, null, isPrivate: true), "Only an account buys");
+            int before = console.Ledger.Balance;
+            SupplyCrate crate = Ship(console, order, FreeCell(consoleCell));
+            Assert.AreEqual(before - order.Cost, console.Ledger.Balance);
+            Assert.IsTrue(crate.IsLocked, "A secure pack ships in a locked crate");
+            Assert.IsFalse(crate.ServerAcceptsId(Body.GetComponent<HumanInventory>()), "which their ID doesn't open");
 
-                yield return WaitFor(() => console.IsPowered, "the console's APC powers it", 2f);
-                int before = console.Ledger.Balance;
-                Assert.AreEqual(CargoRefusal.None, console.ServerOrder(big, null));
-                CargoOrder order = console.Ledger.Orders.Last();
-                Assert.AreEqual(CargoOrderState.Pending, order.State, "No Cargo ID ordered it, so it waits");
-                Assert.AreEqual(before, console.Ledger.Balance, "Nothing is paid yet");
+            Assert.AreEqual(CargoRefusal.None, console.Ledger.TryRequest(console.Catalog.At(locked), "Ada", 7, 0, out CargoOrder asked));
+            Assert.AreEqual(CargoRefusal.None, console.ServerDecide(asked.Id, true, null), "nor does it take a card to approve");
 
-                // No ID on the body: refused.
-                HumanInventory inventory = Body.GetComponent<HumanInventory>();
-                while (AccessCredentialResolver.TryResolveBoundRecord(inventory, out _, out IDCard jobCard))
-                    jobCard.Delete();
-                EmptyHands(Body);
-                yield return null;
-                Assert.AreEqual(CargoRefusal.NoAuthority, console.ServerDecide(order.Id, true, Body.Owner), "No ID, no approval");
-                Assert.AreEqual(CargoOrderState.Pending, order.State);
-
-                // A Cargo ID approves it.
-                yield return Console.Expect("spawn IDCard hand", "spawned in hand");
-                IDCard card = inventory.Hands.SelectedHand.ItemInHand.GetComponent<IDCard>();
-                IdAccessSubSystem idAccess = SubSystems.Get<IdAccessSubSystem>();
-                CrewRecord record = idAccess.CreateCrewRecord("Scenario", "Cargo Technician", Department.Cargo, new AccessMask(quick.ApprovalAccess));
-                idAccess.BindIdCard(card, record.Id);
-                yield return null;
-                Assert.AreEqual(CargoRefusal.None, console.ServerDecide(order.Id, true, Body.Owner), "A Cargo ID approves");
-                Assert.AreEqual(CargoOrderState.Approved, order.State);
-                Assert.AreEqual(before, console.Ledger.Balance, "Not paid yet");
-                SupplyCrate crate = Ship(console, order, padCell);
-                Assert.AreEqual(before - order.Cost, console.Ledger.Balance, "Paid when it ships");
-                Assert.AreEqual(quick.At(big).IsSecure, crate.IsLocked, "A secure pack ships in a locked crate");
-
-                // What Cargo orders for itself opens only to the department it is locked to.
-                FundCargo();
-                Assert.AreEqual(CargoRefusal.None, console.ServerOrder(big, Body.Owner));
-                CargoOrder own = console.Ledger.Orders.Last();
-                Assert.AreEqual(CargoOrderState.Approved, own.State, "A Cargo ID fills the cart");
-                Assert.IsFalse(Ship(console, own, FreeCell(padCell)).ServerAcceptsId(inventory), "The ID that ordered it doesn't open it");
-            }
-            finally
-            {
-                typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, shipped);
-                Object.DestroyImmediate(quick);
-            }
+            // A head of staff is known by the card: Command's access and a department that pays them.
+            IdAccessSubSystem idAccess = SubSystems.Get<IdAccessSubSystem>();
+            StationBank bank = SubSystems.Get<EconomySubSystem>().Bank;
+            CrewRecord head = idAccess.CreateCrewRecord("Cass", "Chief Medical Officer", Department.Medical, new AccessMask(AccessLevel.Medical | AccessLevel.Command));
+            CrewRecord doctor = idAccess.CreateCrewRecord("Bob", "Doctor", Department.Medical, new AccessMask(AccessLevel.Medical));
+            bank.Open(head.Id, head.Name, Department.Medical, PayGrade.Head);
+            bank.Open(doctor.Id, doctor.Name, Department.Medical, PayGrade.Crew);
+            Assert.AreEqual((true, Department.Medical), (CargoCustomer.Of(head.Id).IsHead, CargoCustomer.Of(head.Id).Department));
+            Assert.IsFalse(CargoCustomer.Of(doctor.Id).IsHead);
         }
 
         [UnityTest]
@@ -492,13 +494,13 @@ namespace SS3D.Tests
             (ExportCatalog)typeof(CargoShuttleSubSystem).GetField("_exports", Private).GetValue(SubSystems.Get<CargoShuttleSubSystem>());
 
         /// <summary>Ships the cart and stands the order's crate on <paramref name="cell"/>, as if the shuttle had brought it there (CargoShuttleScenarios has the flight).</summary>
-        private static SupplyCrate Ship(CargoConsoleController console, CargoOrder order, Vector3 cell)
+        private static SupplyCrate Ship(CargoConsole console, CargoOrder order, Vector3 cell)
         {
             CollectionAssert.Contains(console.Ledger.Ship(0, 0, 30).Shipped, order);
             SupplyPack pack = console.Catalog.At(console.Catalog.IndexOf(order.PackId));
             SupplyCrate crate = SupplyCrateSpawner.ServerStand(ItemReference(nameof(SS3D.Data.Generated.Items.SupplyCrate)), Tiles.CurrentMap, cell);
             Assert.IsNotNull(crate, "There is room for the crate");
-            crate.ServerPack(pack, CrateShipment.Of(order, pack));
+            crate.ServerPack(pack, CrateShipment.Of(order));
             console.Ledger.MarkDelivered(order, 0);
             return crate;
         }
@@ -561,7 +563,7 @@ namespace SS3D.Tests
             {
                 crate.ServerPack(pack, new CrateShipment
                 {
-                    OrderId = 9000, OrderedBy = orderedBy ?? string.Empty, Opener = orderer,
+                    OrderId = 9000, OrderedBy = orderedBy ?? string.Empty, Opener = orderer, IsPrivate = orderer.Value != CrewRecordId.None,
                 });
             }
             finally

@@ -95,13 +95,17 @@ namespace SS3D.Tests.EditMode
         public void TheReport_SurvivesTheWire()
         {
             BountiesReport report = new() { HasPad = true, Status = "Sending...", Card = "Ana", Wait = 12, Served = 3, HasList = true };
-            report.Station.Add(new BountiesReport.Offer { Name = "Bread", Quantity = "0/1", Reward = 400, Payout = 120, HighPriority = true });
+            report.Station.Add(new BountiesReport.Offer { Name = "Bread", Quantity = "0/1", Reward = 400, Payout = 120, HighPriority = true, Progress = 2, Required = 5, Ready = 1 });
+            report.Finished.Name = "Spears";
+            report.Pad.Add(new BountiesReport.Good("Bread", 3, false, true));
             using MemoryStream stream = new();
             report.Write(new BinaryWriter(stream));
             stream.Position = 0;
             BountiesReport copy = BountiesReport.Read(new BinaryReader(stream));
             Assert.AreEqual(("Sending...", "Ana", 12, 3), (copy.Status, copy.Card, copy.Wait, copy.Served));
             Assert.AreEqual(("Bread", 400, 120, true), (copy.Station[0].Name, copy.Station[0].Reward, copy.Station[0].Payout, copy.Station[0].HighPriority));
+            Assert.AreEqual((2, 5, 1, "Spears"), (copy.Station[0].Progress, copy.Station[0].Required, copy.Station[0].Ready, copy.Finished.Name));
+            Assert.AreEqual(report.Pad, copy.Pad);
         }
     }
 }

@@ -107,6 +107,9 @@
 .pda-push--last { margin-left: auto; }
 .pda-ends { flex-direction: row; flex-shrink: 0; min-height: 56px; margin-top: 10px; }
 
+/* Under a row of a list, of which it is a part. */
+.pda-ends--row { margin-top: 8px; margin-bottom: 8px; padding: 0 18px; }
+
 /* How much of something: the filled part of a thin frame. */
 .pda-gauge { flex-shrink: 0; height: 16px; padding: 2px; border-width: 1px; border-color: var(--pda-ink); }
 .pda-gauge__fill { height: 100%; background-color: var(--pda-ink); }

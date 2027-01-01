@@ -118,7 +118,7 @@ namespace SS3D.Systems.Cargo.Shuttle
         {
             bool isGoody = orders[0].IsGoody;
             SupplyPack pack = isGoody ? SupplyPack.Together(packs) : packs[0];
-            CrateShipment shipment = isGoody ? CrateShipment.OfGoodies(orders, pack) : CrateShipment.Of(orders[0], pack);
+            CrateShipment shipment = isGoody ? CrateShipment.OfGoodies(orders) : CrateShipment.Of(orders[0]);
             if (isGoody && orders.Length <= CargoLedger.FreeGoodies)
             {
                 OrderCase box = SupplyCrateSpawner.ServerLayCase(_hull, tile);

@@ -78,7 +78,6 @@ namespace SS3D.Systems.Cargo
                 placed.OrderedBy = Who(orderedBy);
                 placed.Department = department;
                 placed.OrderedByRecord = orderedByRecord;
-                placed.ApprovedByRecord = orderedByRecord;
                 placed.DecidedBy = DepartmentOrder;
                 placed.State = CargoOrderState.Approved;
             }, roundSeconds, out order);

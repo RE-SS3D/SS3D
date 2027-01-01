@@ -53,10 +53,13 @@ namespace SS3D.Systems.Cargo.Bounties
         /// <summary>How much of it each crew record brought.</summary>
         public IReadOnlyDictionary<uint, int> Contributions => _contributions;
 
-        public bool IsDone => (Patrol != null ? Patrol.Walked : Shipped) >= Required;
+        /// <summary>How far along it is, of <see cref="Required"/>.</summary>
+        public int Progress => Patrol != null ? Math.Min(Patrol.Walked, Required) : Shipped;
+
+        public bool IsDone => Progress >= Required;
 
         /// <summary>"2/5", with the unit for what isn't pieces.</summary>
-        public string Quantity => Patrol != null ? $"{Math.Min(Patrol.Walked, Required)}/{Required} meters"
+        public string Quantity => Patrol != null ? $"{Progress}/{Required} meters"
             : Row.Kind == BountyKind.Reagent ? $"{Shipped}/{Required} mL" : $"{Shipped}/{Required}";
 
         /// <summary>Counts what <paramref name="from"/> sent; past what was asked for counts for the sender but not the bounty.</summary>

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace SS3D.Systems.Paper
 {
-    /// <summary>What a packing slip lists: the order, who ordered and approved it, the crate and its contents.</summary>
+    /// <summary>What a packing slip lists: the order, who ordered and approved it, where it goes and its contents.</summary>
     public sealed class PackingSlipData
     {
         public int OrderId;
@@ -21,8 +21,9 @@ namespace SS3D.Systems.Paper
         /// <summary>Who approved it at the console; empty when Cargo ordered it itself.</summary>
         public string ApprovedBy;
 
-        public string Crate;
-        public bool Secure;
+        /// <summary>The station it is for.</summary>
+        public string Destination;
+
         public int ShippedAtSeconds;
 
         /// <summary>The contents, counted, in catalog order.</summary>
@@ -72,13 +73,12 @@ namespace SS3D.Systems.Paper
 
             // The order: three rows of two labelled fields.
             string approved = string.IsNullOrWhiteSpace(data.ApprovedBy) ? "Cargo" : data.ApprovedBy;
-            string crate = string.IsNullOrWhiteSpace(data.Crate) ? "Standard" : data.Crate;
             Field(ops, printFont, Left, 215, "ORDER NO.",
                 string.IsNullOrEmpty(data.OrderNumbers) ? $"#{data.OrderId:0000}" : Clip(data.OrderNumbers, 22));
             Field(ops, printFont, 520, 215, "ORDERED BY", Clip(data.OrderedBy, 22));
             Field(ops, printFont, Left, 295, "PACK", Clip(data.PackName, 22));
             Field(ops, printFont, 520, 295, "APPROVED BY", Clip(approved, 22));
-            Field(ops, printFont, Left, 375, "CRATE", Clip(data.Secure ? crate + ", secure" : crate, 22));
+            Field(ops, printFont, Left, 375, "DESTINATION", Clip(data.Destination, 22));
             Field(ops, printFont, 520, 375, "SHIPPED", "Shift time " + Clock(data.ShippedAtSeconds));
             ops.Add(CanvasOp.StraightLine(Left, 470, Right, 470, Rule, 3));
 
@@ -141,7 +141,7 @@ namespace SS3D.Systems.Paper
 
             // Receipt: what to do, a signature line, and the box to stamp in.
             ops.Add(CanvasOp.TextBox(Left, 960, 460, 150,
-                "Check each item against the crate. Stamp APPROVED to confirm receipt, or DENIED to dispute it.",
+                "Check the station and each item. Stamp APPROVED to confirm receipt, or DENIED to dispute it.",
                 printFont, Ink, 24));
             ops.Add(CanvasOp.TextBox(Left, 1150, 460, 30, "Signed for by", printFont, Faint, 20));
             ops.Add(CanvasOp.StraightLine(Left, 1215, 520, 1215, Ink, 3));

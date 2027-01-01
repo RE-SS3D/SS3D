@@ -2,6 +2,7 @@
 .pda-icon--about { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/InformationCircle.png"); }
 .pda-icon--alerts { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Bell.png"); }
 .pda-icon--card { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Identification.png"); }
+.pda-icon--cargo-shuttle { background-image: url("project://database/Assets/Art/Icons/Pda/CargoShuttle.svg"); }
 .pda-icon--check { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Check.png"); }
 .pda-icon--chevron { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ChevronRight.png"); }
 .pda-icon--chip { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Chip.png"); }
@@ -17,9 +18,11 @@
 .pda-icon--light { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/LightBulb.png"); }
 .pda-icon--mail { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Mail.png"); }
 .pda-icon--mail-open { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/MailOpen.png"); }
+.pda-icon--minus { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Minus.png"); }
 .pda-icon--muted { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/VolumeOff.png"); }
 .pda-icon--no-signal { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/StatusOffline.png"); }
 .pda-icon--pencil { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/PencilAlt.png"); }
+.pda-icon--plus { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Plus.png"); }
 .pda-icon--power { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/LightningBolt.png"); }
 .pda-icon--puzzle { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Puzzle.png"); }
 .pda-icon--shield { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ShieldCheck.png"); }

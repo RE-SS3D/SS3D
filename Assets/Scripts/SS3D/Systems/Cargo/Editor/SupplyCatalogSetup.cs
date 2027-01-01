@@ -10,11 +10,9 @@ using DB = UnityEditor.AssetDatabase;
 namespace SS3D.Systems.Cargo.Editor
 {
     /// <summary>
-    /// Tier-B recipe for the shipped supply catalog (cargo.md §2, §12). Packs are built only from items the game has
-    /// and priced for the 3000 cr starting budget: a few sit over the 500 cr approval threshold, and the Security
-    /// ones (and the defibrillator) are ID-locked. Each pack names its crate style. Prices and contents are a
-    /// balancing pass (never less than the pack sells back for: ExportTests), so an existing asset is never rewritten: edit it in the Inspector. This table only seeds a
-    /// missing asset.
+    /// Tier-B recipe for the shipped supply catalog (cargo.md §2, §12): /tg/'s packs at its prices, built only from items the
+    /// game has. An existing asset is never rewritten: edit it in the Inspector, and never let a pack sell back for more than it
+    /// costs (ExportTests). This table only seeds a missing asset.
     /// </summary>
     public static class SupplyCatalogSetup
     {
@@ -53,70 +51,144 @@ namespace SS3D.Systems.Cargo.Editor
         private static SupplyCatalog Build()
         {
             string[] categories = { Medical, Engineering, Security, Supplies, Goodies };
-            // Crate styles follow tgstation's packs (crate_type): medical gear in medical crates, weapons in weapons
-            // crates, food in a freezer. Construction materials come nailed into a wooden crate, as tg's bulky packs
-            // do. Locked packs open for the orderer or the department; both weapons packs sit over the approval
-            // threshold, so no one gets one without Command's say.
+            // Prices, contents, crate styles (crate_type), locks (access) and who may order them elsewhere than at the console
+            // (access_view) are those of /tg/'s packs, less what the game doesn't have.
             List<SupplyPack> packs = new()
             {
-                Pack("medical-basic", Medical, "Medical supplies", 350, SupplyCrateStyle.Medical,
-                    "Two medkits, a health scanner and gauze for the medbay shelves.",
-                    ("Medkit", 2), ("HealthScanner", 1), ("Gauze", 2)),
-                Pack("medical-trauma", Medical, "Trauma response kit", 300, SupplyCrateStyle.Medical,
-                    "Brute and burn patches and gauze, for when the clinic runs dry.",
-                    ("BrutePatch", 4), ("BurnPatch", 4), ("Gauze", 2)),
-                Pack("medical-defib", Medical, "Portable defibrillator", 800, SupplyCrateStyle.Medical,
-                    "A portable defibrillator with a spare scanner and patches. Heart stopped? Start here. Locked: Medical access.",
-                    AccessLevel.Medical, ("PortableDefibrillator", 1), ("HealthScanner", 1), ("MedicalPatch", 2)),
-
-                Pack("engineering-tools", Engineering, "Engineering toolkit", 400, SupplyCrateStyle.Engineering,
-                    "Two toolboxes with a wrench, crowbar, wirecutters and screwdriver each.",
-                    ("ToolboxBlue", 2), ("Wrench", 2), ("Crowbar", 2), ("Wirecutters", 2), ("ScrewdriverBlue", 2)),
-                Pack("engineering-materials", Engineering, "Construction materials", 750, SupplyCrateStyle.Wooden,
-                    "Steel and glass sheets and rods for building and repairs. Nailed shut: bring a crowbar.",
-                    ("SteelSheet", 4), ("GlassSheet", 4), ("SteelRod", 2)),
-                // /tg/'s materials market sells a sheet for 200, and Central buys it back for 80; the crate runs a generator for an hour at its first level.
-                Pack("engineering-fuel", Engineering, "Generator fuel", 2000, SupplyCrateStyle.Electrical,
+                Pack("medical-basic", Medical, "Medical supplies crate", 800, SupplyCrateStyle.Medical,
+                    "Ten medical supplies picked at random. German doctor not included.",
+                    AccessLevel.None, AccessLevel.Medical, 10,
+                    ("Medkit", 5), ("PortableDefibrillator", 1), ("Gauze", 2), ("Beaker", 1), ("BeakerLarge", 1), ("Syringe", 1), ("PillBottle", 1)),
+                Pack("medical-defib", Medical, "Defibrillator crate", 1000, SupplyCrateStyle.Medical,
+                    "Two defibrillators for bringing the recently deceased back to life.",
+                    AccessLevel.None, AccessLevel.Medical, 0,
+                    ("PortableDefibrillator", 2)),
+                Pack("engineering-tools", Engineering, "Toolbox crate", 1000, SupplyCrateStyle.Engineering,
+                    "Three mechanical and three electrical toolboxes, with the tools for them.",
+                    AccessLevel.None, AccessLevel.Engineering, 0,
+                    ("ToolboxBlue", 6), ("ScrewdriverBlue", 6), ("Wirecutters", 6), ("Crowbar", 6), ("Wrench", 3), ("Welder", 3), ("TRayScanner", 3), ("ElectricalCable", 3)),
+                Pack("engineering-gear", Engineering, "Engineering gear crate", 800, SupplyCrateStyle.Engineering,
+                    "Three toolbelts, welding masks and hard hats, and two pairs of meson goggles.",
+                    AccessLevel.None, AccessLevel.Engineering, 0,
+                    ("Toolbelt", 3), ("WeldingMask", 3), ("HardHatYellow", 3), ("GogglesMeson", 2)),
+                Pack("engineering-gloves", Engineering, "Insulated gloves crate", 1600, SupplyCrateStyle.Electrical,
+                    "Three pairs of insulated gloves. The backbone of modern society, barely ever ordered for actual engineering.",
+                    AccessLevel.None, AccessLevel.Engineering, 0,
+                    ("GloveInsulated", 3)),
+                // What these sheets cost at /tg/'s materials market, which the game doesn't have, with its 200 for the crate.
+                Pack("engineering-materials", Engineering, "Construction materials", 800, SupplyCrateStyle.Plain,
+                    "Forty steel sheets and eighty glass sheets.",
+                    AccessLevel.None, AccessLevel.None, 0,
+                    ("SteelSheet", 4), ("GlassSheet", 4)),
+                Pack("engineering-fuel", Engineering, "Generator fuel", 2200, SupplyCrateStyle.Electrical,
                     "Ten plasma sheets for the portable generators.",
+                    AccessLevel.None, AccessLevel.None, 0,
                     ("PlasmaSheet", 1)),
-                Pack("engineering-hazard", Engineering, "Hazard gear", 450, SupplyCrateStyle.Radiation,
-                    "Insulated gloves, hard hats, welding masks, meson goggles and welders.",
-                    ("GloveInsulated", 2), ("HardHatYellow", 2), ("WeldingMask", 2), ("GogglesMeson", 2), ("Welder", 2)),
-
-                Pack("security-armor", Security, "Riot armor", 1000, SupplyCrateStyle.Security,
-                    "Armored vests, helmets and HUD glasses. Locked: Security access.",
-                    AccessLevel.Security, ("ArmorVestSecurity", 3), ("HelmetSecurity", 3), ("GlassesSecurityHud", 2)),
-                Pack("security-sidearms", Security, "Security sidearms", 900, SupplyCrateStyle.Weapons,
-                    "Three security pistols. Locked: Security access.",
-                    AccessLevel.Security, ("SecurityPistol", 3)),
-                Pack("security-tasers", Security, "Taser crate", 1000, SupplyCrateStyle.Weapons,
+                Pack("engineering-wood", Engineering, "50 wood planks", 800, SupplyCrateStyle.Plain,
+                    "Turn cargo's boring metal groundwork into beautiful panelled flooring and much more with fifty wooden planks!",
+                    AccessLevel.None, AccessLevel.None, 0,
+                    ("WoodPlank", 50)),
+                Pack("engineering-fuel-tank", Engineering, "Fuel tank crate", 320, SupplyCrateStyle.Wooden,
+                    "Contains a welding fuel tank. Caution, highly flammable.",
+                    AccessLevel.None, AccessLevel.None, 0,
+                    ("FuelTank", 1)),
+                Pack("engineering-water-tank", Engineering, "Water tank crate", 240, SupplyCrateStyle.Wooden,
+                    "Contains a tank of dihydrogen monoxide. Sounds dangerous.",
+                    AccessLevel.None, AccessLevel.None, 0,
+                    ("WaterTank", 1)),
+                Pack("engineering-cells", Engineering, "Power cell crate", 600, SupplyCrateStyle.Electrical,
+                    "Looking for power overwhelming? Look no further. Contains three high-voltage power cells.",
+                    AccessLevel.None, AccessLevel.None, 0,
+                    ("MegacellHigh", 3)),
+                Pack("engineering-pacman", Engineering, "PACMAN generator crate", 1000, SupplyCrateStyle.Engineering,
+                    "Engineers can't set up the engine? Not an issue for you, once you get your hands on this generator! Takes in plasma and spits out sweet sweet energy.",
+                    AccessLevel.None, AccessLevel.Engineering, 0,
+                    ("PacManGenerator", 1)),
+                Pack("engineering-emitters", Engineering, "Emitter crate", 1400, SupplyCrateStyle.Engineering,
+                    "Two high-powered energy emitters. Locked: Command, Engineering access.",
+                    AccessLevel.Command | AccessLevel.Engineering, AccessLevel.None, 0,
+                    ("Emitter", 2)),
+                Pack("engineering-grounding-rods", Engineering, "Grounding rod crate", 1600, SupplyCrateStyle.Electrical,
+                    "Four grounding rods guaranteed to keep any uppity tesla coil's lightning under control.",
+                    AccessLevel.None, AccessLevel.None, 0,
+                    ("GroundingRod", 4)),
+                Pack("engineering-tesla-coils", Engineering, "Tesla coil crate", 2000, SupplyCrateStyle.Electrical,
+                    "Whether it's high-voltage executions or just plain old assistant electrofrying, this pack of four tesla coils can do it all!",
+                    AccessLevel.None, AccessLevel.None, 0,
+                    ("TeslaCoil", 4)),
+                Pack("security-armor", Security, "Armor crate", 600, SupplyCrateStyle.Security,
+                    "Three vests of well-rounded, decently protective armor. Locked: Security access.",
+                    AccessLevel.Security, AccessLevel.None, 0,
+                    ("ArmorVestSecurity", 3)),
+                Pack("security-helmets", Security, "Helmets crate", 600, SupplyCrateStyle.Security,
+                    "Three standard-issue brain buckets. Locked: Security access.",
+                    AccessLevel.Security, AccessLevel.None, 0,
+                    ("HelmetSecurity", 3)),
+                // For /tg/'s disablers.
+                Pack("security-tasers", Security, "Taser crate", 600, SupplyCrateStyle.Security,
                     "Three tasers. Locked: Security access.",
-                    AccessLevel.Security, ("Taser", 3)),
-
-                Pack("supplies-oxygen", Supplies, "Emergency oxygen", 300, SupplyCrateStyle.Oxygen,
-                    "Emergency oxygen tanks and gas masks, for the day the hull goes.",
-                    ("EmergencyOxygenTank", 4), ("FacewearGasMask", 4)),
-                // /tg/'s "Replacement Lights" and "Janitorial Supplies Crate", at their CARGO_CRATE_VALUE * 2; its cart crate below is * 4.
+                    AccessLevel.Security, AccessLevel.None, 0,
+                    ("Taser", 3)),
+                Pack("security-lasers", Security, "Laser rifle crate", 800, SupplyCrateStyle.Plasma,
+                    "Three laser rifles, for when the going gets tough. Locked: Armory access.",
+                    AccessLevel.Armory, AccessLevel.None, 0,
+                    ("LaserRifle", 3)),
+                Pack("security-batons", Security, "Stun batons crate", 600, SupplyCrateStyle.Plain,
+                    "Three stun batons. Batteries included.",
+                    AccessLevel.None, AccessLevel.Security, 0,
+                    ("StunBaton", 3)),
+                Pack("supplies-oxygen", Supplies, "Internals crate", 400, SupplyCrateStyle.Oxygen,
+                    "Three gas masks, three emergency oxygen tanks and three large oxygen tanks.",
+                    AccessLevel.None, AccessLevel.None, 0,
+                    ("FacewearGasMask", 3), ("EmergencyOxygenTank", 3), ("OxygenTank", 3)),
                 Pack("supplies-lighting", Supplies, "Replacement lights", 400, SupplyCrateStyle.Electrical,
                     "Three boxes of replacement lights: forty-two tubes and twenty-one bulbs.",
+                    AccessLevel.None, AccessLevel.None, 0,
                     ("LightBoxMixed", 3)),
                 Pack("supplies-janitorial", Supplies, "Janitorial supplies", 400, SupplyCrateStyle.Plain,
                     "Three buckets, caution signs and cleaner grenades, with a mop, a push broom, a trash bag and space cleaner.",
-                    ("Bucket", 3), ("Mop", 1), ("PushBroom", 1), ("WetFloorSign", 3), ("TrashBag", 1), ("SpaceCleaner", 1),
-                    ("CleanerGrenade", 3)),
+                    AccessLevel.None, AccessLevel.Service, 0,
+                    ("Bucket", 3), ("Mop", 1), ("PushBroom", 1), ("WetFloorSign", 3), ("TrashBag", 1), ("SpaceCleaner", 1), ("CleanerGrenade", 3)),
                 Pack("supplies-janitorial-cart", Supplies, "Janitorial cart and galoshes", 800, SupplyCrateStyle.Plain,
-                    "A cart for the Janitor's kit, with a pair of galoshes. The cart is delivered beside its crate.",
+                    "A cart for the Janitor's kit, with a pair of galoshes.",
+                    AccessLevel.None, AccessLevel.Service, 0,
                     ("JanitorialCart", 1), ("ShoeGaloshes", 1)),
-                Pack("supplies-cleanbot", Supplies, "Cleanbot parts", 600, SupplyCrateStyle.Electrical,
-                    "Proximity sensors and robot arms. Bring your own buckets.",
-                    AccessLevel.Science, ("ProximitySensor", 4), ("RobotArm", 2)),
+                Pack("supplies-cleanbot", Supplies, "Robotics assembly crate", 600, SupplyCrateStyle.Science,
+                    "Four proximity sensors, two medkits, health scanners, toolboxes and hard hats, and the parts of two cleanbots. Locked: Science access.",
+                    AccessLevel.Science, AccessLevel.None, 0,
+                    ("ProximitySensor", 6), ("HealthScanner", 2), ("HardHatYellow", 2), ("Medkit", 2), ("ToolboxBlue", 2), ("Bucket", 2), ("RobotArm", 2)),
                 // Service's in /tg/, which has no Supply tab; its crate type is the large wooden one.
                 SupplyPack.Create("supplies-mulebot", Supplies, "MULEbot crate", 800, null,
                     description: "Quartermaster not doing the job? Replace them with this tireless worker, today! Contains one MULEbot, delivered beside its crate.",
                     crateStyle: SupplyCrateStyle.Wooden, department: Department.Service, creature: "mulebot"),
-                Pack("supplies-snacks", Supplies, "Snack crate", 350, SupplyCrateStyle.Freezer,
-                    "Donk pockets and a few cans, kept cold.",
+                // For the one refill of a vending machine in /tg/'s.
+                Pack("supplies-snacks", Supplies, "Snack supply crate", 400, SupplyCrateStyle.Plain,
+                    "Donk pockets and a few cans. The number one dentist recommended order!",
+                    AccessLevel.None, AccessLevel.None, 0,
                     ("DonkPocket", 6), ("SodaCanCola", 3), ("SodaCanTonic", 3)),
+                Pack("supplies-cargo", Supplies, "Cargo supplies crate", 350, SupplyCrateStyle.Plain,
+                    "Sold everything that wasn't bolted down? Get right back to work with stamps, a universal scanner, a destination tagger, a hand labeler and some package wrapping.",
+                    AccessLevel.None, AccessLevel.None, 0,
+                    ("StampAccepted", 1), ("StampDenied", 1), ("UniversalScanner", 1), ("DestinationTagger", 1), ("HandLabeler", 1), ("PackageWrapper", 1)),
+                Pack("supplies-toner", Supplies, "Toner crate", 400, SupplyCrateStyle.Plain,
+                    "Spent too much ink printing pictures? Fret not, with these six toner refills.",
+                    AccessLevel.None, AccessLevel.None, 0,
+                    ("TonerCartridge", 6)),
+                Pack("supplies-parts", Supplies, "Part replacer crate", 600, SupplyCrateStyle.Plain,
+                    "A rapid part exchange device, with ten of each basic machine part.",
+                    AccessLevel.None, AccessLevel.None, 0,
+                    ("RapidPartExchangeDevice", 1), ("Capacitor", 10), ("ScanningModule", 10), ("Manipulator", 10), ("MicroLaser", 10), ("MatterBin", 10)),
+                Pack("supplies-boombox", Supplies, "Boombox crate", 600, SupplyCrateStyle.Plain,
+                    "A top of the line boombox, for you, and possibly even your coworkers, to enjoy.",
+                    AccessLevel.None, AccessLevel.None, 0,
+                    ("Boombox", 1)),
+                Pack("supplies-ids", Supplies, "Grey ID card crate", 600, SupplyCrateStyle.Plain,
+                    "Seven cheap ID cards. They come in every colour you can imagine, as long as it's grey.",
+                    AccessLevel.None, AccessLevel.None, 0,
+                    ("IDCard", 7)),
+                Pack("supplies-empty", Supplies, "Empty crate", 280, SupplyCrateStyle.Plain,
+                    "It's an empty crate, for all your storage needs.",
+                    AccessLevel.None, AccessLevel.None, 0),
 
                 // /tg/'s goodies.dm, at its prices, as far as the game has them.
                 Goody("goody-gloves", "Insulated gloves", 400, "The backbone of modern society. Barely ever ordered for actual engineering.",
@@ -141,11 +213,15 @@ namespace SS3D.Systems.Cargo.Editor
         }
 
         private static SupplyPack Pack(string id, string category, string name, int cost, SupplyCrateStyle style,
-            string description, params (string Item, int Count)[] contents) =>
-            Pack(id, category, name, cost, style, description, AccessLevel.None, contents);
+            string description, AccessLevel lockAccess, AccessLevel buyAccess, int picks, params (string Item, int Count)[] contents)
+        {
+            // Of /tg/'s goods with coupons that aren't goodies, Cargo sells one.
+            return SupplyPack.Create(id, category, name, cost, References(contents), lockAccess, description, style,
+                department: DepartmentOf(id, category), buyAccess: buyAccess, picks: picks,
+                coupons: id == "supplies-oxygen" ? CouponRarity.Uncommon : CouponRarity.None);
+        }
 
-        private static SupplyPack Pack(string id, string category, string name, int cost, SupplyCrateStyle style,
-            string description, AccessLevel lockAccess, params (string Item, int Count)[] contents)
+        private static List<ObjectAssetReference> References((string Item, int Count)[] contents)
         {
             List<ObjectAssetReference> references = new();
             foreach ((string item, int count) in contents)
@@ -157,24 +233,22 @@ namespace SS3D.Systems.Cargo.Editor
                 }
             }
 
-            // Of /tg/'s goods with coupons that aren't goodies, Cargo sells one.
-            return SupplyPack.Create(id, category, name, cost, references, lockAccess, description, style, department: DepartmentOf(id, category),
-                coupons: id == "supplies-oxygen" ? CouponRarity.Uncommon : CouponRarity.None);
+            return references;
         }
 
         private static SupplyPack Goody(string id, string name, int cost, string description, AccessLevel buyAccess,
             params (string Item, int Count)[] contents)
         {
-            SupplyPack pack = Pack(id, Goodies, name, cost, SupplyCrateStyle.Plain, description, contents);
-            return SupplyPack.Create(id, Goodies, name, cost, pack.Contents, description: description, goody: true, buyAccess: buyAccess,
+            return SupplyPack.Create(id, Goodies, name, cost, References(contents), description: description, goody: true, buyAccess: buyAccess,
                 coupons: CouponRarity.Standard);
         }
 
         /// <summary>Who may have it free: /tg/'s <c>associated_cargo_groups</c>, where its lights and janitor's packs are Service's.</summary>
         private static Department DepartmentOf(string id, string category) => id switch
         {
-            "supplies-lighting" or "supplies-janitorial" or "supplies-janitorial-cart" => Department.Service,
-            "supplies-cleanbot" => Department.Science,
+            "supplies-lighting" or "supplies-janitorial" or "supplies-janitorial-cart" or "supplies-cargo" or "supplies-boombox"
+                or "supplies-ids" or "supplies-empty" => Department.Service,
+            "supplies-cleanbot" or "supplies-parts" => Department.Science,
             _ => category switch
             {
                 Medical => Department.Medical,

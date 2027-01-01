@@ -48,20 +48,15 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>
         /// Takes <paramref name="amount"/> orders like <paramref name="orderId"/> out of the cart, the newest first, for someone the
-        /// caller has checked (<paramref name="hasAuthority"/>). They are added to <paramref name="removed"/>, for the
+        /// caller has checked. They are added to <paramref name="removed"/>, for the
         /// caller to give their coupons back.
         /// </summary>
-        public CargoRefusal TryRemove(int orderId, int amount, string by, bool hasAuthority, int roundSeconds, List<CargoOrder> removed)
+        public CargoRefusal TryRemove(int orderId, int amount, string by, int roundSeconds, List<CargoOrder> removed)
         {
             CargoOrder order = Find(orderId);
             if (order == null || order.State != CargoOrderState.Approved)
             {
                 return order is { State: CargoOrderState.Shipped or CargoOrderState.Delivered } ? CargoRefusal.AlreadyShipped : CargoRefusal.NoSuchOrder;
-            }
-
-            if (!hasAuthority)
-            {
-                return CargoRefusal.NoAuthority;
             }
 
             if (order.Department != Department.None)
@@ -81,13 +76,8 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>Empties the cart of everything but what departments ordered.</summary>
-        public CargoRefusal TryClearCart(string by, bool hasAuthority, int roundSeconds, List<CargoOrder> removed)
+        public CargoRefusal TryClearCart(string by, int roundSeconds, List<CargoOrder> removed)
         {
-            if (!hasAuthority)
-            {
-                return CargoRefusal.NoAuthority;
-            }
-
             removed.AddRange(_orders.FindAll(order => order.State == CargoOrderState.Approved && order.Department == Department.None));
             if (removed.Count == 0)
             {

@@ -46,7 +46,7 @@ namespace SS3D.Systems.Cargo
         /// <summary>Server: prints the form on a blank sheet.</summary>
         public static void ServerPrint(NetworkedCanvas sheet, IReadOnlyList<(string Name, string Details)> rows)
         {
-            for (int side = 0; side < 2 && Build(rows, side, PaperSettings.Get().PrintFont) is { } page; side++)
+            for (int side = 0; side < 2 && Build(rows, side, PaperSettings.Get().PrintFont, StationNames.Current) is { } page; side++)
             {
                 sheet.ServerPrint(side, page);
             }
@@ -55,7 +55,7 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>One side of the form; null when nothing is left for it.</summary>
-        public static List<CanvasOp> Build(IReadOnlyList<(string Name, string Details)> rows, int side, byte font)
+        public static List<CanvasOp> Build(IReadOnlyList<(string Name, string Details)> rows, int side, byte font, string station)
         {
             int start = side * RowsPerSide;
             if (start >= rows.Count && side > 0)
@@ -65,7 +65,7 @@ namespace SS3D.Systems.Cargo
 
             List<CanvasOp> ops = new()
             {
-                CanvasOp.TextBox(Left, 60, Width, 56, "Station Supply Requisition", font, Ink, 44),
+                CanvasOp.TextBox(Left, 60, Width, 56, station + " Supply Requisition", font, Ink, 44),
                 CanvasOp.StraightLine(Left, 150, Left + Width, 150, Ink, 3),
             };
             for (int i = start; i < rows.Count && i < start + RowsPerSide; i++)

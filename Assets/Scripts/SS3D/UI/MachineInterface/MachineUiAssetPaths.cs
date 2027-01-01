@@ -231,12 +231,6 @@ namespace SS3D.UI.MachineInterface
             "Assets/Content/Systems/UI/MachineInterface/Components/HealthScanDoll.uss",
         };
 
-        public const string CargoConsoleTemplate =
-            "Assets/Content/Systems/UI/MachineInterface/Templates/CargoConsoleInterface.uxml";
-
-        public const string CargoConsoleTemplateStyle =
-            "Assets/Content/Systems/UI/MachineInterface/Templates/CargoConsoleInterface.uss";
-
         public const string WirePanelTemplate =
             "Assets/Content/Systems/UI/MachineInterface/Templates/WirePanelInterface.uxml";
 
@@ -272,14 +266,6 @@ namespace SS3D.UI.MachineInterface
 
         public const string CommsConsoleTemplateStyle =
             "Assets/Content/Systems/UI/MachineInterface/Templates/CommsConsoleInterface.uss";
-
-        public static readonly string[] CargoConsoleComponentStyles =
-        {
-            "Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss",
-        };
 
         public static readonly string[] ApcComponentStyles =
         {

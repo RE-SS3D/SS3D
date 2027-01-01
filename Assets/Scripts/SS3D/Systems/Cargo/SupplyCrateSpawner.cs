@@ -1,6 +1,7 @@
 using SS3D.Core;
 using SS3D.Data.AssetDatabases;
 using SS3D.Data.Generated;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Npc;
 using SS3D.Systems.Tile;
@@ -43,9 +44,12 @@ namespace SS3D.Systems.Cargo
             return box != null ? box.GetComponent<OrderCase>() : null;
         }
 
+        /// <summary>Whether <paramref name="piece"/> is furniture, which stands on a tile, rather than an item.</summary>
+        public static bool IsFurniture(ObjectAssetReference piece) => TryResolve(piece, out TileObjectSo _);
+
         /// <summary>
-        /// Stands a pack's piece of furniture (a janitorial cart) on the free tile nearest <paramref name="crate"/>, lengthways to
-        /// it. False when <paramref name="piece"/> is an item, which goes in the crate, or nowhere is free.
+        /// Stands a pack's piece of furniture (a janitorial cart, an emitter) on the free tile nearest <paramref name="crate"/>,
+        /// lengthways to it and with its bolts undone. False when <paramref name="piece"/> is an item, or nowhere is free.
         /// </summary>
         public static bool ServerStandBeside(ObjectAssetReference piece, Vector3 crate)
         {
@@ -58,7 +62,13 @@ namespace SS3D.Systems.Cargo
 
             Vector3 off = cell - map.Frame.ToMap(crate);
             Direction dir = FreeTile.Facing((Mathf.Atan2(off.x, off.z) * Mathf.Rad2Deg) + 90f, out float _);
-            return On(map).TryPlaceTile(tile, cell, dir, replaceExisting: false).Success;
+            PlaceResult placed = On(map).TryPlaceTile(tile, cell, dir, replaceExisting: false);
+            if (placed.Success && placed.Instance != null && placed.Instance.TryGetComponent(out FloorBolts bolts))
+            {
+                bolts.ServerSetBolted(map, false);
+            }
+
+            return placed.Success;
         }
 
         /// <summary>Brings a pack's creature (a MULEbot) to life on the free tile nearest its crate, facing as the crate does.</summary>

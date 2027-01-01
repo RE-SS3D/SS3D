@@ -82,9 +82,6 @@ namespace SS3D.UI.MachineInterface
             Register<HealthScanSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 HealthScanSnapshotMapper.ToViewModel);
-            Register<CargoConsoleSnapshot>(
-                snapshot => snapshot.InterfaceId,
-                CargoConsoleSnapshotMapper.ToViewModel);
             Register<WirePanelSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 WirePanelSnapshotMapper.ToViewModel);

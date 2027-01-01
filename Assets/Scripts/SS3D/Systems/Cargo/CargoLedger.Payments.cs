@@ -5,8 +5,8 @@ using SS3D.Systems.IdAccess;
 namespace SS3D.Systems.Cargo
 {
     /// <summary>
-    /// Orders Cargo's budget doesn't pay for (economy.md §6; /tg/ <c>orderconsole.dm</c> <c>add_item</c>): a request charged to
-    /// the asker's department, and a pack somebody buys with their own money. Also why something was asked for.
+    /// Orders Cargo's budget doesn't pay for (economy.md §6; /tg/ <c>orderconsole.dm</c> <c>add_item</c>): one charged to
+    /// another department, and a pack somebody buys with their own money. Also why something was asked for.
     /// </summary>
     public sealed partial class CargoLedger
     {
@@ -25,6 +25,10 @@ namespace SS3D.Systems.Cargo
         /// <summary>What an order of a pack is charged at: a tenth more on an account, less the coupon, rounded down.</summary>
         public static int PriceOf(int cost, bool isGoody, bool isPrivate, int couponPercent) =>
             cost * (100 - couponPercent) * (isPrivate && !isGoody ? PrivatePriceTenths : 10) / 1000;
+
+        /// <summary>What the budget that pays for <paramref name="department"/>'s orders holds; Cargo's own for none.</summary>
+        public int BalanceOf(Department department) =>
+            PayerOf(department) == Department.None ? Balance : _bank?.BudgetOf(department)?.Balance ?? 0;
 
         /// <summary>A player's words as an order keeps them: one line, no markup, no longer than <see cref="MaxWords"/>.</summary>
         public static string CleanWords(string raw)
@@ -79,7 +83,6 @@ namespace SS3D.Systems.Cargo
                 placed.OrderedBy = account.HolderName;
                 placed.IsPrivate = true;
                 placed.OrderedByRecord = buyer.Value;
-                placed.ApprovedByRecord = buyer.Value;
                 placed.DecidedBy = PrivatePurchase;
                 placed.State = CargoOrderState.Approved;
             }, roundSeconds, out order);
@@ -90,6 +93,9 @@ namespace SS3D.Systems.Cargo
 
             return refusal;
         }
+
+        /// <summary>Who an order is charged to for <paramref name="department"/>: none when that is Cargo itself.</summary>
+        private static Department PayerOf(Department department) => department == Department.Cargo ? Department.None : department;
 
         private static string ChargedText(CargoOrder order) =>
             order.ChargedTo == Department.None ? string.Empty : $", charged to {DepartmentDisplay.GetName(order.ChargedTo)}";

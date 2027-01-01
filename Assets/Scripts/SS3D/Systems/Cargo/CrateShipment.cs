@@ -16,13 +16,13 @@ namespace SS3D.Systems.Cargo
 
         public string ApprovedBy { get; set; } = string.Empty;
 
-        /// <summary>The card a secure crate opens for; none when only its access does.</summary>
+        /// <summary>The card of whoever bought it with their own money, which alone opens it; none otherwise.</summary>
         public CrewRecordId Opener { get; set; }
 
         /// <summary>The department that gets it free, and the only place it opens.</summary>
         public Department Department { get; set; }
 
-        /// <summary>The department whose budget paid: its people can open the crate.</summary>
+        /// <summary>The department whose budget paid: only its people can open the crate.</summary>
         public Department ChargedTo { get; set; }
 
         /// <summary>Bought with somebody's own money: the crate is theirs alone.</summary>
@@ -31,10 +31,8 @@ namespace SS3D.Systems.Cargo
         /// <summary>What was paid; 0 for the pack's own price.</summary>
         public int Price { get; set; }
 
-        public static CrateShipment Of(CargoOrder order, SupplyPack pack)
+        public static CrateShipment Of(CargoOrder order)
         {
-            // A crate locked to a department is that department's alone when Cargo ordered it for itself.
-            bool ordererOpens = order.IsPrivate || pack.LockAccess == AccessLevel.None || order.OrdererMayUnlock;
             // The label and slip name the orderer only when the ledger has a name for them, never its "Unknown".
             string orderedBy = CargoLedger.IsNamed(order.OrderedBy) ? order.OrderedBy : string.Empty;
             return new CrateShipment
@@ -42,7 +40,7 @@ namespace SS3D.Systems.Cargo
                 OrderId = order.Id,
                 OrderedBy = orderedBy,
                 ApprovedBy = order.DecidedBy,
-                Opener = new CrewRecordId(ordererOpens ? order.OrderedByRecord : CrewRecordId.None),
+                Opener = new CrewRecordId(order.IsPrivate ? order.OrderedByRecord : CrewRecordId.None),
                 Department = order.Department,
                 ChargedTo = order.ChargedTo,
                 IsPrivate = order.IsPrivate,
@@ -51,9 +49,9 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>One buyer's goodies, shipped together.</summary>
-        public static CrateShipment OfGoodies(IReadOnlyList<CargoOrder> orders, SupplyPack pack)
+        public static CrateShipment OfGoodies(IReadOnlyList<CargoOrder> orders)
         {
-            CrateShipment shipment = Of(orders[0], pack);
+            CrateShipment shipment = Of(orders[0]);
             List<string> numbers = new();
             shipment.Price = 0;
             foreach (CargoOrder order in orders)
@@ -73,17 +71,12 @@ namespace SS3D.Systems.Cargo
         public bool IsSecure(SupplyPack pack) =>
             pack.IsSecure || ((IsPrivate || ChargedTo != Department.None) && SupplyCrateStyles.CanBeSecure(pack.CrateStyle));
 
-        /// <summary>The access that opens it besides <see cref="Opener"/>; none for a private purchase.</summary>
-        public AccessLevel LockAccess(SupplyPack pack)
-        {
-            if (IsPrivate)
-            {
-                return AccessLevel.None;
-            }
-
-            return pack.LockAccess != AccessLevel.None || ChargedTo == Department.None
-                ? pack.LockAccess
-                : (AccessLevel)AreaAccessDefaults.FromParentTag(ChargedTo.ToString()).Value;
-        }
+        /// <summary>
+        /// The access that opens it, all of it: the pack's, and that of the department that paid, as in /tg/. None for a private
+        /// purchase, which opens for <see cref="Opener"/>.
+        /// </summary>
+        public AccessLevel LockAccess(SupplyPack pack) => IsPrivate
+            ? AccessLevel.None
+            : pack.LockAccess | (AccessLevel)AreaAccessDefaults.FromParentTag(ChargedTo.ToString()).Value;
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using SS3D.Core;
+using SS3D.Data.AssetDatabases;
 using SS3D.Data.Generated;
 using SS3D.Systems.Computers;
 using SS3D.Systems.Economy;
@@ -23,23 +24,20 @@ namespace SS3D.Systems.Cargo.Bounties
     {
         public const string AppId = "bounties";
 
-        /// <summary>Says whether something on the pad is for the card's bounty.</summary>
-        public const byte Check = 1;
-
         /// <summary>Sends what is on the pad for the card's bounty; for the station's with a <see cref="ComputerInput.Value"/> of 1.</summary>
-        public const byte Send = 2;
+        public const byte Send = 1;
 
-        public const byte Stop = 3;
+        public const byte Stop = 2;
 
         /// <summary>Asks for bounties to pick from.</summary>
-        public const byte Offer = 4;
+        public const byte Offer = 3;
 
         /// <summary>Takes the one at <see cref="ComputerInput.Value"/>.</summary>
-        public const byte Pick = 5;
+        public const byte Pick = 4;
 
-        public const byte StartList = 6;
+        public const byte StartList = 5;
 
-        public const byte Print = 7;
+        public const byte Print = 6;
 
         /// <summary>/tg/ <c>warmup_time</c>.</summary>
         private const float WarmUp = 3f;
@@ -64,6 +62,9 @@ namespace SS3D.Systems.Cargo.Bounties
         private float _printAgain;
         private int _shown;
 
+        // The bounty whose card is still at the terminal it was finished at, with that card's record.
+        private (uint Holder, Bounty Bounty) _finished;
+
         public override string Id => AppId;
 
         /// <summary>What it is sending goes on when the card is changed.</summary>
@@ -80,9 +81,11 @@ namespace SS3D.Systems.Cargo.Bounties
 
         public override void Write(BinaryWriter data)
         {
+            BountyPad pad = Pad;
+            List<GameObject> goods = pad != null ? pad.ServerLook() : new List<GameObject>();
             BountiesReport report = new()
             {
-                HasPad = Pad != null,
+                HasPad = pad != null,
                 Sending = _sending,
                 Status = _status,
                 Card = Device.Card != null ? Device.Card.OwnerName ?? string.Empty : string.Empty,
@@ -92,7 +95,9 @@ namespace SS3D.Systems.Cargo.Bounties
                 BountyBoard board = Bounties.Board;
                 uint holder = Holder;
                 report.Wait = board.WaitOf(holder, RoundSeconds);
-                report.Current = BountiesReport.Offer.Of(board.CurrentOf(holder));
+                Bounty own = board.CurrentOf(holder);
+                report.Current = Describe(own, goods);
+                report.Finished = BountiesReport.Offer.Of(own == null && holder != 0 && _finished.Holder == holder ? _finished.Bounty : null);
                 report.Served = board.Served;
                 report.HasList = board.Station.Count > 0 || board.Served > 0 || Bounties.IsDrawing;
                 foreach (Bounty bounty in board.ChoicesOf(holder))
@@ -102,8 +107,10 @@ namespace SS3D.Systems.Cargo.Bounties
 
                 foreach (Bounty bounty in board.Station)
                 {
-                    report.Station.Add(BountiesReport.Offer.Of(bounty));
+                    report.Station.Add(Describe(bounty, goods));
                 }
+
+                ListPad(report, goods, own, board.Station);
             }
 
             report.Write(data);
@@ -118,9 +125,6 @@ namespace SS3D.Systems.Cargo.Bounties
 
             switch (input.Action)
             {
-                case Check when !_sending:
-                    CheckPad();
-                    break;
                 case Send when !_sending:
                     StartSending(input.Value == 1);
                     break;
@@ -133,6 +137,7 @@ namespace SS3D.Systems.Cargo.Bounties
                 case Pick:
                     if (Bounties.Board.TryPick(Holder, input.Value))
                     {
+                        _finished = default;
                         Bounties.ServerShowOnCard(Holder);
                     }
                     else
@@ -164,8 +169,13 @@ namespace SS3D.Systems.Cargo.Bounties
                 Changed();
             }
 
+            if (!IsOpen)
+            {
+                return;
+            }
+
             int now = Look();
-            if (IsOpen && now != _shown)
+            if (now != _shown)
             {
                 _shown = now;
                 Changed();
@@ -182,38 +192,69 @@ namespace SS3D.Systems.Cargo.Bounties
 
         protected override void OnRemoved() => OnWentDark();
 
-        /// <summary>Everything on the screen that can change without anybody touching it.</summary>
+        private static BountiesReport.Offer Describe(Bounty bounty, List<GameObject> goods) =>
+            BountiesReport.Offer.Of(bounty, bounty != null ? BountyShipment.AmountFor(bounty, goods) : 0);
+
+        /// <summary>Counts what is on the pad by name, the card's bounty and the station's each marking what it wants.</summary>
+        private static void ListPad(BountiesReport report, List<GameObject> goods, Bounty own, IReadOnlyList<Bounty> station)
+        {
+            Dictionary<(string Name, bool IsForCard, bool IsForStation), int> counts = new();
+            foreach (GameObject thing in goods)
+            {
+                bool isForCard = own != null && BountyShipment.AmountFor(own, thing) > 0;
+                bool isForStation = false;
+                foreach (Bounty bounty in station)
+                {
+                    isForStation |= BountyShipment.AmountFor(bounty, thing) > 0;
+                }
+
+                (string, bool, bool) kind = (NameOf(thing), isForCard, isForStation);
+                counts[kind] = counts.GetValueOrDefault(kind) + ExportAppraiser.Pieces(thing);
+            }
+
+            foreach (((string name, bool isForCard, bool isForStation), int amount) in counts)
+            {
+                report.Pad.Add(new BountiesReport.Good(name, amount, isForCard, isForStation));
+            }
+        }
+
+        private static string NameOf(GameObject thing) => thing.TryGetComponent(out Item item) ? item.Name
+            : SupplyManifest.Readable(thing.TryGetComponent(out IWorldObjectAsset asset) && asset.Asset != null ? asset.Asset.name : thing.name);
+
+        /// <summary>Everything on the screen that can change without anybody touching it. Its clocks run by themselves.</summary>
         private int Look()
         {
             HashCode look = default;
-            look.Add(Pad != null);
+            BountyPad pad = Pad;
+            List<GameObject> goods = pad != null ? pad.ServerLook() : new List<GameObject>();
+            look.Add(pad != null);
+            if (pad != null)
+            {
+                foreach (GameObject thing in goods)
+                {
+                    look.Add(thing.GetInstanceID());
+                    look.Add(ExportAppraiser.Pieces(thing));
+                }
+            }
+
             if (Bounties != null)
             {
                 uint holder = Holder;
                 look.Add(holder);
-                look.Add(Bounties.Board.WaitOf(holder, RoundSeconds));
-                look.Add(Bounties.Board.CurrentOf(holder)?.Quantity);
+                look.Add(Bounties.Board.WaitOf(holder, RoundSeconds) > 0);
+                Bounty own = Bounties.Board.CurrentOf(holder);
+                look.Add(own?.Progress);
+                look.Add(own != null ? BountyShipment.AmountFor(own, goods) : 0);
                 look.Add(Bounties.Board.Served);
                 foreach (Bounty bounty in Bounties.Board.Station)
                 {
                     look.Add(bounty.Name);
                     look.Add(bounty.Shipped);
+                    look.Add(BountyShipment.AmountFor(bounty, goods));
                 }
             }
 
             return look.ToHashCode();
-        }
-
-        private void CheckPad()
-        {
-            Bounty bounty = Bounties.Board.CurrentOf(Holder);
-            BountyPad pad = Pad;
-            bool applies = bounty != null && pad != null && BountyShipment.AnyFor(bounty, pad.ServerLook());
-            _status = Device.Card == null ? "Please wear or insert your ID first."
-                : bounty == null ? "Please accept a new civilian bounty first."
-                : applies ? "Civilian Bounty: Target Applicable."
-                : "Civilian Bounty: Not Applicable.";
-            Play(applies ? YesSound : NoSound);
         }
 
         private void StartSending(bool forStation)
@@ -277,6 +318,11 @@ namespace SS3D.Systems.Cargo.Bounties
 
             int sent = BountyShipment.ServerSend(pad.ServerLook(), asked, holder);
             List<Bounty> done = _forStation ? FinishStation(board) : FinishOwn(board, holder);
+            if (!_forStation && done.Count > 0)
+            {
+                _finished = (holder, done[0]);
+            }
+
             foreach (Bounty bounty in done)
             {
                 Bounties.ServerMakeCube(bounty, card, Front, Device.transform.eulerAngles.y);

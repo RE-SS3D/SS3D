@@ -11,7 +11,9 @@ namespace SS3D.Systems.Cargo
     /// </summary>
     public static class SupplyManifest
     {
-        public static string Describe(SupplyPack pack) => pack == null ? string.Empty : Describe(Count(pack));
+        public static string Describe(SupplyPack pack) => pack == null ? string.Empty
+            : pack.Picks > 0 ? $"{pack.Picks} at random of: {string.Join(", ", Count(pack).ConvertAll(line => line.Key))}"
+            : Describe(Count(pack));
 
         private static string Describe(List<KeyValuePair<string, int>> lines)
         {
@@ -30,19 +32,22 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>All a pack brings, counted by readable name in catalog order: what a packing slip lists. Its creature comes last.</summary>
-        public static List<KeyValuePair<string, int>> Count(SupplyPack pack)
+        public static List<KeyValuePair<string, int>> Count(SupplyPack pack) => Count(pack.Contents, pack.Creature);
+
+        /// <summary>The same for <paramref name="contents"/> and the creature with this catalog id, if any.</summary>
+        public static List<KeyValuePair<string, int>> Count(IReadOnlyList<ObjectAssetReference> contents, string creatureId)
         {
-            List<KeyValuePair<string, int>> lines = Count(pack.Contents);
-            if (pack.Creature.Length > 0)
+            List<KeyValuePair<string, int>> lines = Count(contents);
+            if (!string.IsNullOrEmpty(creatureId))
             {
                 NpcActor creature = null;
                 NpcCatalog catalog = NpcCatalog.Instance;
                 if (catalog != null)
                 {
-                    catalog.TryGet(pack.Creature, out creature);
+                    catalog.TryGet(creatureId, out creature);
                 }
 
-                lines.Add(new KeyValuePair<string, int>(creature != null ? creature.Profile.DisplayName : pack.Creature, 1));
+                lines.Add(new KeyValuePair<string, int>(creature != null ? creature.Profile.DisplayName : creatureId, 1));
             }
 
             return lines;

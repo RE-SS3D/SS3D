@@ -5,16 +5,28 @@ namespace SS3D.Systems.Cargo
 {
     /// <summary>
     /// How far each export price has fallen this round (cargo.md §7, /tg/ <c>k_elasticity</c>): every one sold takes its
-    /// row's drop off the price, which climbs back over the row's recovery time. Plain C# so the rules are
+    /// row's drop off the price, which climbs back over the row's recovery time. Every few minutes some kinds of goods sell for a
+    /// multiple of their price until the next ones are picked (/tg/ <c>update_boosted_exports</c>); only an appraisal tells. Plain C# so the rules are
     /// EditMode-testable; one <see cref="Shared"/> instance per server, reset when the round changes.
     /// </summary>
     public sealed class ExportMarket
     {
         public static readonly ExportMarket Shared = new();
 
+        /// <summary>/tg/ <c>EXPORT_BOOST_MULT</c>.</summary>
+        public const int BoostTimes = 3;
+
+        /// <summary>/tg/'s economy tick, at which the boosted goods change.</summary>
+        public const int BoostSeconds = 300;
+
+        private const int FewestBoosts = 2;
+        private const int MostBoosts = 4;
+
         private readonly Dictionary<string, Standing> _standings = new();
+        private readonly HashSet<string> _boosted = new();
         private int _roundId = int.MinValue;
         private int _seconds;
+        private int _boostTick;
 
         private readonly struct Standing
         {
@@ -28,17 +40,34 @@ namespace SS3D.Systems.Cargo
             }
         }
 
-        /// <summary>Brings the market to this moment of this round; another round starts at full prices.</summary>
-        public void Sync(int roundId, int roundSeconds)
+        /// <summary>No goods are boosted while this is set, so that a test knows what things cost.</summary>
+        public bool IsSteady { get; set; }
+
+        /// <summary>
+        /// Brings the market to this moment of this round; another round starts at full prices. The goods to boost are picked among
+        /// <paramref name="rows"/>; without them none are.
+        /// </summary>
+        public void Sync(int roundId, int roundSeconds, IReadOnlyList<ExportRow> rows = null)
         {
             if (roundId != _roundId)
             {
                 _roundId = roundId;
                 _standings.Clear();
+                _boosted.Clear();
+                _boostTick = 0;
             }
 
             _seconds = roundSeconds;
+            int tick = roundSeconds / BoostSeconds;
+            if (rows != null && tick != _boostTick)
+            {
+                _boostTick = tick;
+                PickBoosts(rows);
+            }
         }
+
+        /// <summary>How many times its price <paramref name="row"/> pays now, whatever it has fallen to.</summary>
+        public int TimesOf(ExportRow row) => !IsSteady && _boosted.Contains(row.Id) ? BoostTimes : 1;
 
         /// <summary>The part of its full price <paramref name="row"/> pays now, 0 to 1.</summary>
         public float ShareOf(ExportRow row)
@@ -63,13 +92,26 @@ namespace SS3D.Systems.Cargo
         /// <summary>The market as it stands, to try a sale on: what it would pay, with the prices left where they are.</summary>
         public ExportMarket Copy()
         {
-            ExportMarket copy = new() { _roundId = _roundId, _seconds = _seconds };
+            ExportMarket copy = new() { _roundId = _roundId, _seconds = _seconds, _boostTick = _boostTick, IsSteady = IsSteady };
+            copy._boosted.UnionWith(_boosted);
             foreach (KeyValuePair<string, Standing> standing in _standings)
             {
                 copy._standings.Add(standing.Key, standing.Value);
             }
 
             return copy;
+        }
+
+        private void PickBoosts(IReadOnlyList<ExportRow> rows)
+        {
+            _boosted.Clear();
+            List<ExportRow> left = new(rows);
+            for (int more = UnityEngine.Random.Range(FewestBoosts, MostBoosts + 1); more > 0 && left.Count > 0; more--)
+            {
+                int i = UnityEngine.Random.Range(0, left.Count);
+                _boosted.Add(left[i].Id);
+                left.RemoveAt(i);
+            }
         }
     }
 }

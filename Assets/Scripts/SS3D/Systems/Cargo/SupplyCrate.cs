@@ -26,8 +26,8 @@ namespace SS3D.Systems.Cargo
     /// <list type="bullet">
     /// <item>an ordinary crate's lid comes off by hand;</item>
     /// <item>a wooden crate is nailed shut and pried open with a crowbar;</item>
-    /// <item>a secure crate (the lock topper, red light lit) unlocks for the orderer's ID or an ID with the pack's
-    /// lock access, and then opens by hand. The same ID locks it again.</item>
+    /// <item>a secure crate (the lock topper, red light lit) unlocks for an ID with the pack's lock access, or for
+    /// the ID of whoever bought it privately, and then opens by hand. The same ID locks it again.</item>
     /// </list>
     /// Examine names its style, then what it contains, how it opens and who ordered it. While it is open, a few of the items
     /// show inside (<see cref="SupplyCrateContentsPreview"/>).
@@ -108,7 +108,7 @@ namespace SS3D.Systems.Cargo
         // AccessLevel's bits; 0 is no department. An int because every level fits and SyncVar needs no enum writer.
         private readonly SyncVar<int> _lockAccess = new();
 
-        // CrewRecordId.Value of the orderer's ID when it opens the crate; 0 when it is nobody's.
+        // CrewRecordId.Value of the ID of whoever bought it privately, which alone opens it; 0 when nobody did.
         private readonly SyncVar<uint> _ownerRecord = new();
 
         private readonly SyncVar<string> _orderedBy = new(string.Empty);
@@ -120,6 +120,12 @@ namespace SS3D.Systems.Cargo
         private readonly SyncVar<string> _packName = new(string.Empty);
 
         private readonly SyncVar<string> _manifest = new(string.Empty);
+
+        // Whether furniture is still inside an open crate: there was no free floor for it to come out on.
+        private readonly SyncVar<bool> _blocked = new();
+
+        // Server: the furniture packed inside, which comes out when the lid does.
+        private readonly List<ObjectAssetReference> _furniture = new();
 
         private Vector3 _lidBase;
         private Vector2Int _lights = new(-1, -1);
@@ -168,6 +174,9 @@ namespace SS3D.Systems.Cargo
         /// <summary>The lid's materials as drawn now, lock lights included.</summary>
         public Material[] LidMaterials => _lidRenderer != null ? _lidRenderer.sharedMaterials : System.Array.Empty<Material>();
 
+        /// <summary>Server: the furniture still packed inside (a machine, a janitorial cart).</summary>
+        public IReadOnlyList<ObjectAssetReference> Furniture => _furniture;
+
         /// <inheritdoc />
         public bool AllowsStorageAccess => _open.Value;
 
@@ -201,7 +210,7 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>
         /// Server: packs the crate for <paramref name="pack"/>: its style and lock, its manifest and label, and its contents
-        /// in the storage. What the grid cannot take is set down beside the crate rather than lost. One a department gets free
+        /// in the storage. What the grid cannot take is set down beside the crate rather than lost; furniture stays packed until the lid comes off. One a department gets free
         /// stays shut until it is there, and its slip is never wrong.
         /// </summary>
         public void ServerPack(SupplyPack pack, CrateShipment shipment)
@@ -233,15 +242,16 @@ namespace SS3D.Systems.Cargo
                 return;
             }
 
-            // Now and then the paperwork is wrong (PackingSlipAudit): an item never packed, or the wrong pack or name.
-            ManifestError error = department == Department.None ? SupplyPacker.RollError(pack, _orderedBy.Value) : ManifestError.None;
-            SupplyPacker.Fill(items, pack, _storage, transform, error);
+            // Now and then the paperwork is wrong (PackingSlipAudit).
+            List<ObjectAssetReference> contents = SupplyPacker.Draw(pack);
+            ManifestError error = department == Department.None ? SupplyPacker.RollError(pack, contents.Count, _secure.Value) : ManifestError.None;
+            _furniture.Clear();
+            SupplyPacker.Fill(items, pack, contents, _storage, transform, error, _furniture);
 
             if (_packingSlip != null && !string.IsNullOrEmpty(_packingSlip.Id))
             {
                 // Taped outside, so the slip can be torn off a crate that's closed or locked (PaperMounts).
-                SupplyPacker.AddSlip(items, _packingSlip.Id, _slipMount != null ? _slipMount.Container : _storage, transform, pack, shipment, error,
-                    SupplyManifest.Readable(pack.CrateStyle.ToString()));
+                SupplyPacker.AddSlip(items, _packingSlip.Id, _slipMount != null ? _slipMount.Container : _storage, transform, pack, contents, shipment, error);
             }
         }
 
@@ -259,6 +269,9 @@ namespace SS3D.Systems.Cargo
 
             _open.Value = true;
             _delivery.ServerOpened();
+            // What finds no free floor stays inside, for the next time the lid comes off.
+            _furniture.RemoveAll(piece => SupplyCrateSpawner.ServerStandBeside(piece, transform.position));
+            _blocked.Value = _furniture.Count > 0;
             return true;
         }
 
@@ -298,8 +311,8 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>
-        /// Server: whether <paramref name="inventory"/> carries an ID this crate's lock answers to: the orderer's
-        /// (tgstation's account-locked crates), or one with the pack's lock access (its secure crates). A crate with
+        /// Server: whether <paramref name="inventory"/> carries an ID this crate's lock answers to: the buyer's for a
+        /// private purchase, otherwise one with all of <see cref="LockAccess"/>, whoever ordered it. A crate with
         /// neither, such as one placed from the map editor, answers to any ID.
         /// </summary>
         public bool ServerAcceptsId(HumanInventory inventory)
@@ -351,7 +364,9 @@ namespace SS3D.Systems.Cargo
 
             if (_open.Value)
             {
-                sections.Add(new ExamineSection(ExamineText.Get(ExamineCargoKeys.Open, ExamineCargoKeys.OpenFallback)));
+                sections.Add(new ExamineSection(_blocked.Value
+                    ? ExamineText.Get(ExamineCargoKeys.Blocked, ExamineCargoKeys.BlockedFallback)
+                    : ExamineText.Get(ExamineCargoKeys.Open, ExamineCargoKeys.OpenFallback)));
             }
             else if (NeedsCrowbar)
             {
@@ -387,19 +402,12 @@ namespace SS3D.Systems.Cargo
         private ExamineSection LockedSection()
         {
             string opener = _orderedBy.Value;
-            bool owner = _ownerRecord.Value != CrewRecordId.None && !string.IsNullOrEmpty(opener);
-            bool access = _lockAccess.Value != 0;
-            if (owner && access)
-            {
-                return new ExamineSection(ExamineText.Get(ExamineCargoKeys.LockedBoth, ExamineCargoKeys.LockedBothFallback, opener, LockAccess));
-            }
-
-            if (owner)
+            if (_ownerRecord.Value != CrewRecordId.None && !string.IsNullOrEmpty(opener))
             {
                 return new ExamineSection(ExamineText.Get(ExamineCargoKeys.LockedOrderer, ExamineCargoKeys.LockedOrdererFallback, opener));
             }
 
-            return access
+            return _lockAccess.Value != 0
                 ? new ExamineSection(ExamineText.Get(ExamineCargoKeys.Locked, ExamineCargoKeys.LockedFallback, LockAccess))
                 : new ExamineSection(ExamineText.Get(ExamineCargoKeys.LockedAnyId, ExamineCargoKeys.LockedAnyIdFallback));
         }

@@ -22,7 +22,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: the cargo shuttle there and back (cargo.md §2, §7): only a Cargo ID sends it, it buys the cart as it leaves CentCom and docks with the crate aboard, it won't leave with somebody aboard and CentCom puts back whoever steps on later, and at CentCom a crate sells with what is packed in it, a parcel's barcode pays its owner, what nobody buys is gone too and CentCom says what it got · Not cheaper because: it needs a flying grid, doors, spawned bodies and containers over the network, in one host
+    // Guards: the cargo shuttle there and back (cargo.md §2, §7): it buys the cart as it leaves CentCom and docks with the crate aboard, it won't leave with somebody aboard and CentCom puts back whoever steps on later, and at CentCom a crate sells with what is packed in it, a parcel's barcode pays its owner, what nobody buys is gone too and CentCom says what it got · Not cheaper because: it needs a flying grid, doors, spawned bodies and containers over the network, in one host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Access)]
     public class CargoShuttleScenarios : ScenarioFixture
@@ -44,9 +44,10 @@ namespace SS3D.Tests
             EconomySubSystem economy = SubSystems.Get<EconomySubSystem>();
             ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
             HumanInventory inventory = Body.GetComponent<HumanInventory>();
+            ExportMarket.Shared.IsSteady = true; // nothing sells for more than its price
             RectInt room = ScenarioAtmos.MainRoom;
             Vector3 consoleCell = new(room.xMax - 1, 0f, room.yMax - 1);
-            CargoConsoleController console = Place("CargoOrderingConsole", consoleCell, Direction.South).GetComponent<CargoConsoleController>();
+            CargoConsole console = Place("CargoOrderingConsole", consoleCell, Direction.South).GetComponent<CargoConsole>();
             CargoLedger.Shared.Sync(int.MinValue + 1, null, null); // forget any earlier binding
             yield return WaitFor(() => console.IsPowered, "the console's APC powers it", 3f);
 
@@ -61,7 +62,6 @@ namespace SS3D.Tests
             economy.Bank.Open(ada.Id, "Ada", Department.Civilian, PayGrade.Assistant);
             idAccess.BindIdCard(card, ada.Id);
             yield return null;
-            Assert.AreEqual(CargoRefusal.NoShuttleAuthority, console.ServerSendShuttle(Body.Owner), "Ada isn't Cargo");
 
             // A vest in a parcel with Ada's barcode on it.
             Item paper = items.SpawnItem(Items.Parcel, home, Quaternion.identity);
@@ -76,18 +76,15 @@ namespace SS3D.Tests
             Assert.IsFalse(scanner.ServerTag(parcel.gameObject, inventory), "One barcode a package");
             Assert.AreEqual(UniversalScanner.StartingPaper - 1, scanner.PaperCount);
 
-            CrewRecord cargo = idAccess.CreateCrewRecord("Bo", "Cargo Technician", Department.Cargo, new AccessMask(AccessLevel.Cargo));
-            idAccess.BindIdCard(card, cargo.Id);
-            yield return null;
-            Assert.AreEqual(CargoRefusal.NoDock, console.ServerSendShuttle(Body.Owner), "The test room has no airlock for it");
+            Assert.AreEqual(CargoRefusal.NoDock, console.ServerSendShuttle(), "The test room has no airlock for it");
             MakeDock();
 
             // It is paid as it leaves CentCom, and comes with it.
             DepartmentBudget budget = economy.Bank.BudgetOf(Department.Cargo);
             budget.Adjust(3000 - budget.Balance);
-            Assert.AreEqual(CargoRefusal.None, console.ServerOrder(0, Body.Owner));
+            Assert.AreEqual(CargoRefusal.None, console.ServerOrder(0, CargoShuttleTrip.CardOf(Body.Owner)));
             CargoOrder order = console.Ledger.Orders.Last();
-            yield return CargoShuttleTrip.Fetch(console, Body.Owner);
+            yield return CargoShuttleTrip.Fetch(console);
             Assert.AreEqual((CargoOrderState.Delivered, 3000 - order.Price), (order.State, console.Ledger.Balance));
             SupplyCrate brought = Object.FindObjectsByType<SupplyCrate>(FindObjectsSortMode.None).Single(each => each.OrderId == order.Id);
             Assert.AreEqual(Grid.Id, brought.GetComponent<PlacedTileObject>().MapId);
@@ -96,7 +93,7 @@ namespace SS3D.Tests
             // Nobody is sent to CentCom.
             Teleport(Body, Aboard(3, 7, home.y));
             yield return Hold(0.3f);
-            Assert.AreEqual(CargoRefusal.UnsafeCargo, console.ServerSendShuttle(Body.Owner));
+            Assert.AreEqual(CargoRefusal.UnsafeCargo, console.ServerSendShuttle());
             Assert.AreEqual(CargoShuttlePlace.Station, Shuttle.ServerPlace);
             Teleport(Body, home);
 
@@ -122,7 +119,7 @@ namespace SS3D.Tests
             Assert.IsTrue(economy.Bank.TryGetAccount(ada.Id, out BankAccount account));
             int held = console.Ledger.Balance;
             int savings = account.Balance;
-            Assert.AreEqual(CargoRefusal.None, console.ServerSendShuttle(Body.Owner));
+            Assert.AreEqual(CargoRefusal.None, console.ServerSendShuttle());
             Teleport(Body, Aboard(3, 7, home.y)); // once it is leaving
             yield return CargoShuttleTrip.Leave(() => Assert.IsTrue(Grid.HasDeckUnder(Body.transform.position), "Whoever stepped on rides along"));
             Assert.Less(Vector2.Distance(Flat(Body.transform.position), Flat(DockTile)), 9f, "and CentCom puts them back");
@@ -139,10 +136,13 @@ namespace SS3D.Tests
 
             // The same hull comes again, empty this time.
             ShuttleGrid same = Grid;
-            yield return CargoShuttleTrip.Fetch(console, Body.Owner);
+            yield return CargoShuttleTrip.Fetch(console);
             Assert.AreSame(same, Grid);
             Assert.AreEqual(DockPhase.Docked, Grid.ServerDockPhase);
         }
+
+        [TearDown]
+        public void LetThePricesMoveAgain() => ExportMarket.Shared.IsSteady = false;
 
         /// <summary>An airlock in the west wall, with the cargo dock's marker in it.</summary>
         private static void MakeDock()

@@ -99,7 +99,7 @@ namespace SS3D.Systems.Cargo
 
         public override void OnClosed() => _refusal = string.Empty;
 
-        /// <summary>Tells the department when it may order again, and keeps the clocks on the screen running.</summary>
+        /// <summary>Tells the department when it may order again. The clocks on the screen run by themselves.</summary>
         public override void Run(float seconds)
         {
             Department department = Department;
@@ -112,7 +112,7 @@ namespace SS3D.Systems.Cargo
             if (IsOpen)
             {
                 CargoOrder order = Ledger.DepartmentOrderOnItsWay(department);
-                int now = HashCode.Combine(Ledger.DepartmentWaitLeft(department, RoundSeconds), order?.Id ?? 0, order?.State, Ledger.Rules != null);
+                int now = HashCode.Combine(Ledger.DepartmentWaitLeft(department, RoundSeconds) > 0, order?.Id ?? 0, order?.State, Ledger.Rules != null);
                 if (now != _shown)
                 {
                     _shown = now;

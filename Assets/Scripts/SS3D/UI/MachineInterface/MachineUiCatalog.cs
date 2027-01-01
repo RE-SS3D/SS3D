@@ -88,10 +88,6 @@ namespace SS3D.UI.MachineInterface
         public StyleSheet HealthScannerTemplateStyle { get; init; }
         public StyleSheet[] HealthScannerComponentStyles { get; init; }
 
-        public VisualTreeAsset CargoConsoleTemplate { get; init; }
-        public StyleSheet CargoConsoleTemplateStyle { get; init; }
-        public StyleSheet[] CargoConsoleComponentStyles { get; init; }
-
         public VisualTreeAsset WirePanelTemplate { get; init; }
         public StyleSheet WirePanelTemplateStyle { get; init; }
         public VisualTreeAsset HandLabelerTemplate { get; init; }
@@ -374,19 +370,6 @@ namespace SS3D.UI.MachineInterface
                 ShellKind = MachineInterfaceShellKind.DiegeticDevice,
                 CreateBinder = root => new HealthScanBinder(root),
             });
-
-            if (assets.CargoConsoleTemplate != null)
-            {
-                MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
-                {
-                    InterfaceId = MachineInterfaceIds.CargoConsole,
-                    Template = assets.CargoConsoleTemplate,
-                    TemplateStyle = assets.CargoConsoleTemplateStyle,
-                    ComponentStyles = assets.CargoConsoleComponentStyles,
-                    ShellKind = MachineInterfaceShellKind.DiegeticDevice,
-                    CreateBinder = root => new CargoConsoleBinder(root),
-                });
-            }
 
             if (assets.WirePanelTemplate != null)
             {

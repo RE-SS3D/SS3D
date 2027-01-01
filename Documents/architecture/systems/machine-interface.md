@@ -109,7 +109,7 @@ Connection-row text comes from `MachineStatusLine` (APC/SMES grid feed, vending 
 
 **UI Toolkit masking:** never combine `border-radius` and `overflow: hidden` on the same `VisualElement` (renders as a flat white block). Split painted and clipping layers — see `DiegeticDeviceShell` (`_screen` vs `_screenContent`) and `PanelSection` (`panel-section` vs `panel-section__clip`).
 
-**Terminal sounds:** a console's controller overrides `MachineInterfaceBehaviour.IsConsole` (false by default) to play /tg/'s `terminal_on` / `terminal_off` as its screen opens and closes and a key press per control, from `ConsoleAudio`, at the machine for everyone near it. `IdConsoleController` is always a console, `CargoConsoleController` and `CommsConsoleController` only while powered; panels such as vents, APCs and vendors leave it off.
+**Terminal sounds:** a console's controller overrides `MachineInterfaceBehaviour.IsConsole` (false by default) to play /tg/'s `terminal_on` / `terminal_off` as its screen opens and closes and a key press per control, from `ConsoleAudio`, at the machine for everyone near it. `IdConsoleController` is always a console, `CommsConsoleController` only while powered; panels such as vents, APCs and vendors leave it off.
 
 Dev harness: `MachineInterfaceDevHarness.cs`; editor previews via `SS3D → Machine Interface` menu.
 
@@ -153,14 +153,14 @@ Dev harness: `MachineInterfaceDevHarness.cs`; editor previews via `SS3D → Mach
 - EditMode: `StepperLimitTests` (MIN/MAX lands each atmos setting on its range's ends), `MachineInterfaceSnapshotTests.AirAlarmDevices_CarryRoomAndLinePressure_AndListThem`.
 - EditMode: `HealthScanSnapshotTests` (builder, thresholds, arrest flat line, round trip); `MatterBodyChemistryTests` (the bloodstream list).
 - EditMode: `ReagentDispenserPanelTests` (round trip, every bible state), `ReagentDispenserTests` (snapshot from a dispenser, panel on both prefabs).
-- EditMode: `CommsConsoleTests` ([evacuation](evacuation.md)), `CargoConsoleTests` (serializer, mapper); PlayMode `CargoScenarios` ([cargo](cargo.md)).
+- EditMode: `CommsConsoleTests` ([evacuation](evacuation.md)).
 - EditMode: `WireBoardTests` (every wire's cut, mend and pulse, when a touch shocks, pulses wearing off, lamps, state line), `WireSchemesTests` (one scheme per group per round, unique colours, shuffled rows), `SpeechStutterTests` (the shock stutter).
 - PlayMode: `AtmosDeviceScenarios` opens the filter, mixer and meter panels through their snapshot RPCs.
 
 ## Depends on / Used by
 
 - **Depends on:** [health](health.md) (scanner reads `Snapshot`, `DebugDetail`, organ function), [electricity](electricity.md), [area](area.md), [atmospherics](atmospherics.md), [id-access](id-access.md), [interactions-framework](interactions-framework.md), [selection](selection.md), [inventory](inventory.md)
-- **Used by:** `ApcController`, `SmesController`, `VendingMachineController`, `IdConsoleController` (debug ID console, [id-access](id-access.md)), `AirAlarmInterfaceController`, `ScrubberInterfaceController`, `VentInterfaceController`, `PumpInterfaceController`, `FilterInterfaceController`, `MixerInterfaceController`, `MeterInterfaceController`, `CanisterInterfaceController` ([atmospherics](atmospherics.md) canisters), `OperativeUplinkController`, `CargoConsoleController` ([cargo](cargo.md)), `PhotocopierInterfaceController` and `HandLabelerInterfaceController` ([paper](paper.md)), `CommsConsoleController` ([evacuation](evacuation.md)), `HealthScannerInterfaceController`, `StasisBedInterfaceController` ([health](health.md)), `WirePanelController` (airlocks and vending machines), `SupermatterMonitorController` ([supermatter](supermatter.md)), `ReagentDispenserInterfaceController` ([chemistry](chemistry.md)); Main HUD observes open/close for suppress
+- **Used by:** `ApcController`, `SmesController`, `VendingMachineController`, `IdConsoleController` (debug ID console, [id-access](id-access.md)), `AirAlarmInterfaceController`, `ScrubberInterfaceController`, `VentInterfaceController`, `PumpInterfaceController`, `FilterInterfaceController`, `MixerInterfaceController`, `MeterInterfaceController`, `CanisterInterfaceController` ([atmospherics](atmospherics.md) canisters), `OperativeUplinkController`, `PhotocopierInterfaceController` and `HandLabelerInterfaceController` ([paper](paper.md)), `CommsConsoleController` ([evacuation](evacuation.md)), `HealthScannerInterfaceController`, `StasisBedInterfaceController` ([health](health.md)), `WirePanelController` (airlocks and vending machines), `SupermatterMonitorController` ([supermatter](supermatter.md)), `ReagentDispenserInterfaceController` ([chemistry](chemistry.md)); Main HUD observes open/close for suppress
 
 ## Related docs
 

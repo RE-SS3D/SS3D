@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
 using SS3D.Systems.Cargo.Bounties;
 using UnityEngine.UIElements;
@@ -5,171 +7,273 @@ using UnityEngine.UIElements;
 namespace SS3D.UI.Computers.Views
 {
     /// <summary>
-    /// The bounty terminal's program: a tab for the bounty of the card in the computer, or the three to pick from, and one for
-    /// the station's list. The pad's buttons are over both, and what it last had to say is under them.
+    /// The bounty terminal's program: a tab for the bounty of the card the computer goes by, as a contract on paper or the three
+    /// to pick from, and one for the station's list. Beside both is the pad, with what stands on it now and what of it counts.
     /// </summary>
     public sealed class BountiesView : ComputerAppView
     {
-        private const int Personal = 0;
+        /// <summary>As many as are boxes to fill in on the contract; more are a bar.</summary>
+        private const int MaxBoxes = 10;
 
-        private static readonly string[] TabNames = { "Personal Bounties", "Station Bounties" };
+        private static readonly string[] TabNames = { "Your bounty", "Station list" };
 
         private BountiesReport _bounties = new();
-        private int _tab;
+        private bool _forStation;
         private string _picked;
+        private ComputerPane _tabs;
+        private ComputerPane _main;
+        private ComputerPane _pad;
 
         public override string Id => BountiesApp.AppId;
 
+        private bool HasCard => _bounties.Card.Length > 0;
+
+        private bool HasBounty => _bounties.Current.Name.Length > 0;
+
         protected override void Read(BinaryReader data) => _bounties = BountiesReport.Read(data);
 
-        protected override void Draw(ComputerPage page)
+        protected override void Refresh()
         {
-            VisualElement body = ComputerProgramParts.Program(page);
-            VisualElement sheet = ComputerProgramParts.Tabs(body, TabNames, _tab, OpenTab);
-            sheet.AddToClassList("pda-bounty");
-            if (_tab == Personal)
+            if (_main?.panel != null)
             {
-                DrawPersonal(sheet);
+                Fill();
             }
             else
             {
-                DrawStation(sheet);
+                Redraw();
+            }
+        }
+
+        protected override void Draw(ComputerPage page)
+        {
+            VisualElement program = ComputerProgramParts.Program(page);
+            program.AddToClassList("pda-shop");
+            VisualElement bar = ComputerParts.Box("pda-shop__bar");
+            _tabs = new ComputerPane("pda-shop__tabs");
+            bar.Add(_tabs);
+            VisualElement columns = ComputerParts.Box("pda-shop__columns");
+            _main = new ComputerPane("pda-bounty");
+            _pad = new ComputerPane("pda-side");
+            columns.Add(_main);
+            columns.Add(_pad);
+            program.Add(bar);
+            program.Add(columns);
+            Fill();
+        }
+
+        private static string KeyOf(BountiesReport.Offer offer) => $"{offer.Name}\t{offer.Quantity}\t{offer.Ready}\t{offer.Reward}";
+
+        private static string KeyOf(List<BountiesReport.Offer> offers) => string.Join("\n", offers.ConvertAll(KeyOf));
+
+        private void Fill()
+        {
+            _tabs.Show(_forStation, pane => pane.Add(ComputerProgramParts.TabBar(TabNames, _forStation ? 1 : 0, OpenTab)));
+            if (_forStation)
+            {
+                _main.Show((_bounties.HasList, KeyOf(_bounties.Station), _picked, _bounties.Served), FillStation);
+            }
+            else
+            {
+                _main.Show((HasCard, _bounties.HasPad, KeyOf(_bounties.Current), KeyOf(_bounties.Finished), KeyOf(_bounties.Choices), _bounties.Wait > 0),
+                    FillOwn);
             }
 
-            body.Add(ComputerParts.Text(_bounties.Status, "pda-bounty__report"));
-            body.Add(ComputerProgramParts.Status(
-                ComputerParts.Text(_bounties.HasPad ? "Pad: Online" : "Pad: Not Found"),
-                ComputerParts.Text(_bounties.Card.Length > 0 ? "ID: " + _bounties.Card : "No ID card"),
-                ComputerParts.Text(_bounties.Served == 1 ? "1 bounty served!" : $"{_bounties.Served} bounties served!")));
+            string goods = string.Join("\n", _bounties.Pad.ConvertAll(good => $"{good.Name}\t{good.Amount}\t{good.IsForCard}\t{good.IsForStation}"));
+            _pad.Show((_forStation, HasCard, _bounties.HasPad, _bounties.Sending, _bounties.Status, KeyOf(_bounties.Current), _bounties.Station.Count, goods),
+                FillPad);
         }
 
-        private static ComputerTap Button(VisualElement into, string text, bool enabled, System.Action tapped)
+        private void FillOwn(ComputerPane pane)
         {
-            ComputerTap button = ComputerParts.Push(text, tapped);
-            button.SetEnabled(enabled);
-            into.Add(button);
-            return button;
-        }
-
-        private void DrawPersonal(VisualElement sheet)
-        {
-            bool card = _bounties.Card.Length > 0;
-            bool has = _bounties.Current.Name.Length > 0;
-            VisualElement acts = ComputerParts.Box("pda-bounty__acts");
-            sheet.Add(acts);
-            Button(acts, "Check Contents", card && _bounties.HasPad && !_bounties.Sending, () => Send(BountiesApp.Check, 0));
-            AddSend(acts, "Send Goods", card && has, 0);
-            Button(acts, _bounties.Wait > 0 ? "New bounty in " + DepartmentOrdersView.Clock(_bounties.Wait) : has ? "Replace Bounty" : "New Bounty",
-                card && _bounties.HasPad && _bounties.Wait == 0, () => Send(BountiesApp.Offer, 0));
-
-            if (!card)
+            if (!HasCard)
             {
-                sheet.Add(ComputerParts.Prompt("Welcome valued employee. To begin, wear your ID or insert it into the console."));
+                pane.Add(ComputerParts.Prompt("Welcome, valued employee. To begin, wear your ID card or insert it."));
                 return;
             }
 
             if (_bounties.Choices.Count > 0)
             {
-                acts.Add(ComputerParts.Text("Please Select a Bounty:", "pda-bounty__ask"));
-                PullList cards = new("pda-bounty__cards");
-                sheet.Add(cards);
+                pane.Add(ComputerParts.Text("Pick a contract. It goes on your ID card.", "pda-bounty__ask"));
+                VisualElement sheets = ComputerParts.Box("pda-bounty__sheets");
+                pane.Add(sheets);
                 for (int i = 0; i < _bounties.Choices.Count; i++)
                 {
                     int choice = i;
                     BountiesReport.Offer offer = _bounties.Choices[i];
-                    ComputerTap pick = new(() => Send(BountiesApp.Pick, choice), "pda-bounty__card");
-                    VisualElement head = ComputerParts.Box("pda-bounty__head");
-                    head.Add(ComputerParts.Text(offer.Name, "pda-bounty__name"));
-                    head.Add(ComputerParts.Text($"Payout: {offer.Payout} cr", "pda-bounty__pay"));
-                    pick.Add(head);
-                    pick.Add(ComputerParts.Text(offer.Description, "pda-bounty__text"));
-                    cards.Add(pick);
+                    ComputerTap sheet = new(() => Send(BountiesApp.Pick, choice), "pda-sheet-paper");
+                    FillSheet(sheet, offer);
+                    sheet.Add(ComputerParts.Text(offer.Required > 1 ? $"{offer.Required} wanted, {offer.Payout} cr" : $"{offer.Payout} cr", "pda-sheet-paper__pay"));
+                    sheets.Add(sheet);
                 }
 
                 return;
             }
 
-            VisualElement info = ComputerProgramParts.Group("Bounty Info");
-            info.AddToClassList("pda-bounty__info");
-            sheet.Add(info);
-            if (!has)
+            bool isFinished = !HasBounty && _bounties.Finished.Name.Length > 0;
+            if (HasBounty || isFinished)
             {
-                info.Add(ComputerParts.Text("N/A, please add a new bounty.", "pda-bounty__text"));
-                return;
-            }
-
-            info.Add(ComputerParts.Text(_bounties.Current.Name, "pda-bounty__name"));
-            info.Add(ComputerParts.Text(_bounties.Current.Description, "pda-bounty__text"));
-            info.Add(ComputerParts.Text("Quantity: " + _bounties.Current.Quantity, "pda-bounty__text"));
-            info.Add(ComputerParts.Text($"Value: {_bounties.Current.Payout} cr", "pda-bounty__pay"));
-        }
-
-        private void DrawStation(VisualElement sheet)
-        {
-            if (!_bounties.HasList)
-            {
-                VisualElement start = ComputerParts.Box("pda-bounty__acts");
-                Button(start, "Update List", true, () => Send(BountiesApp.StartList, 0));
-                sheet.Add(start);
-                sheet.Add(ComputerParts.Prompt("Update the list to see what Central Command asks of the station."));
-                return;
-            }
-
-            BountiesReport.Offer picked = _bounties.Station.Find(offer => offer.Name == _picked);
-            VisualElement acts = ComputerParts.Box("pda-bounty__acts");
-            sheet.Add(acts);
-            Button(acts, "Printout List", true, () => Send(BountiesApp.Print, 0));
-            AddSend(acts, "Send & Claim", _bounties.Card.Length > 0 && _bounties.Station.Count > 0, 1);
-
-            PullList list = ComputerProgramParts.Table(
-                sheet,
-                ComputerProgramParts.Cell("Bounty"),
-                ComputerProgramParts.Cell("Shipped", "pda-cell--state"),
-                ComputerProgramParts.Cell("Reward", "pda-cell--state"));
-            foreach (BountiesReport.Offer offer in _bounties.Station)
-            {
-                string name = offer.Name;
-                list.Add(ComputerProgramParts.Item(
-                    name == _picked,
-                    () => PickLine(name),
-                    ComputerProgramParts.Cell(offer.HighPriority ? "! " + name : name),
-                    ComputerProgramParts.Cell(offer.Quantity, "pda-cell--state"),
-                    ComputerProgramParts.Cell($"{offer.Reward} cr", "pda-cell--state")));
-            }
-
-            VisualElement info = ComputerProgramParts.Group("Bounty Info");
-            info.AddToClassList("pda-bounty__info");
-            sheet.Add(info);
-            info.Add(ComputerParts.Text(picked == null ? "Please select a bounty from the list." : picked.Description, "pda-bounty__text"));
-            if (picked != null)
-            {
-                info.Add(ComputerParts.Text($"Reward: {picked.Reward} Credits. You'll receive a cut of {picked.Payout} Credits.", "pda-bounty__pay"));
-            }
-        }
-
-        /// <summary>Sends what is on the pad, or stops it while it charges.</summary>
-        private void AddSend(VisualElement acts, string text, bool may, int forStation)
-        {
-            if (_bounties.Sending)
-            {
-                Button(acts, "Stop Sending", true, () => Send(BountiesApp.Stop, 0));
+                pane.Add(Contract(isFinished ? _bounties.Finished : _bounties.Current, isFinished));
             }
             else
             {
-                Button(acts, text, may && _bounties.HasPad, () => Send(BountiesApp.Send, forStation));
+                pane.Add(ComputerParts.Prompt("You have no bounty. Ask for one, and pick from three contracts."));
             }
+
+            VisualElement end = ComputerParts.Box("pda-bounty__end");
+            ComputerTap other = ComputerParts.Push(string.Empty, () => Send(BountiesApp.Offer));
+            other.Clear();
+            other.Add(ComputerParts.Clock(() => _bounties.Wait > 0 ? "New bounty in " + ComputerParts.Minutes(Left(_bounties.Wait))
+                : HasBounty ? "Replace bounty" : "New bounty"));
+            other.SetEnabled(_bounties.HasPad && _bounties.Wait == 0);
+            end.Add(other);
+            pane.Add(end);
+        }
+
+        private static void FillSheet(VisualElement sheet, BountiesReport.Offer offer)
+        {
+            sheet.Add(ComputerParts.Text("Central Command", "pda-sheet-paper__from"));
+            sheet.Add(ComputerParts.Text(offer.Name, "pda-sheet-paper__name"));
+            sheet.Add(ComputerParts.Text(offer.Description, "pda-sheet-paper__text"));
+        }
+
+        private static VisualElement Contract(BountiesReport.Offer bounty, bool isFinished)
+        {
+            VisualElement sheet = ComputerParts.Box("pda-sheet-paper", "pda-sheet-paper--one");
+            FillSheet(sheet, bounty);
+            int there = isFinished ? bounty.Required : bounty.Progress;
+            if (bounty.Required <= MaxBoxes)
+            {
+                VisualElement boxes = ComputerParts.Box("pda-sheet-paper__boxes");
+                sheet.Add(boxes);
+                for (int i = 0; i < bounty.Required; i++)
+                {
+                    VisualElement box = ComputerParts.Box("pda-sheet-paper__box");
+                    box.EnableInClassList("is-full", i < there);
+                    box.EnableInClassList("is-ready", i >= there && i < there + bounty.Ready);
+                    boxes.Add(box);
+                }
+            }
+            else
+            {
+                sheet.Add(ComputerParts.Gauge((float)there / bounty.Required));
+            }
+
+            sheet.Add(ComputerParts.Text(isFinished ? "All delivered. Take the cube to Cargo, which sells it on the shuttle."
+                : bounty.Ready > 0 ? $"{bounty.Quantity}, and {bounty.Ready} on the pad" : bounty.Quantity, "pda-sheet-paper__text"));
+            if (isFinished)
+            {
+                sheet.Add(ComputerParts.Text("SHIPPED", "pda-sheet-paper__stamp"));
+            }
+
+            sheet.Add(ComputerParts.Text($"You are paid {bounty.Payout} cr", "pda-sheet-paper__pay"));
+            return sheet;
+        }
+
+        private void FillStation(ComputerPane pane)
+        {
+            VisualElement end = ComputerParts.Box("pda-bounty__end");
+            if (!_bounties.HasList)
+            {
+                pane.Add(ComputerParts.Prompt("Update the list to see what Central Command asks of the station."));
+                end.Add(ComputerParts.Push("Update list", () => Send(BountiesApp.StartList)));
+                pane.Add(end);
+                return;
+            }
+
+            PullList list = new("pda-bounty__list");
+            pane.Add(list);
+            foreach (BountiesReport.Offer offer in _bounties.Station)
+            {
+                string name = offer.Name;
+                ComputerTap line = ComputerProgramParts.Item(
+                    name == _picked,
+                    () => PickLine(name),
+                    ComputerProgramParts.Cell(offer.HighPriority ? "! " + name : name),
+                    ComputerParts.Gauge((float)offer.Progress / Math.Max(1, offer.Required)),
+                    ComputerParts.Text(offer.Quantity, "pda-bounty__count"),
+                    ComputerParts.Text($"{offer.Reward} cr", "pda-bounty__reward"));
+                list.Add(line);
+            }
+
+            BountiesReport.Offer picked = _bounties.Station.Find(offer => offer.Name == _picked);
+            VisualElement about = ComputerParts.Box("pda-bounty__about");
+            pane.Add(about);
+            about.Add(ComputerParts.Text(picked == null ? "Pick a bounty to read what it is for." : picked.Description, "pda-bounty__text"));
+            if (picked != null)
+            {
+                about.Add(ComputerParts.Text($"{(picked.HighPriority ? "High priority. " : string.Empty)}You get {picked.Payout} cr of it.", "pda-bounty__text", "pda-side__dim"));
+            }
+
+            end.Add(ComputerParts.Text(_bounties.Served == 1 ? "1 bounty served" : $"{_bounties.Served} bounties served", "pda-side__dim"));
+            end.Add(ComputerParts.Push("Print list", () => Send(BountiesApp.Print)));
+            pane.Add(end);
+        }
+
+        /// <summary>What is on the pad, what of it goes, and the button that sends it.</summary>
+        private void FillPad(ComputerPane pane)
+        {
+            pane.Add(ShopParts.ColumnHead("Bounty pad", ComputerParts.Text(_bounties.HasPad ? "Online" : "Not found", _bounties.HasPad ? "is-good" : "is-danger")));
+            bool wants = _forStation ? _bounties.Station.Count > 0 : HasBounty;
+            VisualElement plate = ComputerParts.Box("pda-plate");
+            pane.Add(plate);
+            PullList goods = new();
+            plate.Add(goods);
+            int left = 0;
+            bool any = false;
+            foreach (BountiesReport.Good good in _bounties.Pad)
+            {
+                bool counts = _forStation ? good.IsForStation : good.IsForCard;
+                any |= counts;
+                left += counts ? 0 : good.Amount;
+                VisualElement line = ComputerParts.Box("pda-plate__good");
+                line.EnableInClassList("is-good", wants && counts);
+                line.EnableInClassList("is-danger", wants && !counts);
+                line.Add(ComputerParts.Icon(!wants ? "crate" : counts ? "check" : "close", "pda-plate__icon"));
+                line.Add(ComputerParts.Text(good.Amount > 1 ? $"{good.Name} ×{good.Amount}" : good.Name, "pda-plate__name"));
+                goods.Add(line);
+            }
+
+            if (_bounties.Pad.Count == 0)
+            {
+                goods.Add(ShopParts.Empty(_bounties.HasPad ? "The pad is empty." : "Build a bounty pad within four tiles."));
+            }
+
+            if (_bounties.Sending)
+            {
+                VisualElement charge = ComputerParts.Box("pda-plate__charge");
+                charge.pickingMode = PickingMode.Ignore;
+                charge.schedule.Execute(() => charge.AddToClassList("is-full")).StartingIn(20);
+                plate.Add(charge);
+            }
+
+            string words = !wants && _bounties.Pad.Count > 0 && !_forStation ? "Pick a bounty to see what counts."
+                : wants && left > 0 ? left == 1 ? "1 doesn't count and is left behind." : $"{left} don't count and are left behind."
+                : string.Empty;
+            VisualElement body = ComputerParts.Box("pda-side__body");
+            pane.Add(body);
+            body.Add(ComputerParts.Text(words, "pda-side__words"));
+            body.Add(ComputerParts.Text(_bounties.Status, "pda-side__words", "pda-side__dim"));
+
+            bool isDone = !_forStation && HasBounty && _bounties.Current.Progress >= _bounties.Current.Required;
+            ComputerTap send = _bounties.Sending
+                ? ComputerParts.Push("Stop sending", () => Send(BountiesApp.Stop))
+                : ComputerParts.Push(_forStation ? "Send and claim" : isDone ? "Claim it" : "Send goods", () => Send(BountiesApp.Send, _forStation ? 1 : 0));
+            send.AddToClassList("pda-side__send");
+            send.EnableInClassList("pda-push--main", !_bounties.Sending);
+            send.SetEnabled(_bounties.Sending || (HasCard && _bounties.HasPad && wants && (any || isDone)));
+            pane.Add(send);
         }
 
         private void OpenTab(int tab)
         {
-            _tab = tab;
-            Redraw();
+            _forStation = tab == 1;
+            Fill();
         }
 
         private void PickLine(string name)
         {
             _picked = name;
-            Redraw();
+            Fill();
         }
     }
 }

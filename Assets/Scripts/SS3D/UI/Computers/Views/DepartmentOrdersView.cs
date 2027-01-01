@@ -6,20 +6,34 @@ using UnityEngine.UIElements;
 namespace SS3D.UI.Computers.Views
 {
     /// <summary>
-    /// A computer's program for a department's free orders: what is on its way, what there is with the wait each one costs,
-    /// and the one picked with its button. Anyone may look; the button is there for the card that may order.
+    /// A computer's program for a department's free orders: a shop like Cargo's (<see cref="ShopParts"/>), where a pack costs a
+    /// wait instead of money, and beside it what is on its way and how long the wait still is. Anyone may look; the buttons work
+    /// for the card that may order.
     /// </summary>
     public sealed class DepartmentOrdersView : ComputerAppView
     {
         private DepartmentOrdersReport _orders = new();
         private string _pack;
+        private ComputerPane _list;
+        private ComputerPane _side;
 
         public override string Id => DepartmentOrdersApp.AppId;
 
-        /// <summary>"7:24".</summary>
-        internal static string Clock(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
+        private string DepartmentName => DepartmentDisplay.GetName(_orders.Department);
 
         protected override void Read(BinaryReader data) => _orders = DepartmentOrdersReport.Read(data);
+
+        protected override void Refresh()
+        {
+            if (_list?.panel != null && _orders.Department != Department.None)
+            {
+                Fill();
+            }
+            else
+            {
+                Redraw();
+            }
+        }
 
         protected override void Draw(ComputerPage page)
         {
@@ -29,97 +43,89 @@ namespace SS3D.UI.Computers.Views
                 return;
             }
 
-            VisualElement body = ComputerProgramParts.Program(page);
-            if (_orders.OnItsWay.Id != 0)
-            {
-                body.Add(OnItsWay());
-            }
-
-            DrawPacks(body);
-            DrawPicked(body);
-            body.Add(ComputerProgramParts.Status(
-                ComputerParts.Text(DepartmentDisplay.GetName(_orders.Department)),
-                ComputerParts.Text(_orders.Card.Length > 0 ? "ID: " + _orders.Card : "No ID card"),
-                ComputerParts.Text(_orders.Wait > 0 ? "Next order in " + Clock(_orders.Wait) : "Ready to order")));
+            VisualElement program = ComputerProgramParts.Program(page);
+            program.AddToClassList("pda-shop");
+            VisualElement columns = ComputerParts.Box("pda-shop__columns");
+            _list = new ComputerPane("pda-shop__list");
+            _side = new ComputerPane("pda-side");
+            columns.Add(_list);
+            columns.Add(_side);
+            program.Add(columns);
+            Fill();
         }
 
-        private VisualElement OnItsWay()
+        private void Fill()
         {
-            (int id, string name, string by, int seconds) = _orders.OnItsWay;
-            VisualElement order = ComputerParts.Box("pda-fact", "pda-order");
-            order.Add(ComputerParts.Two(seconds == DepartmentOrdersReport.InCart ? $"{name} is ordered" : $"{name} is on its way", ComputerParts.Text(
-                $"Order #{id} by {by}, {(seconds == DepartmentOrdersReport.InCart ? "waiting for Cargo to send for it" : seconds > 0 ? $"with Cargo in {Clock(seconds)}" : "at Cargo any moment")}", "pda-row__sub")));
-            if (_orders.MayCancel && seconds == DepartmentOrdersReport.InCart)
-            {
-                order.Add(ComputerParts.AskingPush("Cancel order", Again("cancel"), () => Send(DepartmentOrdersApp.Cancel, id)));
-            }
-
-            return order;
+            _list.Show((_pack, string.Join("\n", _orders.Packs), _orders.MayOrder, _orders.Wait > 0), FillPacks);
+            _side.Show((_orders.OnItsWay.Id, _orders.OnItsWay.Seconds == DepartmentOrdersReport.InCart, _orders.Wait > 0, _orders.Card,
+                _orders.MayOrder, _orders.MayCancel, _orders.Refusal), FillSide);
         }
 
-        private void DrawPacks(VisualElement body)
+        private void FillPacks(ComputerPane pane)
         {
-            PullList packs = ComputerProgramParts.Table(
-                body,
-                ComputerProgramParts.Cell("Free of charge"),
-                ComputerProgramParts.Cell("Wait after it", "pda-cell--state"));
-            foreach ((string id, string name, int wait, string _, string _) in _orders.Packs)
+            PullList packs = new();
+            pane.Add(packs);
+            foreach ((string id, string name, int wait, string description, string contents) in _orders.Packs)
             {
-                packs.Add(ComputerProgramParts.Item(
-                    id == _pack,
-                    () => Pick(id),
-                    ComputerProgramParts.Cell(name),
-                    ComputerProgramParts.Cell(Clock(wait), "pda-cell--state")));
+                ComputerTap order = ComputerParts.Push("Order", () => Send(DepartmentOrdersApp.Order, 0, id));
+                order.SetEnabled(_orders.MayOrder && _orders.Wait == 0);
+                packs.Add(ShopParts.Pack(name, ComputerParts.Text(ComputerParts.Minutes(wait) + " wait"), order, () => Toggle(id),
+                    _pack == id ? under => ShopParts.AddContents(under, description, contents) : null));
             }
 
             if (_orders.Packs.Count == 0)
             {
-                packs.Add(ComputerParts.Prompt($"Cargo has nothing for {DepartmentDisplay.GetName(_orders.Department)}"));
+                packs.Add(ShopParts.Empty($"Cargo has nothing for {DepartmentName}."));
             }
         }
 
-        private void DrawPicked(VisualElement body)
+        private void FillSide(ComputerPane pane)
         {
-            VisualElement picked = ComputerParts.Box("pda-install__app", "pda-order__pack");
-            VisualElement words = ComputerParts.Box("pda-install__words");
-            picked.Add(words);
-            body.Add(picked);
-
-            (string id, string name, int _, string description, string contents) = _orders.Packs.Find(pack => pack.Id == _pack);
-            if (id == null)
+            pane.Add(ShopParts.ColumnHead(DepartmentName));
+            VisualElement words = ComputerParts.Box("pda-side__body");
+            pane.Add(words);
+            (int id, string name, string by, int seconds) = _orders.OnItsWay;
+            bool inCart = seconds == DepartmentOrdersReport.InCart;
+            if (id == 0)
             {
-                words.Add(ComputerParts.Text("Cargo brings the crate here, and it opens nowhere else. A cheaper one means a shorter wait.", "pda-install__text"));
-                AddNote(words);
-                return;
+                words.Add(ComputerParts.Text("Free of charge. Cargo brings the crate here, and it opens nowhere else. A cheaper one means a shorter wait.",
+                    "pda-side__words"));
+            }
+            else
+            {
+                words.Add(ComputerParts.Text(name, "pda-side__name"));
+                words.Add(ComputerParts.Text($"Order #{id} by {by}", "pda-side__dim"));
+                words.Add(ComputerParts.Clock(() => Standing(inCart), "pda-side__words"));
+                if (_orders.MayCancel && inCart)
+                {
+                    words.Add(ComputerParts.AskingPush("Cancel order", Again("cancel"), () => Send(DepartmentOrdersApp.Cancel, id)));
+                }
             }
 
-            words.Add(ComputerParts.Text(name, "pda-install__name"));
-            words.Add(ComputerParts.Text(description, "pda-install__text"));
-            words.Add(ComputerParts.Text(contents, "pda-order__contents"));
-            AddNote(words);
-            VisualElement end = ComputerParts.Box("pda-install__end");
-            ComputerTap order = ComputerParts.Push("Order", () => Send(DepartmentOrdersApp.Order, 0, id));
-            order.SetEnabled(_orders.MayOrder && _orders.Wait == 0);
-            end.Add(order);
-            picked.Add(end);
-        }
-
-        /// <summary>Why nothing can be ordered, or was.</summary>
-        private void AddNote(VisualElement words)
-        {
             string no = _orders.Card.Length == 0 ? AskForCard + " to order"
-                : !_orders.MayOrder ? $"This ID card has no {DepartmentDisplay.GetName(_orders.Department)} access"
+                : !_orders.MayOrder ? $"This ID card has no {DepartmentName} access"
                 : _orders.Refusal;
             if (no.Length > 0)
             {
-                words.Add(ComputerParts.Text(no, "pda-about__note", "is-danger"));
+                words.Add(ComputerParts.Text(no, "pda-side__words", "is-danger"));
             }
+
+            VisualElement end = ComputerParts.Box("pda-side__end");
+            end.Add(ComputerParts.Text("Next order", "pda-side__dim"));
+            end.Add(ComputerParts.Clock(() => _orders.Wait > 0 ? "in " + ComputerParts.Minutes(Left(_orders.Wait)) : "Ready", "pda-side__clock"));
+            pane.Add(end);
         }
 
-        private void Pick(string pack)
+        private string Standing(bool inCart)
         {
-            _pack = pack;
-            Redraw();
+            float left = Left(_orders.OnItsWay.Seconds);
+            return inCart ? "Waiting for Cargo to call the shuttle" : left > 0f ? "With Cargo in " + ComputerParts.Minutes(left) : "At Cargo any moment";
+        }
+
+        private void Toggle(string pack)
+        {
+            _pack = _pack == pack ? null : pack;
+            Fill();
         }
     }
 }

@@ -90,7 +90,8 @@ These are the vendors' prices on /tg/ (`code/modules/vending/`). An item with a 
 
 The Cargo budget is the budget `cargo.md` spends: its console, cart, ledger, paperwork and exports work as described there. It starts empty, lives on the grant (§3), paperwork and exports, and pays its own staff, so its ledger shows one payroll line each payday.
 
-- **A request can be charged to a department.** Someone filing a request (`cargo.md` §3) may ask to pay from their own department's budget instead of Cargo's. Cargo still approves or denies it, and the cost leaves that budget when it ships. A pack locked behind access the requester lacks can't be charged this way.
+- **A request can be charged to a department.** Someone filing a request (`cargo.md` §3) may ask to pay from their own department's budget instead of Cargo's. It is still approved or denied, and the cost leaves that budget when it ships. A pack locked behind access the requester lacks can't be charged this way.
+- **A head of staff spends their department's budget** on what they order or approve from their PDA or a computer, without asking Cargo (`cargo.md` §3).
 - **Anyone can buy privately.** A pack bought with your own account costs 1.1 times its price and Cargo keeps the extra. It needs no approval: it goes straight in Cargo's cart, and the account is charged when it ships. A locked pack needs its access. Goodies (`cargo.md` §2) are sold this way only, at their plain price.
 - **A department's free orders** (`cargo.md` §3) touch no budget but Cargo's: Central pays Cargo when the crate is opened in the department.
 - **Paperwork and exports always pay Cargo**, whoever paid for the order.

@@ -35,18 +35,16 @@ namespace SS3D.Systems.Cargo.Bounties
             }
         }
 
-        /// <summary>True when one of <paramref name="goods"/> is for <paramref name="bounty"/>.</summary>
-        public static bool AnyFor(Bounty bounty, IReadOnlyList<GameObject> goods)
+        /// <summary>How much of what <paramref name="bounty"/> wants is among <paramref name="goods"/>.</summary>
+        public static int AmountFor(Bounty bounty, IReadOnlyList<GameObject> goods)
         {
+            int amount = 0;
             foreach (GameObject thing in goods)
             {
-                if (AmountFor(bounty, thing) > 0)
-                {
-                    return true;
-                }
+                amount += AmountFor(bounty, thing);
             }
 
-            return false;
+            return amount;
         }
 
         /// <summary>

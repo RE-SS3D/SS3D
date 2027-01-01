@@ -19,13 +19,18 @@ Two rules fall out of this:
 
 ## 2. The ordering console
 
-A station-placed device in cargo bay with a machine screen (`main-hud.md` §4).
+A station computer (`pda.md` §2) in the cargo bay that opens on the **Supply** app. Whoever is at it can do everything on it, with no ID card at all, as in /tg/: the bay's door is what keeps others out. Only buying privately takes a card.
 
-**The cargo shuttle carries everything, both ways** (§6). **Call shuttle** on the console brings it from CentCom with what is in the cart; **Send to CentCom** takes away whatever is aboard to be sold (§7). Both take a Cargo ID. The player's part: fill the cart, call the shuttle, unload it at the bay, load what is to be sold, send it back.
+- **The shop:** every pack by category, a search that also looks inside the crates, and what is in a pack when its line is opened.
+- **The shuttle:** where it is between CentCom and the cargo bay, and how long until it arrives.
+- **The next shipment** beside the shop with what it costs and what the budget has left, the crew's requests, the ledger (§4), and the button that sends the shuttle.
+- **On any other computer or a PDA** the crew see their own orders and how far each has come, instead of the shipment. A head of staff sees the shipment and the requests there too (§3).
+
+**The cargo shuttle carries everything, both ways** (§6). **Call shuttle** on the console brings it from CentCom with what is in the cart; **Send to CentCom** takes away whatever is aboard to be sold (§7). The player's part: fill the cart, call the shuttle, unload it at the bay, load what is to be sold, send it back.
 
 **Catalog, not stock.** Unlike a vending machine's finite stock count, the console lists supply packs as standing orders from an off-station supplier — always available, gated by credits rather than availability. Each entry shows a name, its manifest (what's actually in the crate), and a cost.
 
-**Orders wait in a cart, and are paid when they ship,** as in /tg/. What Cargo orders goes in the cart at once; a crew request goes there when Cargo approves it (§3). In the cart an order costs nothing, and Cargo can change how many there are or take it out. Only a department's free order is its own to cancel. The cart is paid for as the shuttle leaves CentCom, so an order added in the few seconds it takes to start its engines still comes along. Each order is charged to whoever pays for it (`economy.md` §6). One they can't pay for, or that there is no room for aboard, stays in the cart and the rest ships. A denied order costs nothing.
+**Orders wait in a cart, and are paid when they ship,** as in /tg/. What is ordered at the console, or by a head of staff, goes in the cart at once; a crew request goes there when it is approved (§3). In the cart an order costs nothing, and Cargo can change how many there are or take it out. Only a department's free order is its own to cancel. The cart is paid for as the shuttle leaves CentCom, so an order added in the few seconds it takes to start its engines still comes along. Each order is charged to whoever pays for it (`economy.md` §6). One they can't pay for, or that there is no room for aboard, stays in the cart and the rest ships. A denied order costs nothing.
 
 **Several at once.** An order is for 1 to 50 of a pack, and the cart and the requests hold no more than 50 of it together. Each is its own crate with its own number and slip; the console shows those alike on one line. The console lists the cart and the requests only, as /tg/'s does: what was taken out, denied or shipped is in the ledger.
 
@@ -37,11 +42,19 @@ A station-placed device in cargo bay with a machine screen (`main-hud.md` §4).
 
 ## 3. Approval gating
 
-**Cargo spends its budget; the crew asks.** Ordering on the Cargo budget happens at the cargo ordering console, which takes Cargo access. Anyone else files a **request** at the console or from a PDA: what they want and, if they like, why. The reason shows beside the request at the console and on the requisition form. Someone at the ordering console approves it, which puts it in the cart (§2), or denies it. A request can ask for the requester's own department to pay, and anyone can buy from their own account without asking (`economy.md` §6). There's no credit threshold and no Command sign-off. The budget is Cargo's to manage, and an unhappy department takes it up with Cargo (or, once there is one, the Quartermaster) over the radio. This is SS13's arrangement: it makes Cargo the department everyone has to talk to.
+**The console orders; the crew asks.** What is ordered at the cargo ordering console is on the Cargo budget. On any other computer or a PDA the crew file a **request**: what they want and, if they like, why. It needs no card, but without one only Cargo can pay. The reason shows beside the request and on the requisition form. Someone at the ordering console approves it, which puts it in the cart (§2), or denies it. A request can ask for the requester's own department to pay, and anyone can buy from their own account without asking (`economy.md` §6). There's no credit threshold. The budget is Cargo's to manage, and an unhappy department takes it up with Cargo (or, once there is one, the Quartermaster) over the radio. This is SS13's arrangement: it makes Cargo the department everyone has to talk to.
 
-**Approval requires the console.** Consistent with this project's pattern of keeping authority actions physically located (the AI's upload console, round config's admin screen), granting or denying approval happens at the ordering console itself, not remotely.
+**A head of staff orders from anywhere,** as in /tg/. By their card, which has Command access and a department that pays them, the Supply app on a PDA or any computer:
 
-**Telling Cargo.** When anyone outside Cargo asks for or buys something, the Supply channel (`comms.md` §6) hears "A new order has been requested.", at most twice a minute. Who, what and why is on the console. A PDA with the supply requests app can ask for a pack (`pda.md` §3), but the approve/deny action only exists at the console.
+- **orders straight into the cart,** from their own department's budget or Cargo's;
+- **approves and denies requests.** Their own department pays for what they approve, whoever was asked to;
+- **takes things out of the cart.** They can't raise an amount there, and a coupon used on what is taken out is lost.
+
+The shuttle stays the console's.
+
+**Who is offered what.** The console sells every pack. Elsewhere the packs of Medical, Engineering and the Janitor are only there for a card with that department's access, as in /tg/.
+
+**Telling Cargo.** When the crew ask for or buy something away from the console, the Supply channel (`comms.md` §6) hears "A new order has been requested.", at most twice a minute. Who, what and why is on the console.
 
 **Departments order some packs free.** Security, Engineering, Medical, Science and Service each have a computer with a Department orders app (`pda.md` §3), as in /tg/. It lists the packs that are that department's business, and none of them costs anyone anything:
 
@@ -68,21 +81,31 @@ A history tab on the console — same "real, inspectable data" instinct round co
 | Either | The other way round | Costs 48% of the order's cost, at most 480 |
 | Either | Not at all | Nothing, and it is gone |
 
-The line names no one: a stamp can be stolen, and the paperwork can't tell. **The budget never goes below zero:** an order it can't cover doesn't ship, and a penalty takes what's left, never more.
+The line names no one: a stamp can be stolen, and the paperwork can't tell. **The budget never goes below zero:** an order it can't cover doesn't ship, and a penalty it can't pay in full takes nothing, as in /tg/.
 
 ## 5. Crates — physical goods
 
 Every order but a few goodies (below) ships in a supply crate. As in /tg/station, a crate blocks movement and players can drag it across the floor and through any door they fit through themselves, though it fills its tile (owner, 2026-12-30; so do freezers, vending machines and the like). The build menu groups supply crates with furniture because they take up walking space. A placed crate behaves like a delivered one. Walking into one stops you, as with a locker; it does not bump along as it does in /tg/. One crate stands on a tile. A hand truck is a later pass.
 
-**Orders that are alive.** The MULEbot is ordered like anything else, as in /tg/station (800 credits). It comes with its crate and steps out beside it once the shuttle has docked, since a crate here holds only items. How it carries crates to the departments is in [bots.md](bots.md).
+**Machines come packed in their crate,** like everything else: emitters, generators, full tanks and the janitorial cart. They come out when the lid does, each on a free tile around the crate and with its bolts undone, so the crate's lock guards them and one drag brings the whole order where it's going. With no free floor they stay inside, and examining the open crate says so; clear some, then close and reopen it.
+
+**Orders that are alive.** The MULEbot is ordered like anything else, as in /tg/station (800 credits). It comes with its crate and steps out beside it once the shuttle has docked, since creatures don't ride the shuttle. How it carries crates to the departments is in [bots.md](bots.md).
 
 **The crate's label names the pack and who ordered it**, visible via examine without opening it (`examine.md` §5, §7) — "Medical Supplies, ordered by Hector Duarte", "purchased by" for a private purchase. The contents aren't on the label: they can change once the crate is open, and they're on the slip.
 
-**The manifest is a packing slip taped to the crate** (the /tg/ manifest loop). Every crate ships with a printed sheet of paper (`paper.md` §6): order, pack, cost, orderer, approver, a checklist of the contents, and a box to stamp. Anyone can tear it off with an empty hand, even while the crate is closed or locked, and stick it back on. The receiving tech checks the contents against it, stamps it APPROVED if they match or DENIED if they don't, and puts it aboard the shuttle, loose or in a crate (§4).
+**The manifest is a packing slip taped to the crate** (the /tg/ manifest loop). Every crate ships with a printed sheet of paper (`paper.md` §6): order, pack, cost, orderer, approver, the station it is for, a checklist of the contents, and a box to stamp. Anyone can tear it off with an empty hand, even while the crate is closed or locked, and stick it back on. The receiving tech checks the contents against it, stamps it APPROVED if they match or DENIED if they don't, and puts it aboard the shuttle, loose or in a crate (§4).
 
-**One slip in twenty is wrong**, as on /tg/: an item it lists was never packed (and really is missing from the crate), or it names a different pack or orderer than the crate's label. Catching a wrong slip earns a refund; approving one, or denying a correct one, costs (§4).
+**Some slips are wrong**, in the ways /tg/'s are. Each happens to one in twenty by itself, so a slip can have two:
 
-**How a crate opens depends on the crate**, as on /tg/. An ordinary lid comes off by hand and can be put back. A wooden crate is nailed shut and takes a crowbar, matching the tool-possession-as-gate convention already used everywhere (`surgery.md` §7). A secure crate (weapons, restricted chemistry) is ID-locked (`id-access.md` §3, §6): it opens for the ID of whoever ordered it, or for one with the access its pack asks for. Cargo's own orders of a pack that asks for access open to that access alone. As in /tg/, a crate Cargo didn't pay for is always locked, whatever is in it: one bought privately opens for its buyer's ID only, and one charged to a department for that department's people. Wooden crates can't be locked. Its lights show red while locked and green once unlocked.
+| Mistake | Which crates |
+|---|---|
+| It is for another station. The requisition form (§2) has the right name | Any, from five minutes into the round |
+| It leaves out up to half of what is in the crate | Not a locked crate or goodies |
+| A tenth of what it lists, and at least one thing, was never packed. Never together with the one above | Neither those nor a wooden crate |
+
+Catching a wrong slip earns a refund; approving one, or denying a correct one, costs (§4).
+
+**How a crate opens depends on the crate**, as on /tg/. An ordinary lid comes off by hand and can be put back. A wooden crate is nailed shut and takes a crowbar, matching the tool-possession-as-gate convention already used everywhere (`surgery.md` §7). A secure crate (weapons, restricted chemistry) is ID-locked (`id-access.md` §3, §6): it opens for an ID with the access its pack asks for and for no other, whoever ordered it. As in /tg/, a crate Cargo didn't pay for is always locked, whatever is in it: one bought privately opens for its buyer's ID only, and one charged to a department for that department's access, along with the pack's. Wooden crates can't be locked. Its lights show red while locked and green once unlocked.
 
 **A crate a department ordered free (§3) has a delivery lock on top of that.** Outside the department's rooms it buzzes "Access denied until delivery!", whoever tries and with whatever tool, and the shuttle won't leave with it. In any of those rooms anyone opens it as they would any other crate, and the lock burns out in a shower of sparks. A cryptographic sequencer burns it out anywhere, and then Cargo isn't paid. On a station without a room for that department the crate comes without the lock. Its slip is never wrong.
 
@@ -125,8 +148,8 @@ It flies, docks and keeps its air as any shuttle does (`shuttles.md`), and plays
 | Reinforced steel; reinforced glass; wood; cable | 82; 4; 10 a plank; 0.2 a piece |
 | Emitter, disposal pipe dispenser, tesla coil, grounding rod | 550, 500, 450, 240 |
 | Water tank; fuel tank | 100, and up to 80 or 160 more for how full it is |
-| Gas canister | 10, if it still holds gas |
-| Security helmet or vest, stun baton; taser, laser gun | 100; 200 |
+| Gas canister | 10, if it still holds gas. /tg/ pays for rare gases in it too, none of which the game has |
+| Security helmet or vest, stun baton, taser; laser gun | 100; 200. Our taser stands in for /tg/'s disabler, in the shop too |
 | Space suit and helmet; radiation suit and hood; biosuit and hood | 60 and 30; 40 and 20; 40 and 20. A Syndicate suit and helmet: 120 and 60 |
 | Hand tools, headsets, scanners, masks, extinguishers | 2 to 15. A data disk 40, a rapid pipe dispenser 100 |
 | Food | 10 a serving, but nothing Botany grows |
@@ -134,9 +157,13 @@ It flies, docks and keeps its air as any shuttle does (`shuttles.md`), and plays
 
 Circuit boards, power cells, machine parts and lockers sell for nothing, as in /tg/. Steel, glass and plasma follow a stock market there; here they keep its starting price.
 
-**A good sells for less the more of it goes out,** a twentieth off for each, and its price comes back over ten minutes. Sheets fall slower. Crates, machines, tanks, organs and plasma never fall. Selling is a steady earner for a department that keeps clearing up, not a way to strip the station for one big payout.
+**A good sells for less the more of it goes out,** a twentieth off for each, and its price comes back over ten minutes. Sheets fall slower. Crates, machines, tanks, organs and plasma never fall.
 
-**No pack sells back for more than it cost,** its crate and packing slip included. A pack's price follows from that.
+**Every five minutes two to four kinds of goods sell for three times their price,** until the next ones are picked, as in /tg/. Nobody is told: the universal scanner shows it. Selling is a steady earner for a department that keeps clearing up, not a way to strip the station for one big payout.
+
+**No pack sells back for more than it cost,** its crate included, unless its goods are among those. This is /tg/'s rule, which doesn't count the packing slip's reward.
+
+**Packs cost what /tg/'s do and hold what theirs do,** less what the game doesn't have. An emitter crate's lock takes both Command and Engineering access, for /tg/'s Chief Engineer's. Sheets, which /tg/ sells at a materials market, come as packs at its starting prices.
 
 **The universal scanner** (/tg/'s) is Cargo's hand tool; a Cargo Technician starts with one in hand. It is held out and aimed as the light replacer is (`cleaning.md` §3): what it points at shows green where a click would work and red where not, and a click does it, within arm's reach. Not aimed, clicks do what they always do, and it is in the right-click menu. It does two jobs, switched by using it or with the throw key while it is aimed:
 
@@ -155,6 +182,8 @@ Circuit boards, power cells, machine parts and lockers sell for nothing, as in /
 |---|---|---|
 | Personal | One card at a time | Three to pick from: one anybody can do, the others for that card's job (any kind for a job with no list of its own). Another three after five minutes, or at once when one is done. Better parts in the pad shorten the wait |
 | Station | Everybody | A list of five, longer with a big crew, which anybody adds to. One in five is high priority and pays half as much again. Each one done is replaced, and every three done make the list one longer. It prints on paper |
+
+**The screen** shows the bounty as a contract on paper, and beside it what stands on the pad now and whether it counts.
 
 **Sending:** what is wanted goes on the pad and the terminal sends it after three seconds. What nobody asked for stays there. Security's usual bounty is a **patrol** instead: so many metres on foot in one part of the station with the ID card along, which tells its holder how far they are.
 
@@ -195,14 +224,14 @@ No new permanent chrome.
 | Cargo element | Touches existing / needed system |
 |---|---|
 | Ordering console screen | Machine screen (`main-hud.md` §4) |
-| Order approval gate | ID/access check (`id-access.md` §6) |
+| Ordering and approving away from the console | A head of staff's ID (`id-access.md` §6) |
 | Department orders | A station computer and its app (`pda.md` §3), the ID card it goes by (`pda.md` §2), the department's rooms and radio channel (§3, §5) |
 | Approval-pending notification | Cargo radio channel (`comms.md` §6) |
 | Budget ledger | Same real-inspectable-transaction discipline as round config's admin log (`round-config.md` §5) and the AI's audit trail (`ai-cyborgs.md` §4) |
 | Crate as physical object | Existing heavy-object move convention; tool-possession-as-gate for prying a wooden crate (`surgery.md` §7) |
 | Crate label | Examine system (`examine.md` §5, §7): pack and orderer |
 | Packing slip | A sheet of paper: printed, stamped, sent back on the shuttle (§4, §5) |
-| Secure crate | The orderer's ID, or an access check (`id-access.md` §6) |
+| Secure crate | An access check (`id-access.md` §6), or the buyer's ID |
 | Cargo shuttle | Shuttle framework (`shuttles.md` §10); the cargo dock a mapper marks (`creative-mode.md`) |
 | Manual shuttle hijack | Existing helm/collision model (`shuttles.md` §6, §9) |
 | Export appraisal / pricing | §7's price table, paid at CentCom and read by the universal scanner; exact values a balancing pass |

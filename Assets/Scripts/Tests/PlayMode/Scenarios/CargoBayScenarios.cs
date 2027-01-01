@@ -39,7 +39,7 @@ namespace SS3D.Tests
             Assert.AreEqual("Cargo Technician", role.Name);
             Assert.AreEqual("Cargo Bay", RoomAt(Body.transform.position));
 
-            CargoConsoleController console = Object.FindObjectsByType<CargoConsoleController>(FindObjectsSortMode.None)
+            CargoConsole console = Object.FindObjectsByType<CargoConsole>(FindObjectsSortMode.None)
                 .Single(each => RoomAt(each.transform.position) == "Cargo Bay");
             yield return WaitFor(() => console.IsPowered, "the bay's APC powers its console", 15f);
 
@@ -49,10 +49,10 @@ namespace SS3D.Tests
 
             DepartmentBudget budget = SubSystems.Get<EconomySubSystem>().Bank.BudgetOf(Department.Cargo);
             budget.Adjust(1000 - budget.Balance);
-            Assert.AreEqual(CargoRefusal.None, console.ServerOrder(0, Body.Owner));
+            Assert.AreEqual(CargoRefusal.None, console.ServerOrder(0, CargoShuttleTrip.CardOf(Body.Owner)));
             CargoOrder order = console.Ledger.Orders.Last();
-            Assert.AreEqual(CargoOrderState.Approved, order.State, "The technician's own ID fills the cart");
-            yield return CargoShuttleTrip.Fetch(console, Body.Owner);
+            Assert.AreEqual(CargoOrderState.Approved, order.State, "It goes in the cart");
+            yield return CargoShuttleTrip.Fetch(console);
             Assert.AreEqual((CargoOrderState.Delivered, 1000 - order.Cost), (order.State, budget.Balance), "It comes to the bay's dock");
         }
 
@@ -62,7 +62,7 @@ namespace SS3D.Tests
         {
             ComputerDevice computer = Object.FindObjectsByType<DepartmentConsole>(FindObjectsSortMode.None)
                 .Single(each => each.Department == Department.Engineering).GetComponent<ComputerDevice>();
-            CargoConsoleController console = Object.FindObjectsByType<CargoConsoleController>(FindObjectsSortMode.None)
+            CargoConsole console = Object.FindObjectsByType<CargoConsole>(FindObjectsSortMode.None)
                 .Single(each => RoomAt(each.transform.position) == "Cargo Bay");
             CargoLedger ledger = console.Ledger;
             yield return WaitFor(() => console.IsPowered && computer.ServerTurnOn(), "both have power, and the computer comes on", 15f);
@@ -91,9 +91,9 @@ namespace SS3D.Tests
             Ask(computer, DepartmentOrdersApp.Cancel, order.Id, string.Empty);
             Assert.AreEqual(CargoOrderState.Approved, order.State, "An engineer is no head of staff");
 
-            yield return CargoShuttleTrip.Fetch(console, Body.Owner);
+            yield return CargoShuttleTrip.Fetch(console);
             SupplyCrate crate = Object.FindObjectsByType<SupplyCrate>(FindObjectsSortMode.None).Single(each => each.OrderId == order.Id);
-            Assert.AreEqual(CargoRefusal.UnsafeCargo, console.ServerSendShuttle(Body.Owner), "It can't be sold");
+            Assert.AreEqual(CargoRefusal.UnsafeCargo, console.ServerSendShuttle(), "It can't be sold");
             CrateDeliveryLock delivery = crate.GetComponent<CrateDeliveryLock>();
             HumanInventory technician = Body.GetComponentInParent<HumanInventory>();
             Assert.IsTrue(delivery.IsLocked);

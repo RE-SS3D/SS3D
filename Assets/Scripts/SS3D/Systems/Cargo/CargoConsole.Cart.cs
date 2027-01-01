@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using FishNet.Connection;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data.Generated;
@@ -7,80 +6,83 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Audio;
-using SS3D.Systems.Cargo;
 using SS3D.Systems.Cargo.Shuttle;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Inventory.Items.Generic;
 using SS3D.Systems.Paper;
 using UnityEngine;
 
-namespace SS3D.UI.MachineInterface
+namespace SS3D.Systems.Cargo
 {
     /// <summary>
     /// The console's cart (cargo.md §2), changing it and calling the shuttle that buys it, and the coupons put in the console.
     /// </summary>
-    public sealed partial class CargoConsoleController
+    public sealed partial class CargoConsole
     {
         private readonly CargoCoupons _coupons = new();
         private readonly List<CargoOrder> _removed = new();
 
         /// <summary>
         /// Server: has <paramref name="amount"/> of what order <paramref name="orderId"/> is for in the cart. More of it are the
-        /// actor's own orders, as in /tg/; fewer takes out the newest.
+        /// card holder's own orders, as in /tg/; fewer takes out the newest.
         /// </summary>
-        public CargoRefusal ServerSetAmount(int orderId, int amount, NetworkConnection actor)
+        public CargoRefusal ServerSetAmount(int orderId, int amount, IDCard card)
         {
             if (this.RefuseOnClient()) return CargoRefusal.NoAuthority;
             CargoLedger ledger = ReadyLedger(out int seconds);
             CargoOrder order = ledger.Find(orderId);
             int now = ledger.AllLike(orderId).Count;
-            bool authorised = IsPowered && HasApprovalAccess(actor);
             CargoRefusal refusal = CargoRefusal.None;
             _removed.Clear();
-            if (amount < now || !authorised || order is not { State: CargoOrderState.Approved })
+            if (!IsPowered)
             {
-                refusal = ledger.TryRemove(orderId, now - Mathf.Max(0, amount), ActorName(actor), authorised, seconds, _removed);
+                refusal = CargoRefusal.NoAuthority;
+            }
+            else if (amount < now || order is not { State: CargoOrderState.Approved })
+            {
+                refusal = ledger.TryRemove(orderId, now - Mathf.Max(0, amount), NameOn(card), seconds, _removed);
             }
             else if (amount > now && !order.IsPrivate && order.ChargedTo == Department.None && order.Department == Department.None)
             {
-                refusal = ledger.TryOrder(_catalog.At(_catalog.IndexOf(order.PackId)), ActorName(actor), CardRecord(actor), true, seconds,
+                refusal = ledger.TryOrder(_catalog.At(_catalog.IndexOf(order.PackId)), NameOn(card), RecordOn(card), seconds,
                     out CargoOrder _, amount - now, _coupons);
             }
 
-            return Finish(refusal, GiveCouponsBack(_removed.Count > 0 ? $"{order?.PackName} taken out of the cart." : string.Empty));
+            return Finish(refusal, GiveCouponsBack(_removed.Count > 0 ? $"{order?.PackName} taken out of the shipment" : string.Empty));
         }
 
         /// <summary>Server: takes everything out of the cart but what departments ordered.</summary>
-        public CargoRefusal ServerClearCart(NetworkConnection actor)
+        public CargoRefusal ServerClearCart(IDCard card)
         {
             if (this.RefuseOnClient()) return CargoRefusal.NoAuthority;
             CargoLedger ledger = ReadyLedger(out int seconds);
             _removed.Clear();
-            CargoRefusal refusal = ledger.TryClearCart(ActorName(actor), IsPowered && HasApprovalAccess(actor), seconds, _removed);
-            return Finish(refusal, GiveCouponsBack("The cart is empty."));
+            CargoRefusal refusal = IsPowered ? ledger.TryClearCart(NameOn(card), seconds, _removed) : CargoRefusal.NoAuthority;
+            return Finish(refusal, GiveCouponsBack("Nothing is in the shipment now"));
         }
 
-        public CargoRefusal ServerDenyAll(NetworkConnection actor)
+        public CargoRefusal ServerDenyAll(IDCard card)
         {
             if (this.RefuseOnClient()) return CargoRefusal.NoAuthority;
             CargoLedger ledger = ReadyLedger(out int seconds);
-            CargoRefusal refusal = !IsPowered || !HasApprovalAccess(actor) ? CargoRefusal.NoAuthority
-                : ledger.TryDenyAll(ActorName(actor), seconds) ? CargoRefusal.None : CargoRefusal.NoSuchOrder;
-            return Finish(refusal, "Every pending order denied.");
+            CargoRefusal refusal = !IsPowered ? CargoRefusal.NoAuthority
+                : ledger.TryDenyAll(NameOn(card), seconds) ? CargoRefusal.None : CargoRefusal.NoSuchOrder;
+            return Finish(refusal, "Every request denied");
         }
 
         /// <summary>
         /// Server: calls the cargo shuttle from CentCom, or sends it back from the station (/tg/ <c>computer/cargo</c> <c>send</c>).
         /// Calling it prints the requisition form of what is in the cart.
         /// </summary>
-        public CargoRefusal ServerSendShuttle(NetworkConnection actor)
+        public CargoRefusal ServerSendShuttle()
         {
-            if (this.RefuseOnClient()) return CargoRefusal.NoShuttleAuthority;
+            if (this.RefuseOnClient()) return CargoRefusal.NoAuthority;
             CargoLedger ledger = ReadyLedger(out int _);
-            if (!IsPowered || !HasApprovalAccess(actor))
+            if (!IsPowered)
             {
-                return Finish(CargoRefusal.NoShuttleAuthority, string.Empty);
+                return Finish(CargoRefusal.NoAuthority, string.Empty);
             }
 
             if (!SubSystems.TryGet(out CargoShuttleSubSystem shuttle))
@@ -95,7 +97,7 @@ namespace SS3D.UI.MachineInterface
                 PrintRequisition(RequisitionForm.Rows(ledger.Cart, _catalog));
             }
 
-            return Finish(refusal, isCall ? "The supply shuttle has been called and will arrive in 1 minute." : "The supply shuttle is departing.");
+            return Finish(refusal, isCall ? "The shuttle has been called and arrives in a minute" : "The shuttle is leaving for CentCom");
         }
 
         /// <summary>Server: puts a coupon in the console, for the next order of its pack.</summary>
@@ -108,10 +110,9 @@ namespace SS3D.UI.MachineInterface
             }
 
             _coupons.Load(coupon.PackId, coupon.Percent);
-            Notice($"Coupon for {coupon.PackName} applied!");
             ConsoleAudio.ServerPlay(ConsoleAudio.SynthYes, transform.position);
+            Answer(CargoRefusal.None, $"Coupon for {coupon.PackName} applied!");
             ItemLifecycle.ServerDelete(item);
-            RefreshAllViewers();
             return true;
         }
 
@@ -127,17 +128,10 @@ namespace SS3D.UI.MachineInterface
         {
             if (refusal == CargoRefusal.None)
             {
-                if (notice.Length > 0)
-                {
-                    Notice(notice);
-                }
-
                 ConsoleAudio.ServerPlay(ConsoleAudio.Click, transform.position);
             }
 
-            Refuse(refusal);
-            RefreshAllViewers();
-            return refusal;
+            return Answer(refusal, notice);
         }
 
         /// <summary>The coupons on what was just taken out drop in front of the console.</summary>
@@ -176,11 +170,11 @@ namespace SS3D.UI.MachineInterface
         /// <summary>Clicking the console with a coupon in hand puts it in.</summary>
         private sealed class ApplyCouponInteraction : IInteraction, IHeldItemInteraction
         {
-            private readonly CargoConsoleController _console;
+            private readonly CargoConsole _console;
 
-            public ApplyCouponInteraction(CargoConsoleController console) => _console = console;
+            public ApplyCouponInteraction(CargoConsole console) => _console = console;
 
-            /// <summary>Above opening the console (60).</summary>
+            /// <summary>Above working the computer (60).</summary>
             public int Priority => 61;
 
             public string GetName(InteractionEvent interactionEvent) => "Apply coupon";

@@ -5,6 +5,9 @@ using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Systems.Cargo;
 using SS3D.Systems.Cargo.Shuttle;
+using SS3D.Systems.IdAccess;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items.Generic;
 using SS3D.UI.MachineInterface;
 using UnityEngine;
 
@@ -18,22 +21,27 @@ namespace SS3D.Tests
 
         public static CargoShuttleSubSystem Shuttle => SubSystems.Get<CargoShuttleSubSystem>();
 
+        /// <summary>The ID card the player of <paramref name="connection"/> goes by, as a computer finds it; null without one.</summary>
+        public static IDCard CardOf(NetworkConnection connection) =>
+            MachineInterfaceOperatorResolver.TryResolveInventory(connection, out HumanInventory inventory)
+                && AccessCredentialResolver.TryResolveBoundRecord(inventory, out _, out IDCard card) ? card : null;
+
         /// <summary>It comes with what is in the cart; one that is at the dock goes away first.</summary>
-        public static IEnumerator Fetch(CargoConsoleController console, NetworkConnection actor)
+        public static IEnumerator Fetch(CargoConsole console)
         {
             if (Shuttle.ServerPlace == CargoShuttlePlace.Station)
             {
-                yield return SendAway(console, actor);
+                yield return SendAway(console);
             }
 
-            Assert.AreEqual(CargoRefusal.None, console.ServerSendShuttle(actor), "It is called");
+            Assert.AreEqual(CargoRefusal.None, console.ServerSendShuttle(), "It is called");
             yield return Arrive(CargoShuttlePlace.LeavingCentCom, CargoShuttlePlace.ToStation);
             yield return Until(() => Shuttle.ServerPlace == CargoShuttlePlace.Station && Shuttle.ServerAtDock, 20f, "it docks");
         }
 
-        public static IEnumerator SendAway(CargoConsoleController console, NetworkConnection actor)
+        public static IEnumerator SendAway(CargoConsole console)
         {
-            Assert.AreEqual(CargoRefusal.None, console.ServerSendShuttle(actor), "It is sent away");
+            Assert.AreEqual(CargoRefusal.None, console.ServerSendShuttle(), "It is sent away");
             yield return Leave();
         }
 

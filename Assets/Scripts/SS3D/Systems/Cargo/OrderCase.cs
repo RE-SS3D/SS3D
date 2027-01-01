@@ -1,11 +1,12 @@
 using System.Collections.Generic;
 using FishNet.Object.Synchronizing;
-using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Core;
+using SS3D.Data.AssetDatabases;
 using SS3D.Data.Generated;
-using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Interactions;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Examine;
 using SS3D.Systems.IdAccess;
@@ -54,9 +55,10 @@ namespace SS3D.Systems.Cargo
                 return;
             }
 
-            ManifestError error = SupplyPacker.RollError(pack, _buyer.Value);
-            SupplyPacker.Fill(items, pack, _storage, transform, error);
-            SupplyPacker.AddSlip(items, Items.Paper, _storage, transform, pack, shipment, error, "Order case");
+            List<ObjectAssetReference> contents = SupplyPacker.Draw(pack);
+            ManifestError error = SupplyPacker.RollError(pack, contents.Count, true);
+            SupplyPacker.Fill(items, pack, contents, _storage, transform, error);
+            SupplyPacker.AddSlip(items, Items.Paper, _storage, transform, pack, contents, shipment, error);
         }
 
         /// <summary>Server: locks or unlocks it for the buyer's ID in <paramref name="inventory"/>. Another's is told so.</summary>

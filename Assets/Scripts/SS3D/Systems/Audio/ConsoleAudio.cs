@@ -1,9 +1,7 @@
 using SS3D.Core;
-using SS3D.Systems.Audio;
 using UnityEngine;
-using AudioType = SS3D.Systems.Audio.AudioType;
 
-namespace SS3D.UI.MachineInterface
+namespace SS3D.Systems.Audio
 {
     /// <summary>
     /// /tg/station's console and machine-panel sounds, the owner's Sound Bible picks (Consoles &amp; comms). Played at

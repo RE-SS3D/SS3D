@@ -22,6 +22,17 @@ namespace SS3D.UI.Computers
             return label;
         }
 
+        /// <summary>Words that change with the time: <paramref name="now"/> is asked for them a few times a second.</summary>
+        public static Label Clock(Func<string> now, params string[] classNames)
+        {
+            Label clock = Text(now(), classNames);
+            clock.schedule.Execute(() => clock.text = now()).Every(200);
+            return clock;
+        }
+
+        /// <summary>"7:24", a started second counting as one.</summary>
+        public static string Minutes(float seconds) => $"{Mathf.CeilToInt(seconds) / 60}:{Mathf.CeilToInt(seconds) % 60:00}";
+
         public static VisualElement Box(params string[] classNames) => WtParts.Box(classNames);
 
         /// <summary>The class that fills an element with one of <see cref="ComputerLightColours"/>, or with the unlit grey.</summary>

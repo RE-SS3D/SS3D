@@ -74,6 +74,9 @@ namespace SS3D.Systems.Cargo.Shuttle
         /// <summary>Server: what CentCom made of the last shipment.</summary>
         public string ServerMessage { get; private set; } = FirstMessage;
 
+        /// <summary>Server: the orders it has on its way to the station, or brought there this time.</summary>
+        public IReadOnlyList<CargoOrder> ServerBrings { get; private set; } = System.Array.Empty<CargoOrder>();
+
         /// <summary>Server: the shuttle's grid, once it was called.</summary>
         public ShuttleGrid ServerGrid => _shuttle?.Grid;
 
@@ -208,6 +211,7 @@ namespace SS3D.Systems.Cargo.Shuttle
                     break;
                 case CargoShuttlePlace.ToCentCom:
                     // It was clear when it was sent, and its hatch stood open since. Whoever got on rides along.
+                    ServerBrings = System.Array.Empty<CargoOrder>();
                     _shuttle.ShutHatch();
                     _freight.Look();
                     _returnedContraband = _freight.HasContraband;
@@ -227,6 +231,7 @@ namespace SS3D.Systems.Cargo.Shuttle
             CargoLedger ledger = CargoLedger.Shared;
             CargoDispatch dispatch = ledger.Ship(RoundSeconds, Mathf.CeilToInt(_clock.SecondsLeft), _loader.Room);
             CargoCustomer.TellOf(dispatch);
+            ServerBrings = dispatch.Shipped;
             _loader.Add(dispatch.Shipped, ledger.Rules);
         }
 
@@ -237,7 +242,7 @@ namespace SS3D.Systems.Cargo.Shuttle
             _returnedContraband |= _freight.HasContraband;
             _freight.ServerReturnContraband(SubSystems.Get<TileSubSystem>(), _dock, creaturesOnly: false);
             int now = RoundSeconds;
-            ExportMarket.Shared.Sync(SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.RoundId : 0, now);
+            ExportMarket.Shared.Sync(SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.RoundId : 0, now, _exports.Rows);
             List<string> lines = new();
             if (_returnedContraband)
             {
@@ -388,6 +393,7 @@ namespace SS3D.Systems.Cargo.Shuttle
             _returnedContraband = false;
             _clock.Reset();
             ServerMessage = FirstMessage;
+            ServerBrings = System.Array.Empty<CargoOrder>();
             ServerRevision++;
         }
     }

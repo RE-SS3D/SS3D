@@ -1,21 +1,24 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SS3D.Systems.Cargo
 {
-    /// <summary>A deliberate mistake on a packing slip, for the person receiving the crate to catch.</summary>
+    /// <summary>The deliberate mistakes on a packing slip, for the person receiving the crate to catch. One can have several.</summary>
+    [Flags]
     public enum ManifestError : byte
     {
         None = 0,
 
-        /// <summary>The slip lists an item that was never packed.</summary>
-        MissingItem = 1,
+        /// <summary>The slip names another station as the destination.</summary>
+        WrongStation = 1 << 0,
 
-        /// <summary>The slip names a different pack than the crate's label.</summary>
-        WrongPack = 2,
+        /// <summary>The slip leaves out things that are in the crate.</summary>
+        Unlisted = 1 << 1,
 
-        /// <summary>The slip names a different orderer than the crate's label.</summary>
-        WrongOrderer = 3,
+        /// <summary>The slip lists things that were never packed.</summary>
+        MissingItem = 1 << 2,
     }
 
     public enum PaperworkOutcome : byte
@@ -53,20 +56,11 @@ namespace SS3D.Systems.Cargo
     /// </summary>
     public static class PackingSlipAudit
     {
-        /// <summary>The share of slips that come with a mistake. Tests may set it (0 for a correct slip, 1 for a wrong one).</summary>
+        /// <summary>How often each kind of mistake is made. Tests may set it (0 for a correct slip, 1 for a wrong one).</summary>
         public static float ErrorChance = 1f / 20f;
 
-        /// <summary>Pack names a wrong slip might carry instead of the real one.</summary>
-        public static readonly string[] DecoyPacks =
-        {
-            "Party supplies", "Bureaucracy pack", "Spare toolbelts", "Emergency mops", "Assorted hats", "Novelty bike horns",
-        };
-
-        /// <summary>Names a wrong slip might carry instead of the orderer's.</summary>
-        public static readonly string[] DecoyNames =
-        {
-            "J. Spessman", "R. Tolley", "M. Kowalski", "A. Nanotrasen", "D. Greytide", "S. Cargonia",
-        };
+        /// <summary>/tg/ <c>STATION_RENAME_TIME_LIMIT</c>: the station's name is always right this far into the round.</summary>
+        private const int SureOfNameSeconds = 300;
 
         // /tg/ exports/manifest.dm: shares of the order's price, and the most each comes to.
         private const float RewardShare = 0.12f;
@@ -111,13 +105,54 @@ namespace SS3D.Systems.Cargo
             return new PaperworkVerdict(PaperworkOutcome.Good, wrong ? Refund(cost) : Reward(cost), $"Good stamp job: {what}.");
         }
 
-        public static string Describe(ManifestError error) => error switch
+        /// <summary>
+        /// Rolls the mistakes of a new slip as /tg/ does (<c>order.dm</c>): each kind by itself, but never things left off the slip and
+        /// things left out of the crate at once, which could be the same things.
+        /// </summary>
+        /// <param name="canMisname">The station's name can be wrong.</param>
+        /// <param name="canUnlist">Things can be left off the slip.</param>
+        /// <param name="canLose">Things can be left out of the crate.</param>
+        /// <param name="chance">Whether something that happens this often happens now.</param>
+        public static ManifestError Roll(bool canMisname, bool canUnlist, bool canLose, Func<float, bool> chance)
         {
-            ManifestError.MissingItem => "an item was missing",
-            ManifestError.WrongPack => "it named the wrong pack",
-            ManifestError.WrongOrderer => "it named the wrong orderer",
-            _ => "no error",
-        };
+            ManifestError error = chance(ErrorChance) && canMisname ? ManifestError.WrongStation : ManifestError.None;
+            if (chance(ErrorChance))
+            {
+                return canUnlist ? error | ManifestError.Unlisted : error;
+            }
+
+            return chance(ErrorChance) && canLose ? error | ManifestError.MissingItem : error;
+        }
+
+        /// <summary>Whether the round is old enough for a slip to get the station's name wrong.</summary>
+        public static bool CanMisname(int roundSeconds) => roundSeconds > SureOfNameSeconds;
+
+        /// <summary>How many of <paramref name="packed"/> things are never packed: a tenth, and at least one.</summary>
+        public static int Lost(int packed) => Mathf.Min(packed, Mathf.Max(1, Mathf.FloorToInt(packed * 0.1f)));
+
+        /// <summary>The most that can be left off the slip of <paramref name="packed"/> things: half of them, and at least one.</summary>
+        public static int MostUnlisted(int packed) => Mathf.Max(1, packed / 2);
+
+        public static string Describe(ManifestError error)
+        {
+            List<string> mistakes = new();
+            if ((error & ManifestError.WrongStation) != 0)
+            {
+                mistakes.Add("it was for another station");
+            }
+
+            if ((error & ManifestError.Unlisted) != 0)
+            {
+                mistakes.Add("it left things out");
+            }
+
+            if ((error & ManifestError.MissingItem) != 0)
+            {
+                mistakes.Add("something was missing");
+            }
+
+            return mistakes.Count > 0 ? string.Join(" and ", mistakes) : "no error";
+        }
 
         private static int Share(int cost, float share, int most) => Mathf.Min(most, Mathf.RoundToInt(cost * share));
     }

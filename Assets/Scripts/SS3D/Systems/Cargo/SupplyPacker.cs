@@ -16,49 +16,81 @@ namespace SS3D.Systems.Cargo
     {
         private const float OverflowDistance = 0.9f;
 
-        /// <summary>
-        /// Whether this shipment's slip is wrong, and how (<see cref="PackingSlipAudit"/>). A mistake only it can make: a missing item
-        /// needs contents, a wrong name needs an orderer, and goodies always come as listed, as in /tg/.
-        /// </summary>
-        public static ManifestError RollError(SupplyPack pack, string orderedBy)
+        /// <summary>What goes in this crate of <paramref name="pack"/>: its contents, or some of them at random (<see cref="SupplyPack.Picks"/>).</summary>
+        public static List<ObjectAssetReference> Draw(SupplyPack pack)
         {
-            if (Random.value >= PackingSlipAudit.ErrorChance)
+            if (pack.Picks == 0 || pack.Contents.Count == 0)
             {
-                return ManifestError.None;
+                return new List<ObjectAssetReference>(pack.Contents);
             }
 
-            List<ManifestError> possible = new();
-            if (!pack.IsGoody)
+            List<ObjectAssetReference> drawn = new();
+            for (int i = 0; i < pack.Picks; i++)
             {
-                possible.Add(ManifestError.WrongPack);
-                if (pack.Contents.Count > 0)
-                {
-                    possible.Add(ManifestError.MissingItem);
-                }
+                drawn.Add(pack.Contents[Random.Range(0, pack.Contents.Count)]);
             }
 
-            if (!string.IsNullOrEmpty(orderedBy))
-            {
-                possible.Add(ManifestError.WrongOrderer);
-            }
-
-            return possible.Count > 0 ? possible[Random.Range(0, possible.Count)] : ManifestError.None;
+            return drawn;
         }
 
         /// <summary>
-        /// Puts the contents in <paramref name="storage"/>, all but one of them for <see cref="ManifestError.MissingItem"/>. What it
-        /// cannot take is set down beside <paramref name="holder"/> rather than lost.
+        /// Whether this shipment's slip is wrong, and how (<see cref="PackingSlipAudit"/>). What is in a locked crate or a case is
+        /// always as listed, and nothing is missing from a wooden crate, as in /tg/.
         /// </summary>
-        public static void Fill(ItemSubSystem items, SupplyPack pack, AttachedContainer storage, Transform holder, ManifestError error)
+        public static ManifestError RollError(SupplyPack pack, int packed, bool isLocked)
         {
-            int skipped = error == ManifestError.MissingItem ? Random.Range(0, pack.Contents.Count) : -1;
-            int overflow = 0;
-            for (int i = 0; i < pack.Contents.Count; i++)
+            int seconds = SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.CurrentTimerSeconds : 0;
+            bool canDiffer = !isLocked && packed > 0;
+            return PackingSlipAudit.Roll(PackingSlipAudit.CanMisname(seconds), canDiffer,
+                canDiffer && !SupplyCrateStyles.NeedsCrowbar(pack.CrateStyle), share => Random.value < share);
+        }
+
+        /// <summary>
+        /// Puts <paramref name="contents"/> in <paramref name="storage"/>, all but a few for <see cref="ManifestError.MissingItem"/>.
+        /// When it is full they go in the toolboxes and the like already in it, and what they cannot take is set down beside
+        /// <paramref name="holder"/> rather than lost. Furniture goes in <paramref name="furniture"/>, which the crate keeps.
+        /// </summary>
+        public static void Fill(ItemSubSystem items, SupplyPack pack, List<ObjectAssetReference> contents, AttachedContainer storage,
+            Transform holder, ManifestError error, List<ObjectAssetReference> furniture = null)
+        {
+            List<ObjectAssetReference> packed = new(contents);
+            for (int lost = (error & ManifestError.MissingItem) != 0 ? PackingSlipAudit.Lost(packed.Count) : 0; lost > 0; lost--)
             {
-                ObjectAssetReference reference = pack.Contents[i];
-                if (reference == null || string.IsNullOrEmpty(reference.Id) || i == skipped
-                    || SupplyCrateSpawner.ServerStandBeside(reference, holder.position)
-                    || (storage != null && items.SpawnItemInContainer(reference.Id, storage) != null))
+                packed.RemoveAt(Random.Range(0, packed.Count));
+            }
+
+            List<AttachedContainer> places = new();
+            if (storage != null)
+            {
+                places.Add(storage);
+            }
+
+            int overflow = 0;
+            string lastId = null;
+            Item last = null;
+            foreach (ObjectAssetReference reference in packed)
+            {
+                if (reference == null || string.IsNullOrEmpty(reference.Id))
+                {
+                    continue;
+                }
+
+                if (furniture != null && SupplyCrateSpawner.IsFurniture(reference))
+                {
+                    furniture.Add(reference);
+                    continue;
+                }
+
+                // Fifty planks are one stack, not fifty planks spawned and merged.
+                if (reference.Id == lastId && last.InitialStackCount == 1 && ItemStackRules.CanMerge(last.StackCount, 1, last.MaxStackSize))
+                {
+                    last.SetStackCount(last.StackCount + 1);
+                    continue;
+                }
+
+                last = Pack(items, reference.Id, places);
+                lastId = last != null ? reference.Id : null;
+                if (last != null)
                 {
                     continue;
                 }
@@ -75,11 +107,11 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>
-        /// A packing slip in <paramref name="place"/>, printed with the order, what it ships in and what's in it (or, now and then,
+        /// A packing slip in <paramref name="place"/>, printed with the order, where it goes and what's in it (or, now and then,
         /// with a mistake). Stamped and sent back on the cargo shuttle, it's graded (<see cref="PackingSlipReceipts"/>).
         /// </summary>
         public static void AddSlip(ItemSubSystem items, string sheet, AttachedContainer place, Transform holder, SupplyPack pack,
-            CrateShipment shipment, ManifestError error, string container)
+            List<ObjectAssetReference> contents, CrateShipment shipment, ManifestError error)
         {
             Item slip = place != null ? items.SpawnItemInContainer(sheet, place) : null;
             if (slip == null)
@@ -93,20 +125,24 @@ namespace SS3D.Systems.Cargo
                 return;
             }
 
-            string orderedBy = shipment.OrderedBy.Trim();
+            List<KeyValuePair<string, int>> lines = SupplyManifest.Count(contents, pack.Creature);
+            if ((error & ManifestError.Unlisted) != 0)
+            {
+                LeaveOut(lines, Random.Range(1, PackingSlipAudit.MostUnlisted(contents.Count) + 1));
+            }
+
             PackingSlipData data = new()
             {
                 OrderId = shipment.OrderId,
                 OrderNumbers = shipment.OrderNumbers,
-                PackName = error == ManifestError.WrongPack ? Decoy(PackingSlipAudit.DecoyPacks, pack.Name) : pack.Name,
+                PackName = pack.Name,
                 Cost = shipment.Price > 0 ? shipment.Price : pack.Cost,
-                OrderedBy = error == ManifestError.WrongOrderer ? Decoy(PackingSlipAudit.DecoyNames, orderedBy) : orderedBy,
+                OrderedBy = shipment.OrderedBy.Trim(),
                 PaidBy = shipment.ChargedTo != Department.None ? DepartmentDisplay.GetName(shipment.ChargedTo) : string.Empty,
                 ApprovedBy = shipment.ApprovedBy,
-                Crate = container,
-                Secure = shipment.IsSecure(pack),
+                Destination = (error & ManifestError.WrongStation) != 0 ? StationNames.Other() : StationNames.Current,
                 ShippedAtSeconds = SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.CurrentTimerSeconds : 0,
-                Lines = SupplyManifest.Count(pack),
+                Lines = lines,
             };
             canvas.ServerPrint(0, PackingSlip.Build(data, PaperSettings.Get().PrintFont));
             // A quick stamp (a click with a stamp) lands in the slip's box.
@@ -142,10 +178,43 @@ namespace SS3D.Systems.Cargo
             }
         }
 
-        private static string Decoy(string[] decoys, string real)
+        /// <summary>In the first of <paramref name="places"/> that takes it; what can hold things itself is another place from then on. Null when none does.</summary>
+        private static Item Pack(ItemSubSystem items, string id, List<AttachedContainer> places)
         {
-            string decoy = decoys[Random.Range(0, decoys.Length)];
-            return decoy == real ? decoys[(System.Array.IndexOf(decoys, decoy) + 1) % decoys.Length] : decoy;
+            foreach (AttachedContainer place in places)
+            {
+                Item item = items.SpawnItemInContainer(id, place);
+                if (item == null)
+                {
+                    continue;
+                }
+
+                if (item.TryGetComponent(out AttachedContainer inside))
+                {
+                    places.Add(inside);
+                }
+
+                return item;
+            }
+
+            return null;
+        }
+
+        private static void LeaveOut(List<KeyValuePair<string, int>> lines, int amount)
+        {
+            for (; amount > 0 && lines.Count > 0; amount--)
+            {
+                int i = Random.Range(0, lines.Count);
+                (string name, int count) = lines[i];
+                if (count > 1)
+                {
+                    lines[i] = new KeyValuePair<string, int>(name, count - 1);
+                }
+                else
+                {
+                    lines.RemoveAt(i);
+                }
+            }
         }
     }
 }

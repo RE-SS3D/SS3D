@@ -25,6 +25,15 @@ namespace SS3D.Systems.Cargo
         public Department Department =>
             Account != null && Account.PayDepartment != Department.Cargo ? Account.PayDepartment : Department.None;
 
+        /// <summary>
+        /// A head of staff (/tg/ <c>ACCESS_BUDGET</c>), who spends their own department's budget and decides what others ask for from
+        /// any computer.
+        /// </summary>
+        public bool IsHead => Account != null && Access.HasAll(new AccessMask(AccessLevel.Command));
+
+        /// <summary>Whether <paramref name="pack"/> is for sale to them away from the ordering console, which sells everything.</summary>
+        public bool MayOrder(SupplyPack pack) => Access.HasAll(new AccessMask(pack.BuyAccess));
+
         public static CargoCustomer Of(CrewRecordId record)
         {
             AccessMask access = SubSystems.TryGet(out IdAccessSubSystem ids) && ids.TryGetRecord(record, out CrewRecord crew)

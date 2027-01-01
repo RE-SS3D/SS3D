@@ -36,7 +36,7 @@ Devices that run apps ([pda.md](../../design/pda.md) §2–4): the PDA and the s
 | Screen | `ComputerTouch`, `ComputerHome`: a tap ring, a short wait, lists pulled | `ComputerMouse`, `ComputerDesktop`: a click sound, icons picked and then opened, scrollbars |
 | Who works it | whoever holds or wears it | the first to open it; the rest watch in the machines' VIEW ONLY mode (`ServerSetViewOnly`), and the next in line takes over (`TurnQueue`) |
 
-**An app's page is the same on both**, in smaller type on a computer. Settings, Notes, Messaging, the Hub and the Crew manifest have a desktop layout too, in `Views/<Name>View.Computer.cs`, made of `ComputerProgramParts` (tabs, tables, a status line) and `ComputerMenu`.
+**An app's page is the same on both**, in smaller type on a computer. Settings, Notes, Messaging, the Hub, the Crew manifest and Supply have a desktop layout too, in `Views/<Name>View.Computer.cs`, made of `ComputerProgramParts` (tabs, tables, a status line) and `ComputerMenu`.
 
 **Data disks** are items with a `DataDisk`: a `ComputerStorage` of their own that only the server knows. The Hub copies apps to and from the one in the slot, asking for neither a card nor a signal.
 
@@ -87,7 +87,8 @@ Devices that run apps ([pda.md](../../design/pda.md) §2–4): the PDA and the s
 - **Losing the network:** `StationNetwork.HasSignalAt` is the one place that decides.
 - **Another item with a screen:** implement `IItemScreen`, and its slot in the HUD gets the open button.
 - **A desktop layout for an app:** `if (OnComputer)` in its `Draw`, and the layout in `<Name>View.Computer.cs`. Without one it works as it is.
-- **A computer that opens on an app:** call `ComputerDevice.ServerDedicate` (`ComputerDedication.cs`) with the app's id: it installs it and sets `StartApp`, so it comes up each time the computer is turned on. `DepartmentConsole` and `BountyTerminal` ([cargo](cargo.md)) do.
+- **A computer that opens on an app:** call `ComputerDevice.ServerDedicate` (`ComputerDedication.cs`) with the app's id: it installs it and sets `StartApp`, so it comes up each time the computer is turned on. `DepartmentConsole`, `BountyTerminal` and `CargoConsole` ([cargo](cargo.md)) do.
+- **A page that changes in place:** build it once in `Draw`, put each part that changes in a `ComputerPane`, and have `Refresh` call `Show` on each with what it shows now; it is filled again only when that differs. Lists keep their place and fields their text. For a clock use `ComputerParts.Clock` with `Left(seconds)`, so the server half needn't send one every second.
 - **An app for a job:** add it to *Job Apps* on that job's PDA prefab. **A disk with apps:** a variant of the disk items with other *Apps*.
 - **Another kind of device:** a controller from `ComputerInterfaceBehaviour` that says who may use it.
 - **Something else for the pen slot:** put the `Traits/Identification/PDAPen.asset` trait in the item's starting traits. It must be Tiny.

@@ -134,9 +134,6 @@ namespace SS3D.Editor
             StyleSheet healthScannerStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.HealthScannerTemplateStyle, missing);
             StyleSheet[] healthScannerComponents = LoadStyleSheets(MachineUiAssetPaths.HealthScannerComponentStyles, missing);
 
-            VisualTreeAsset cargoConsoleTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.CargoConsoleTemplate, missing);
-            StyleSheet cargoConsoleStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.CargoConsoleTemplateStyle, missing);
-            StyleSheet[] cargoConsoleComponents = LoadStyleSheets(MachineUiAssetPaths.CargoConsoleComponentStyles, missing);
 
             VisualTreeAsset wirePanelTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.WirePanelTemplate, missing);
             StyleSheet wirePanelStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.WirePanelTemplateStyle, missing);
@@ -229,9 +226,6 @@ namespace SS3D.Editor
                 healthScannerTemplate,
                 healthScannerStyle,
                 healthScannerComponents,
-                cargoConsoleTemplate,
-                cargoConsoleStyle,
-                cargoConsoleComponents,
                 wirePanelTemplate,
                 wirePanelStyle,
                 handLabelerTemplate,

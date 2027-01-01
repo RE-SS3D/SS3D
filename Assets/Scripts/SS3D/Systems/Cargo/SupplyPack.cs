@@ -53,11 +53,16 @@ namespace SS3D.Systems.Cargo
         private List<ObjectAssetReference> _contents = new();
 
         [SerializeField]
+        [Min(0)]
+        [Tooltip("How many are picked from the items at random, the same one more than once too. 0: every item is packed.")]
+        private int _picks;
+
+        [SerializeField]
         [Tooltip("A creature delivered beside the crate, by its NPC catalog id: a MULEbot. Empty for none.")]
         private string _creature;
 
         [SerializeField]
-        [Tooltip("Access bits. 0: no department opens it. Otherwise an ID with this access opens the crate's lock, as well as the orderer's.")]
+        [Tooltip("Access bits. 0: the pack asks for none. Otherwise only an ID with this access opens the crate's lock, whoever ordered it.")]
         private ulong _lockAccessBits; // a ulong: Unity can't save a ulong-backed enum
 
         [SerializeField]
@@ -77,7 +82,7 @@ namespace SS3D.Systems.Cargo
         private SupplyCrateStyle _crateStyle = SupplyCrateStyle.Plain;
 
         [SerializeField]
-        [Tooltip("Ships with the ID lock topper: it opens for the orderer's ID or one with the lock access. "
+        [Tooltip("Ships with the ID lock topper, which answers to the lock access. "
             + "Always on with a lock access, and for the Personal, Plasma, Security and Weapons styles.")]
         private bool _secure;
 
@@ -94,7 +99,11 @@ namespace SS3D.Systems.Cargo
 
         public string Description => _description;
 
+        /// <summary>What is packed, or with <see cref="Picks"/> what it is picked from.</summary>
         public IReadOnlyList<ObjectAssetReference> Contents => _contents;
+
+        /// <summary>How many of <see cref="Contents"/> are packed, picked at random for each crate; 0 for all of them.</summary>
+        public int Picks => _picks;
 
         /// <summary>The <see cref="SS3D.Systems.Npc.NpcCatalog"/> id of what is delivered beside the crate, alive; empty for nothing.</summary>
         public string Creature => _creature ?? string.Empty;
@@ -119,7 +128,7 @@ namespace SS3D.Systems.Cargo
             IEnumerable<ObjectAssetReference> contents, AccessLevel lockAccess = AccessLevel.None, string description = null,
             SupplyCrateStyle crateStyle = SupplyCrateStyle.Plain, bool secure = false,
             Department department = Department.None, string creature = null, bool goody = false,
-            AccessLevel buyAccess = AccessLevel.None, CouponRarity coupons = CouponRarity.None)
+            AccessLevel buyAccess = AccessLevel.None, CouponRarity coupons = CouponRarity.None, int picks = 0)
         {
             return new SupplyPack
             {
@@ -137,6 +146,7 @@ namespace SS3D.Systems.Cargo
                 _goody = goody,
                 _buyAccessBits = (ulong)buyAccess,
                 _coupons = coupons,
+                _picks = picks,
             };
         }
 

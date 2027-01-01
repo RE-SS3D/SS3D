@@ -51,6 +51,15 @@ namespace SS3D.Systems.Cargo
                 }
             }
 
+            if (thing.TryGetComponent(out SupplyCrate crate))
+            {
+                foreach (ObjectAssetReference piece in crate.Furniture)
+                {
+                    report.HadContents = true;
+                    SellPacked(piece, thing, catalog, market, report, tag);
+                }
+            }
+
             if (thing.TryGetComponent(out BountyCube cube) && cube.Value > 0)
             {
                 // It says itself what it pays and to whom, whatever barcode it is wrapped in.
@@ -65,22 +74,38 @@ namespace SS3D.Systems.Cargo
 
             foreach (ExportRow row in catalog.Rows)
             {
-                if (!TryPrice(thing, row, out float price, out int amount))
+                if (TryPrice(thing, row, out float price, out int amount) && TrySell(thing, row, price, amount, market, report, tag))
                 {
-                    continue;
+                    return;
                 }
-
-                int credits = Mathf.CeilToInt((price * amount * market.ShareOf(row)) - Hair);
-                if (credits <= 0)
-                {
-                    continue;
-                }
-
-                market.Sold(row, amount);
-                int cut = tag != null ? Mathf.RoundToInt(credits * tag.SaleCut) : 0;
-                report.Add(thing, row, amount, credits, tag?.SalePayee ?? 0, cut);
-                return;
             }
+        }
+
+        /// <summary>A machine or full tank still packed in <paramref name="crate"/> sells as it would standing beside it.</summary>
+        private static void SellPacked(ObjectAssetReference piece, GameObject crate, ExportCatalog catalog, ExportMarket market, ExportReport report, ISaleTagged tag)
+        {
+            foreach (ExportRow row in catalog.Rows)
+            {
+                if (row.Measure != ExportMeasure.Food && row.Lists(piece.Id)
+                    && TrySell(crate, row, row.Price + row.ContentsPrice, 1, market, report, tag))
+                {
+                    return;
+                }
+            }
+        }
+
+        private static bool TrySell(GameObject thing, ExportRow row, float price, int amount, ExportMarket market, ExportReport report, ISaleTagged tag)
+        {
+            int credits = Mathf.CeilToInt((price * amount * market.ShareOf(row) * market.TimesOf(row)) - Hair);
+            if (credits <= 0)
+            {
+                return false;
+            }
+
+            market.Sold(row, amount);
+            int cut = tag != null ? Mathf.RoundToInt(credits * tag.SaleCut) : 0;
+            report.Add(thing, row, amount, credits, tag?.SalePayee ?? 0, cut);
+            return true;
         }
 
         /// <summary>What one of it costs under <paramref name="row"/>, and how many it counts for. False when the row isn't for it.</summary>

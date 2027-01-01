@@ -138,36 +138,6 @@ namespace SS3D.UI.MachineInterface
             public const byte Buy = 0;
         }
 
-        public static class Cargo
-        {
-            /// <summary>Order the supply pack at this catalog index for Cargo to pay (cargo.md §2), with how many and why.</summary>
-            public const byte Order = 0;
-
-            /// <summary>Approve the pending order with this id; the server checks the actor's ID (§3).</summary>
-            public const byte Approve = 1;
-
-            /// <summary>Deny the pending order with this id.</summary>
-            public const byte Deny = 2;
-
-            /// <summary>Ask for the pack at this catalog index for the asker's department to pay, with how many and why (§3).</summary>
-            public const byte OrderForDepartment = 4;
-
-            /// <summary>Buy the pack at this catalog index with the buyer's own money (economy.md §6), with how many.</summary>
-            public const byte Buy = 5;
-
-            /// <summary>Have as many as the text says of what this order is for in the cart; 0 takes them all out. The server checks the actor's ID.</summary>
-            public const byte SetAmount = 6;
-
-            /// <summary>Take everything out of the cart but what departments ordered.</summary>
-            public const byte ClearCart = 7;
-
-            /// <summary>Call the cargo shuttle, or send it to CentCom when it is at the dock; the server checks the actor's ID (§2).</summary>
-            public const byte SendShuttle = 8;
-
-            /// <summary>Deny every pending order.</summary>
-            public const byte DenyAll = 9;
-        }
-
         /// <summary>The communications console; the server checks the actor's ID for both (round-end.md §3).</summary>
         public static class Comms
         {

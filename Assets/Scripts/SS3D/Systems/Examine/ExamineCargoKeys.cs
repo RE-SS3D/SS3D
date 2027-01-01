@@ -22,14 +22,14 @@ namespace SS3D.Systems.Examine
         public const string LockedFallback = "<k=danger>Locked</k>: opens for {0} access.";
         public const string LockedOrderer = "examine.cargo.crate_locked_orderer";
         public const string LockedOrdererFallback = "<k=danger>Locked</k>: opens for {0}'s ID.";
-        public const string LockedBoth = "examine.cargo.crate_locked_both";
-        public const string LockedBothFallback = "<k=danger>Locked</k>: opens for {0}'s ID or {1} access.";
         public const string LockedAnyId = "examine.cargo.crate_locked_any";
         public const string LockedAnyIdFallback = "<k=danger>Locked</k>: any ID opens it.";
         public const string Unlocked = "examine.cargo.crate_unlocked";
         public const string UnlockedFallback = "<k=good>Unlocked</k>.";
         public const string Open = "examine.cargo.crate_open";
         public const string OpenFallback = "<k=good>Open</k>.";
+        public const string Blocked = "examine.cargo.crate_blocked";
+        public const string BlockedFallback = "<k=warn>Something big is still inside</k>: clear the floor around it, then close and reopen it.";
         public const string Delivery = "examine.cargo.crate_delivery";
         public const string DeliveryFallback = "An electronic delivery lock prevents this from opening until it reaches its destination, <k=warn>{0}</k>.";
         public const string DeliverySale = "examine.cargo.crate_delivery_sale";
@@ -113,8 +113,8 @@ namespace SS3D.Systems.Examine
                 (CopierTray, CopierTrayFallback), (CopierPaper, CopierPaperFallback), (TonerLevel, TonerLevelFallback),
                 (Description, DescriptionFallback), (PackOrderer, PackOrdererFallback), (Pack, PackFallback), (Sealed, SealedFallback),
                 (Closed, ClosedFallback), (Locked, LockedFallback), (LockedOrderer, LockedOrdererFallback),
-                (LockedBoth, LockedBothFallback), (LockedAnyId, LockedAnyIdFallback), (Unlocked, UnlockedFallback),
-                (Open, OpenFallback),
+                (LockedAnyId, LockedAnyIdFallback), (Unlocked, UnlockedFallback),
+                (Open, OpenFallback), (Blocked, BlockedFallback),
             };
             (string, string)[] all = new (string, string)[lines.Length + Styles.Length];
             lines.CopyTo(all, 0);

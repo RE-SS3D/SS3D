@@ -422,7 +422,7 @@ MonoBehaviour:
   - _id: taser
     _name: tasers
     _measure: 0
-    _price: 200
+    _price: 100
     _contentsPrice: 0
     _drop: 0.05
     _recoverySeconds: 600

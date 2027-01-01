@@ -13,6 +13,11 @@
     --pda-type-boot: 15px;
     --pda-clear: rgba(0, 0, 0, 0);
     --pda-outline: rgb(0, 0, 0);
+    --pda-type-sheet: 27px;
+    --pda-sheet: rgb(228, 223, 207);
+    --pda-sheet-ink: rgb(40, 38, 31);
+    --pda-sheet-dim: rgb(106, 101, 86);
+    --pda-sheet-stamp: rgb(163, 38, 28);
 }
 
 /* A computer's, whose mouse can pick out smaller things. */
@@ -39,6 +44,7 @@
     --pda-icon: rgb(255, 255, 255);
     --pda-field: rgb(13, 17, 26);
     --pda-danger: rgb(255, 92, 80);
+    --pda-ok: rgb(111, 211, 154);
     --pda-label: rgb(222, 230, 238);
     --pda-label-touched: rgb(17, 23, 34);
     --pda-border: rgb(72, 98, 136);
@@ -66,6 +72,7 @@
     --pda-icon: rgb(255, 255, 255);
     --pda-field: rgb(15, 15, 16);
     --pda-danger: rgb(255, 92, 80);
+    --pda-ok: rgb(143, 208, 164);
     --pda-label: rgb(232, 232, 234);
     --pda-label-touched: rgb(20, 20, 22);
     --pda-border: rgb(105, 106, 109);
@@ -93,6 +100,7 @@
     --pda-icon: rgb(255, 255, 255);
     --pda-field: rgb(255, 255, 255);
     --pda-danger: rgb(176, 0, 0);
+    --pda-ok: rgb(0, 96, 42);
     --pda-label: rgb(255, 255, 255);
     --pda-label-touched: rgb(192, 192, 192);
     --pda-border: rgb(96, 96, 160);
@@ -120,6 +128,7 @@
     --pda-icon: rgb(41, 232, 124);
     --pda-field: rgb(6, 13, 8);
     --pda-danger: rgb(255, 92, 80);
+    --pda-ok: rgb(41, 232, 124);
     --pda-label: rgb(190, 255, 215);
     --pda-label-touched: rgb(8, 17, 11);
     --pda-border: rgb(24, 124, 68);
