@@ -22,7 +22,7 @@
 | **The story of a round**: Traitors and operatives, arrests, disasters, and an evacuation that ends it | ✅✅✅✅✅🟡🟡⬜⬜⬜ |
 
 Each bar shows how much of what players should be able to do already works: ✅ works · 🟡 partly · ⬜ not yet.
-Behind the scenes: Playing together, 3 of 8 done, 4 partial.
+Behind the scenes: Playing together, 3 of 8 done, 5 partial.
 
 **[Read the roadmap →](ROADMAP.md)**, with every goal piece by piece and how far each job is.
 <!-- roadmap:end -->
