@@ -30,6 +30,9 @@ namespace SS3D.Systems.Inventory.Containers
 
         private OfferItemInteraction _offer;
 
+        /// <summary>It holds something out to someone, so its arm is taken; the other one is not.</summary>
+        public bool IsOffering => _offeredTo.Value != null && !IsEmpty();
+
         private Hands Body => HandsController != null ? HandsController : GetComponentInParent<Hands>();
 
         /// <summary>The hand of <paramref name="giver"/> that holds something out to <paramref name="taker"/>, or null.</summary>

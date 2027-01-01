@@ -138,6 +138,12 @@ namespace SS3D.Systems.Entities.Humanoid
         public HandSide Side => _side;
 
         /// <summary>
+        /// This has that side's arm. A point has both while it lasts, which is not long. Something held out (<see cref="HoldOut"/>)
+        /// stays out for as long as nobody takes it, so it has only its own, and the other is free to wave or aim a light.
+        /// </summary>
+        public bool Takes(HandSide side) => IsPointing && (!_heldOut || side == _side);
+
+        /// <summary>
         /// The body cannot point now: it is down, or something else has the arm (a reach, a swing or a throw, a drop's aim, a
         /// drag). Pointing that is blocked draws nothing, and the owner's <c>PointAim</c> ends it.
         /// </summary>

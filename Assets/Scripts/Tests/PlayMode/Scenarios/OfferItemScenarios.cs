@@ -8,22 +8,29 @@ using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Combat.Interactions;
+using SS3D.Systems.Comms;
+using SS3D.Systems.Comms.Emotes;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
+using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Inventory.Items.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
     // Guards: a click with an item (a part-empty gun too) on someone, on their feet or the floor, holds it out to them and nobody
-    // else; clicking again, going to Harm or walking off ends it; and someone offering has the item taken from their hand by an
-    // empty one, a stack into the one the other hand holds (inventory-storage.md §9) · Not cheaper because: both verbs come off the
-    // hand through the live interaction pipeline, and the offer ends on the two bodies' own hands and places
+    // else; clicking again, going to Harm or walking off ends it; the other arm still waves and aims its flashlight; and someone
+    // offering has the item taken from their hand by an empty one, a stack into the one the other hand holds (inventory-storage.md
+    // §9) · Not cheaper because: both verbs come off the hand through the live interaction pipeline, the offer ends on the two
+    // bodies' own hands and places, and the gestures share the live body's arms
     [Category(TestCategories.Scenarios)]
     public class OfferItemScenarios : ScenarioFixture
     {
@@ -67,6 +74,64 @@ namespace SS3D.Tests
             Teleport(Body, Body.transform.position - (Body.transform.forward * (OfferRules.FarthestApart + 0.5f)));
             yield return WaitFor(() => !Hand.IsOfferedTo(taker.NetworkObject), "it ends once they are too far apart");
             Assert.AreSame(gun, Hand.ItemInHand, "and the item never left the hand");
+        }
+
+        // Both hands full and the offering one selected: the arm the server would pick for the wave is the one that is taken.
+        [UnityTest]
+        public IEnumerator WhileAnItemIsHeldOut_TheOtherArmWaves()
+        {
+            yield return HoldOutAWrench();
+            Body.GetComponent<LocalSpeechEmitter>().CmdEmote(EmoteId.Wave);
+            HumanoidEmoteGesture wave = null;
+            yield return WaitFor(() => Body.TryGetComponent(out wave) && wave.ArmWeight > 0.95f, "an arm waves");
+            Assert.AreEqual(Free.Side, wave.Side, "the free one");
+            Assert.IsTrue(IsWrenchOut, "and the wrench stays out");
+        }
+
+        [UnityTest]
+        public IEnumerator WhileAnItemIsHeldOut_TheFlashlightInTheOtherHand_FollowsTheCursor()
+        {
+            yield return HoldOutAWrench();
+            HumanoidLightAim aim = Body.GetComponent<HumanoidLightAim>();
+            Assert.AreEqual(0f, aim.Weight, "nobody looks anywhere yet");
+            InputSettings.BackgroundBehavior background = InputSystem.settings.backgroundBehavior;
+            InputSettings.EditorInputBehaviorInPlayMode editor = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Mouse mouse = InputSystem.AddDevice<Mouse>("OfferItemScenarioMouse");
+            try
+            {
+                float bearing = 0f;
+                void look(bool held)
+                {
+                    Vector3 spot = Body.transform.position + (Quaternion.Euler(0f, bearing, 0f) * Body.transform.forward * 1.5f);
+                    MouseState state = new() { position = Camera.main.WorldToScreenPoint(spot) };
+                    InputSystem.QueueStateEvent(mouse, state.WithButton(MouseButton.Right, held));
+                    mouse.MakeCurrent();
+                }
+
+                // A press over a panel is the panel's, and the small screen of a batch run may have one over any part of the floor.
+                yield return WaitFor(() =>
+                {
+                    bearing += 15f;
+                    look(false);
+                    InputSystem.Update();
+                    return !InputInterface.IsPointerOverInterface();
+                }, "there is floor round the body with no panel over it");
+                yield return WaitFor(() =>
+                {
+                    look(true);
+                    return aim.Weight > 0.9f;
+                }, "the flashlight turns to the cursor");
+                Assert.IsTrue(aim.Target.transform.IsChildOf(Free.ItemInHand.transform), "the one in the free hand");
+                Assert.IsTrue(IsWrenchOut, "and the wrench stays out");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(mouse);
+                InputSystem.settings.backgroundBehavior = background;
+                InputSystem.settings.editorInputBehaviorInPlayMode = editor;
+            }
         }
 
         [UnityTest]
@@ -157,10 +222,12 @@ namespace SS3D.Tests
                 Teleport(other, other.transform.position + Vector3.ProjectOnPlane(middle - bone.position, Vector3.up));
                 yield return Hold(0.5f);
                 Vector3 at = bone.position;
-                // As far off as the click still reaches, in 5 cm steps.
+                // As far off as the click still reaches, in 5 cm steps. Right on the edge the server may refuse what the click
+                // allowed a moment before, which is a step too far as well.
+                NetworkObject taker = other.NetworkObject;
                 float metres = 1.8f;
                 string refusal = Offer;
-                while (refusal != null && metres > 0.8f)
+                while (!Hand.IsOfferedTo(taker) && metres > 0.8f)
                 {
                     metres -= 0.05f;
                     Vector3 stand = at + (outward * metres);
@@ -168,15 +235,43 @@ namespace SS3D.Tests
                     Body.transform.rotation = Quaternion.LookRotation(-outward);
                     yield return Hold(0.2f);
                     refusal = Controller.RunInteractionForTesting(other.gameObject, at, Offer, IntentType.Help);
+                    float heardBy = Time.time + 1f;
+                    while (refusal == null && !Hand.IsOfferedTo(taker) && Time.time < heardBy)
+                    {
+                        yield return null;
+                    }
                 }
 
-                Assert.IsNull(refusal, $"offered to someone clicked at the {end}");
-                NetworkObject taker = other.NetworkObject;
-                yield return WaitFor(() => Hand.IsOfferedTo(taker), $"offered from {metres:0.00} m from the {end}");
+                Assert.IsTrue(Hand.IsOfferedTo(taker), $"offered to someone clicked at the {end}, at last from {metres:0.00} m ({refusal ?? "the server refused"})");
                 yield return Hold(0.5f);
                 Assert.IsTrue(Hand.IsOfferedTo(taker), $"and it stands, {Vector3.Distance(Body.transform.position, other.transform.position):0.00} m from their middle");
                 Hand.ServerEndOffer();
             }
+        }
+
+        private Hand Free => Body.GetComponent<Hands>().PlayerHands.First(hand => hand != Hand);
+
+        private bool IsWrenchOut
+        {
+            get
+            {
+                HumanoidPointGesture arm = Body.GetComponent<HumanoidPointGesture>();
+                return Hand.IsOffering && arm.Weight > 0.9f && arm.Side == Hand.Side;
+            }
+        }
+
+        /// <summary>Held out to someone ahead with the selected hand, and a lit flashlight in the other.</summary>
+        private IEnumerator HoldOutAWrench()
+        {
+            Entity other = Other();
+            EmptyHands(Body);
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            items.SpawnItemInContainer(Items.Wrench, Hand.Container);
+            Item flashlight = items.SpawnItemInContainer(Items.FlashlightBlue, Free.Container);
+            yield return Hold(0.5f);
+            flashlight.GetComponent<HandheldLight>().Toggle();
+            Hand.ServerOffer(other.GetComponent<Hands>());
+            yield return WaitFor(() => IsWrenchOut, "the wrench is held out");
         }
 
         private Entity Other() => SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(

@@ -33,14 +33,17 @@ namespace SS3D.Tests.EditMode
                 gesture.Aim(HandSide.Right, Vector3.forward);
                 gesture.HoldOut(HandSide.Left, Vector3.forward);
                 Assert.AreEqual(HandSide.Right, gesture.Side, "the point keeps its arm");
+                Assert.IsTrue(gesture.Takes(HandSide.Right) && gesture.Takes(HandSide.Left), "and the other one waits for it");
                 gesture.StopHoldingOut();
                 Assert.IsTrue(gesture.IsPointing, "and the end of an offer doesn't end it");
 
                 gesture.Stop();
                 gesture.HoldOut(HandSide.Left, Vector3.forward);
                 Assert.IsTrue(gesture.IsPointing && gesture.Side == HandSide.Left, "then the offering arm is out");
+                Assert.IsTrue(gesture.Takes(HandSide.Left));
+                Assert.IsFalse(gesture.Takes(HandSide.Right), "and the other one is free");
                 gesture.StopHoldingOut();
-                Assert.IsFalse(gesture.IsPointing, "until the offer ends");
+                Assert.IsFalse(gesture.IsPointing || gesture.Takes(HandSide.Left), "until the offer ends");
             }
             finally
             {

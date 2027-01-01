@@ -85,7 +85,7 @@ namespace SS3D.Systems.Comms.Emotes
         private static HandState StateOf(Hands hands, HandSide side)
         {
             Hand hand = TwoHandedWeaponRules.FindHand(hands, side);
-            return hand == null ? default : new HandState(BodyAttention.MayRaiseArm(hands, hand, armFree: true),
+            return hand == null ? default : new HandState(BodyAttention.MayRaiseArm(hands, hand, armFree: !hand.IsOffering),
                 hand.ItemInHand == null && !CarryHands.IsTaken(hand), hand == hands.SelectedHand, TwoHandedWeaponRules.IsHandReserved(hand, hands));
         }
     }
