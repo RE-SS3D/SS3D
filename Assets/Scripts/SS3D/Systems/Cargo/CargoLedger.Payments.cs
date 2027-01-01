@@ -6,21 +6,25 @@ namespace SS3D.Systems.Cargo
 {
     /// <summary>
     /// Orders Cargo's budget doesn't pay for (economy.md §6; /tg/ <c>orderconsole.dm</c> <c>add_item</c>): a request charged to
-    /// the asker's department, and a pack somebody buys with their own money. Also whom an order is for, and why.
+    /// the asker's department, and a pack somebody buys with their own money. Also why something was asked for.
     /// </summary>
     public sealed partial class CargoLedger
     {
         /// <summary>What the console and the packing slip name as having decided a private purchase.</summary>
         public const string PrivatePurchase = "Private purchase";
 
-        /// <summary>The longest reason or recipient an order keeps.</summary>
+        /// <summary>The longest reason an order keeps.</summary>
         public const int MaxWords = 80;
 
         // /tg/'s private_order_cost_modifier of a player's account, 1.1, in tenths; it rounds down.
         private const int PrivatePriceTenths = 11;
 
-        /// <summary>What a pack of this price costs out of your own pocket; Cargo keeps what is above the price.</summary>
-        public static int PrivatePrice(int cost) => cost * PrivatePriceTenths / 10;
+        /// <summary>What a pack of this price costs out of your own pocket; Cargo keeps what is above the price. A goody costs no more.</summary>
+        public static int PrivatePrice(int cost, bool isGoody = false) => PriceOf(cost, isGoody, true, 0);
+
+        /// <summary>What an order of a pack is charged at: a tenth more on an account, less the coupon, rounded down.</summary>
+        public static int PriceOf(int cost, bool isGoody, bool isPrivate, int couponPercent) =>
+            cost * (100 - couponPercent) * (isPrivate && !isGoody ? PrivatePriceTenths : 10) / 1000;
 
         /// <summary>A player's words as an order keeps them: one line, no markup, no longer than <see cref="MaxWords"/>.</summary>
         public static string CleanWords(string raw)
@@ -43,10 +47,11 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>
-        /// Buys <paramref name="pack"/> with the money of the account <paramref name="buyer"/> holds, charged now and on its way
-        /// at once. Nobody approves it, but a locked pack needs its <paramref name="access"/>.
+        /// Orders <paramref name="pack"/> with the money of the account <paramref name="buyer"/> holds, which is charged when it
+        /// ships. It goes straight in the cart, but a restricted pack needs its <paramref name="access"/>.
         /// </summary>
-        public CargoRefusal TryBuy(SupplyPack pack, CrewRecordId buyer, AccessMask access, int roundSeconds, out CargoOrder order)
+        public CargoRefusal TryBuy(SupplyPack pack, CrewRecordId buyer, AccessMask access, int roundSeconds, out CargoOrder order,
+            int amount = 1, CargoCoupons coupons = null)
         {
             order = null;
             if (pack == null || _rules == null)
@@ -64,57 +69,29 @@ namespace SS3D.Systems.Cargo
                 return CargoRefusal.NoAccount;
             }
 
-            if (!access.HasAll(new AccessMask(pack.LockAccess)))
+            if (!access.HasAll(new AccessMask(pack.BuyAccess)))
             {
                 return CargoRefusal.NoPackAccess;
             }
 
-            int price = PrivatePrice(pack.Cost);
-            if (!_bank.TryPay(buyer, price, $"Cargo: {pack.Name}"))
+            CargoRefusal refusal = Place(pack, amount, coupons, placed =>
             {
-                return CargoRefusal.AccountCannotAfford;
+                placed.OrderedBy = account.HolderName;
+                placed.IsPrivate = true;
+                placed.OrderedByRecord = buyer.Value;
+                placed.ApprovedByRecord = buyer.Value;
+                placed.DecidedBy = PrivatePurchase;
+                placed.State = CargoOrderState.Approved;
+            }, roundSeconds, out order);
+            if (refusal == CargoRefusal.None)
+            {
+                Post(roundSeconds, CargoLedgerKind.PrivatePurchase, $"{Numbered(order)}, in the cart, to be paid by {order.OrderedBy}", 0);
             }
 
-            order = Add(pack, account.HolderName, roundSeconds);
-            order.Price = price;
-            order.IsPrivate = true;
-            order.OrderedByRecord = buyer.Value;
-            order.ApprovedByRecord = buyer.Value;
-            order.DecidedBy = PrivatePurchase;
-            order.State = CargoOrderState.Approved;
-            order.DueAtSeconds = roundSeconds + _rules.DeliverySeconds;
-            Post(roundSeconds, CargoLedgerKind.PrivatePurchase,
-                $"Order #{order.Id}: {order.PackName}, bought by {order.OrderedBy} for {price}", price - pack.Cost);
-            return CargoRefusal.None;
-        }
-
-        /// <summary>What the Supply channel hears of an order somebody outside Cargo placed.</summary>
-        public static string Announcement(CargoOrder order)
-        {
-            if (order.IsPrivate)
-            {
-                return $"{order.OrderedBy} bought {order.PackName} privately. Order #{order.Id} needs only delivery.";
-            }
-
-            string reason = order.Reason.Length > 0 ? $": \"{order.Reason}\"" : string.Empty;
-            return $"{order.OrderedBy} asks for {order.PackName} ({order.Price} cr{ChargedText(order)}){reason}. Order #{order.Id} needs approval.";
+            return refusal;
         }
 
         private static string ChargedText(CargoOrder order) =>
             order.ChargedTo == Department.None ? string.Empty : $", charged to {DepartmentDisplay.GetName(order.ChargedTo)}";
-
-        private DepartmentBudget PayerOf(CargoOrder order) =>
-            order.ChargedTo == Department.None ? _budget : _bank?.BudgetOf(order.ChargedTo);
-
-        /// <summary>A name or number an account has is that person, whose ID then opens the crate; anything else is only written on it.</summary>
-        private void SetRecipient(CargoOrder order, string recipient)
-        {
-            order.Recipient = CleanWords(recipient);
-            if (order.Recipient.Length > 0 && _bank != null && _bank.Find(order.Recipient, out BankAccount account) == TransferResult.None)
-            {
-                order.Recipient = account.HolderName;
-                order.RecipientRecord = account.Holder.Value;
-            }
-        }
     }
 }

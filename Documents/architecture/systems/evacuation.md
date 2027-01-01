@@ -60,7 +60,7 @@ The crew's way to end a round ([round-end.md](../../design/round-end.md) §3): a
 ## Depends on / Used by
 
 - Depends on: [shuttles](shuttles.md), [tile](tile.md), [rounds-lobby](rounds-lobby.md), [furniture](furniture.md) (airlocks), [entities](entities.md), [atmospherics](atmospherics.md), [chat-audio-screens](chat-audio-screens.md) (announcements).
-- Used by: [machine-interface](machine-interface.md), the main HUD, the lobby's Join.
+- Used by: [cargo](cargo.md) (its shuttle flies with `EvacShuttle` and its parts, without the jolt), [machine-interface](machine-interface.md), the main HUD, the lobby's Join.
 
 ## Related docs
 

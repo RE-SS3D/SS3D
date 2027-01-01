@@ -21,7 +21,8 @@ The hall, north up:
               the recycler, past the stacker, which picks out the sheets, and on to the mass driver and a blast door to
               space. The stacker's stacks go down a chute and come out in the hall
   south-west, outside  a small cargo bay and the Quartermaster's office, for trying the two Cargo jobs. The bay has the ordering
-              console, two pads, lockers, a photocopier, a table of stamps and labels and a counter open to the hall; the office is behind it, through
+              console, an airlock in its south wall the cargo shuttle docks at, lockers, a photocopier, a table of stamps and labels and a
+              counter open to the hall; the office is behind it, through
               a door only the Quartermaster's ID opens
   south-west, outside  the department room: a computer for each department that orders from Cargo free, with its disposal outlet
               beside it. Its floor is five rooms side by side without walls, each a department's, so each one's crates open
@@ -84,6 +85,8 @@ ROOM_ORIGIN = (MIN_X - 7, 6)
 CARGO_BAY_ROOM = ((MIN_X - 8, MIN_Z), (MIN_X - 2, -4))
 OFFICE_ROOM = ((MIN_X - 13, MIN_Z), (MIN_X - 10, -4))
 BAY_DOOR, BAY_COUNTER, OFFICE_DOOR, OFFICE_WINDOW = (MIN_X - 1, -6), (MIN_X - 1, -8), (MIN_X - 9, -6), (MIN_X - 9, -8)
+# The cargo shuttle, seven tiles wide and ten long, stands south of it, west of the department room.
+CARGO_DOCK = (MIN_X - 8, MIN_Z - 1)
 
 
 def inside(corners):
@@ -93,7 +96,7 @@ def inside(corners):
 
 # Each room's area id; a door belongs to the room it leads into, whose access it asks for.
 HALL_AREA, BAY_AREA, OFFICE_AREA = 1, 2, 3
-CARGO_AREAS = ({cell: BAY_AREA for cell in inside(CARGO_BAY_ROOM) | {BAY_DOOR, BAY_COUNTER}}
+CARGO_AREAS = ({cell: BAY_AREA for cell in inside(CARGO_BAY_ROOM) | {BAY_DOOR, BAY_COUNTER, CARGO_DOCK}}
                | {cell: OFFICE_AREA for cell in inside(OFFICE_ROOM) | {OFFICE_DOOR}})
 BAY_APC, OFFICE_APC, HALL_APC = (MIN_X - 6, MIN_Z - 1), (MIN_X - 10, MIN_Z - 1), (4, MIN_Z - 1)
 
@@ -104,7 +107,7 @@ DEPARTMENTS = ((2, "Security", 7, "TileShuttleRed"), (3, "Engineering", 4, "Tile
 DEPARTMENT_ROOM = ((MIN_X - 3, MIN_Z - 7), (MIN_X + 11, MIN_Z - 2))
 DEPARTMENT_DOOR, DEPARTMENT_AREA = (MIN_X + 4, MIN_Z - 1), 4
 DEPARTMENT_PIPE = MIN_Z - 5
-BAY_CHUTE = (MIN_X - 5, MIN_Z)
+BAY_CHUTE = (MIN_X - 4, MIN_Z)
 BAY_BEACON, DEPARTMENT_BEACON = (-19, -7), (-8, -13)
 MULEBOT_START = (-20, -7)
 
@@ -331,11 +334,12 @@ def build_cargo(station):
                 station.place("DualGridSteelWindowReinforced", cell)
             elif cell not in CARGO_AREAS:
                 station.place("DualGridSteelWall", cell)
-            elif cell != OFFICE_DOOR:
+            elif cell not in (OFFICE_DOOR, CARGO_DOCK):
                 station.place("TIleGrey" if CARGO_AREAS[cell] == BAY_AREA else "TileWood", cell)
 
     station.place("AirlockSupplyGlass", BAY_DOOR, EAST)
     station.place("AirlockSupply", OFFICE_DOOR, EAST)
+    station.place("AirlockExternal", CARGO_DOCK, NORTH)
     # Where the crew hands things over.
     station.place("TIleGrey", BAY_COUNTER)
     station.place("TableSteel", BAY_COUNTER)
@@ -343,11 +347,6 @@ def build_cargo(station):
     station.place("CargoOrderingConsole", (-17, -4), SOUTH)
     for x in (-20, -19):
         station.place("LockerCargo", (x, -4), SOUTH)
-    for x in (-20, -18):
-        station.place("CargoPad", (x, -8), SOUTH)
-    # Beside the hatch, for what the crew hands in.
-    for cell in ((-16, -9), (-15, -9), (-16, -8), (-15, -8)):
-        station.place("ExportPad", cell, SOUTH)
     station.place("SupplyCrate", (-14, -9), NORTH)
     station.place("StationComputer", (-18, -4), SOUTH, setup("computer.bounties", terminal=True))
     station.place("BountyPad", (-17, -6), SOUTH)
@@ -379,15 +378,16 @@ def build_cargo(station):
     station.place("LightTubeFixture", (OFFICE_DOOR[0], -5), EAST)
     station.place("LightTubeFixture", (OFFICE_DOOR[0], -5), WEST)
 
-    # One circuit for both rooms, behind their south wall like the hall's.
+    # One circuit for both rooms, in their south wall, fed from behind the office's west wall.
     for apc in (BAY_APC, OFFICE_APC):
         station.place("APC", apc, NORTH)
-        station.place("Cables", apc)
-    for x in range(OFFICE_APC[0], BAY_APC[0] + 1):
+    west = OFFICE_ROOM[0][0] - 2
+    for x in range(west + 1, BAY_APC[0] + 1):
+        station.place("Cables", (x, MIN_Z - 1))
+    for z in range(MIN_Z - 1, MIN_Z + 2):
         for name in ("Plenum", "TileWhite", "Cables"):
-            station.place(name, (x, MIN_Z - 2))
-    for x in (-20, -19, -18):
-        station.place("SMES", (x, MIN_Z - 2), SOUTH)
+            station.place(name, (west, z))
+        station.place("SMES", (west, z), EAST)
 
 
 def build_departments(station):
@@ -734,6 +734,12 @@ def delivery_beacon(name, x, z, side):
             "position": {"x": float(x), "y": 0.0, "z": float(z)}, "direction": side}
 
 
+def cargo_dock(cell, outward):
+    """Where the cargo shuttle docks: SpawnPointKind.CargoDock."""
+    return {"kind": 6, "jobName": "", "antagonistCategory": 0, "position": {"x": float(cell[0]), "y": 0.0, "z": float(cell[1])},
+            "direction": outward}
+
+
 def envelope(station):
     # AccessLevel.Cargo and Command, as the Quartermaster's locker.
     areas = {"authored": True, "records": [
@@ -750,7 +756,7 @@ def envelope(station):
                   "direction": 0} for index in range(4)]
               # Its home is the beacon beside it.
               + [creature("mulebot", *MULEBOT_START), delivery_beacon("Cargo Bay", *BAY_BEACON, NORTH),
-                 delivery_beacon("Departments", *DEPARTMENT_BEACON, EAST)]}
+                 delivery_beacon("Departments", *DEPARTMENT_BEACON, EAST), cargo_dock(CARGO_DOCK, SOUTH)]}
     # The game keeps one marker per tile (SpawnPointRegistry): a second one silently replaces the first.
     marked = [(record["position"]["x"], record["position"]["z"]) for record in spawns["records"]]
     assert len(marked) == len(set(marked)), "two map markers on one tile"
@@ -769,12 +775,12 @@ def print_map(station):
     """North up. Machines: U unit, O outlet, C chute, D dispenser, S storage unit. Pipes: = segment, T trunk,
     J junction, Y Y-junction, F sorting, R rotator. Trash room: > belt, L lever, X recycler, P stacking machine, M mass
     driver, B blast door, b button, c console, + airlock, w window,
-    , plating. Cargo: p pad, e export pad, y bounty pad, k crate, l locker, t table, h chair. # wall, . floor, : bare frame over a pipe."""
+    , plating. Cargo: y bounty pad, k crate, l locker, t table, h chair. # wall, . floor, : bare frame over a pipe."""
     marks = (("DisposalBin", "U"), ("DisposalOutlet", "O"), ("DeliveryChute", "C"), ("DisposalPipeDispenser", "D"),
              ("ConveyorBelt", ">"), ("ConveyorLever", "L"), ("Recycler", "X"), ("StackingMachine", "P"), ("MassDriver", "M"),
              ("BlastDoor", "B"), ("DoorButton", "b"), ("LaunchConsole", "c"), ("StationComputer", "c"),
-             ("StackingConsole", "c"), ("AirlockMaintenance", "+"), ("SupplyAirlock", "+"), ("SupplyAirlockGlass", "+"), ("Airlock", "+"), ("TileLight", "*"), *((floor, ".") for _, _, _, floor in DEPARTMENTS),
-             ("CargoOrderingConsole", "c"), ("CargoPad", "p"), ("ExportPad", "e"), ("BountyPad", "y"), ("Photocopier", "x"), ("SupplyCrate", "k"), ("LockerCargo", "l"), ("LockerQM", "l"),
+             ("StackingConsole", "c"), ("AirlockMaintenance", "+"), ("ExternalAirlock", "+"), ("SupplyAirlock", "+"), ("SupplyAirlockGlass", "+"), ("Airlock", "+"), ("TileLight", "*"), *((floor, ".") for _, _, _, floor in DEPARTMENTS),
+             ("CargoOrderingConsole", "c"), ("BountyPad", "y"), ("Photocopier", "x"), ("SupplyCrate", "k"), ("LockerCargo", "l"), ("LockerQM", "l"),
              ("TableSteel", "t"), ("TableWood", "t"), ("OfficeChair", "h"), ("DualGridSteelWindowReinforced", "w"), ("TilePlating", ","), ("SMES", "S"), ("APC", "A"), ("DisposalSorting", "F"), ("DisposalSortingFlipped", "F"),
              ("DisposalYJunction", "Y"), ("DisposalJunction", "J"), ("DisposalJunctionFlipped", "J"),
              ("DisposalRotator", "R"), ("DisposalRotatorFlipped", "R"), ("DisposalPipes", "="), ("DisposalTrunk", "T"), ("DualGridSteelWall", "#"), ("TileWhite", "."), ("TileGrey", "."), ("TileWood", "."), ("Plenum", ":"))
@@ -783,7 +789,7 @@ def print_map(station):
         names.setdefault((x, z), set()).update(o["tileObjectSOName"] for o in placed)
     for z in range(MAX_Z + 1, DEPARTMENT_ROOM[0][1] - 3, -1):
         print("".join(next((mark for name, mark in marks if name in names.get((x, z), ())), " ")
-                      for x in range(OFFICE_ROOM[0][0] - 1, MAX_X + 2)), z)
+                      for x in range(OFFICE_ROOM[0][0] - 2, MAX_X + 2)), z)
 
 
 def main():

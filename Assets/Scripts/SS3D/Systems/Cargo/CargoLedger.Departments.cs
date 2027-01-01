@@ -36,12 +36,12 @@ namespace SS3D.Systems.Cargo
         public bool TryEndDepartmentWait(Department department, int roundSeconds) =>
             _departmentReadyAt.TryGetValue(department, out int readyAt) && readyAt <= roundSeconds && _departmentReadyAt.Remove(department);
 
-        /// <summary>The department's newest order that is still on its way, or null.</summary>
+        /// <summary>The department's newest order that is in the cart or on its way, or null.</summary>
         public CargoOrder DepartmentOrderOnItsWay(Department department)
         {
             for (int i = _orders.Count - 1; i >= 0; i--)
             {
-                if (_orders[i].Department == department && _orders[i].State == CargoOrderState.Approved)
+                if (_orders[i].Department == department && _orders[i].State is CargoOrderState.Approved or CargoOrderState.Shipped)
                 {
                     return _orders[i];
                 }
@@ -51,7 +51,7 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>
-        /// Orders <paramref name="pack"/> for a department, free and on its way at once, and starts the department's wait. The
+        /// Orders <paramref name="pack"/> for a department, free and straight in the cart, and starts the department's wait. The
         /// caller has checked that <paramref name="orderedByRecord"/>'s card may.
         /// </summary>
         public CargoRefusal TryOrderForDepartment(SupplyPack pack, Department department, string orderedBy, uint orderedByRecord,
@@ -73,13 +73,20 @@ namespace SS3D.Systems.Cargo
                 return CargoRefusal.DepartmentWaits;
             }
 
-            order = Add(pack, orderedBy, roundSeconds);
-            order.Department = department;
-            order.OrderedByRecord = orderedByRecord;
-            order.ApprovedByRecord = orderedByRecord;
-            order.DecidedBy = DepartmentOrder;
-            order.State = CargoOrderState.Approved;
-            order.DueAtSeconds = roundSeconds + _rules.DeliverySeconds;
+            CargoRefusal refusal = Place(pack, 1, null, placed =>
+            {
+                placed.OrderedBy = Who(orderedBy);
+                placed.Department = department;
+                placed.OrderedByRecord = orderedByRecord;
+                placed.ApprovedByRecord = orderedByRecord;
+                placed.DecidedBy = DepartmentOrder;
+                placed.State = CargoOrderState.Approved;
+            }, roundSeconds, out order);
+            if (refusal != CargoRefusal.None)
+            {
+                return refusal;
+            }
+
             _departmentReadyAt[department] = roundSeconds + DepartmentWaitSeconds(pack.Cost);
             Post(roundSeconds, CargoLedgerKind.Order,
                 $"Order #{order.Id}: {order.PackName}, free for {DepartmentDisplay.GetName(department)}, by {order.OrderedBy}", 0);
@@ -87,7 +94,7 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>
-        /// A head of staff takes a department's order back, which ends the department's wait. Only until its crate comes. The
+        /// A head of staff takes a department's order back, which ends the department's wait. Only until it ships. The
         /// caller has checked <paramref name="hasAuthority"/>.
         /// </summary>
         public CargoRefusal TryCancelForDepartment(int orderId, Department department, string by, bool hasAuthority, int roundSeconds)
@@ -108,8 +115,7 @@ namespace SS3D.Systems.Cargo
                 return CargoRefusal.NoAuthority;
             }
 
-            order.State = CargoOrderState.Cancelled;
-            order.DecidedBy = Who(by);
+            Cancel(order, by);
             _departmentReadyAt.Remove(department);
             Post(roundSeconds, CargoLedgerKind.Cancelled, $"Order #{order.Id}: {order.PackName}, cancelled by {order.DecidedBy}", 0);
             return CargoRefusal.None;

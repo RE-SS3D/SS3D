@@ -203,7 +203,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | **Joining with a job** | Pick a job and start the shift with its uniform, ID, headset and tools | ✅✅✅✅✅✅✅✅✅✅✅✅✅ |
 | 🟡 | **Access and command** | Ask for access or a new job, and get it on your ID (not placed on a map yet) | 🟡🟡🟡⬜⬜⬜ |
 | 🟡 | **Medbay** | A medbay that knows who is hurt, fetches them and operates (treating the patients who reach it works) | 🟡⬜⬜⬜⬜⬜⬜⬜ |
-| 🟡 | **Cargo** | Order supplies, get them delivered and stamped, and sell goods to pay for more | ✅✅✅✅✅✅✅✅✅✅🟡🟡⬜ |
+| 🟡 | **Cargo** | Order supplies, get them delivered and stamped, and sell goods to pay for more | ✅✅✅✅✅✅✅✅✅✅✅✅🟡 |
 | 🟡 | **Cleaning and upkeep** | Join as the Janitor: mop, bag the trash, push the cart and replace the lights | ✅✅✅✅🟡 |
 | 🟡 | **Food and drink** | Grow it, cook it, pour it, and get drunk (only the drinks and getting drunk work) | ✅✅✅🟡🟡🟡⬜⬜⬜⬜⬜⬜⬜ |
 | ✅ | **Pay and vending** | Get a paycheck on your ID and spend it at vending machines | ✅✅ |
@@ -244,18 +244,18 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | Medbay | Move a patient on a roller bed |
 | ⬜ | Medbay | Bag a body and carry it |
 | ✅ | Cargo | Join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay |
-| 🟡 | Cargo | A cargo bay on a station map: console, pad, a stamp set and spare crates |
+| 🟡 | Cargo | A cargo bay on a station map: console, dock, a stamp set and spare crates |
 | ✅ | Cargo | Order a pack at the console against the shared budget |
 | ✅ | Cargo | Approve or deny crew requests at the ordering console (Cargo access) |
-| ⬜ | Cargo | Order on someone's behalf: recipient (and reason) on the order and the crate label |
+| ✅ | Cargo | Ask Cargo for something: a reason on the request, and whose budget pays |
 | ✅ | Cargo | Receive the crate: lid by hand, wooden crate with a crowbar, secure crate with an ID |
-| ✅ | Cargo | Paperwork: check the slip, stamp APPROVED/DENIED, recipient signs, hand in for credits |
+| ✅ | Cargo | Paperwork: check the slip, stamp APPROVED/DENIED, send back on the shuttle for credits |
 | ✅ | Cargo | Supply radio: hear pending orders, take requests from the crew |
-| ✅ | Cargo | Sell: put goods in a crate on an export pad, credits post to the ledger |
+| ✅ | Cargo | Sell: put goods aboard the cargo shuttle, credits post to the ledger |
 | ✅ | Cargo | Appraisal tool: read an item's sale price |
 | ✅ | Cargo | Request supplies from Cargo at a cargo console |
 | ✅ | Cargo | Approve or deny orders at the console |
-| 🟡 | Cargo | Earn the budget back: exports and the cargo shuttle |
+| ✅ | Cargo | Earn the budget back: exports and the cargo shuttle |
 | 🟡 | Cleaning and upkeep | Join as Janitor: Service + Maintenance access, janitor jumpsuit, galoshes, headset, a janitor closet on the map |
 | ✅ | Cleaning and upkeep | Trash bag: scoop up small loose items, empty the bag into a disposal chute |
 | ✅ | Cleaning and upkeep | Replace broken lights: take out the broken bulb, put in a spare |
@@ -388,7 +388,7 @@ job worth playing, **full shift** what an SS13 player expects of it.
 | Security Officer | ✅✅✅✅✅✅🟡 | ✅🟡🟡⬜⬜ |
 | Station Engineer | ✅✅✅✅✅✅ | ✅✅✅✅✅✅🟡🟡🟡⬜⬜⬜ |
 | Medical Doctor | ✅✅✅✅✅ | ✅✅⬜⬜⬜⬜⬜ |
-| Cargo Technician | ✅✅✅✅✅🟡 | ✅✅✅✅⬜ |
+| Cargo Technician | ✅✅✅✅✅🟡 | ✅✅✅✅✅ |
 | Janitor | ✅✅🟡 | ✅✅✅✅✅✅✅✅🟡🟡 |
 | Assistant | ✅✅✅ | ✅✅✅✅✅✅🟡⬜ |
 | Head of Security | 🟡⬜⬜ | — |
@@ -398,7 +398,7 @@ job worth playing, **full shift** what an SS13 player expects of it.
 | Chief Medical Officer | ⬜⬜ | — |
 | Chemist | ✅✅🟡🟡 | — |
 | Paramedic | 🟡🟡⬜⬜ | — |
-| Quartermaster | ✅✅🟡 | — |
+| Quartermaster | ✅✅✅ | — |
 | Head of Personnel | 🟡⬜⬜⬜ | 🟡 |
 | Research Director | ⬜⬜ | — |
 | Scientist | 🟡⬜⬜ | — |

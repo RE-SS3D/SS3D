@@ -11,10 +11,10 @@ using DB = UnityEditor.AssetDatabase;
 namespace SS3D.Systems.Cargo.Editor
 {
     /// <summary>
-    /// Tier-B recipe for the cargo pad (cargo.md §2), run by <see cref="CargoContentPrefabRecipes"/>. The game has no
+    /// Tier-B recipe for the cargo pad, a floor plate to stand crates on, run by <see cref="CargoContentPrefabRecipes"/>. The game has no
     /// floor plate or decal model, so the pad is two thin boxes: a dark plate with a yellow border showing around it.
     /// It has no collider, so nothing blocks it or picks it up. It starts as a copy of a vending machine (networked
-    /// tile object with <see cref="PlacedTileObject"/>) stripped to that base, gains a <see cref="CargoPad"/>, and is
+    /// tile object with <see cref="PlacedTileObject"/>) stripped to that base, and is
     /// registered as a furniture-layer tile object so the map editor and station JSON can place it. Idempotent.
     /// </summary>
     public static class CargoPadSetup
@@ -41,10 +41,6 @@ namespace SS3D.Systems.Cargo.Editor
                 root.name = Name;
                 CargoRecipeKit.StripTo(root, nameof(NetworkObject), nameof(NetworkObserver), nameof(PlacedTileObject));
                 Slabs(root.transform, Name, new Color(0.82f, 0.6f, 0.08f));
-                if (!root.TryGetComponent(out CargoPad _))
-                {
-                    root.AddComponent<CargoPad>();
-                }
 
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }

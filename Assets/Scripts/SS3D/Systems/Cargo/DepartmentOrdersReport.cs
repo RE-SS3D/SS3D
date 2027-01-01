@@ -7,6 +7,9 @@ namespace SS3D.Systems.Cargo
     /// <summary>What the Department orders app's screen is sent.</summary>
     public sealed class DepartmentOrdersReport
     {
+        /// <summary>The seconds of an order Cargo hasn't sent for.</summary>
+        public const int InCart = -1;
+
         /// <summary>Whose computer it is; None before it is set up for one.</summary>
         public Department Department { get; set; }
 
@@ -25,7 +28,7 @@ namespace SS3D.Systems.Cargo
         /// <summary>Seconds until the department may order again.</summary>
         public int Wait { get; set; }
 
-        /// <summary>The order on its way; its id is 0 when there is none. Seconds are how long until the crate comes.</summary>
+        /// <summary>The order in the cart (<see cref="InCart"/>) or on its way; its id is 0 when there is none. Seconds are how long until the crate comes.</summary>
         public (int Id, string Name, string By, int Seconds) OnItsWay { get; set; } = (0, string.Empty, string.Empty, 0);
 
         /// <summary>What Cargo has for the department. The wait is what ordering it costs, in seconds.</summary>

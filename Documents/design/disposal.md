@@ -97,7 +97,7 @@ A load rides the pipes piece by piece at /tg/'s pace — not a physics simulatio
 
 An outlet buzzes when a load arrives, opens its doors, then a moment later hisses and throws it out in front, the doors shutting only after. Things leave one behind another, a fraction of a second apart, low along the floor: a 3D adaptation, since /tg/ throws the lot at once and its items pass through each other. A multitool turns the throw up or back down, and a light on the outlet shows the setting to anyone who looks.
 
-What arrives stays where it lands until someone takes it. Nothing is deleted, and nothing is sold by itself: waste that reaches Cargo is exported only if someone carries it to the export pad (`cargo.md` §7). An earlier draft let Cargo sweep unclaimed waste straight from the outlet into its exports; that is dropped, as /tg/'s outlet only throws. An outlet that faces out into space throws into space.
+What arrives stays where it lands until someone takes it. Nothing is deleted, and nothing is sold by itself: waste that reaches Cargo is exported only if someone carries it aboard the cargo shuttle (`cargo.md` §7). An earlier draft let Cargo sweep unclaimed waste straight from the outlet into its exports; that is dropped, as /tg/'s outlet only throws. An outlet that faces out into space throws into space.
 
 ### The trash room
 
@@ -158,7 +158,7 @@ No new permanent chrome.
 | 1 | An engineer clears scrap from a repair job, drops it into the nearest chute and pulls the handle | The unit flushes; the load enters the pipes |
 | 2 | It passes through junctions, merging with the main run | In transit, travel time scaling with distance |
 | 3 | No sorting junction takes it aside, so it reaches the outlet at the end of the run | Buzz, hiss, thrown out |
-| 4 | A cargo tech carries it to the export pad, or leaves it | Feeds Cargo's appraisal and ledger only if carried there |
+| 4 | A cargo tech carries it aboard the cargo shuttle, or leaves it | Feeds Cargo's appraisal and ledger only if carried there |
 
 **B — A parcel to another department:**
 

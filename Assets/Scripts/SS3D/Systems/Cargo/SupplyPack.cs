@@ -6,6 +6,15 @@ using UnityEngine;
 
 namespace SS3D.Systems.Cargo
 {
+    /// <summary>How often a coupon is for a pack (/tg/ <c>GLOB.pack_discount_odds</c>).</summary>
+    public enum CouponRarity
+    {
+        None = 0,
+        Standard = 1,
+        Uncommon = 2,
+        Rare = 3,
+    }
+
     /// <summary>
     /// One standing order in the cargo catalog (cargo.md §2): always available from the off-station supplier,
     /// gated by credits rather than stock. It ships as one crate holding <see cref="Contents"/>; the crate's
@@ -32,7 +41,7 @@ namespace SS3D.Systems.Cargo
 
         [SerializeField]
         [Min(1)]
-        [Tooltip("Cost in credits, deducted when the order is approved (or at once under the threshold).")]
+        [Tooltip("Cost in credits, charged when the order ships.")]
         private int _cost = 100;
 
         [SerializeField]
@@ -50,6 +59,18 @@ namespace SS3D.Systems.Cargo
         [SerializeField]
         [Tooltip("Access bits. 0: no department opens it. Otherwise an ID with this access opens the crate's lock, as well as the orderer's.")]
         private ulong _lockAccessBits; // a ulong: Unity can't save a ulong-backed enum
+
+        [SerializeField]
+        [Tooltip("Access bits an ID needs to buy it with its own account or for a department (/tg/'s access_view). 0: the same as the lock's.")]
+        private ulong _buyAccessBits;
+
+        [SerializeField]
+        [Tooltip("A small thing only an account can buy, sent in a case with the buyer's others (/tg/'s goodies).")]
+        private bool _goody;
+
+        [SerializeField]
+        [Tooltip("How often a coupon is for it. None: never.")]
+        private CouponRarity _coupons;
 
         [SerializeField]
         [Tooltip("The crate model (tgstation's crate_type). Wooden crates are pried open with a crowbar.")]
@@ -80,6 +101,14 @@ namespace SS3D.Systems.Cargo
 
         public AccessLevel LockAccess => (AccessLevel)_lockAccessBits;
 
+        /// <summary>What an ID needs to buy it, or to have its department pay.</summary>
+        public AccessLevel BuyAccess => _buyAccessBits != 0 ? (AccessLevel)_buyAccessBits : LockAccess;
+
+        /// <summary>A small thing only an account can buy (<see cref="CargoLedger.FreeGoodies"/>).</summary>
+        public bool IsGoody => _goody;
+
+        public CouponRarity Coupons => _coupons;
+
         public SupplyCrateStyle CrateStyle => _crateStyle;
 
         /// <summary>Ships ID-locked: asked for, locked to a department, or a style whose lid always carries the lock. Never a wooden crate.</summary>
@@ -89,7 +118,8 @@ namespace SS3D.Systems.Cargo
         public static SupplyPack Create(string id, string category, string name, int cost,
             IEnumerable<ObjectAssetReference> contents, AccessLevel lockAccess = AccessLevel.None, string description = null,
             SupplyCrateStyle crateStyle = SupplyCrateStyle.Plain, bool secure = false,
-            Department department = Department.None, string creature = null)
+            Department department = Department.None, string creature = null, bool goody = false,
+            AccessLevel buyAccess = AccessLevel.None, CouponRarity coupons = CouponRarity.None)
         {
             return new SupplyPack
             {
@@ -104,7 +134,25 @@ namespace SS3D.Systems.Cargo
                 _crateStyle = crateStyle,
                 _secure = secure,
                 _creature = creature,
+                _goody = goody,
+                _buyAccessBits = (ulong)buyAccess,
+                _coupons = coupons,
             };
+        }
+
+        /// <summary>Everything one buyer's goodies hold, to pack together.</summary>
+        public static SupplyPack Together(IReadOnlyList<SupplyPack> goodies)
+        {
+            List<ObjectAssetReference> contents = new();
+            int cost = 0;
+            foreach (SupplyPack goody in goodies)
+            {
+                contents.AddRange(goody.Contents);
+                cost += goody.Cost;
+            }
+
+            string name = goodies.Count == 1 ? goodies[0].Name : $"Goodies ×{goodies.Count}";
+            return Create("goodies", goodies[0].Category, name, cost, contents, crateStyle: SupplyCrateStyle.Personal, goody: true);
         }
     }
 }

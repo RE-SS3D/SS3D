@@ -64,6 +64,8 @@ ITEMS = {
     'SurvivalBox': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBox', [], []),
     # A parcel per size, one sticker for them all (the game keeps it one size), and the shreds a torn-open one leaves.
     'ParcelSmall': ('Items/Functional/Storage/Objects/Packages', 'ParcelSmall', [], []),
+    # The case small cargo orders come in, lid shut.
+    'SecureCase': ('Items/Functional/Storage/Objects/Briefcases', 'SecureCase', [], ['SecureCaseLid', 'SecureCaseLight']),
     'Parcel': ('Items/Functional/Storage/Objects/Packages', 'Parcel', ['ParcelLabel'], []),
     'ParcelBulky': ('Items/Functional/Storage/Objects/Packages', 'ParcelBulky', [], []),
     'ParcelHuge': ('Items/Functional/Storage/Objects/Packages', 'ParcelHuge', [], []),

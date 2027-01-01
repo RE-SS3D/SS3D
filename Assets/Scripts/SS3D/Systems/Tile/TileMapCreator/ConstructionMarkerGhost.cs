@@ -77,6 +77,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 SpawnPointKind.PatrolBeacon => new Color(1f, 0.82f, 0.2f, 0.7f),
                 SpawnPointKind.DeliveryBeacon => new Color(1f, 0.55f, 0.15f, 0.7f),
                 SpawnPointKind.EvacDock => new Color(0.35f, 0.9f, 0.5f, 0.7f),
+                SpawnPointKind.CargoDock => new Color(0.8f, 0.6f, 0.35f, 0.7f),
                 _ => new Color(1f, 0.35f, 0.25f, 0.7f),
             };
         }

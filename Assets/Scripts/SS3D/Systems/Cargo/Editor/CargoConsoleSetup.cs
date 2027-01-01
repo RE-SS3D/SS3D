@@ -15,12 +15,12 @@ namespace SS3D.Systems.Cargo.Editor
 {
     /// <summary>
     /// Tier-B recipe for the cargo ordering console (cargo.md §2), run by <see cref="CargoContentPrefabRecipes"/> after the
-    /// catalog and the crate. The model is Eiko's retro Cargo Computer (<c>ClassicComputers.fbx</c> from
+    /// catalog. The model is Eiko's retro Cargo Computer (<c>ClassicComputers.fbx</c> from
     /// <c>Tools/export_classic_computers.py</c>), whose Monitor slot plays the supply screen video
     /// (<c>Art/Videos/Consoles/ConsoleSupply.webm</c>) through <see cref="MachineScreenVideo"/>. The prefab is a copy of a
     /// vending machine stripped to its machine base (networked tile object, selectable, power connection and light
     /// dimming), with a box collider so interaction needs reach, a <see cref="BasicPowerConsumer"/> (the controller reads
-    /// that one) and a <see cref="CargoConsoleController"/> pointing at the catalog and the crate. Registered as a furniture-layer
+    /// that one) and a <see cref="CargoConsoleController"/> pointing at the catalog. Registered as a furniture-layer
     /// tile object so the map editor and station JSON can place it. Idempotent.
     /// </summary>
     public static class CargoConsoleSetup
@@ -47,17 +47,12 @@ namespace SS3D.Systems.Cargo.Editor
             "ElectricDeviceAdjacencyConnector", nameof(ConsumerPowerVisual), nameof(PlacedTileObject),
         };
 
-        public static ObjectAssetReference SetupAll(ObjectAssetReference crate)
+        public static ObjectAssetReference SetupAll()
         {
             SupplyCatalog catalog = DB.LoadAssetAtPath<SupplyCatalog>(SupplyCatalogSetup.CatalogPath);
             if (catalog == null)
             {
                 throw new InvalidOperationException("Missing supply catalog " + SupplyCatalogSetup.CatalogPath + " (SupplyCatalogSetup)");
-            }
-
-            if (crate == null)
-            {
-                throw new InvalidOperationException("Build the supply crate first (SupplyCrateSetup)");
             }
 
             DB.ImportAsset(Model, ImportAssetOptions.ForceSynchronousImport);
@@ -116,15 +111,13 @@ namespace SS3D.Systems.Cargo.Editor
                 CargoConsoleController controller = root.AddComponent<CargoConsoleController>();
                 SerializedObject controllerSo = new(controller);
                 controllerSo.FindProperty("_catalog").objectReferenceValue = catalog;
-                controllerSo.FindProperty("_crate").objectReferenceValue = crate;
-                controllerSo.FindProperty("_exports").objectReferenceValue = ExportCatalogSetup.SetupAll();
                 controllerSo.ApplyModifiedPropertiesWithoutUndo();
 
                 ImportedItemPrefab.WireExamine(root, "furniture.machines.supply.cargo_ordering_console", ExaminePath,
                     "Supply ordering console",
                     "The cargo bay's supply console. Cargo orders crates from the off-station supplier on its own budget; "
-                    + "anyone else's order waits for Cargo's approval. An approved crate arrives on the "
-                    + "cargo pad after a short delay.");
+                    + "anyone else's order waits for Cargo's approval. What is in the cart is paid for and comes on "
+                    + "the cargo shuttle, which also takes away what Cargo sells.");
 
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }

@@ -305,6 +305,7 @@ namespace SS3D.Systems.ActionMessages
             { SmokingLines.InFace, "{0} blows a cloud of smoke right in {1}'s face!" },
             { SmokingLines.Coughs, "{0} coughs." },
             { SmokingLines.PackEmpty, "The {2} is empty." },
+            { SmokingLines.Coupon, "Ooh, free coupon!" },
             { SmokingLines.Dipped, "You dip your smoke in the {2}. It soaks up {3}." },
             { SmokingLines.DippedInPuddle, "You dip your smoke in the puddle. It soaks up {3}." },
             { SmokingLines.GoesOff, "{0} lights a smoke, and it blows up!" },

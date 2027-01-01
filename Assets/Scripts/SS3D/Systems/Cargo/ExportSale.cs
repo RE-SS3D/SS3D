@@ -3,7 +3,6 @@ using FishNet;
 using SS3D.Core;
 using SS3D.Systems.Construction;
 using SS3D.Systems.Economy;
-using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Health;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Containers;
@@ -15,54 +14,17 @@ using UnityEngine;
 namespace SS3D.Systems.Cargo
 {
     /// <summary>
-    /// Server: selling what stands on the export pads (cargo.md §7, /tg/ <c>docking_port/mobile/supply/proc/sell</c>). What the
-    /// price table buys goes, with its own workings; what it doesn't list is set down on the pad, out of whatever held it.
+    /// Server: selling what the cargo shuttle brought to CentCom (cargo.md §7, /tg/ <c>docking_port/mobile/supply/proc/sell</c>).
+    /// All of it goes: what the price table buys is paid for, and what it doesn't list is thrown away.
     /// </summary>
     public static class ExportSale
     {
-
-        /// <summary>
-        /// What stands on every pad, or false when something there may never be sent: a body, a creature, dead or alive, a
-        /// brain that may be somebody, or the nuclear disk, wherever it is packed (/tg/ <c>blacklisted_cargo_types</c>), or a
-        /// department's crate that never got there.
-        /// </summary>
-        public static bool Gather(List<GameObject> goods)
-        {
-            goods.Clear();
-            HashSet<GameObject> found = new(); // a wide thing stands on more than one pad
-            bool clear = true;
-            foreach (ExportPad pad in SceneRegistry<ExportPad>.All)
-            {
-                clear &= pad == null || pad.Look(found);
-            }
-
-            foreach (GameObject thing in found)
-            {
-                goods.Add(thing);
-                clear &= MaySend(thing);
-            }
-
-            return clear;
-        }
-
-        /// <summary>What sending <paramref name="goods"/> now would pay.</summary>
-        public static ExportReport Quote(IReadOnlyList<GameObject> goods, ExportCatalog catalog)
-        {
-            ExportReport report = new();
-            ExportMarket market = ExportMarket.Shared.Copy();
-            foreach (GameObject thing in goods)
-            {
-                ExportAppraiser.Appraise(thing, catalog, market, report);
-            }
-
-            return report;
-        }
-
         /// <summary>
         /// Sells <paramref name="goods"/>: the prices fall, the crew named on barcodes get their cuts, each kind of thing is a
-        /// line in <paramref name="ledger"/>, and what was sold is gone.
+        /// line in <paramref name="ledger"/> and one for CentCom's message in <paramref name="lines"/>, and everything is gone. The
+        /// stamped packing slips among it are graded (<see cref="PackingSlipAudit"/>).
         /// </summary>
-        public static ExportReport Sell(IReadOnlyList<GameObject> goods, ExportCatalog catalog, CargoLedger ledger, int roundSeconds)
+        public static ExportReport Sell(IReadOnlyList<GameObject> goods, ExportCatalog catalog, CargoLedger ledger, int roundSeconds, List<string> lines)
         {
             ExportReport report = new();
             foreach (GameObject thing in goods)
@@ -73,6 +35,7 @@ namespace SS3D.Systems.Cargo
             foreach (ExportLine line in report.Lines)
             {
                 ledger.PostExport(roundSeconds, line);
+                lines.Add($"+{line.Credits} credits: Received {line.Row.Name} ({line.Amount}).");
             }
 
             if (SubSystems.TryGet(out EconomySubSystem economy))
@@ -84,28 +47,65 @@ namespace SS3D.Systems.Cargo
                 }
             }
 
-            ServerTake(report.Sold);
-            ServerTakePaper(goods);
+            ServerSettleSlips(goods, ledger, roundSeconds, lines);
+            foreach (GameObject thing in goods)
+            {
+                ServerRemove(thing);
+            }
+
             return report;
         }
 
-        /// <summary>The packing slips on the pads, loose or taped to something: a stamped one is sent back with the goods.</summary>
-        public static void GatherSlips(IReadOnlyList<GameObject> goods, List<Item> slips)
+        private static void ServerSettleSlips(IReadOnlyList<GameObject> goods, CargoLedger ledger, int roundSeconds, List<string> lines)
         {
-            slips.Clear();
+            List<NetworkedCanvas> slips = new();
             foreach (GameObject thing in goods)
             {
-                foreach (NetworkedCanvas canvas in thing.GetComponentsInChildren<NetworkedCanvas>(true))
+                FindSlips(thing, slips);
+            }
+
+            foreach (NetworkedCanvas slip in slips)
+            {
+                PackingSlipReceipts.TryGet(slip, out PackingSlipRecord record);
+                PaperworkVerdict verdict = PackingSlipReceipts.Grade(slip, record);
+                PackingSlipReceipts.Forget(slip);
+                if (ledger.PostPaperwork(record.OrderId, verdict, !slip.HasFlag(PackingSlipReceipts.DeniedFlag), roundSeconds))
                 {
-                    if (PackingSlipReceipts.TryGet(canvas, out _) && canvas.TryGetComponent(out Item slip) && !slips.Contains(slip))
+                    lines.Add($"{(verdict.Delta > 0 ? "+" : string.Empty)}{verdict.Delta} credits: Received the manifest of order #{record.OrderId}. {verdict.Summary}");
+                }
+            }
+        }
+
+        /// <summary>The packing slips on a thing and in it, however deep.</summary>
+        private static void FindSlips(GameObject thing, List<NetworkedCanvas> slips)
+        {
+            if (thing == null)
+            {
+                return;
+            }
+
+            if (thing.TryGetComponent(out NetworkedCanvas canvas) && PackingSlipReceipts.TryGet(canvas, out _) && !slips.Contains(canvas))
+            {
+                slips.Add(canvas);
+            }
+
+            foreach (AttachedContainer container in thing.GetComponentsInChildren<AttachedContainer>(true))
+            {
+                foreach (Item stored in container.Items)
+                {
+                    if (stored != null && !stored.Deleting && stored.gameObject != thing)
                     {
-                        slips.Add(slip);
+                        FindSlips(stored.gameObject, slips);
                     }
                 }
             }
         }
 
-        private static bool MaySend(GameObject thing)
+        /// <summary>
+        /// Whether <paramref name="thing"/> may leave the station: no body, creature, dead or alive, brain that may be somebody, or
+        /// nuclear disk, wherever it is packed (/tg/ <c>blacklisted_cargo_types</c>), and no department's crate that never got there.
+        /// </summary>
+        internal static bool MaySend(GameObject thing)
         {
             if (thing.TryGetComponent(out ICreatureHealth _) || thing.TryGetComponent(out MayHoldMind _) || thing.TryGetComponent(out StationBound _)
                 || (thing.TryGetComponent(out CrateDeliveryLock delivery) && delivery.IsLocked))
@@ -127,32 +127,41 @@ namespace SS3D.Systems.Cargo
             return true;
         }
 
-        /// <summary>Takes away what was sold, what was inside a thing before the thing.</summary>
-        internal static void ServerTake(IReadOnlyList<GameObject> sold)
+        /// <summary>Takes away what a bounty asked for. What was in it and wasn't asked for is set down.</summary>
+        internal static void ServerTake(IReadOnlyList<GameObject> sent)
         {
-            foreach (GameObject thing in sold)
+            foreach (GameObject thing in sent)
             {
-                if (thing == null)
+                if (thing != null)
                 {
-                    continue;
-                }
-
-                Item item = thing.GetComponent<Item>();
-                ServerSetDownUnsold(thing, item);
-                if (item != null)
-                {
-                    ItemLifecycle.ServerDelete(item);
-                }
-                else if (!ServerClearTile(thing))
-                {
-                    ItemLifecycle.ServerDeleteContents(thing);
-                    InstanceFinder.ServerManager.Despawn(thing);
+                    ServerSetDownUnsold(thing, thing.GetComponent<Item>());
+                    ServerRemove(thing);
                 }
             }
         }
 
+        private static void ServerRemove(GameObject thing)
+        {
+            if (thing == null)
+            {
+                return;
+            }
+
+            if (thing.TryGetComponent(out Item item))
+            {
+                ItemLifecycle.ServerDelete(item);
+                return;
+            }
+
+            ItemLifecycle.ServerDeleteContents(thing);
+            if (!ServerClearTile(thing))
+            {
+                InstanceFinder.ServerManager.Despawn(thing);
+            }
+        }
+
         /// <summary>
-        /// What was packed in a sold thing and nobody buys goes down where it stood, with any packing slip taped to it. The
+        /// What was packed in it and nobody asked for goes down where it stood, with any packing slip taped to it. The
         /// thing's own workings (a machine's parts, a gun's magazine) stay in it, and any other paper on it goes with it.
         /// </summary>
         private static void ServerSetDownUnsold(GameObject thing, Item asItem)
@@ -185,19 +194,6 @@ namespace SS3D.Systems.Cargo
                 if (stored != null && !stored.Deleting)
                 {
                     yield return stored;
-                }
-            }
-        }
-
-        /// <summary>A parcel sold empty leaves no paper behind.</summary>
-        private static void ServerTakePaper(IReadOnlyList<GameObject> goods)
-        {
-            foreach (GameObject thing in goods)
-            {
-                if (thing != null && thing.TryGetComponent(out Parcel parcel) && parcel.TryGetComponent(out Item paper) && !paper.Deleting
-                    && !ItemsOf(parcel.Contents).GetEnumerator().MoveNext())
-                {
-                    ItemLifecycle.ServerDelete(paper);
                 }
             }
         }

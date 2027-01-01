@@ -1,7 +1,7 @@
 namespace SS3D.Systems.Tile.SpawnPoints
 {
     /// <summary>
-    /// What an authored map marker is: a crew job, antagonist or creature spawn, a patrol or delivery beacon, or an evac dock.
+    /// What an authored map marker is: a crew job, antagonist or creature spawn, a patrol or delivery beacon, an evac dock or a cargo dock.
     /// </summary>
     public enum SpawnPointKind : byte
     {
@@ -15,5 +15,7 @@ namespace SS3D.Systems.Tile.SpawnPoints
         EvacDock = 4,
         /// <summary>A place MULEbots deliver to (bots.md, /tg/ <c>navbeacon</c> with <c>delivery</c>); it faces where the load is put down.</summary>
         DeliveryBeacon = 5,
+        /// <summary>The airlock the cargo shuttle docks at (cargo.md §2); it faces out of the station. Nothing spawns there.</summary>
+        CargoDock = 6,
     }
 }

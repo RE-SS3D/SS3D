@@ -827,6 +827,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: CargoCoupon
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: CargoPDA
     Mode: 2
     Subcategory: 305
@@ -1889,14 +1898,6 @@ MonoBehaviour:
     SearchTags:
     - item
     - medical
-  - AssetName: ExportPad
-    Mode: 0
-    Subcategory: 105
-    Heading: Supply
-    Family: 
-    VariantLabel: 
-    SearchTags:
-    - machines
   - AssetName: ExternalAirlock
     Mode: 0
     Subcategory: 102
@@ -4089,6 +4090,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - food & drink
+  - AssetName: OrderCase
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: OriginalFrenchWine
     Mode: 2
     Subcategory: 304

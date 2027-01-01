@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SS3D.Systems.IdAccess;
 
 namespace SS3D.Systems.Cargo
@@ -7,13 +8,11 @@ namespace SS3D.Systems.Cargo
     {
         public int OrderId { get; set; }
 
+        /// <summary>Every order in it when that is several ("#3, #4"); empty for one.</summary>
+        public string OrderNumbers { get; set; } = string.Empty;
+
         /// <summary>Who ordered or bought it; empty when nobody knows.</summary>
         public string OrderedBy { get; set; } = string.Empty;
-
-        /// <summary>Who Cargo ordered it for; empty when that is whoever ordered it.</summary>
-        public string Recipient { get; set; } = string.Empty;
-
-        public string Reason { get; set; } = string.Empty;
 
         public string ApprovedBy { get; set; } = string.Empty;
 
@@ -32,34 +31,39 @@ namespace SS3D.Systems.Cargo
         /// <summary>What was paid; 0 for the pack's own price.</summary>
         public int Price { get; set; }
 
-        /// <summary>The name that goes with <see cref="Opener"/>; empty for none.</summary>
-        public string OpenerName { get; set; } = string.Empty;
-
-        /// <summary>Whose signature the slip wants.</summary>
-        public string SignedForBy => Recipient.Length > 0 ? Recipient : OrderedBy;
-
         public static CrateShipment Of(CargoOrder order, SupplyPack pack)
         {
-            // A crate locked to a department is that department's alone when Cargo ordered it for itself or for a friend.
+            // A crate locked to a department is that department's alone when Cargo ordered it for itself.
             bool ordererOpens = order.IsPrivate || pack.LockAccess == AccessLevel.None || order.OrdererMayUnlock;
-            bool forAnother = order.RecipientRecord != CrewRecordId.None;
-            uint opener = forAnother ? order.RecipientRecord : order.OrderedByRecord;
             // The label and slip name the orderer only when the ledger has a name for them, never its "Unknown".
             string orderedBy = CargoLedger.IsNamed(order.OrderedBy) ? order.OrderedBy : string.Empty;
             return new CrateShipment
             {
                 OrderId = order.Id,
                 OrderedBy = orderedBy,
-                Recipient = order.Recipient,
-                Reason = order.Reason,
                 ApprovedBy = order.DecidedBy,
-                Opener = new CrewRecordId(ordererOpens ? opener : CrewRecordId.None),
-                OpenerName = forAnother ? order.Recipient : orderedBy,
+                Opener = new CrewRecordId(ordererOpens ? order.OrderedByRecord : CrewRecordId.None),
                 Department = order.Department,
                 ChargedTo = order.ChargedTo,
                 IsPrivate = order.IsPrivate,
                 Price = order.Price,
             };
+        }
+
+        /// <summary>One buyer's goodies, shipped together.</summary>
+        public static CrateShipment OfGoodies(IReadOnlyList<CargoOrder> orders, SupplyPack pack)
+        {
+            CrateShipment shipment = Of(orders[0], pack);
+            List<string> numbers = new();
+            shipment.Price = 0;
+            foreach (CargoOrder order in orders)
+            {
+                numbers.Add("#" + order.Id);
+                shipment.Price += order.Price;
+            }
+
+            shipment.OrderNumbers = orders.Count > 1 ? string.Join(", ", numbers) : string.Empty;
+            return shipment;
         }
 
         /// <summary>

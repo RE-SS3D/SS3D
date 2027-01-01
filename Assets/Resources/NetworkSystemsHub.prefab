@@ -54,6 +54,7 @@ GameObject:
   - component: {fileID: 4084709466026967867}
   - component: {fileID: 498633237876902621}
   - component: {fileID: 8347359668237916186}
+  - component: {fileID: 5271840369920417736}
   m_Layer: 0
   m_Name: NetworkSystemsHub
   m_TagString: Untagged
@@ -812,3 +813,21 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 0}
   _catalog: {fileID: 11400000, guid: 4d966aef099059844a0d03c90e0ff15d, type: 2}
   _cube: {fileID: 11400000, guid: 1972188a158cfd24da4bc165f5f3d812, type: 2}
+--- !u!114 &5271840369920417736
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a1dad7dd4b7445aa4246a40a1c972cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cargo.Shuttle.CargoShuttleSubSystem
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 100004}
+  _networkObjectCache: {fileID: 0}
+  _shuttlePrefab: {fileID: 8002264632876443654, guid: 45447b155bb3ae115959d8b1b8e6e891, type: 3}
+  _crate: {fileID: 11400000, guid: 6617c7b6de627ac4f889412b73534d3b, type: 2}
+  _exports: {fileID: 11400000, guid: 24c5d3b97caf0e745a78a94d055658d3, type: 2}

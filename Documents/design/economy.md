@@ -88,14 +88,14 @@ These are the vendors' prices on /tg/ (`code/modules/vending/`). An item with a 
 
 ## 6. Cargo
 
-The Cargo budget is the budget `cargo.md` spends: its console, approvals, ledger, paperwork and exports work as described there. It starts empty, lives on the grant (§3), paperwork and exports, and pays its own staff, so its ledger shows one payroll line each payday.
+The Cargo budget is the budget `cargo.md` spends: its console, cart, ledger, paperwork and exports work as described there. It starts empty, lives on the grant (§3), paperwork and exports, and pays its own staff, so its ledger shows one payroll line each payday.
 
-- **A request can be charged to a department.** Someone filing a request (`cargo.md` §3) may ask to pay from their own department's budget instead of Cargo's. Cargo still approves or denies it, and the cost leaves that budget on approval. A pack locked behind access the requester lacks can't be charged this way.
-- **Anyone can buy privately.** A pack bought with your own account costs 1.1 times its price and Cargo keeps the extra. It needs no approval, only delivery, and is charged as it is placed. A locked pack needs its access.
+- **A request can be charged to a department.** Someone filing a request (`cargo.md` §3) may ask to pay from their own department's budget instead of Cargo's. Cargo still approves or denies it, and the cost leaves that budget when it ships. A pack locked behind access the requester lacks can't be charged this way.
+- **Anyone can buy privately.** A pack bought with your own account costs 1.1 times its price and Cargo keeps the extra. It needs no approval: it goes straight in Cargo's cart, and the account is charged when it ships. A locked pack needs its access. Goodies (`cargo.md` §2) are sold this way only, at their plain price.
 - **A department's free orders** (`cargo.md` §3) touch no budget but Cargo's: Central pays Cargo when the crate is opened in the department.
 - **Paperwork and exports always pay Cargo**, whoever paid for the order.
 
-The first two are /tg/'s (`code/modules/cargo/orderconsole.dm`, and `code/modules/shuttle/mobile_port/variants/supply.dm` for the extra Cargo keeps), with one difference: /tg/ charges when the crate ships, and here the money leaves on approval or placing, like every other order (`cargo.md` §2).
+The first two are /tg/'s (`code/modules/cargo/orderconsole.dm`, and `code/modules/shuttle/mobile_port/variants/supply.dm` for the extra Cargo keeps). Nobody pays before the order ships. An account or budget that can't cover it then leaves it in the cart, and a buyer is told.
 
 Over a short shift the grant gives Cargo far less to spend than a station budget that started full, so exports (`cargo.md` §7) are what keep the department busy.
 

@@ -25,9 +25,6 @@ namespace SS3D.Systems.Cargo
         /// <summary>Buys the pack whose id is <see cref="ComputerInput.Text"/> with the card's own account.</summary>
         public const byte Buy = 3;
 
-        /// <summary>One card's requests that may wait for approval at a time.</summary>
-        public const int MostWaiting = 5;
-
         private const string RadioChannel = "Supply";
 
         private string _refusal = string.Empty;
@@ -62,7 +59,7 @@ namespace SS3D.Systems.Cargo
             {
                 foreach (SupplyPack pack in Ledger.Rules.Packs)
                 {
-                    report.Packs.Add((pack.Id, pack.Category, pack.Name, pack.Cost, pack.Description ?? string.Empty));
+                    report.Packs.Add((pack.Id, pack.Category, pack.Name, pack.Cost, pack.Description ?? string.Empty, pack.IsGoody));
                 }
             }
 
@@ -72,7 +69,7 @@ namespace SS3D.Systems.Cargo
                 CargoOrder order = Ledger.Orders[i];
                 if (report.HasCard && order.OrderedByRecord == Owner)
                 {
-                    int seconds = order.State == CargoOrderState.Approved ? Math.Max(0, order.DueAtSeconds - now) : 0;
+                    int seconds = order.State == CargoOrderState.Shipped ? Math.Max(0, order.DueAtSeconds - now) : 0;
                     report.Orders.Add((order.Id, order.PackName, order.Price, order.State, seconds));
                 }
             }
@@ -111,7 +108,7 @@ namespace SS3D.Systems.Cargo
                 {
                     hash.Add(order.Id);
                     hash.Add(order.State);
-                    coming |= order.State == CargoOrderState.Approved;
+                    coming |= order.State == CargoOrderState.Shipped;
                 }
             }
 
@@ -123,9 +120,10 @@ namespace SS3D.Systems.Cargo
             }
         }
 
-        private static void Announce(string text)
+        /// <summary>Cargo hears that something was ordered, unless it only just did.</summary>
+        private static void Announce()
         {
-            if (SubSystems.TryGet(out CommsSubSystem comms))
+            if (Ledger.Announce(1, RoundSeconds) is { } text && SubSystems.TryGet(out CommsSubSystem comms))
             {
                 comms.SendDeviceRadio(RadioChannel, "Supply requests", text);
             }
@@ -133,38 +131,25 @@ namespace SS3D.Systems.Cargo
 
         private string Purchase(SupplyPack pack)
         {
-            CargoRefusal refusal = Customer.Buy(Ledger, pack, RoundSeconds, out CargoOrder order);
-            if (refusal == CargoRefusal.None)
-            {
-                Announce(CargoLedger.Announcement(order));
-            }
-
-            return CargoLedger.Explain(refusal);
+            CargoCustomer customer = Customer;
+            return Answer(Ledger.TryBuy(pack, customer.Record, customer.Access, RoundSeconds, out CargoOrder _));
         }
 
         private string Ask(SupplyPack pack, string reason, bool forDepartment)
         {
-            int waiting = 0;
-            foreach (CargoOrder placed in Ledger.Orders)
-            {
-                waiting += placed.OrderedByRecord == Owner && placed.State == CargoOrderState.Pending ? 1 : 0;
-            }
-
-            if (waiting >= MostWaiting)
-            {
-                return $"{MostWaiting} of your requests are waiting already";
-            }
-
             CargoCustomer customer = Customer;
-            CargoRefusal refusal = Ledger.TryRequest(pack, Device.Card.OwnerName, Owner, RoundSeconds, out CargoOrder order, reason,
-                forDepartment ? customer.Department : Department.None, customer.Access);
-            if (refusal != CargoRefusal.None)
+            return Answer(Ledger.TryRequest(pack, Device.Card.OwnerName, Owner, RoundSeconds, out CargoOrder _, reason,
+                forDepartment ? customer.Department : Department.None, customer.Access));
+        }
+
+        private static string Answer(CargoRefusal refusal)
+        {
+            if (refusal == CargoRefusal.None)
             {
-                return CargoLedger.Explain(refusal);
+                Announce();
             }
 
-            Announce(CargoLedger.Announcement(order));
-            return string.Empty;
+            return CargoLedger.Explain(refusal);
         }
     }
 }

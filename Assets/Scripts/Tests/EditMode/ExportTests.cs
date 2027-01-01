@@ -76,11 +76,10 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void TheShippedPrices_AreSound_AndFitTheScreen()
+        public void TheShippedPrices_AreSound()
         {
             ExportCatalog prices = DB.LoadAssetAtPath<ExportCatalog>(PricesPath);
             Assert.IsEmpty(prices.Validate());
-            Assert.LessOrEqual(prices.Rows.Count, CargoConsoleSnapshot.MaxExports);
         }
 
         [Test]
@@ -104,8 +103,8 @@ namespace SS3D.Tests.EditMode
 
                     bool nailed = SupplyCrateStyles.NeedsCrowbar(pack.CrateStyle);
                     float crate = prices.Rows.First(row => row.Measure == (nailed ? ExportMeasure.WoodenCrate : ExportMeasure.Crate)).Price;
-                    int back = report.Total + Mathf.CeilToInt(crate) + PackingSlipAudit.Reward(pack.Cost)
-                        + PackingSlipAudit.SignatureBonus(pack.Cost);
+                    // Goodies come in a case, or in a crate their buyer paid for.
+                    int back = report.Total + (pack.IsGoody ? 0 : Mathf.CeilToInt(crate)) + PackingSlipAudit.Reward(pack.Cost);
                     TestContext.WriteLine($"{pack.Id}: costs {pack.Cost}, sells back for {back}");
                     if (back > pack.Cost)
                     {

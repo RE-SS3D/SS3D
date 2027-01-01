@@ -112,7 +112,7 @@ A job's apps are part of its starting gear, like its uniform. They follow /tg/'s
 - **Pay** — your balance, your history, and sending credits to someone (`economy.md` §11).
 - **Supermatter monitor** — the crystal's health, power and gas (`/tg/ supermatter_monitor.dm`).
 - **Atmospheric scan** — the air where the device is.
-- **Supply requests** — the cargo catalogue. It asks for a pack; approving stays at the console (`cargo.md` §3).
+- **Supply requests** — the cargo catalogue. It asks for a pack or buys it privately, one at a time; approving stays at the console (`cargo.md` §3).
 - **Department orders** — a department's free packs from Cargo, for the department's own ID card (`cargo.md` §3). Computers only, and the Software Hub doesn't offer it: a mapper sets a computer up for a department. /tg/ also has a head link a blank computer with a silver ID card, which waits for that card.
 - **BotKeeper** — the station's bots that the device's ID card has access to, and orders for them (/tg/ `robocontrol.dm`): everything a MULEbot can be told, and a Cleanbot's patrol (`bots.md` §3a).
 - **Custodial locator** — where the mops, buckets, carts and cleanbots are (`cleaning.md`).

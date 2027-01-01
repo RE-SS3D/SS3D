@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
@@ -52,8 +51,9 @@ namespace SS3D.Tests
             budget.Adjust(1000 - budget.Balance);
             Assert.AreEqual(CargoRefusal.None, console.ServerOrder(0, Body.Owner));
             CargoOrder order = console.Ledger.Orders.Last();
-            Assert.AreEqual(CargoOrderState.Approved, order.State, "The technician's own ID spends the budget");
-            Assert.AreEqual(1000 - order.Cost, budget.Balance);
+            Assert.AreEqual(CargoOrderState.Approved, order.State, "The technician's own ID fills the cart");
+            yield return CargoShuttleTrip.Fetch(console, Body.Owner);
+            Assert.AreEqual((CargoOrderState.Delivered, 1000 - order.Cost), (order.State, budget.Balance), "It comes to the bay's dock");
         }
 
         // Guards: Engineering's computer comes up with its orders and takes them only by the card in it, and the crate opens nowhere but in Engineering, where it pays Cargo (cargo.md §3)
@@ -91,21 +91,14 @@ namespace SS3D.Tests
             Ask(computer, DepartmentOrdersApp.Cancel, order.Id, string.Empty);
             Assert.AreEqual(CargoOrderState.Approved, order.State, "An engineer is no head of staff");
 
-            order.DueAtSeconds = 0;
-            SupplyCrate crate = null;
-            yield return WaitFor(() => (crate = Object.FindObjectsByType<SupplyCrate>(FindObjectsSortMode.None).FirstOrDefault(each => each.OrderId == order.Id)) != null,
-                "its crate comes to the bay", 10f);
+            yield return CargoShuttleTrip.Fetch(console, Body.Owner);
+            SupplyCrate crate = Object.FindObjectsByType<SupplyCrate>(FindObjectsSortMode.None).Single(each => each.OrderId == order.Id);
+            Assert.AreEqual(CargoRefusal.UnsafeCargo, console.ServerSendShuttle(Body.Owner), "It can't be sold");
             CrateDeliveryLock delivery = crate.GetComponent<CrateDeliveryLock>();
             HumanInventory technician = Body.GetComponentInParent<HumanInventory>();
             Assert.IsTrue(delivery.IsLocked);
             Assert.IsFalse(crate.ServerOpen(technician), "Not in the bay");
             float floor = crate.transform.position.y;
-            crate.transform.position = new Vector3(-16f, floor, -8f);
-            yield return Hold(0.3f);
-            List<GameObject> goods = new();
-            Assert.IsFalse(ExportSale.Gather(goods), "Nor can it be sold");
-            CollectionAssert.Contains(goods, crate.gameObject);
-
             crate.transform.position = new Vector3(-11f, floor, -12f);
             yield return Hold(0.3f);
             Assert.AreEqual("Engineering", RoomAt(crate.transform.position));

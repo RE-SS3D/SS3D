@@ -24,6 +24,7 @@ namespace SS3D.Systems.Cargo.Editor
         public const string Engineering = "Engineering";
         public const string Security = "Security";
         public const string Supplies = "Supplies";
+        public const string Goodies = "Goodies";
 
         /// <summary>Creates the catalog when it is missing; leaves an existing one alone.</summary>
         public static SupplyCatalog SetupAll()
@@ -51,7 +52,7 @@ namespace SS3D.Systems.Cargo.Editor
 
         private static SupplyCatalog Build()
         {
-            string[] categories = { Medical, Engineering, Security, Supplies };
+            string[] categories = { Medical, Engineering, Security, Supplies, Goodies };
             // Crate styles follow tgstation's packs (crate_type): medical gear in medical crates, weapons in weapons
             // crates, food in a freezer. Construction materials come nailed into a wooden crate, as tg's bulky packs
             // do. Locked packs open for the orderer or the department; both weapons packs sit over the approval
@@ -116,6 +117,24 @@ namespace SS3D.Systems.Cargo.Editor
                 Pack("supplies-snacks", Supplies, "Snack crate", 350, SupplyCrateStyle.Freezer,
                     "Donk pockets and a few cans, kept cold.",
                     ("DonkPocket", 6), ("SodaCanCola", 3), ("SodaCanTonic", 3)),
+
+                // /tg/'s goodies.dm, at its prices, as far as the game has them.
+                Goody("goody-gloves", "Insulated gloves", 400, "The backbone of modern society. Barely ever ordered for actual engineering.",
+                    AccessLevel.None, ("GloveInsulated", 1)),
+                Goody("goody-medkit", "First aid kit", 150, "A medkit, for healing most types of bodily harm.",
+                    AccessLevel.None, ("Medkit", 1)),
+                Goody("goody-toolbox", "Mechanical toolbox", 150, "A fully stocked mechanical toolbox, for when you are too lazy to just print them out.",
+                    AccessLevel.None, ("ToolboxBlue", 1), ("ScrewdriverBlue", 1), ("Wrench", 1), ("Welder", 1), ("Crowbar", 1), ("Wirecutters", 1)),
+                Goody("goody-medipens", "Medipen two-pak", 100, "Two epinephrine medipens, for a friend in need.",
+                    AccessLevel.None, ("EpinephrineMedipen", 2)),
+                Goody("goody-mug", "Coffee mug", 25, "A plain mug to drink your coffee from.",
+                    AccessLevel.None, ("Mug", 1)),
+                Goody("goody-laser", "Laser rifle", 600, "One laser rifle. Only Security can buy it.",
+                    AccessLevel.Security, ("LaserRifle", 1)),
+                Goody("goody-shotgun", "Double-barrelled shotgun", 1800, "A beautiful antique, sold by request. Only Security can buy it.",
+                    AccessLevel.Security, ("DoubleBarrelShotgun", 1)),
+                Goody("goody-clear-pda", "Clear PDA", 100000, "Showcase your status as a collector of fine, see-through electronics.",
+                    AccessLevel.None, ("ClearPDA", 1)),
             };
 
             return SupplyCatalog.Create(categories, packs);
@@ -138,7 +157,17 @@ namespace SS3D.Systems.Cargo.Editor
                 }
             }
 
-            return SupplyPack.Create(id, category, name, cost, references, lockAccess, description, style, department: DepartmentOf(id, category));
+            // Of /tg/'s goods with coupons that aren't goodies, Cargo sells one.
+            return SupplyPack.Create(id, category, name, cost, references, lockAccess, description, style, department: DepartmentOf(id, category),
+                coupons: id == "supplies-oxygen" ? CouponRarity.Uncommon : CouponRarity.None);
+        }
+
+        private static SupplyPack Goody(string id, string name, int cost, string description, AccessLevel buyAccess,
+            params (string Item, int Count)[] contents)
+        {
+            SupplyPack pack = Pack(id, Goodies, name, cost, SupplyCrateStyle.Plain, description, contents);
+            return SupplyPack.Create(id, Goodies, name, cost, pack.Contents, description: description, goody: true, buyAccess: buyAccess,
+                coupons: CouponRarity.Standard);
         }
 
         /// <summary>Who may have it free: /tg/'s <c>associated_cargo_groups</c>, where its lights and janitor's packs are Service's.</summary>

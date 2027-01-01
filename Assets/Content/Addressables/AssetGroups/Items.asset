@@ -2370,11 +2370,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 911a5e3501f74d94c9f0217656ff6839
-    m_Address: ExportPad
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9164e2e04a1a44ab0814c98f1e61f226
     m_Address: GasAnalyzer
     m_ReadOnly: 0
@@ -3077,6 +3072,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bb2ccbe283c7a7d459f283a7483e04b9
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Vent/Vent.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8d27a898593b4505b0b314c77206b021
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Storage/Objects/OrderCase.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e80811c4651b4c9985527d90cd20a2a4
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/CargoCoupon.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

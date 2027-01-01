@@ -17,7 +17,7 @@ using DB = UnityEditor.AssetDatabase;
 namespace SS3D.Systems.Cargo.Editor
 {
     /// <summary>
-    /// Tier-B recipe for the civilian bounty pad (cargo.md §7a) and its circuit board: the export pad's shape in grey, with
+    /// Tier-B recipe for the civilian bounty pad (cargo.md §7a) and its circuit board: the cargo pad's shape in grey, with
     /// blue lights around the plate while it charges. It has a panel and parts, as /tg/'s. A stand-in until it has a model of its
     /// own. Idempotent.
     /// </summary>

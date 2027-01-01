@@ -78,9 +78,6 @@ namespace SS3D.Systems.Paper
         private float _nextEditAllowed;
         private RectInt? _stampArea;
 
-        /// <summary>Server only: the characters who wrote or drew on this page (not stamps). Never sent to clients or shown.</summary>
-        private readonly HashSet<string> _writers = new();
-
         /// <summary>Quick stamps without a stamp area stay this far inside the page's edges (page units).</summary>
         private const int QuickStampMargin = 80;
 
@@ -342,7 +339,6 @@ namespace SS3D.Systems.Paper
                 _sides[side] = packed;
                 _decoded[side] = merged;
                 SetStampFlags(added, stamper);
-                RecordWriter(added, session.Writer);
                 _log.Add(session.Writer, CanvasEditLog.Describe(added, side));
                 SideChanged?.Invoke(side);
             }
@@ -464,31 +460,6 @@ namespace SS3D.Systems.Paper
             _log.Add(stamper, "quick " + CanvasEditLog.Describe(_scratchAccepted, 0));
             SideChanged?.Invoke(0);
             return true;
-        }
-
-        /// <summary>Server: whether <paramref name="characterName"/> wrote or drew on this page (signing for a delivery, say).</summary>
-        public bool ServerHasWriter(string characterName)
-        {
-            if (this.RefuseOnClient()) return false;
-            return !string.IsNullOrWhiteSpace(characterName) && _writers.Contains(characterName.Trim());
-        }
-
-        /// <summary>Server: remembers who put writing (not just a stamp) on the page.</summary>
-        private void RecordWriter(IEnumerable<CanvasOp> added, Entity writer)
-        {
-            if (writer == null || writer.Mind == null || string.IsNullOrWhiteSpace(writer.Mind.DisplayName))
-            {
-                return;
-            }
-
-            foreach (CanvasOp op in added)
-            {
-                if (op.Kind != CanvasOpKind.Stamp)
-                {
-                    _writers.Add(writer.Mind.DisplayName.Trim());
-                    return;
-                }
-            }
         }
 
         /// <summary>Server: a stamp that carries a flag sets it, once, with the stamper's name. Flags can't be cleared.</summary>

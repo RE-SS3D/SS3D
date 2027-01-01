@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Systems.Cargo.Shuttle;
 using SS3D.Systems.Economy;
 using SS3D.Systems.Examine;
 using SS3D.Systems.IdAccess;
@@ -13,7 +14,7 @@ using UnityEngine;
 namespace SS3D.Systems.Cargo.Bounties
 {
     /// <summary>
-    /// What a finished bounty comes to (cargo.md §7a, /tg/ <c>obj/item/bounty_cube</c>): sold off the export pads, it pays Cargo,
+    /// What a finished bounty comes to (cargo.md §7a, /tg/ <c>obj/item/bounty_cube</c>): sold off the cargo shuttle, it pays Cargo,
     /// whoever did the bounty, and whoever scanned it there for the handling tip. It is worth a fifth more until Cargo has
     /// had to be reminded of it. One that was never filled is worth nothing.
     /// </summary>
@@ -109,8 +110,8 @@ namespace SS3D.Systems.Cargo.Bounties
         }
 
         /// <summary>
-        /// Server: a universal scanner reads it for <paramref name="user"/>, who gets the handling tip when it stands on an
-        /// export pad. Gives what the scanner says of it, or null for an empty cube.
+        /// Server: a universal scanner reads it for <paramref name="user"/>, who gets the handling tip when it stands on
+        /// the cargo shuttle. Gives what the scanner says of it, or null for an empty cube.
         /// </summary>
         public string ServerScan(HumanInventory user)
         {
@@ -120,9 +121,9 @@ namespace SS3D.Systems.Cargo.Bounties
                 return null;
             }
 
-            if (!ExportPad.IsOnOne(GetComponent<Item>()))
+            if (!SubSystems.TryGet(out CargoShuttleSubSystem shuttle) || !shuttle.ServerIsAboard(this))
             {
-                return "Export pad placement not detected. Handling tip not registered.";
+                return "Shuttle placement not detected. Handling tip not registered.";
             }
 
             if (_handler != 0)

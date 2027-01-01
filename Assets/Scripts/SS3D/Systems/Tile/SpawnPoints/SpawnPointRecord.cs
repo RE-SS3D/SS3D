@@ -73,10 +73,14 @@ namespace SS3D.Systems.Tile.SpawnPoints
                 Direction = side,
             };
 
-        public static SpawnPointRecord ForEvacDock(Vector3 position, Direction outward) =>
+        public static SpawnPointRecord ForEvacDock(Vector3 position, Direction outward) => ForDock(SpawnPointKind.EvacDock, position, outward);
+
+        public static SpawnPointRecord ForCargoDock(Vector3 position, Direction outward) => ForDock(SpawnPointKind.CargoDock, position, outward);
+
+        private static SpawnPointRecord ForDock(SpawnPointKind kind, Vector3 position, Direction outward) =>
             new()
             {
-                Kind = SpawnPointKind.EvacDock,
+                Kind = kind,
                 JobName = string.Empty,
                 Position = position,
                 Direction = outward,

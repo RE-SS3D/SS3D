@@ -67,7 +67,7 @@ flowchart TD
 
 - Science (RD and SCI rows): it has no design yet.
 - AI and cyborgs as jobs, virology, and the jobs of the full ensemble.
-- Mail, salvage and the cargo shuttle.
+- Mail and salvage.
 - PDAs ([pda.md](../design/pda.md)).
 
 ## Maintenance

@@ -47,9 +47,9 @@ namespace SS3D.UI.Computers.Views
         {
             (int id, string name, string by, int seconds) = _orders.OnItsWay;
             VisualElement order = ComputerParts.Box("pda-fact", "pda-order");
-            order.Add(ComputerParts.Two($"{name} is on its way", ComputerParts.Text(
-                $"Order #{id} by {by}, {(seconds > 0 ? $"with Cargo in {Clock(seconds)}" : "at Cargo any moment")}", "pda-row__sub")));
-            if (_orders.MayCancel)
+            order.Add(ComputerParts.Two(seconds == DepartmentOrdersReport.InCart ? $"{name} is ordered" : $"{name} is on its way", ComputerParts.Text(
+                $"Order #{id} by {by}, {(seconds == DepartmentOrdersReport.InCart ? "waiting for Cargo to send for it" : seconds > 0 ? $"with Cargo in {Clock(seconds)}" : "at Cargo any moment")}", "pda-row__sub")));
+            if (_orders.MayCancel && seconds == DepartmentOrdersReport.InCart)
             {
                 order.Add(ComputerParts.AskingPush("Cancel order", Again("cancel"), () => Send(DepartmentOrdersApp.Cancel, id)));
             }

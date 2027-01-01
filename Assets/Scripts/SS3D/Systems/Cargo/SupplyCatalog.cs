@@ -12,16 +12,9 @@ namespace SS3D.Systems.Cargo
     [CreateAssetMenu(menuName = "SS3D/Cargo/Supply Catalog", fileName = "SupplyCatalog")]
     public sealed class SupplyCatalog : ScriptableObject
     {
-        public const int DefaultDeliverySeconds = 60;
-
         [SerializeField]
         [Tooltip("Access bits an ID needs to spend the Cargo budget: to order at once, and to approve or deny what others ask for (§3).")]
         private ulong _approvalAccessBits = (ulong)AccessLevel.Cargo; // a ulong: Unity can't save a ulong-backed enum
-
-        [SerializeField]
-        [Min(0)]
-        [Tooltip("Seconds from approval until the crate arrives on the cargo pad (first pass, §2).")]
-        private int _deliverySeconds = DefaultDeliverySeconds;
 
         [SerializeField]
         [Tooltip("Tab order. Every pack's category must be one of these.")]
@@ -31,8 +24,6 @@ namespace SS3D.Systems.Cargo
         private List<SupplyPack> _packs = new();
 
         public AccessLevel ApprovalAccess => (AccessLevel)_approvalAccessBits;
-
-        public int DeliverySeconds => _deliverySeconds;
 
         public IReadOnlyList<string> Categories => _categories;
 
@@ -102,12 +93,11 @@ namespace SS3D.Systems.Cargo
         }
 
         public static SupplyCatalog Create(IEnumerable<string> categories, IEnumerable<SupplyPack> packs,
-            int deliverySeconds = DefaultDeliverySeconds, AccessLevel approvalAccess = AccessLevel.Cargo)
+            AccessLevel approvalAccess = AccessLevel.Cargo)
         {
             SupplyCatalog catalog = CreateInstance<SupplyCatalog>();
             catalog._categories = new List<string>(categories);
             catalog._packs = new List<SupplyPack>(packs);
-            catalog._deliverySeconds = deliverySeconds;
             catalog._approvalAccessBits = (ulong)approvalAccess;
             return catalog;
         }

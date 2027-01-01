@@ -265,6 +265,14 @@ namespace SS3D.Systems.Tile.MapEditor
                 _byAssetName[dock.AssetName] = dock;
             }
 
+            if (mapped.Add(MapEditorSpawnCatalog.CargoDockKey))
+            {
+                MapEditorCatalogEntry cargoDock = Virtual(MapEditorSpawnCatalog.CargoDockKey, MapEditorSubcategory.SpawnPoints,
+                    "spawn", "cargo", "shuttle", MapEditorSpawnCatalog.CargoDockLabel);
+                _entries.Add(cargoDock);
+                _byAssetName[cargoDock.AssetName] = cargoDock;
+            }
+
             foreach (string jobName in MapEditorSpawnCatalog.DefaultJobNames)
             {
                 string assetName = MapEditorSpawnCatalog.EncodeJob(jobName);
@@ -589,6 +597,7 @@ namespace SS3D.Systems.Tile.MapEditor
                     SpawnPointKind.PatrolBeacon => MapEditorSpawnCatalog.BeaconLabel,
                     SpawnPointKind.DeliveryBeacon => MapEditorSpawnCatalog.DeliveryLabel,
                     SpawnPointKind.EvacDock => MapEditorSpawnCatalog.DockLabel,
+                    SpawnPointKind.CargoDock => MapEditorSpawnCatalog.CargoDockLabel,
                     _ => MapEditorSpawnCatalog.FormatAntagonist(category),
                 };
 

@@ -1,0 +1,66 @@
+using System;
+using System.Collections;
+using FishNet.Connection;
+using NUnit.Framework;
+using SS3D.Core;
+using SS3D.Systems.Cargo;
+using SS3D.Systems.Cargo.Shuttle;
+using SS3D.UI.MachineInterface;
+using UnityEngine;
+
+namespace SS3D.Tests
+{
+    /// <summary>Sends the cargo shuttle back and forth without the minutes in between.</summary>
+    internal static class CargoShuttleTrip
+    {
+        /// <summary>Long enough for it to come out of hyperspace and brake.</summary>
+        private const float ShortTransit = 8f;
+
+        public static CargoShuttleSubSystem Shuttle => SubSystems.Get<CargoShuttleSubSystem>();
+
+        /// <summary>It comes with what is in the cart; one that is at the dock goes away first.</summary>
+        public static IEnumerator Fetch(CargoConsoleController console, NetworkConnection actor)
+        {
+            if (Shuttle.ServerPlace == CargoShuttlePlace.Station)
+            {
+                yield return SendAway(console, actor);
+            }
+
+            Assert.AreEqual(CargoRefusal.None, console.ServerSendShuttle(actor), "It is called");
+            yield return Arrive(CargoShuttlePlace.LeavingCentCom, CargoShuttlePlace.ToStation);
+            yield return Until(() => Shuttle.ServerPlace == CargoShuttlePlace.Station && Shuttle.ServerAtDock, 20f, "it docks");
+        }
+
+        public static IEnumerator SendAway(CargoConsoleController console, NetworkConnection actor)
+        {
+            Assert.AreEqual(CargoRefusal.None, console.ServerSendShuttle(actor), "It is sent away");
+            yield return Leave();
+        }
+
+        /// <summary>From the press of the button to CentCom.</summary>
+        public static IEnumerator Leave(Action onTheWay = null)
+        {
+            yield return Arrive(CargoShuttlePlace.LeavingStation, CargoShuttlePlace.ToCentCom);
+            yield return new WaitForSeconds(1f);
+            onTheWay?.Invoke();
+            yield return Until(() => Shuttle.ServerPlace == CargoShuttlePlace.CentCom, 20f, "it gets to CentCom");
+        }
+
+        private static IEnumerator Arrive(CargoShuttlePlace leaving, CargoShuttlePlace going)
+        {
+            Assert.AreEqual(leaving, Shuttle.ServerPlace);
+            yield return Until(() => Shuttle.ServerPlace == going, 20f, "its engines light up and it goes");
+            Shuttle.ServerHurry(ShortTransit);
+        }
+
+        private static IEnumerator Until(Func<bool> met, float seconds, string what)
+        {
+            float end = Time.realtimeSinceStartup + seconds;
+            while (!met())
+            {
+                Assert.Less(Time.realtimeSinceStartup, end, "Waited for: " + what);
+                yield return null;
+            }
+        }
+    }
+}

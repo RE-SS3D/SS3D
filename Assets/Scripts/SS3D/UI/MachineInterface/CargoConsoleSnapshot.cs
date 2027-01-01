@@ -18,16 +18,25 @@ namespace SS3D.UI.MachineInterface
 
         /// <summary>Empty for a plain crate; otherwise the access its ID lock needs, e.g. "Security".</summary>
         public string LockedTo;
+
+        /// <summary>Only an account can buy it, at its plain price (<see cref="SS3D.Systems.Cargo.SupplyPack.IsGoody"/>).</summary>
+        public bool IsGoody;
+
+        /// <summary>What the coupon in this console takes off the next one, in percent; 0 without one.</summary>
+        public int Coupon;
     }
 
-    /// <summary>One order in the console's Orders tab.</summary>
+    /// <summary>A line in the console's Orders tab: an order, or several alike (<see cref="SS3D.Systems.Cargo.CargoLedger.AreAlike"/>).</summary>
     public struct CargoOrderSnapshot
     {
+        /// <summary>The first one's number.</summary>
         public int Id;
+
+        public int Amount;
 
         public string PackName;
 
-        /// <summary>What is paid for it; 0 for one a department gets free.</summary>
+        /// <summary>What is paid for each; 0 for one a department gets free.</summary>
         public int Cost;
 
         /// <summary>Who ordered it, and their department when it is that department's.</summary>
@@ -36,17 +45,17 @@ namespace SS3D.UI.MachineInterface
         /// <summary>Who pays when that isn't Cargo, e.g. "Medical budget"; empty otherwise.</summary>
         public string PaidBy;
 
-        /// <summary>Why it was asked for, or whom Cargo ordered it for; empty for neither.</summary>
+        /// <summary>Why it was asked for; empty without a reason.</summary>
         public string Note;
 
         /// <summary><see cref="SS3D.Systems.Cargo.CargoOrderState"/> as a byte.</summary>
         public byte State;
 
-        /// <summary>Who approved or denied it; empty when it shipped under the threshold or is still pending.</summary>
-        public string DecidedBy;
+        /// <summary>It can't be taken out of the cart here: a department ordered it.</summary>
+        public bool IsDepartments;
 
-        /// <summary>Seconds until the crate is due on the pad; 0 when it's not on its way.</summary>
-        public int ArrivesInSeconds;
+        /// <summary>Who approved or denied it; empty when Cargo ordered it itself or it is still pending.</summary>
+        public string DecidedBy;
     }
 
     /// <summary>One ledger line (cargo.md §4): every credit gained or spent, with its reason.</summary>
@@ -66,16 +75,6 @@ namespace SS3D.UI.MachineInterface
         public int BalanceAfter;
     }
 
-    /// <summary>One kind of thing on the export pads (cargo.md §7) and what it would sell for now.</summary>
-    public struct CargoExportSnapshot
-    {
-        public string Name;
-
-        public int Amount;
-
-        public int Credits;
-    }
-
     /// <summary>The supply ordering console's panel state, sent whole on open and on every change.</summary>
     public struct CargoConsoleSnapshot
     {
@@ -86,8 +85,6 @@ namespace SS3D.UI.MachineInterface
         public const int MaxOrders = 64;
 
         public const int MaxLedgerEntries = 255;
-
-        public const int MaxExports = 64;
 
         public int MachineObjectId;
 
@@ -119,30 +116,27 @@ namespace SS3D.UI.MachineInterface
         /// <summary>Client: sends a control with its number and something typed. Not sent over the network.</summary>
         public Action<byte, int, string> SendText;
 
+        /// <summary>What everything in the cart costs Cargo and whoever else pays.</summary>
+        public int CartTotal;
+
         public string[] Categories;
 
         public CargoPackSnapshot[] Packs;
 
-        /// <summary>Newest last. Capped at <see cref="MaxOrders"/>, keeping the newest.</summary>
+        /// <summary>What is over first, then what is on its way, in the cart and pending. Capped at <see cref="MaxOrders"/>, keeping the last.</summary>
         public CargoOrderSnapshot[] Orders;
 
         /// <summary>Oldest first. Capped at <see cref="MaxLedgerEntries"/>, keeping the newest.</summary>
         public CargoLedgerSnapshot[] Ledger;
 
-        /// <summary>Export pads on the station; the tab says so when there are none.</summary>
-        public int ExportPads;
+        /// <summary><see cref="SS3D.Systems.Cargo.Shuttle.CargoShuttlePlace"/> as a byte.</summary>
+        public byte ShuttlePlace;
 
-        /// <summary>What on the pads would sell, a line for each kind. Capped at <see cref="MaxExports"/>.</summary>
-        public CargoExportSnapshot[] Exports;
+        /// <summary>Until the cargo shuttle is at the other end; 0 while it stands.</summary>
+        public int ShuttleSeconds;
 
-        /// <summary>What sending everything now brings Cargo, the crew's barcode cuts taken off.</summary>
-        public int ExportTotal;
-
-        /// <summary>Things on the pads nobody buys: they stay.</summary>
-        public int ExportsLeft;
-
-        /// <summary>Something on a pad may never be sent, so nothing goes until it's off.</summary>
-        public bool ExportsBlocked;
+        /// <summary>What CentCom says of the last shipment it got.</summary>
+        public string CentComMessage;
 
         /// <summary>Bumped on each refusal so the panel shows each one once (machine-interface Pitfalls).</summary>
         public int RefusalSequence;

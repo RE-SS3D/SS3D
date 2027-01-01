@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: SupplyCatalog
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cargo.SupplyCatalog
   _approvalAccessBits: 32
-  _deliverySeconds: 60
   _categories:
   - Medical
   - Engineering
   - Security
   - Supplies
+  - Goodies
   _packs:
   - _id: medical-basic
     _category: Medical
@@ -216,6 +216,7 @@ MonoBehaviour:
     _lockAccessBits: 0
     _crateStyle: 6
     _secure: 0
+    _coupons: 2
   - _id: supplies-lighting
     _category: Supplies
     _department: 7
@@ -321,4 +322,130 @@ MonoBehaviour:
     _creature: 
     _lockAccessBits: 0
     _crateStyle: 3
+    _secure: 0
+  - _id: goody-gloves
+    _category: Goodies
+    _department: 0
+    _name: Insulated gloves
+    _cost: 400
+    _description: The backbone of modern society. Barely ever ordered for actual engineering.
+    _contents:
+    - {fileID: 11400000, guid: 55deb25596d5d314b8b7dd58eafb8aec, type: 2}
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 1
+    _coupons: 1
+    _crateStyle: 13
+    _secure: 0
+  - _id: goody-medkit
+    _category: Goodies
+    _department: 0
+    _name: First aid kit
+    _cost: 150
+    _description: A medkit, for healing most types of bodily harm.
+    _contents:
+    - {fileID: 11400000, guid: d9cc887ee78f4f64f9c399b8aaffe9f9, type: 2}
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 1
+    _coupons: 1
+    _crateStyle: 13
+    _secure: 0
+  - _id: goody-toolbox
+    _category: Goodies
+    _department: 0
+    _name: Mechanical toolbox
+    _cost: 150
+    _description: A fully stocked mechanical toolbox, for when you are too lazy to just print them out.
+    _contents:
+    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
+    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
+    - {fileID: 11400000, guid: fd8e3cf550cdc704281d3b94b5c8d631, type: 2}
+    - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
+    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
+    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 1
+    _coupons: 1
+    _crateStyle: 13
+    _secure: 0
+  - _id: goody-medipens
+    _category: Goodies
+    _department: 0
+    _name: Medipen two-pak
+    _cost: 100
+    _description: Two epinephrine medipens, for a friend in need.
+    _contents:
+    - {fileID: 11400000, guid: 4475ba69938ace24cb60bb0cf486788d, type: 2}
+    - {fileID: 11400000, guid: 4475ba69938ace24cb60bb0cf486788d, type: 2}
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 1
+    _coupons: 1
+    _crateStyle: 13
+    _secure: 0
+  - _id: goody-mug
+    _category: Goodies
+    _department: 0
+    _name: Coffee mug
+    _cost: 25
+    _description: A plain mug to drink your coffee from.
+    _contents:
+    - {fileID: 11400000, guid: 162ccd1fc7d534046874df3d9dcf2315, type: 2}
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 1
+    _coupons: 1
+    _crateStyle: 13
+    _secure: 0
+  - _id: goody-laser
+    _category: Goodies
+    _department: 0
+    _name: Laser rifle
+    _cost: 600
+    _description: One laser rifle. Only Security can buy it.
+    _contents:
+    - {fileID: 11400000, guid: 58b35fcf6b04f1813967340e78371b69, type: 2}
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 2
+    _goody: 1
+    _coupons: 1
+    _crateStyle: 13
+    _secure: 0
+  - _id: goody-shotgun
+    _category: Goodies
+    _department: 0
+    _name: Double-barrelled shotgun
+    _cost: 1800
+    _description: A beautiful antique, sold by request. Only Security can buy it.
+    _contents:
+    - {fileID: 11400000, guid: f8ab9a5ac990b7f448af942fb06c4014, type: 2}
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 2
+    _goody: 1
+    _coupons: 1
+    _crateStyle: 13
+    _secure: 0
+  - _id: goody-clear-pda
+    _category: Goodies
+    _department: 0
+    _name: Clear PDA
+    _cost: 100000
+    _description: Showcase your status as a collector of fine, see-through electronics.
+    _contents:
+    - {fileID: 11400000, guid: 8dbe5adee70b52478a5b3766785becc5, type: 2}
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 1
+    _coupons: 1
+    _crateStyle: 13
     _secure: 0

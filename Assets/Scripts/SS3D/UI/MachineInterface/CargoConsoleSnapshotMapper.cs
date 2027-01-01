@@ -1,4 +1,5 @@
 using SS3D.Systems.Cargo;
+using SS3D.Systems.Cargo.Shuttle;
 using SS3D.Systems.IdAccess;
 
 namespace SS3D.UI.MachineInterface
@@ -19,26 +20,16 @@ namespace SS3D.UI.MachineInterface
                 Department = DepartmentDisplay.GetName((Department)snapshot.PayingDepartment),
                 DepartmentBalance = snapshot.DepartmentBalance,
                 Funds = snapshot.Funds,
+                CartTotal = snapshot.CartTotal,
                 SendText = snapshot.SendText,
                 RefusalSequence = snapshot.RefusalSequence,
                 RefusalText = snapshot.RefusalText ?? string.Empty,
                 NoticeSequence = snapshot.NoticeSequence,
                 NoticeText = snapshot.NoticeText ?? string.Empty,
-                ExportPads = snapshot.ExportPads,
-                ExportTotal = snapshot.ExportTotal,
-                ExportsLeft = snapshot.ExportsLeft,
-                ExportsBlocked = snapshot.ExportsBlocked,
+                ShuttlePlace = (CargoShuttlePlace)snapshot.ShuttlePlace,
+                ShuttleSeconds = snapshot.ShuttleSeconds,
+                CentComMessage = snapshot.CentComMessage ?? string.Empty,
             };
-
-            foreach (CargoExportSnapshot export in snapshot.Exports ?? System.Array.Empty<CargoExportSnapshot>())
-            {
-                model.Exports.Add(new CargoExportViewData
-                {
-                    Name = Capitalised(export.Name),
-                    Amount = export.Amount,
-                    Credits = export.Credits,
-                });
-            }
 
             if (snapshot.Categories != null)
             {
@@ -66,6 +57,8 @@ namespace SS3D.UI.MachineInterface
                         Description = pack.Description ?? string.Empty,
                         Manifest = pack.Manifest ?? string.Empty,
                         LockedTo = pack.LockedTo ?? string.Empty,
+                        IsGoody = pack.IsGoody,
+                        Coupon = pack.Coupon,
                     });
                 }
             }
@@ -76,14 +69,16 @@ namespace SS3D.UI.MachineInterface
                 {
                     CargoOrderSnapshot order = snapshot.Orders[i];
                     CargoOrderState state = (CargoOrderState)order.State;
-                    if (state == CargoOrderState.Pending)
-                    {
-                        model.PendingOrderCount++;
-                    }
+                    int amount = System.Math.Max(1, order.Amount);
+                    model.OrderCount += amount;
+                    model.PendingOrderCount += state == CargoOrderState.Pending ? amount : 0;
+                    model.CartCount += state == CargoOrderState.Approved ? amount : 0;
 
                     model.Orders.Add(new CargoOrderViewData
                     {
                         Id = order.Id,
+                        Amount = amount,
+                        IsDepartments = order.IsDepartments,
                         PackName = order.PackName ?? string.Empty,
                         Cost = order.Cost,
                         OrderedBy = order.OrderedBy ?? string.Empty,
@@ -92,7 +87,6 @@ namespace SS3D.UI.MachineInterface
                         State = state,
                         StateLabel = StateLabel(order.State),
                         DecidedBy = order.DecidedBy ?? string.Empty,
-                        ArrivesInSeconds = state == CargoOrderState.Approved ? order.ArrivesInSeconds : 0,
                     });
                 }
             }
@@ -118,9 +112,6 @@ namespace SS3D.UI.MachineInterface
             return model;
         }
 
-        private static string Capitalised(string name) =>
-            string.IsNullOrEmpty(name) ? string.Empty : char.ToUpperInvariant(name[0]) + name.Substring(1);
-
         /// <summary>Round time as mm:ss ("14:32"); minutes keep counting past 59.</summary>
         public static string FormatClock(int seconds)
         {
@@ -138,7 +129,8 @@ namespace SS3D.UI.MachineInterface
         public static string StateLabel(byte state) => (CargoOrderState)state switch
         {
             CargoOrderState.Pending => "Pending",
-            CargoOrderState.Approved => "Approved",
+            CargoOrderState.Approved => "In cart",
+            CargoOrderState.Shipped => "Shipped",
             CargoOrderState.Denied => "Denied",
             CargoOrderState.Delivered => "Delivered",
             CargoOrderState.Received => "Received",
@@ -147,12 +139,12 @@ namespace SS3D.UI.MachineInterface
             _ => "Unknown",
         };
 
-        /// <summary>"A Cargo ID orders at once. Anyone else's order waits for Cargo's approval."</summary>
+        /// <summary>"A Cargo ID fills the cart. Anyone else's order waits for Cargo's approval. Nothing is paid before it ships."</summary>
         public static string ApprovalRule(string access)
         {
             bool named = !string.IsNullOrEmpty(access) && access != "None";
             return named
-                ? $"A {access} ID orders at once. Anyone else's order waits for {access}'s approval."
+                ? $"A {access} ID fills the cart. Anyone else's order waits for {access}'s approval. Nothing is paid before it ships."
                 : string.Empty;
         }
     }

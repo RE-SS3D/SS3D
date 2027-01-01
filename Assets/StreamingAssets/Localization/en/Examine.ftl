@@ -1516,7 +1516,7 @@ items-storage-supply_crate-desc = A supply crate. Too heavy to pick up.
 
 furniture-machines-supply-cargo_ordering_console-name = Supply ordering console
 
-furniture-machines-supply-cargo_ordering_console-desc = The cargo bay's supply console. Cargo orders crates from the off-station supplier on its own budget; anyone else's order waits for Cargo's approval. An approved crate arrives on the cargo pad after a short delay.
+furniture-machines-supply-cargo_ordering_console-desc = The cargo bay's supply console. Cargo orders crates from the off-station supplier on its own budget; anyone else's order waits for Cargo's approval. What is in the cart is paid for and comes on the cargo shuttle, which also takes away what Cargo sells.
 
 examine-cargo-crate_sealed = <k=warn>Nailed shut</k>: it needs a crowbar.
 
@@ -1532,7 +1532,7 @@ examine-cargo-department_computer = It is set up to order supplies for <k=info>{
 
 examine-cargo-bounty_terminal = It assigns civilian bounties to inserted ID cards, and controls the bounty pad.
 examine-cargo-cube_bonus = { $arg0 } remains until the { $arg1 } credits speedy delivery bonus is lost.
-examine-cargo-cube_tip = Scan this on an export pad with an export scanner to register your bank account for the { $arg0 } credits handling tip.
+examine-cargo-cube_tip = Scan this on the cargo shuttle with an export scanner to register your bank account for the { $arg0 } credits handling tip.
 examine-cargo-card_bounty = There is an active civilian bounty.
 examine-cargo-scanner_scans = It is set to scan for export value.
 
@@ -1596,9 +1596,15 @@ examine-cargo-crate_pack_orderer = { $arg0 }, ordered by { $arg1 }.
 
 examine-cargo-crate_pack_buyer = { $arg0 }, purchased by { $arg1 }.
 
-examine-cargo-crate_pack_recipient = { $arg0 }, for { $arg1 }.
+examine-cargo-order_case = goody case - purchased by { $arg0 }
 
-examine-cargo-crate_pack_recipient_orderer = { $arg0 }, for { $arg1 }, ordered by { $arg2 }.
+examine-cargo-coupon = coupon - { $arg0 }% off { $arg1 }
+
+examine-smoke-pack_coupon = There's a coupon on the back of the pack! You can tear it off once it's empty.
+
+examine-smoke-torn_pack = Discarded cigarette packet
+
+examine-smoke-torn_pack_description = An old cigarette packet with the back torn off, worth less than nothing now.
 
 examine-cargo-crate_pack = { $arg0 }.
 
@@ -2358,11 +2364,11 @@ items-parts-circuit_boards-pacman_generator-desc = A machine circuit board for b
 
 items-parts-circuit_boards-cargo_pad-name = Cargo pad circuit board
 
-items-parts-circuit_boards-cargo_pad-desc = A machine circuit board for building a cargo delivery pad.
+items-parts-circuit_boards-cargo_pad-desc = A machine circuit board for building a cargo pad.
 
 furniture-machines-cargo_pad-name = Cargo pad
 
-furniture-machines-cargo_pad-desc = A heavy receiving pad for station cargo deliveries.
+furniture-machines-cargo_pad-desc = A marked floor plate to stand crates on.
 
 items-weapons-shotgunshellspent-name = Spent shotgun shell
 
@@ -3348,6 +3354,14 @@ examine-device-pen_in = { $arg0 } is in its pen slot.
 
 examine-device-cell_none = It has <k=warn>no power cell</k>.
 
+items-functional-generic-cargo_coupon-name = Coupon
+
+items-functional-generic-cargo_coupon-desc = It doesn't matter if you didn't want it before, what matters now is that you've got a coupon for it!
+
+items-functional-storage-order_case-name = Order lockbox
+
+items-functional-storage-order_case-desc = A box used to secure small cargo orders from being looted by those who didn't order it. Yeah, cargo tech, that means you.
+
 items-functional-generic-data_disk-name = Data disk
 
 items-functional-generic-data_disk-desc = A disk for carrying apps from one PDA or computer to another.
@@ -3655,6 +3669,8 @@ action-smoke_in_face = { $arg0 } blows a cloud of smoke right in { $arg1 }'s fac
 action-smoke_coughs = { $arg0 } coughs.
 
 action-cigarette_pack_empty = The { $arg2 } is empty.
+
+action-cigarette_pack_coupon = Ooh, free coupon!
 
 action-smoke_dipped = You dip your smoke in the { $arg2 }. It soaks up { $arg3 }.
 
@@ -4061,8 +4077,6 @@ structures-wall_mounts-launch_console-name = Mass Driver Controller
 structures-wall_mounts-launch_console-desc = Opens the blast doors, sets off the mass driver and shuts them again.
 items-tools-universal_scanner-name = Universal Scanner
 items-tools-universal_scanner-desc = A device used to check objects against Nanotrasen exports database, and to put sales barcodes on packages.
-furniture-machines-export_pad-name = Export pad
-furniture-machines-export_pad-desc = Goods left here are sold off-station from the supply ordering console.
 items-tools-hand_labeler-name = Hand Labeler
 items-tools-hand_labeler-desc = A combined label printer, applicator, and remover, all in a single portable device. Designed to be easy to operate and use.
 items-tools-hand_labeler_refill-name = Hand Labeler Paper Roll
@@ -4089,12 +4103,12 @@ examine-self-choked = You are being strangled!
 furniture-machines-bounty_pad-name = Civilian bounty pad
 furniture-machines-bounty_pad-desc = A machine designed to send civilian bounty targets to CentCom.
 items-tools-bounty_cube-name = Bounty Cube
-items-tools-bounty_cube-desc = A bundle of compressed hardlight data, containing a completed bounty. Sell this on an export pad to claim it!
+items-tools-bounty_cube-desc = A bundle of compressed hardlight data, containing a completed bounty. Sell this on the cargo shuttle to claim it!
 furniture-machines-bounty_pad-name = Civilian bounty pad
 furniture-machines-bounty_pad-desc = A machine designed to send civilian bounty targets to CentCom.
 items-parts-circuit_boards-bounty_pad-name = Civilian bounty pad circuit board
 items-parts-circuit_boards-bounty_pad-desc = A machine circuit board for building a civilian bounty pad.
 items-tools-bounty_cube-name = Bounty Cube
-items-tools-bounty_cube-desc = A bundle of compressed hardlight data, containing a completed bounty. Sell this on an export pad to claim it!
+items-tools-bounty_cube-desc = A bundle of compressed hardlight data, containing a completed bounty. Sell this on the cargo shuttle to claim it!
 entities-fauna-mulebot-name = MULEbot
 entities-fauna-mulebot-desc = A Multiple Utility Load Effector bot.

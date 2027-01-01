@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 namespace SS3D.UI.MachineInterface.Bindings
 {
     /// <summary>
-    /// Supply ordering console (cargo.md §2–§4, §7): Catalog, Orders, Exports and Ledger tabs on the diegetic shell. The tab and the
+    /// Supply ordering console (cargo.md §2–§4, §7): the cargo shuttle, and Catalog, Orders and Ledger tabs, on the diegetic shell. The tab and the
     /// catalog category are local to this viewer; the server owns balance, orders, ledger, refusals and notices and
     /// refreshes after every action, so there is no optimistic handler. The snapshot refreshes on every electricity
     /// tick, so each section rebuilds only when its content signature changes (a rebuild mid-click drops the click).
@@ -30,7 +30,6 @@ namespace SS3D.UI.MachineInterface.Bindings
         {
             Catalog,
             Orders,
-            Exports,
             Ledger,
         }
 
@@ -44,15 +43,12 @@ namespace SS3D.UI.MachineInterface.Bindings
         private readonly BannerView _noticeBanner;
         private readonly Button _catalogTab;
         private readonly Button _ordersTab;
-        private readonly Button _exportsTab;
         private readonly Button _ledgerTab;
         private readonly Label _catalogCount;
         private readonly Label _ordersCount;
-        private readonly Label _exportsCount;
         private readonly Label _ledgerCount;
         private readonly VisualElement _catalogPage;
         private readonly VisualElement _ordersPage;
-        private readonly VisualElement _exportsPage;
         private readonly VisualElement _ledgerPage;
         private readonly VisualElement _categoryTabs;
         private readonly Label _catalogReadout;
@@ -60,34 +56,37 @@ namespace SS3D.UI.MachineInterface.Bindings
         private readonly VisualElement _payers;
         private readonly TextField _words;
         private readonly PanelTextEntry _wordsEntry;
+        private readonly NumericStepper _amount;
         private readonly Label _ordersReadout;
         private readonly VisualElement _orderRows;
-        private readonly Label _exportsReadout;
-        private readonly VisualElement _exportRows;
-        private readonly SteelButton _send;
+        private readonly Label _shuttlePlace;
+        private readonly Label _centComMessage;
+        private readonly SteelButton _sendShuttle;
+        private readonly SteelButton _clearCart;
+        private readonly SteelButton _denyAll;
         private readonly Label _ledgerReadout;
         private readonly VisualElement _ledgerRows;
-        private readonly IVisualElementScheduledItem _arrivalTicker;
+        private readonly IVisualElementScheduledItem _shuttleTicker;
 
-        private readonly Dictionary<int, Label> _arrivalLabels = new();
-        private readonly Dictionary<int, int> _arrivalSeconds = new();
 
         private CargoConsoleViewModel _model;
         private Page _page = Page.Catalog;
         private string _category;
         private CargoPayer _payer;
 
+        /// <summary>How many of a pack the next order is for.</summary>
+        private int _count = 1;
+
         /// <summary>An order was sent and its answer hasn't come: a notice clears what was typed for it, a refusal keeps it.</summary>
         private bool _ordering;
         private bool _bound;
         private int _seenRefusal;
         private int _seenNotice;
-        private float _arrivalBoundAt;
+        private float _shuttleBoundAt;
         private string _categoriesSignature;
         private string _packsSignature;
         private string _payersSignature;
         private string _ordersSignature;
-        private string _exportsSignature;
         private string _ledgerSignature;
 
         public CargoConsoleBinder(VisualElement root)
@@ -104,15 +103,12 @@ namespace SS3D.UI.MachineInterface.Bindings
             _noticeBanner = new BannerView(content.Q<VisualElement>("notice-banner"));
             _catalogTab = content.Q<Button>("tab-catalog");
             _ordersTab = content.Q<Button>("tab-orders");
-            _exportsTab = content.Q<Button>("tab-exports");
             _ledgerTab = content.Q<Button>("tab-ledger");
             _catalogCount = content.Q<Label>("catalog-count");
             _ordersCount = content.Q<Label>("orders-count");
-            _exportsCount = content.Q<Label>("exports-count");
             _ledgerCount = content.Q<Label>("ledger-count");
             _catalogPage = content.Q<VisualElement>("page-catalog");
             _ordersPage = content.Q<VisualElement>("page-orders");
-            _exportsPage = content.Q<VisualElement>("page-exports");
             _ledgerPage = content.Q<VisualElement>("page-ledger");
             _categoryTabs = content.Q<VisualElement>("category-tabs");
             _catalogReadout = content.Q<Label>("catalog-readout");
@@ -125,14 +121,20 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _wordsEntry = new PanelTextEntry(_words);
             }
 
+            _amount = new NumericStepper { HintText = "Amount", ValueText = "1", Typed = true };
+            _amount.AddToClassList("cargo__amount");
+            _amount.DeltaRequested += StepAmount;
+            _amount.ValueEntered += PickAmount;
+            content.Q<VisualElement>("order-amount")?.Add(_amount);
+
             _ordersReadout = content.Q<Label>("orders-readout");
+            VisualElement cart = content.Q<VisualElement>("cart-actions");
+            _denyAll = CartButton(cart, "Deny all", SteelButtonVariant.Danger, DenyAll);
+            _clearCart = CartButton(cart, "Clear cart", SteelButtonVariant.Danger, ClearCart);
             _orderRows = content.Q<VisualElement>("order-rows");
-            _exportsReadout = content.Q<Label>("exports-readout");
-            _exportRows = content.Q<VisualElement>("export-rows");
-            _send = new SteelButton { Text = "Send exports", Variant = SteelButtonVariant.Blue };
-            _send.AddToClassList("cargo__action");
-            _send.Clicked += SendExports;
-            content.Q<VisualElement>("exports-send")?.Add(_send);
+            _shuttlePlace = content.Q<Label>("shuttle-place");
+            _centComMessage = content.Q<Label>("centcom-message");
+            _sendShuttle = CartButton(content.Q<VisualElement>("shuttle-send"), "Call shuttle", SteelButtonVariant.Blue, SendShuttle);
             _ledgerReadout = content.Q<Label>("ledger-readout");
             _ledgerRows = content.Q<VisualElement>("ledger-rows");
 
@@ -151,17 +153,12 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _ordersTab.clicked += PickOrders;
             }
 
-            if (_exportsTab != null)
-            {
-                _exportsTab.clicked += PickExports;
-            }
-
             if (_ledgerTab != null)
             {
                 _ledgerTab.clicked += PickLedger;
             }
 
-            _arrivalTicker = content.schedule.Execute(UpdateArrivals).Every(1000);
+            _shuttleTicker = content.schedule.Execute(UpdateShuttle).Every(1000);
         }
 
         public void Bind(IMachineInterfaceViewModel viewModel)
@@ -206,6 +203,7 @@ namespace SS3D.UI.MachineInterface.Bindings
             }
 
             BindBanners(model);
+            BindShuttle(model);
             BindSections(model);
             _bound = true;
         }
@@ -227,22 +225,21 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _ordersTab.clicked -= PickOrders;
             }
 
-            if (_exportsTab != null)
-            {
-                _exportsTab.clicked -= PickExports;
-            }
-
             if (_ledgerTab != null)
             {
                 _ledgerTab.clicked -= PickLedger;
             }
 
-            _send.Clicked -= SendExports;
+            _sendShuttle.Clicked -= SendShuttle;
+            _clearCart.Clicked -= ClearCart;
+            _denyAll.Clicked -= DenyAll;
+            _amount.DeltaRequested -= StepAmount;
+            _amount.ValueEntered -= PickAmount;
             _wordsEntry?.Release();
 
             _refusalBanner.Dispose();
             _noticeBanner.Dispose();
-            _arrivalTicker?.Pause();
+            _shuttleTicker?.Pause();
         }
 
         /// <summary>
@@ -278,6 +275,7 @@ namespace SS3D.UI.MachineInterface.Bindings
                     {
                         _ordering = false;
                         _words?.SetValueWithoutNotify(string.Empty);
+                        PickAmount(1);
                     }
                 }
             }
@@ -290,20 +288,41 @@ namespace SS3D.UI.MachineInterface.Bindings
             BindPayers(model);
             BindPacks(model);
             BindOrders(model);
-            BindExports(model);
             BindLedger(model);
+        }
+
+        /// <summary>Where the cargo shuttle is, the button that calls it or sends it away, and what CentCom said.</summary>
+        private void BindShuttle(CargoConsoleViewModel model)
+        {
+            _sendShuttle.Text = model.ShuttleAction;
+            _sendShuttle.Disabled = !model.Powered;
+            Show(_sendShuttle, model.MayOrder && model.IsShuttleStanding);
+            if (_centComMessage != null)
+            {
+                _centComMessage.text = model.CentComMessage;
+            }
+
+            _shuttleBoundAt = Time.realtimeSinceStartup;
+            UpdateShuttle();
+        }
+
+        /// <summary>Counts it down between snapshots, which only refresh when something changes.</summary>
+        private void UpdateShuttle()
+        {
+            if (_shuttlePlace != null && _model != null)
+            {
+                _shuttlePlace.text = _model.ShuttleReadout(Mathf.FloorToInt(Time.realtimeSinceStartup - _shuttleBoundAt));
+            }
         }
 
         private void BindTabs(CargoConsoleViewModel model)
         {
             _catalogTab?.EnableInClassList("cargo__tab--active", _page == Page.Catalog);
             _ordersTab?.EnableInClassList("cargo__tab--active", _page == Page.Orders);
-            _exportsTab?.EnableInClassList("cargo__tab--active", _page == Page.Exports);
             _ledgerTab?.EnableInClassList("cargo__tab--active", _page == Page.Ledger);
 
             Show(_catalogPage, _page == Page.Catalog);
             Show(_ordersPage, _page == Page.Orders);
-            Show(_exportsPage, _page == Page.Exports);
             Show(_ledgerPage, _page == Page.Ledger);
 
             if (_catalogCount != null)
@@ -315,13 +334,8 @@ namespace SS3D.UI.MachineInterface.Bindings
             {
                 _ordersCount.text = model.PendingOrderCount > 0
                     ? model.PendingOrderCount + " pending"
-                    : model.Orders.Count.ToString();
+                    : model.CartCount > 0 ? model.CartCount + " in cart" : model.OrderCount.ToString();
                 _ordersCount.EnableInClassList("cargo__tab-count--attention", model.PendingOrderCount > 0);
-            }
-
-            if (_exportsCount != null)
-            {
-                _exportsCount.text = model.ExportTotal > 0 ? model.ExportTotal + " cr" : "0";
             }
 
             if (_ledgerCount != null)
@@ -364,7 +378,7 @@ namespace SS3D.UI.MachineInterface.Bindings
             }
         }
 
-        /// <summary>Who can pay for this viewer's next order, and what the text beside it is for.</summary>
+        /// <summary>Who can pay for this viewer's next order. Only who isn't Cargo says why, as in /tg/.</summary>
         private void BindPayers(CargoConsoleViewModel model)
         {
             if (_payers == null || _page != Page.Catalog)
@@ -390,8 +404,8 @@ namespace SS3D.UI.MachineInterface.Bindings
             AddPayer(model, CargoPayer.Account, "BUY PRIVATELY", model.Funds + " cr");
             if (_words != null)
             {
-                _words.textEdition.placeholder = model.MayOrder ? "Who it is for, if somebody else" : "Reason";
-                _words.EnableInClassList("cargo__words--hidden", _payer == CargoPayer.Account);
+                _words.textEdition.placeholder = "Reason";
+                _words.EnableInClassList("cargo__words--hidden", model.MayOrder || _payer == CargoPayer.Account);
             }
         }
 
@@ -434,7 +448,7 @@ namespace SS3D.UI.MachineInterface.Bindings
 
                 inCategory++;
                 signature.Append('|').Append(pack.Index).Append(':').Append(pack.Name).Append(':').Append(pack.Cost)
-                    .Append(':').Append(model.IsAffordable(pack, _payer)).Append(':').Append(pack.LockedTo);
+                    .Append(':').Append(model.IsAffordable(pack, _payer)).Append(':').Append(pack.LockedTo).Append(':').Append(pack.Coupon);
             }
 
             if (_catalogReadout != null)
@@ -468,9 +482,10 @@ namespace SS3D.UI.MachineInterface.Bindings
         private VisualElement BuildPackCard(CargoPackViewData pack, CargoConsoleViewModel model)
         {
             bool affordable = model.IsAffordable(pack, _payer);
+            bool sold = CargoConsoleViewModel.IsSoldTo(pack, _payer);
             VisualElement card = new();
             card.AddToClassList("cargo__card");
-            card.EnableInClassList("cargo__card--dim", !affordable);
+            card.EnableInClassList("cargo__card--dim", !affordable || !sold);
 
             VisualElement info = new();
             info.AddToClassList("cargo__card-info");
@@ -483,7 +498,16 @@ namespace SS3D.UI.MachineInterface.Bindings
                 titleRow.Add(Badge(pack.LockBadge.ToUpperInvariant(), "lock"));
             }
 
-            if (!affordable)
+            if (pack.Coupon > 0)
+            {
+                titleRow.Add(Badge($"COUPON: {pack.Coupon}% OFF", "approval"));
+            }
+
+            if (!sold)
+            {
+                titleRow.Add(Badge("PRIVATE PURCHASE ONLY", "approval"));
+            }
+            else if (!affordable)
             {
                 titleRow.Add(Badge(_payer == CargoPayer.Account ? "NOT ENOUGH CREDITS" : "OVER BUDGET", "approval"));
             }
@@ -505,12 +529,12 @@ namespace SS3D.UI.MachineInterface.Bindings
             buy.AddToClassList("cargo__card-buy");
             buy.Add(MakeLabel(CargoConsoleViewModel.PriceOf(pack, _payer) + " cr", "font-terminal", "cargo__card-cost"));
 
-            // Never off for want of money: the crew can still ask, and Cargo approves once the budget covers it.
+            // Never off for want of money: an order is paid for when it ships.
             SteelButton order = new()
             {
                 Text = _payer == CargoPayer.Account ? "Buy" : model.MayOrder ? "Order" : "Request",
                 Variant = SteelButtonVariant.Blue,
-                Disabled = !model.Powered,
+                Disabled = !model.Powered || !sold,
             };
             order.AddToClassList("cargo__action");
             int index = pack.Index;
@@ -529,17 +553,20 @@ namespace SS3D.UI.MachineInterface.Bindings
 
             if (_ordersReadout != null)
             {
-                _ordersReadout.text = model.Orders.Count == 0
-                    ? string.Empty
-                    : model.PendingOrderCount + " pending · " + model.Orders.Count + " total";
+                _ordersReadout.text = model.OrdersReadout;
             }
 
+            _denyAll.Disabled = !model.Powered;
+            _clearCart.Disabled = !model.Powered;
+            Show(_denyAll, model.MayOrder && model.PendingOrderCount > 0);
+            Show(_clearCart, model.MayOrder && model.CartCount > 0);
+
             StringBuilder signature = new();
-            signature.Append(model.Powered);
+            signature.Append(model.Powered).Append(model.MayOrder);
             foreach (CargoOrderViewData order in model.Orders)
             {
-                // Seconds-to-arrival is deliberately left out: it ticks, and updates its label in place.
-                signature.Append('|').Append(order.Id).Append(':').Append((int)order.State).Append(':').Append(order.DecidedBy);
+                signature.Append('|').Append(order.Id).Append(':').Append((int)order.State).Append(':').Append(order.DecidedBy)
+                    .Append(':').Append(order.Amount);
             }
 
             string key = signature.ToString();
@@ -547,32 +574,19 @@ namespace SS3D.UI.MachineInterface.Bindings
             {
                 _ordersSignature = key;
                 _orderRows.Clear();
-                _arrivalLabels.Clear();
                 if (model.Orders.Count == 0)
                 {
-                    _orderRows.Add(MakeLabel("No orders yet. Pick something from the Catalog.", "font-terminal", "cargo__empty"));
+                    _orderRows.Add(MakeLabel("The cart is empty. Pick something from the Catalog.", "font-terminal", "cargo__empty"));
                 }
 
                 foreach (CargoOrderViewData order in model.Orders)
                 {
-                    _orderRows.Add(BuildOrderRow(order, model.Powered));
+                    _orderRows.Add(BuildOrderRow(order, model.Powered, model.Powered && model.MayOrder));
                 }
             }
-
-            _arrivalSeconds.Clear();
-            foreach (CargoOrderViewData order in model.Orders)
-            {
-                if (order.IsApproved)
-                {
-                    _arrivalSeconds[order.Id] = order.ArrivesInSeconds;
-                }
-            }
-
-            _arrivalBoundAt = Time.realtimeSinceStartup;
-            UpdateArrivals();
         }
 
-        private VisualElement BuildOrderRow(CargoOrderViewData order, bool powered)
+        private VisualElement BuildOrderRow(CargoOrderViewData order, bool powered, bool inCharge)
         {
             VisualElement row = new();
             row.AddToClassList("cargo__row");
@@ -580,7 +594,7 @@ namespace SS3D.UI.MachineInterface.Bindings
 
             VisualElement pack = new();
             pack.AddToClassList("cargo__col-pack");
-            pack.Add(MakeLabel(order.PackName, "font-terminal", "cargo__cell", "cargo__cell--strong"));
+            pack.Add(MakeLabel(order.Title, "font-terminal", "cargo__cell", "cargo__cell--strong"));
             pack.Add(MakeLabel(order.CostText, "font-terminal", "cargo__cell", "cargo__cell--muted"));
             if (order.Note.Length > 0)
             {
@@ -593,13 +607,13 @@ namespace SS3D.UI.MachineInterface.Bindings
 
             VisualElement stateCell = new();
             stateCell.AddToClassList("cargo__col-state");
-            Label chip = MakeLabel(order.StateLabel.ToUpperInvariant(), "font-arcade", "cargo__chip", "cargo__chip--" + order.StateLabel.ToLowerInvariant());
+            Label chip = MakeLabel(order.StateLabel.ToUpperInvariant(), "font-arcade", "cargo__chip", "cargo__chip--" + order.StateLabel.ToLowerInvariant().Replace(' ', '-'));
             stateCell.Add(chip);
             row.Add(stateCell);
 
             string decided = !string.IsNullOrEmpty(order.DecidedBy)
                 ? order.DecidedBy
-                : order.IsPending ? "—" : "Auto";
+                : order.IsPending ? "—" : "Cargo";
             row.Add(Cell(decided, "cargo__col-decided"));
 
             VisualElement actions = new();
@@ -616,79 +630,27 @@ namespace SS3D.UI.MachineInterface.Bindings
                 actions.Add(approve);
                 actions.Add(deny);
             }
-            else if (order.IsApproved)
+            else if (order.HasAmount)
             {
-                Label arrives = MakeLabel(string.Empty, "font-terminal", "cargo__cell", "cargo__arrives");
-                _arrivalLabels[order.Id] = arrives;
-                actions.Add(arrives);
+                int id = order.Id;
+                int amount = order.Amount;
+                NumericStepper stepper = new() { ValueText = amount.ToString(), Typed = true, Locked = !inCharge };
+                stepper.AddToClassList("cargo__amount");
+                stepper.DeltaRequested += delta => SetAmount(id, amount + (int)Mathf.Clamp(delta, -CargoLedger.MaxOfAPack, CargoLedger.MaxOfAPack));
+                stepper.ValueEntered += number => SetAmount(id, number);
+                actions.Add(stepper);
+            }
+            else if (order.IsInCart && !order.IsDepartments)
+            {
+                int id = order.Id;
+                SteelButton remove = new() { Text = "Remove", Variant = SteelButtonVariant.Danger, Disabled = !inCharge };
+                remove.AddToClassList("cargo__action");
+                remove.Clicked += () => SetAmount(id, 0);
+                actions.Add(remove);
             }
 
             row.Add(actions);
             return row;
-        }
-
-        /// <summary>Counts the approved orders' arrival down between snapshots, which only refresh when something changes.</summary>
-        private void UpdateArrivals()
-        {
-            int elapsed = Mathf.FloorToInt(Time.realtimeSinceStartup - _arrivalBoundAt);
-            foreach (KeyValuePair<int, Label> pair in _arrivalLabels)
-            {
-                if (!_arrivalSeconds.TryGetValue(pair.Key, out int seconds))
-                {
-                    continue;
-                }
-
-                int remaining = Mathf.Max(0, seconds - elapsed);
-                pair.Value.text = remaining > 0 ? $"arrives in {remaining}s" : "arriving";
-            }
-        }
-
-        private void BindExports(CargoConsoleViewModel model)
-        {
-            if (_exportRows == null || _page != Page.Exports)
-            {
-                return;
-            }
-
-            // Left on with nothing priced: a stamped packing slip on the pad is sent too.
-            _send.Disabled = !model.Powered || model.ExportPads == 0 || model.ExportsBlocked || (model.Exports.Count == 0 && model.ExportsLeft == 0);
-            if (_exportsReadout != null)
-            {
-                _exportsReadout.text = model.ExportReadout;
-            }
-
-            StringBuilder signature = new();
-            signature.Append(model.ExportPads);
-            foreach (CargoExportViewData export in model.Exports)
-            {
-                signature.Append('|').Append(export.Name).Append(':').Append(export.Amount).Append(':').Append(export.Credits);
-            }
-
-            string key = signature.ToString();
-            if (key == _exportsSignature)
-            {
-                return;
-            }
-
-            _exportsSignature = key;
-            _exportRows.Clear();
-            if (model.Exports.Count == 0)
-            {
-                _exportRows.Add(MakeLabel(model.ExportPads == 0
-                    ? "There's no export pad on this station."
-                    : "Nothing to sell. Stand crates and goods on an export pad.", "font-terminal", "cargo__empty"));
-                return;
-            }
-
-            foreach (CargoExportViewData export in model.Exports)
-            {
-                VisualElement row = new();
-                row.AddToClassList("cargo__row");
-                row.Add(Cell(export.Name, "cargo__col-text", "cargo__cell--strong"));
-                row.Add(Cell(export.Amount.ToString(), "cargo__col-delta"));
-                row.Add(Cell(export.Credits + " cr", "cargo__col-after"));
-                _exportRows.Add(row);
-            }
         }
 
         private void BindLedger(CargoConsoleViewModel model)
@@ -787,8 +749,6 @@ namespace SS3D.UI.MachineInterface.Bindings
 
         private void PickOrders() => PickPage(Page.Orders);
 
-        private void PickExports() => PickPage(Page.Exports);
-
         private void PickLedger() => PickPage(Page.Ledger);
 
         private void PickPage(Page page)
@@ -843,15 +803,39 @@ namespace SS3D.UI.MachineInterface.Bindings
                 CargoPayer.Department => MachineInterfaceControlIds.Cargo.OrderForDepartment,
                 CargoPayer.Account => MachineInterfaceControlIds.Cargo.Buy,
                 _ => MachineInterfaceControlIds.Cargo.Order,
-            }, packIndex, _payer == CargoPayer.Account ? string.Empty : _words?.value ?? string.Empty);
+            }, packIndex, CargoOrderText.Write(_count, _payer == CargoPayer.Account || _model.MayOrder ? string.Empty : _words?.value ?? string.Empty));
         }
 
-        private void SendExports()
+        private void StepAmount(float delta) => PickAmount(_count + (int)Mathf.Clamp(delta, -CargoLedger.MaxOfAPack, CargoLedger.MaxOfAPack));
+
+        private void PickAmount(int amount)
+        {
+            _count = Mathf.Clamp(amount, 1, CargoLedger.MaxOfAPack);
+            _amount.ValueText = _count.ToString();
+        }
+
+        private void SetAmount(int orderId, int amount)
         {
             if (_model is { Powered: true })
             {
-                ActionControlChanged?.Invoke(MachineInterfaceControlIds.Cargo.SendExports, 0);
+                _model.SendText?.Invoke(MachineInterfaceControlIds.Cargo.SetAmount, orderId,
+                    CargoOrderText.Write(Mathf.Clamp(amount, 0, CargoLedger.MaxOfAPack), string.Empty));
             }
+        }
+
+        private void SendShuttle() => Decide(MachineInterfaceControlIds.Cargo.SendShuttle, 0);
+
+        private void ClearCart() => Decide(MachineInterfaceControlIds.Cargo.ClearCart, 0);
+
+        private void DenyAll() => Decide(MachineInterfaceControlIds.Cargo.DenyAll, 0);
+
+        private static SteelButton CartButton(VisualElement row, string text, SteelButtonVariant variant, Action clicked)
+        {
+            SteelButton button = new() { Text = text, Variant = variant };
+            button.AddToClassList("cargo__action");
+            button.Clicked += clicked;
+            row?.Add(button);
+            return button;
         }
 
         private void Decide(byte controlId, int orderId)

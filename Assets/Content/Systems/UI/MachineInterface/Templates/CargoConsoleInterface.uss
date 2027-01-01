@@ -164,6 +164,40 @@
     white-space: normal;
 }
 
+/* ---------- cargo shuttle ---------- */
+
+.cargo__shuttle {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    border-radius: var(--ss3d-radius-sm);
+    background-color: var(--ss3d-diegetic-inset);
+}
+
+.cargo__shuttle-text {
+    width: 270px;
+    flex-shrink: 0;
+}
+
+.cargo__shuttle-message {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    margin: 0 14px;
+}
+
+/* As tall as what came in on the last trip; only a long list scrolls. */
+.cargo__shuttle .cargo__message {
+    height: auto;
+    min-height: 34px;
+    max-height: 90px;
+}
+
+.cargo__message .cargo__panel-readout {
+    white-space: normal;
+}
+
 /* ---------- tab strip ---------- */
 
 .cargo__tabstrip {
@@ -251,11 +285,19 @@
     color: var(--ss3d-text-secondary);
 }
 
-/* The Exports header has a button too: its readout keeps to the button's side. */
-#page-exports .cargo__panel-readout {
+/* The Orders header has buttons too: the readout keeps to their side. */
+#page-orders .cargo__panel-readout {
     flex-grow: 1;
     margin: 0 14px;
     -unity-text-align: middle-right;
+}
+
+.cargo__cart-actions {
+    flex-direction: row;
+}
+
+.cargo__cart-actions .cargo__action {
+    margin-left: 6px;
 }
 
 .cargo__empty {
@@ -268,7 +310,7 @@
 /* Machine panels load no default runtime theme, so a ScrollView's viewport does not clip on its own. No border-radius
    here: radius + overflow hidden renders as a white block. */
 .cargo__scroll {
-    height: 320px;
+    height: 284px;
 }
 
 .cargo__scroll .unity-scroll-view__content-viewport {
@@ -308,7 +350,7 @@
 
 /* ---------- catalog ---------- */
 
-/* Who pays, and the reason or the recipient: they go with the next order. */
+/* Who pays, the reason and how many: they go with the next order. */
 .cargo__terms {
     flex-direction: row;
     align-items: center;
@@ -335,6 +377,12 @@
     padding: 0;
 }
 
+.cargo__amount {
+    flex-shrink: 0;
+    margin: 0 0 0 10px;
+    padding: 0;
+}
+
 .cargo__words--hidden {
     visibility: hidden;
 }
@@ -354,7 +402,7 @@
 
 /* The line above takes this much from the list, so the window stays as tall on every tab. */
 #page-catalog .cargo__scroll {
-    height: 276px;
+    height: 240px;
 }
 
 .cargo__categories {
@@ -556,11 +604,6 @@
     margin-left: 6px;
 }
 
-.cargo__arrives {
-    color: var(--ss3d-feedback-info);
-    -unity-text-align: middle-right;
-}
-
 .cargo__chip {
     font-size: 8px;
     letter-spacing: 1px;
@@ -575,35 +618,10 @@
     border-color: var(--ss3d-feedback-warning-border);
 }
 
-.cargo__chip--approved {
+.cargo__chip--in-cart {
     color: var(--ss3d-feedback-info);
     background-color: var(--ss3d-feedback-info-bg);
     border-color: var(--ss3d-feedback-info-border);
-}
-
-.cargo__chip--denied,
-.cargo__chip--cancelled {
-    color: var(--ss3d-feedback-danger);
-    background-color: var(--ss3d-feedback-danger-bg);
-    border-color: var(--ss3d-feedback-danger-border);
-}
-
-.cargo__chip--delivered {
-    color: var(--ss3d-feedback-success);
-    background-color: var(--ss3d-feedback-success-bg);
-    border-color: var(--ss3d-feedback-success-border);
-}
-
-.cargo__chip--received {
-    color: var(--ss3d-feedback-success);
-    background-color: var(--ss3d-feedback-success-bg);
-    border-color: var(--ss3d-feedback-success);
-}
-
-.cargo__chip--disputed {
-    color: var(--ss3d-feedback-danger);
-    background-color: var(--ss3d-feedback-danger-bg);
-    border-color: var(--ss3d-feedback-danger-border);
 }
 
 /* ---------- ledger ---------- */

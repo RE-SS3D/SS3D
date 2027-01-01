@@ -539,14 +539,14 @@
             "NameKey": "furniture.machines.supply.cargo_ordering_console.name",
             "DescriptionKey": "furniture.machines.supply.cargo_ordering_console.desc",
             "EnName": "Supply ordering console",
-            "EnDescription": "The cargo bay's supply console. Order crates from the off-station supplier against the station budget; an order over the approval limit waits for a Head of Staff's ID. An approved crate arrives on the cargo pad after a short delay."
+            "EnDescription": "The cargo bay's supply console. Cargo orders crates from the off-station supplier on its own budget; anyone else's order waits for Cargo's approval. What is in the cart is paid for and comes on the cargo shuttle, which also takes away what Cargo sells."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Supply/CargoPad.asset",
             "NameKey": "furniture.machines.cargo_pad.name",
             "DescriptionKey": "furniture.machines.cargo_pad.desc",
             "EnName": "Cargo pad",
-            "EnDescription": "A heavy receiving pad for station cargo deliveries."
+            "EnDescription": "A marked floor plate to stand crates on."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Supply/DeliveryChute.asset",
@@ -1970,6 +1970,13 @@
             "EnDescription": "Bumps sick beats."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/CargoCoupon.asset",
+            "NameKey": "items.functional.generic.cargo_coupon.name",
+            "DescriptionKey": "items.functional.generic.cargo_coupon.desc",
+            "EnName": "Coupon",
+            "EnDescription": "It doesn't matter if you didn't want it before, what matters now is that you've got a coupon for it!"
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/DataDisk.asset",
             "NameKey": "items.functional.generic.data_disk.name",
             "DescriptionKey": "items.functional.generic.data_disk.desc",
@@ -2997,6 +3004,13 @@
             "DescriptionKey": "items.storage.objects.medkit.desc",
             "EnName": "Medkit",
             "EnDescription": "A box for carrying medical items."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Objects/OrderCase.asset",
+            "NameKey": "items.functional.storage.order_case.name",
+            "DescriptionKey": "items.functional.storage.order_case.desc",
+            "EnName": "Order lockbox",
+            "EnDescription": "A box used to secure small cargo orders from being looted by those who didn't order it. Yeah, cargo tech, that means you."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Objects/SurvivalBox.asset",

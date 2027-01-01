@@ -7,6 +7,7 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/NumericStepper.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/CargoConsoleInterface.uss" />
 
@@ -46,6 +47,20 @@
 
             <ui:Label name="approval-rule" class="cargo__rule font-terminal" text="" />
 
+            <ui:VisualElement class="cargo__shuttle">
+                <ui:VisualElement class="cargo__shuttle-text">
+                    <ui:Label class="cargo__kicker font-arcade" text="CARGO SHUTTLE" />
+                    <ui:Label name="shuttle-place" class="cargo__panel-title font-titling" text="At CentCom" />
+                </ui:VisualElement>
+                <ui:VisualElement class="cargo__shuttle-message">
+                    <ui:Label class="cargo__kicker font-arcade" text="CENTCOM MESSAGE" />
+                    <ui:ScrollView class="cargo__scroll cargo__message" mode="Vertical">
+                        <ui:Label name="centcom-message" class="cargo__panel-readout font-terminal" text="" />
+                    </ui:ScrollView>
+                </ui:VisualElement>
+                <ui:VisualElement name="shuttle-send" />
+            </ui:VisualElement>
+
             <ui:VisualElement class="cargo__tabstrip">
                 <ui:Button name="tab-catalog" class="cargo__tab cargo__tab--active">
                     <ui:Label class="cargo__tab-label font-titling" text="CATALOG" />
@@ -54,10 +69,6 @@
                 <ui:Button name="tab-orders" class="cargo__tab">
                     <ui:Label class="cargo__tab-label font-titling" text="ORDERS" />
                     <ui:Label name="orders-count" class="cargo__tab-count font-terminal" text="0" />
-                </ui:Button>
-                <ui:Button name="tab-exports" class="cargo__tab">
-                    <ui:Label class="cargo__tab-label font-titling" text="EXPORTS" />
-                    <ui:Label name="exports-count" class="cargo__tab-count font-terminal" text="0" />
                 </ui:Button>
                 <ui:Button name="tab-ledger" class="cargo__tab">
                     <ui:Label class="cargo__tab-label font-titling" text="LEDGER" />
@@ -74,6 +85,7 @@
                     <ui:VisualElement class="cargo__terms">
                         <ui:VisualElement name="payers" class="cargo__payers" />
                         <ui:TextField name="order-words" class="cargo__words font-terminal" />
+                        <ui:VisualElement name="order-amount" />
                     </ui:VisualElement>
                     <ui:ScrollView name="pack-scroll" class="cargo__scroll" mode="Vertical">
                         <ui:VisualElement name="pack-rows" />
@@ -84,6 +96,7 @@
                     <ui:VisualElement class="cargo__panel-header">
                         <ui:Label class="cargo__panel-title font-titling" text="ORDERS" />
                         <ui:Label name="orders-readout" class="cargo__panel-readout font-terminal" text="" />
+                        <ui:VisualElement name="cart-actions" class="cargo__cart-actions" />
                     </ui:VisualElement>
                     <ui:VisualElement class="cargo__row cargo__row--head">
                         <ui:Label class="cargo__col-id cargo__colhead font-arcade" text="ID" />
@@ -95,22 +108,6 @@
                     </ui:VisualElement>
                     <ui:ScrollView name="order-scroll" class="cargo__scroll" mode="Vertical">
                         <ui:VisualElement name="order-rows" />
-                    </ui:ScrollView>
-                </ui:VisualElement>
-
-                <ui:VisualElement name="page-exports" class="cargo__page">
-                    <ui:VisualElement class="cargo__panel-header">
-                        <ui:Label class="cargo__panel-title font-titling" text="ON THE EXPORT PADS" />
-                        <ui:Label name="exports-readout" class="cargo__panel-readout font-terminal" text="" />
-                        <ui:VisualElement name="exports-send" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="cargo__row cargo__row--head">
-                        <ui:Label class="cargo__col-text cargo__colhead font-arcade" text="GOODS" />
-                        <ui:Label class="cargo__col-delta cargo__colhead font-arcade" text="AMOUNT" />
-                        <ui:Label class="cargo__col-after cargo__colhead font-arcade" text="WORTH" />
-                    </ui:VisualElement>
-                    <ui:ScrollView name="exports-scroll" class="cargo__scroll" mode="Vertical">
-                        <ui:VisualElement name="export-rows" />
                     </ui:ScrollView>
                 </ui:VisualElement>
 

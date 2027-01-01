@@ -101,6 +101,17 @@ namespace EditorTests
         }
 
         [Test]
+        public void CargoDock_SurvivesASave_AndTheEditorCommand()
+        {
+            SpawnPointRecord dock = SpawnPointRecord.ForCargoDock(new Vector3(-22f, 0f, -23f), Direction.South);
+            Assert.AreEqual(dock, JsonUtility.FromJson<SavedSpawnPointRecord>(JsonUtility.ToJson(SavedSpawnPointRecord.FromRecord(dock))).ToRecord());
+
+            string key = new PlaceSpawnPointCommand(dock, false, default).ToDto().AssetName;
+            Assert.AreEqual(dock, MapEditorSpawnCatalog.ToRecord(key, dock.Position, dock.Direction));
+            Assert.AreEqual("Cargo Dock", MapEditorSpawnCatalog.DisplayName(key));
+        }
+
+        [Test]
         public void ASaveFromBeforeBeacons_LoadsWithNoBeaconFields()
         {
             // Schema 6: a crew spawn with no beaconName or nextBeacon keys at all.

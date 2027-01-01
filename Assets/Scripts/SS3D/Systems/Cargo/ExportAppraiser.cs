@@ -12,7 +12,7 @@ using UnityEngine;
 namespace SS3D.Systems.Cargo
 {
     /// <summary>
-    /// What a thing and everything in it sells for (cargo.md §7, /tg/ <c>export_item_and_contents</c>). The pad sells by it and
+    /// What a thing and everything in it sells for (cargo.md §7, /tg/ <c>export_item_and_contents</c>). The shuttle sells by it and
     /// the scanner reads by it, so they always agree.
     /// </summary>
     public static class ExportAppraiser

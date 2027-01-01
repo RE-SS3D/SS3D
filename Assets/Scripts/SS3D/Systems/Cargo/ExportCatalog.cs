@@ -120,7 +120,7 @@ namespace SS3D.Systems.Cargo
     }
 
     /// <summary>
-    /// What Central buys off the export pads and for how much (cargo.md §7), from /tg/'s export prices. The first row that
+    /// What Central buys off the cargo shuttle and for how much (cargo.md §7), from /tg/'s export prices. The first row that
     /// pays for a thing is the one that buys it. What no row lists isn't bought. Prices are a balancing pass, so they live on
     /// this asset.
     /// </summary>

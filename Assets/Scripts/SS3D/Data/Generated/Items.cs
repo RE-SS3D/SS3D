@@ -98,6 +98,7 @@ namespace SS3D.Data.Generated
         public const string CapSecurity = "a7a8e08258cca7225b252214f3121ced";
         public const string CaptainPDA = "8a24a591298b54c9b2a305802713b2dd";
         public const string CardboardTube = "0093915e8d4bab14a89227b85146dc6a";
+        public const string CargoCoupon = "e80811c4651b4c9985527d90cd20a2a4";
         public const string CargoOrderingConsole = "daeaa9e49c660bf4fa8d680a28ec57d2";
         public const string CargoPad = "f4aa7acbb13f64e4590bf2c7bcc955e6";
         public const string CargoPDA = "94e742b04ab7518ab16e3b69aa2b25a1";
@@ -219,7 +220,6 @@ namespace SS3D.Data.Generated
         public const string EngineeringPDA = "bac3c37563f751b0a0e7eaaeb64398dd";
         public const string EngineerMagboots = "132130024a8132d42b5c410e79c59b15";
         public const string EpinephrineMedipen = "7e255db3b61609145ab9c6c9d68ffd80";
-        public const string ExportPad = "911a5e3501f74d94c9f0217656ff6839";
         public const string ExternalAirlock = "1cacaf5444f18ce04bc8c1ccf53553f2";
         public const string FacewearClownMask = "096c5f251a48b624ab5b1f0a6ea49fa0";
         public const string FacewearGasMask = "bf177f8bab26bc84b87fd9a971004418";
@@ -487,6 +487,7 @@ namespace SS3D.Data.Generated
         public const string OfficeChairGrey = "7e7706a54d61daa47857aadd94b37002";
         public const string OperativeUplink = "0211c49cbbb3e58de96a4869fb087d4b";
         public const string Orange = "46b0f10d1571a5f4e91d4df8981a626d";
+        public const string OrderCase = "8d27a898593b4505b0b314c77206b021";
         public const string OriginalFrenchWine = "25553fe0a43dd884ab938bb84b5343ac";
         public const string OxygenTank = "5479411218b869144b7d09d6db6dc58e";
         public const string PackageWrapper = "499e3d97c8acb584589c54c7a1a838b7";

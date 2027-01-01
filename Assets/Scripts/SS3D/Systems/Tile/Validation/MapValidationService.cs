@@ -68,7 +68,8 @@ namespace SS3D.Systems.Tile.Validation
                         spawn.Position, true);
                 }
             }
-            CheckEvacDocks(report, map, tiles.SpawnPoints.Records);
+            CheckDocks(report, map, tiles.SpawnPoints.Records, SpawnPoints.SpawnPointKind.EvacDock, "evac-dock", "Evacuation", "Evac dock");
+            CheckDocks(report, map, tiles.SpawnPoints.Records, SpawnPoints.SpawnPointKind.CargoDock, "cargo-dock", "Cargo", "Cargo dock");
             CheckRoomDevices(report, tiles, tileObjects, deviceKinds);
             CheckTabletops(report, map, tileObjects);
             CheckGasMarkerRooms(report, tiles, map);
@@ -85,9 +86,10 @@ namespace SS3D.Systems.Tile.Validation
         }
 
         /// <summary>A dock is a door with nothing built in front of it, facing one of the four sides.</summary>
-        private static void CheckEvacDocks(MapValidationReport report, TileMap map, IEnumerable<SpawnPoints.SpawnPointRecord> spawns)
+        private static void CheckDocks(MapValidationReport report, TileMap map, IEnumerable<SpawnPoints.SpawnPointRecord> spawns,
+            SpawnPoints.SpawnPointKind kind, string key, string category, string name)
         {
-            foreach (SpawnPoints.SpawnPointRecord dock in spawns.Where(spawn => spawn.Kind == SpawnPoints.SpawnPointKind.EvacDock))
+            foreach (SpawnPoints.SpawnPointRecord dock in spawns.Where(spawn => spawn.Kind == kind))
             {
                 Vector2Int cell = SpawnPoints.SpawnPointRegistry.TileKey(dock.Position);
                 string wrong = !TileHelper.CardinalDirections().Contains(dock.Direction) ? "faces a corner. Turn it to face straight out of the station."
@@ -97,8 +99,8 @@ namespace SS3D.Systems.Tile.Validation
                 if (wrong == null)
                     continue;
 
-                report.AddIssue($"evac-dock:{cell.x}:{cell.y}", true, "Evacuation", $"Evac dock at ({cell.x}, {cell.y}) can't be used",
-                    $"The evac dock at ({cell.x}, {cell.y}) {wrong}", dock.Position, true);
+                report.AddIssue($"{key}:{cell.x}:{cell.y}", true, category, $"{name} at ({cell.x}, {cell.y}) can't be used",
+                    $"The {name.ToLowerInvariant()} at ({cell.x}, {cell.y}) {wrong}", dock.Position, true);
             }
         }
 

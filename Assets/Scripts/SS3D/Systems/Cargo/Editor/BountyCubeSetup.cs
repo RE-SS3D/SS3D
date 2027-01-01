@@ -28,7 +28,7 @@ namespace SS3D.Systems.Cargo.Editor
             Material body = CargoRecipeKit.FlatMaterial(Materials + "BountyCubeGold.mat", gold, gold * 0.35f);
             Material mark = CargoRecipeKit.FlatMaterial(Materials + "BountyCubeMark.mat", new Color(0.36f, 0.22f, 0.04f), null);
             return DisposalParcelPrefabSetup.Build(Name, "Bounty Cube", "items.tools.bounty_cube",
-                "A bundle of compressed hardlight data, containing a completed bounty. Sell this on an export pad to claim it!",
+                "A bundle of compressed hardlight data, containing a completed bounty. Sell this on the cargo shuttle to claim it!",
                 BuildMesh(), new Material[] { body, mark }, keepContainer: false, (root, reference) =>
                 {
                     if (!root.TryGetComponent(out BountyCube _))

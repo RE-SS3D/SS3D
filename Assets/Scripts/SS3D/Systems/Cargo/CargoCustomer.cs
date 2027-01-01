@@ -39,32 +39,30 @@ namespace SS3D.Systems.Cargo
             return new CargoCustomer(record, access, account);
         }
 
-        /// <summary>Buys <paramref name="pack"/> with their own money, and tells them what it cost.</summary>
-        public CargoRefusal Buy(CargoLedger ledger, SupplyPack pack, int roundSeconds, out CargoOrder order)
+        /// <summary>Tells everybody who pays for an order themselves what became of it as the shuttle left CentCom.</summary>
+        public static void TellOf(CargoDispatch dispatch)
         {
-            CargoRefusal refusal = ledger.TryBuy(pack, Record, Access, roundSeconds, out order);
-            if (refusal == CargoRefusal.None)
+            foreach (CargoOrder order in dispatch.Feed)
             {
-                Tell(Record, $"Cargo order #{order.Id}: {order.Price} cr have been charged to your bank account.");
+                Tell(order, $"Goody order size exceeds free shipping limit: Assessing {CargoLedger.GoodyCrateFee} credit S&H fee.");
             }
 
-            return refusal;
-        }
-
-        /// <summary>Tells whoever paid for <paramref name="order"/> themselves that it has come.</summary>
-        public static void TellOfArrival(CargoOrder order)
-        {
-            if (order.IsPrivate)
+            foreach (CargoOrder order in dispatch.Shipped)
             {
-                Tell(new CrewRecordId(order.OrderedByRecord), $"Cargo order #{order.Id} has shipped.");
+                Tell(order, $"Cargo order #{order.Id} has shipped. {order.Price} credits have been charged to your bank account.");
+            }
+
+            foreach ((CargoOrder order, int needed) in dispatch.Unpaid)
+            {
+                Tell(order, $"Cargo order #{order.Id} rejected due to lack of funds. Credits required: {needed}");
             }
         }
 
-        private static void Tell(CrewRecordId record, string text)
+        private static void Tell(CargoOrder order, string text)
         {
-            if (SubSystems.TryGet(out EconomySubSystem economy))
+            if (order.IsPrivate && SubSystems.TryGet(out EconomySubSystem economy))
             {
-                economy.ServerTellCarriers(record, text);
+                economy.ServerTellCarriers(new CrewRecordId(order.OrderedByRecord), text);
             }
         }
     }

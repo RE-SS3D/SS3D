@@ -5,7 +5,7 @@ namespace SS3D.Systems.Furniture
 {
     /// <summary>
     /// Server: registers a draggable tile object on the tile it is left on, so the tile it came from is free again (a
-    /// cargo pad, for the next crate) and a saved map keeps it where it was put. The object itself doesn't move. If
+    /// cargo shuttle's deck, for the next crate) and a saved map keeps it where it was put. The object itself doesn't move. If
     /// that tile is taken, it stays registered where it was. Furniture with <see cref="FloorBolts"/> does this when
     /// secured instead.
     /// </summary>

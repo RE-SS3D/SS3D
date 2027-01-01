@@ -3,7 +3,7 @@ using FishNet.Serializing;
 
 namespace SS3D.UI.MachineInterface
 {
-    /// <summary>FishNet serializer for <see cref="CargoConsoleSnapshot"/>. Lists are capped; the ledger and orders keep their newest lines.</summary>
+    /// <summary>FishNet serializer for <see cref="CargoConsoleSnapshot"/>. Lists are capped; the ledger and orders keep their last lines.</summary>
     public static class CargoConsoleSnapshotSerializer
     {
         public static void WriteCargoConsoleSnapshot(this Writer writer, CargoConsoleSnapshot snapshot)
@@ -19,6 +19,7 @@ namespace SS3D.UI.MachineInterface
             writer.WriteUInt8Unpacked(snapshot.PayingDepartment);
             writer.WriteInt32(snapshot.DepartmentBalance);
             writer.WriteInt32(snapshot.Funds);
+            writer.WriteInt32(snapshot.CartTotal);
 
             int categoryCount = Math.Min(snapshot.Categories?.Length ?? 0, CargoConsoleSnapshot.MaxCategories);
             writer.WriteUInt8Unpacked((byte)categoryCount);
@@ -38,6 +39,8 @@ namespace SS3D.UI.MachineInterface
                 writer.WriteString(pack.Description);
                 writer.WriteString(pack.Manifest);
                 writer.WriteString(pack.LockedTo);
+                writer.WriteBoolean(pack.IsGoody);
+                writer.WriteInt32(pack.Coupon);
             }
 
             int orderLength = snapshot.Orders?.Length ?? 0;
@@ -47,14 +50,15 @@ namespace SS3D.UI.MachineInterface
             {
                 CargoOrderSnapshot order = snapshot.Orders[i];
                 writer.WriteInt32(order.Id);
+                writer.WriteInt32(order.Amount);
                 writer.WriteString(order.PackName);
                 writer.WriteInt32(order.Cost);
                 writer.WriteString(order.OrderedBy);
                 writer.WriteString(order.PaidBy);
                 writer.WriteString(order.Note);
                 writer.WriteUInt8Unpacked(order.State);
+                writer.WriteBoolean(order.IsDepartments);
                 writer.WriteString(order.DecidedBy);
-                writer.WriteInt32(order.ArrivesInSeconds);
             }
 
             int ledgerLength = snapshot.Ledger?.Length ?? 0;
@@ -71,20 +75,9 @@ namespace SS3D.UI.MachineInterface
                 writer.WriteInt32(entry.BalanceAfter);
             }
 
-            writer.WriteInt32(snapshot.ExportPads);
-            int exportCount = Math.Min(snapshot.Exports?.Length ?? 0, CargoConsoleSnapshot.MaxExports);
-            writer.WriteUInt8Unpacked((byte)exportCount);
-            for (int i = 0; i < exportCount; i++)
-            {
-                CargoExportSnapshot export = snapshot.Exports[i];
-                writer.WriteString(export.Name);
-                writer.WriteInt32(export.Amount);
-                writer.WriteInt32(export.Credits);
-            }
-
-            writer.WriteInt32(snapshot.ExportTotal);
-            writer.WriteInt32(snapshot.ExportsLeft);
-            writer.WriteBoolean(snapshot.ExportsBlocked);
+            writer.WriteUInt8Unpacked(snapshot.ShuttlePlace);
+            writer.WriteInt32(snapshot.ShuttleSeconds);
+            writer.WriteString(snapshot.CentComMessage);
 
             writer.WriteInt32(snapshot.RefusalSequence);
             writer.WriteString(snapshot.RefusalText);
@@ -107,6 +100,7 @@ namespace SS3D.UI.MachineInterface
                 PayingDepartment = reader.ReadUInt8Unpacked(),
                 DepartmentBalance = reader.ReadInt32(),
                 Funds = reader.ReadInt32(),
+                CartTotal = reader.ReadInt32(),
             };
 
             snapshot.Categories = new string[Math.Min((int)reader.ReadUInt8Unpacked(), CargoConsoleSnapshot.MaxCategories)];
@@ -126,6 +120,8 @@ namespace SS3D.UI.MachineInterface
                     Description = reader.ReadStringAllocated(),
                     Manifest = reader.ReadStringAllocated(),
                     LockedTo = reader.ReadStringAllocated(),
+                    IsGoody = reader.ReadBoolean(),
+                    Coupon = reader.ReadInt32(),
                 };
             }
 
@@ -135,14 +131,15 @@ namespace SS3D.UI.MachineInterface
                 snapshot.Orders[i] = new CargoOrderSnapshot
                 {
                     Id = reader.ReadInt32(),
+                    Amount = reader.ReadInt32(),
                     PackName = reader.ReadStringAllocated(),
                     Cost = reader.ReadInt32(),
                     OrderedBy = reader.ReadStringAllocated(),
                     PaidBy = reader.ReadStringAllocated(),
                     Note = reader.ReadStringAllocated(),
                     State = reader.ReadUInt8Unpacked(),
+                    IsDepartments = reader.ReadBoolean(),
                     DecidedBy = reader.ReadStringAllocated(),
-                    ArrivesInSeconds = reader.ReadInt32(),
                 };
             }
 
@@ -160,21 +157,9 @@ namespace SS3D.UI.MachineInterface
                 };
             }
 
-            snapshot.ExportPads = reader.ReadInt32();
-            snapshot.Exports = new CargoExportSnapshot[Math.Min((int)reader.ReadUInt8Unpacked(), CargoConsoleSnapshot.MaxExports)];
-            for (int i = 0; i < snapshot.Exports.Length; i++)
-            {
-                snapshot.Exports[i] = new CargoExportSnapshot
-                {
-                    Name = reader.ReadStringAllocated(),
-                    Amount = reader.ReadInt32(),
-                    Credits = reader.ReadInt32(),
-                };
-            }
-
-            snapshot.ExportTotal = reader.ReadInt32();
-            snapshot.ExportsLeft = reader.ReadInt32();
-            snapshot.ExportsBlocked = reader.ReadBoolean();
+            snapshot.ShuttlePlace = reader.ReadUInt8Unpacked();
+            snapshot.ShuttleSeconds = reader.ReadInt32();
+            snapshot.CentComMessage = reader.ReadStringAllocated();
 
             snapshot.RefusalSequence = reader.ReadInt32();
             snapshot.RefusalText = reader.ReadStringAllocated();

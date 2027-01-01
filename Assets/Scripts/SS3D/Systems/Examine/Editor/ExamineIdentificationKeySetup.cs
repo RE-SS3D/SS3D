@@ -201,6 +201,12 @@ namespace SS3D.Systems.Examine.Editor
                 FluentSource.UpsertEnglish(key, value);
             }
 
+            // What Cargo sends a few goodies in, and the coupon off a cigarette pack.
+            FluentSource.UpsertEnglish("items.functional.storage.order_case.name", "Order lockbox");
+            FluentSource.UpsertEnglish("items.functional.storage.order_case.desc", "A box used to secure small cargo orders from being looted by those who didn't order it. Yeah, cargo tech, that means you.");
+            FluentSource.UpsertEnglish("items.functional.generic.cargo_coupon.name", "Coupon");
+            FluentSource.UpsertEnglish("items.functional.generic.cargo_coupon.desc", "It doesn't matter if you didn't want it before, what matters now is that you've got a coupon for it!");
+
             // The bigger power cells (PowerCellPrefabSetup.Tiers).
             FluentSource.UpsertEnglish("items.parts.power_cells.power_cell_upgraded.name", "Upgraded Power Cell");
             FluentSource.UpsertEnglish("items.parts.power_cells.power_cell_upgraded.desc", "Holds two and a half times what a standard cell does.");

@@ -12,10 +12,6 @@ namespace SS3D.Systems.Examine
         public const string PackOrdererFallback = "{0}, ordered by {1}.";
         public const string PackBuyer = "examine.cargo.crate_pack_buyer";
         public const string PackBuyerFallback = "{0}, purchased by {1}.";
-        public const string PackRecipient = "examine.cargo.crate_pack_recipient";
-        public const string PackRecipientFallback = "{0}, for {1}.";
-        public const string PackRecipientOrderer = "examine.cargo.crate_pack_recipient_orderer";
-        public const string PackRecipientOrdererFallback = "{0}, for {1}, ordered by {2}.";
         public const string Pack = "examine.cargo.crate_pack";
         public const string PackFallback = "{0}.";
         public const string Sealed = "examine.cargo.crate_sealed";
@@ -41,6 +37,11 @@ namespace SS3D.Systems.Examine
         public const string DepartmentComputer = "examine.cargo.department_computer";
         public const string DepartmentComputerFallback = "It is set up to order supplies for <k=info>{0}</k>.";
 
+        public const string OrderCase = "examine.cargo.order_case";
+        public const string OrderCaseFallback = "goody case - purchased by {0}";
+        public const string Coupon = "examine.cargo.coupon";
+        public const string CouponFallback = "coupon - {0}% off {1}";
+
         public const string LabelerLeft = "examine.cargo.labeler_left";
         public const string LabelerLeftFallback = "It looks like it could label {0} more things.";
         public const string LabelerEmpty = "examine.cargo.labeler_empty";
@@ -64,7 +65,7 @@ namespace SS3D.Systems.Examine
         public const string CubeBonus = "examine.cargo.cube_bonus";
         public const string CubeBonusFallback = "{0} remains until the {1} credits speedy delivery bonus is lost.";
         public const string CubeTip = "examine.cargo.cube_tip";
-        public const string CubeTipFallback = "Scan this on an export pad with an export scanner to register your bank account for the {0} credits handling tip.";
+        public const string CubeTipFallback = "Scan this on the cargo shuttle with an export scanner to register your bank account for the {0} credits handling tip.";
         public const string CardBounty = "examine.cargo.card_bounty";
         public const string CardBountyFallback = "There is an active civilian bounty.";
         public const string ScannerScans = "examine.cargo.scanner_scans";
@@ -106,6 +107,7 @@ namespace SS3D.Systems.Examine
                 (BountyTerminal, BountyTerminalFallback), (CubeBonus, CubeBonusFallback), (CubeTip, CubeTipFallback),
                 (CardBounty, CardBountyFallback), (ScannerScans, ScannerScansFallback), (ScannerTags, ScannerTagsFallback), (ScannerPaper, ScannerPaperFallback),
                 (ScannerPays, ScannerPaysFallback), (ScannerNobody, ScannerNobodyFallback),
+                (OrderCase, OrderCaseFallback), (Coupon, CouponFallback),
                 (LabelerLeft, LabelerLeftFallback), (LabelerEmpty, LabelerEmptyFallback), (LabelerOff, LabelerOffFallback),
                 (LabelerNoText, LabelerNoTextFallback), (LabelerText, LabelerTextFallback),
                 (CopierTray, CopierTrayFallback), (CopierPaper, CopierPaperFallback), (TonerLevel, TonerLevelFallback),

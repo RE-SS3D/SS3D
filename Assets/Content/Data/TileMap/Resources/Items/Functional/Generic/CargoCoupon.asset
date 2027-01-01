@@ -9,8 +9,8 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d8ba336da0014235becfe02dce35b6ca, type: 3}
-  m_Name: ExportPad
-  m_EditorClassIdentifier: SS3D.Data::SS3D.Data.AssetDatabases.ObjectAssetReference
-  Id: 911a5e3501f74d94c9f0217656ff6839
-  Database: c2644d7b34e956743a0bc485e7ca5e37
+  m_Script: {fileID: 11500000, guid: 827764dff5251cd4ebdef8908d68f3dd, type: 3}
+  m_Name: CargoCoupon
+  m_EditorClassIdentifier: 
+  PrefabAsset: {fileID: 11400000, guid: 647b536d34c04f40aa430947eb3d6c60, type: 2}
+  icon: {fileID: 0}

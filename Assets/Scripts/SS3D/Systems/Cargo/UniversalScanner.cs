@@ -58,7 +58,7 @@ namespace SS3D.Systems.Cargo
         private const string ClickSound = "d33a6569f4704e6c8a05c4f7162a315f";
 
         [SerializeField]
-        [Tooltip("The prices it reads: the same table the export pads sell by.")]
+        [Tooltip("The prices it reads: the same table the cargo shuttle sells by.")]
         private ExportCatalog _prices;
 
         private readonly SyncVar<bool> _tagging = new();
@@ -277,7 +277,7 @@ namespace SS3D.Systems.Cargo
             : PaperCount <= 0 ? "It's out of paper!"
             : null;
 
-        /// <summary>What it can point at: an item, or something that can stand on an export pad.</summary>
+        /// <summary>What it can point at: an item, or something that can be stood on the cargo shuttle.</summary>
         private static GameObject ScannableOf(Component part)
         {
             if (part == null)

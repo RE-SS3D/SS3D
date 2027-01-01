@@ -2,6 +2,7 @@ using System;
 using FishNet.Serializing;
 using NUnit.Framework;
 using SS3D.Systems.Cargo;
+using SS3D.Systems.Cargo.Shuttle;
 using SS3D.Systems.IdAccess;
 using SS3D.Tests;
 using SS3D.UI.MachineInterface;
@@ -42,6 +43,7 @@ namespace EditorTests
                 PayingDepartment = (byte)Department.Medical,
                 DepartmentBalance = 4999,
                 Funds = 275,
+                CartTotal = 1800,
                 Categories = new[] { "Medical", "Security" },
                 Packs = new[]
                 {
@@ -53,15 +55,15 @@ namespace EditorTests
                     new CargoPackSnapshot
                     {
                         Name = "Riot gear", Category = "Security", Cost = 900, Description = "Shields",
-                        Manifest = "4× Riot shield", LockedTo = "Security",
+                        Manifest = "4× Riot shield", LockedTo = "Security", IsGoody = true, Coupon = 15,
                     },
                 },
                 Orders = new[]
                 {
                     new CargoOrderSnapshot
                     {
-                        Id = 3, PackName = "Riot gear", Cost = 900, OrderedBy = "Ada", State = (byte)CargoOrderState.Approved,
-                        DecidedBy = "Captain Bo", ArrivesInSeconds = 45, PaidBy = "Medical budget", Note = "out of pills",
+                        Id = 3, Amount = 2, PackName = "Riot gear", Cost = 900, OrderedBy = "Ada", State = (byte)CargoOrderState.Shipped, IsDepartments = true,
+                        DecidedBy = "Captain Bo", PaidBy = "Medical budget", Note = "out of pills",
                     },
                 },
                 Ledger = new[]
@@ -72,11 +74,9 @@ namespace EditorTests
                         BalanceAfter = 350,
                     },
                 },
-                ExportPads = 4,
-                Exports = new[] { new CargoExportSnapshot { Name = "steel sheets", Amount = 30, Credits = 150 } },
-                ExportTotal = 150,
-                ExportsLeft = 2,
-                ExportsBlocked = true,
+                ShuttlePlace = (byte)CargoShuttlePlace.ToStation,
+                ShuttleSeconds = 42,
+                CentComMessage = "+200 credits: Received 1 crate.",
                 RefusalSequence = 3,
                 RefusalText = "Insufficient funds in the station budget.",
                 NoticeSequence = 5,
@@ -100,16 +100,16 @@ namespace EditorTests
             Assert.AreEqual("Medical", copy.Packs[0].Category);
             Assert.AreEqual(300, copy.Packs[0].Cost);
             Assert.AreEqual("2× Medkit", copy.Packs[0].Manifest);
-            Assert.AreEqual("Security", copy.Packs[1].LockedTo);
+            Assert.AreEqual(("Security", true, 15), (copy.Packs[1].LockedTo, copy.Packs[1].IsGoody, copy.Packs[1].Coupon));
+            Assert.AreEqual(1800, copy.CartTotal);
 
             Assert.AreEqual(1, copy.Orders.Length);
-            Assert.AreEqual(3, copy.Orders[0].Id);
+            Assert.AreEqual((3, 2, true), (copy.Orders[0].Id, copy.Orders[0].Amount, copy.Orders[0].IsDepartments));
             Assert.AreEqual("Riot gear", copy.Orders[0].PackName);
             Assert.AreEqual(900, copy.Orders[0].Cost);
             Assert.AreEqual("Ada", copy.Orders[0].OrderedBy);
-            Assert.AreEqual((byte)CargoOrderState.Approved, copy.Orders[0].State);
+            Assert.AreEqual((byte)CargoOrderState.Shipped, copy.Orders[0].State);
             Assert.AreEqual("Captain Bo", copy.Orders[0].DecidedBy);
-            Assert.AreEqual(45, copy.Orders[0].ArrivesInSeconds);
             Assert.AreEqual(("Medical budget", "out of pills"), (copy.Orders[0].PaidBy, copy.Orders[0].Note));
 
             Assert.AreEqual(1, copy.Ledger.Length);
@@ -120,14 +120,7 @@ namespace EditorTests
             Assert.AreEqual(-900, copy.Ledger[0].Delta);
             Assert.AreEqual(350, copy.Ledger[0].BalanceAfter);
 
-            Assert.AreEqual(4, copy.ExportPads);
-            Assert.AreEqual(1, copy.Exports.Length);
-            Assert.AreEqual("steel sheets", copy.Exports[0].Name);
-            Assert.AreEqual(30, copy.Exports[0].Amount);
-            Assert.AreEqual(150, copy.Exports[0].Credits);
-            Assert.AreEqual(150, copy.ExportTotal);
-            Assert.AreEqual(2, copy.ExportsLeft);
-            Assert.IsTrue(copy.ExportsBlocked);
+            Assert.AreEqual(((byte)CargoShuttlePlace.ToStation, 42, original.CentComMessage), (copy.ShuttlePlace, copy.ShuttleSeconds, copy.CentComMessage));
 
             Assert.AreEqual(3, copy.RefusalSequence);
             Assert.AreEqual(original.RefusalText, copy.RefusalText);
@@ -142,7 +135,6 @@ namespace EditorTests
 
             Assert.AreEqual(0, copy.Categories.Length);
             Assert.AreEqual(0, copy.Packs.Length);
-            Assert.AreEqual(0, copy.Exports.Length);
             Assert.AreEqual(0, copy.Orders.Length);
             Assert.AreEqual(0, copy.Ledger.Length);
         }
@@ -245,23 +237,47 @@ namespace EditorTests
             Assert.AreEqual("first", model.Ledger[1].Text);
         }
 
+        // Guards: what was taken out of the cart stays on the list, or orders that differ share a line.
         [Test]
-        public void Mapper_ShowsArrivalOnlyForApprovedOrders()
+        public void Rows_AreTheCartAndTheRequests_ThoseAlikeOnOneLine()
         {
-            CargoConsoleSnapshot snapshot = new()
+            CargoOrder Order(int id, CargoOrderState state, string by = "Ada") =>
+                new() { Id = id, PackId = "a", PackName = "A", Price = 200, OrderedBy = by, State = state };
+            CargoOrderSnapshot[] rows = CargoConsoleOrderRows.Of(new[]
             {
-                Orders = new[]
-                {
-                    new CargoOrderSnapshot { Id = 1, State = (byte)CargoOrderState.Approved, ArrivesInSeconds = 30 },
-                    new CargoOrderSnapshot { Id = 2, State = (byte)CargoOrderState.Delivered, ArrivesInSeconds = 30 },
-                },
-            };
+                Order(1, CargoOrderState.Pending), Order(2, CargoOrderState.Approved), Order(3, CargoOrderState.Approved),
+                Order(4, CargoOrderState.Approved, "Bo"), Order(5, CargoOrderState.Denied),
+                Order(6, CargoOrderState.Cancelled), Order(7, CargoOrderState.Shipped), Order(8, CargoOrderState.Delivered),
+            });
+            CollectionAssert.AreEqual(new[] { (2, 2), (4, 1), (1, 1) }, System.Array.ConvertAll(rows, row => (row.Id, row.Amount)));
 
-            CargoConsoleViewModel model = CargoConsoleSnapshotMapper.ToViewModel(snapshot);
+            CargoConsoleViewModel model = CargoConsoleSnapshotMapper.ToViewModel(new CargoConsoleSnapshot { Orders = rows, CartTotal = 600 });
+            Assert.AreEqual("1 pending · 3 in the cart for 600 cr", model.OrdersReadout);
+            Assert.AreEqual(("A ×2", "200 cr each", true), (model.Orders[2].Title, model.Orders[2].CostText, model.Orders[2].HasAmount));
+        }
 
-            Assert.AreEqual(0, model.Orders[0].ArrivesInSeconds, "Delivered: nothing left to wait for");
-            Assert.AreEqual(30, model.Orders[1].ArrivesInSeconds);
-            Assert.IsTrue(model.Orders[1].IsApproved);
+        [Test]
+        public void TheShuttle_IsCalledOrSentAway_OnlyWhileItStands()
+        {
+            CargoConsoleViewModel Model(CargoShuttlePlace place, int seconds = 0) => CargoConsoleSnapshotMapper.ToViewModel(
+                new CargoConsoleSnapshot { ShuttlePlace = (byte)place, ShuttleSeconds = seconds });
+            CargoConsoleViewModel away = Model(CargoShuttlePlace.CentCom);
+            Assert.AreEqual((true, "Call shuttle", "At CentCom"), (away.IsShuttleStanding, away.ShuttleAction, away.ShuttleReadout(5)));
+            CargoConsoleViewModel docked = Model(CargoShuttlePlace.Station);
+            Assert.AreEqual((true, "Send to CentCom"), (docked.IsShuttleStanding, docked.ShuttleAction));
+            CargoConsoleViewModel coming = Model(CargoShuttlePlace.ToStation, 42);
+            Assert.IsFalse(coming.IsShuttleStanding);
+            Assert.AreEqual("On its way to the station, 40 s", coming.ShuttleReadout(2));
+            Assert.AreEqual("On its way to the station, 0 s", coming.ShuttleReadout(99));
+        }
+
+        [Test]
+        public void OrderText_CarriesHowManyAndWhy()
+        {
+            Assert.AreEqual((12, "out of pills"), CargoOrderText.Read(CargoOrderText.Write(12, "out of pills")));
+            Assert.AreEqual((3, string.Empty), CargoOrderText.Read(CargoOrderText.Write(3, string.Empty)));
+            Assert.AreEqual((1, "out of pills"), CargoOrderText.Read("out of pills"));
+            Assert.AreEqual((1, string.Empty), CargoOrderText.Read(null));
         }
 
         [Test]
@@ -353,7 +369,7 @@ namespace EditorTests
             CargoConsoleViewModel unnamed = CargoConsoleSnapshotMapper.ToViewModel(
                 new CargoConsoleSnapshot { ApprovalAccess = "None" });
 
-            Assert.AreEqual("A Cargo ID orders at once. Anyone else's order waits for Cargo's approval.", named.ApprovalRule);
+            Assert.AreEqual("A Cargo ID fills the cart. Anyone else's order waits for Cargo's approval. Nothing is paid before it ships.", named.ApprovalRule);
             Assert.AreEqual(string.Empty, unnamed.ApprovalRule);
         }
 

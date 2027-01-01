@@ -60,7 +60,8 @@ namespace SS3D.Systems.Cargo
             };
             if (department != Department.None && Ledger.DepartmentOrderOnItsWay(department) is { } order)
             {
-                report.OnItsWay = (order.Id, order.PackName, order.OrderedBy, Math.Max(0, order.DueAtSeconds - now));
+                report.OnItsWay = (order.Id, order.PackName, order.OrderedBy,
+                    order.State == CargoOrderState.Shipped ? Math.Max(0, order.DueAtSeconds - now) : DepartmentOrdersReport.InCart);
             }
 
             if (department != Department.None && Ledger.Rules != null)
@@ -111,7 +112,7 @@ namespace SS3D.Systems.Cargo
             if (IsOpen)
             {
                 CargoOrder order = Ledger.DepartmentOrderOnItsWay(department);
-                int now = HashCode.Combine(Ledger.DepartmentWaitLeft(department, RoundSeconds), order?.Id ?? 0, Ledger.Rules != null);
+                int now = HashCode.Combine(Ledger.DepartmentWaitLeft(department, RoundSeconds), order?.Id ?? 0, order?.State, Ledger.Rules != null);
                 if (now != _shown)
                 {
                     _shown = now;
