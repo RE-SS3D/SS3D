@@ -115,7 +115,7 @@ Without this, patching a hull hole would save nobody without a suit for the rest
 
 A window blocks movement and air and lets light and sight through. Plain glass only; reinforced windows are out of scope (§14).
 
-**You can knock on glass** (/tg/ `window.dm` `attack_hand`): an empty hand in help raps on any window or pane where you click. Those near, on both sides, hear it and read who knocked; the glass takes no harm. In harm the same click is a punch, which does break it. There is no drumming: the hand needs the same moment as after a punch.
+**You can knock on glass** (/tg/ `window.dm` `attack_hand`): an empty hand in help raps on any window or pane where you click. Those near, on both sides, hear it and read who knocked; the glass takes no harm. In harm the same click is a punch, which does break it. You knock only where your hand reaches. There is no drumming: the hand needs 0.8 s before the next knock, the same as after a shove or a hug (/tg/ `CLICK_CD_MELEE`).
 
 **A broken dual-grid window leaves its frame** (owner, 2026-12-05; on the dual-grid walls, which every map uses since 2026-12-24). Its glass and its frame take damage separately, by where a hit lands (`explosives-destruction.md` §3). When the glass breaks, the empty frame stays: it still blocks movement, but air passes, so the room vents through it. This is SS13's broken window that leaves its grille behind. Glass sheets on a plain frame glaze it again, the girder's step at the girder's cost. A reinforced frame can't be glazed, since nothing builds a reinforced window; it is cut away instead (§9). On classic maps a window still breaks whole.
 

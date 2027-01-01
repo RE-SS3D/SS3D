@@ -14,8 +14,9 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: an empty hand on a window knocks in Help and the glass is unhurt, once per recovery (construction.md §7) · Not
-    // cheaper because: the window is a placed tile and the wait is the hand's own recovery
+    // Guards: an empty hand on a window knocks in Help and the glass is unhurt, once per recovery, and never at a spot out of
+    // the hand's reach, where the sound would play (construction.md §7) · Not cheaper because: the window is a placed tile and the
+    // wait is the hand's own recovery
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Construction)]
     public class WindowKnockScenarios : ScenarioFixture
@@ -35,6 +36,7 @@ namespace SS3D.Tests
 
             GameObject window = placed.Instance;
             Assert.IsNotNull(window.GetComponent<KnockableGlass>());
+            float intact = window.GetComponent<PlacedTileObject>().IntegrityRemaining;
             Vector3 glass = new(cell.x + 0.5f, 1.4f, cell.z);
             InteractionController controller = Body.GetComponent<InteractionController>();
             int knocks = 0;
@@ -42,6 +44,8 @@ namespace SS3D.Tests
             InteractionNarration.ServerNarrated += heard;
             try
             {
+                Assert.IsNotNull(controller.RunInteractionForTesting(window, glass + (Vector3.right * 6f), nameof(KnockOnGlassInteraction), IntentType.Help),
+                    "no knock across the room, though the window itself is in reach");
                 Assert.AreEqual(nameof(KnockOnGlassInteraction), controller.ClickForTesting(window, glass), "a plain click knocks");
                 Assert.IsNull(controller.RunInteractionForTesting(window, glass, nameof(KnockOnGlassInteraction), IntentType.Help));
                 yield return WaitFor(() => knocks == 1, "the knock is heard", 2f);
@@ -50,6 +54,7 @@ namespace SS3D.Tests
                 yield return WaitFor(() => controller.RunInteractionForTesting(window, glass, nameof(KnockOnGlassInteraction), IntentType.Help) == null,
                     "then it can knock again", 3f);
                 yield return WaitFor(() => knocks == 2, "a second knock", 2f);
+                Assert.AreEqual(intact, window.GetComponent<PlacedTileObject>().IntegrityRemaining, "the glass takes no harm");
             }
             finally
             {

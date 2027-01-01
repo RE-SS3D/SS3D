@@ -41,8 +41,9 @@ namespace SS3D.Systems.StructuralDamage
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Open;
 
+        /// <summary>The sound plays at the spot clicked, which a client sends, so the hand must reach the spot itself.</summary>
         public bool CanInteract(InteractionEvent interactionEvent) =>
-            interactionEvent?.Source is Hand hand && hand.IsEmpty() && InteractionExtensions.RangeCheck(interactionEvent)
+            interactionEvent?.Source is Hand hand && hand.IsEmpty() && InteractionExtensions.RangeCheck(interactionEvent, pointMustReach: true)
             && !(hand.TryGetComponent(out MeleeRecoveryTracker recovery) && recovery.IsBusy);
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)

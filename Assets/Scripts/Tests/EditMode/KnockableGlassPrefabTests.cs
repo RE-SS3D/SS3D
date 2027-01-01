@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems.StructuralDamage;
 using UnityEditor;
 using UnityEngine;
@@ -23,6 +24,7 @@ namespace SS3D.Tests.EditMode
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Walls + name + ".prefab");
             Assert.IsNotNull(prefab, name);
             Assert.AreEqual(knockable, prefab.GetComponent<KnockableGlass>() != null, name);
+            Assert.AreEqual(knockable, prefab.GetComponent<IUseTarget>() != null, name + ": the cursor shows the pressing finger only over one of these");
         }
     }
 }
