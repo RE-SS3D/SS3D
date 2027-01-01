@@ -4188,6 +4188,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: Clipboard
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: PaperBundle
     Mode: 2
     Subcategory: 307
@@ -6104,6 +6113,15 @@ MonoBehaviour:
     SearchTags:
     - walls & windows
   - AssetName: StunBaton
+    Mode: 2
+    Subcategory: 306
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - weapons
+  - AssetName: TelescopicBatonBronze
     Mode: 2
     Subcategory: 306
     Heading: 

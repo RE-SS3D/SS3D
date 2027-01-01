@@ -62,5 +62,24 @@ namespace SS3D.Tests
             Assert.IsTrue(speech.IsStuttering, "And makes it stutter");
             baton.Item.Delete();
         }
+
+        [UnityTest]
+        public IEnumerator TelescopicBaton_KnocksDownOnlyExtended_AndOnceEveryFourSeconds()
+        {
+            var spawn = new Vector3(0f, Body.transform.position.y, ScenarioAtmos.MainRoom.yMin + 1f);
+            Entity dummy = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(spawn, Quaternion.identity);
+            TelescopicBaton baton = SubSystems.Get<ItemSubSystem>()
+                .SpawnItem(Items.TelescopicBatonBronze, Body.transform.position, Quaternion.identity).GetComponent<TelescopicBaton>();
+            yield return Hold(0.5f);
+
+            Assert.AreEqual(0f, baton.ServerStun(baton.StunProfile, Body.gameObject, dummy.gameObject).KnockdownSeconds, "Collapsed");
+            baton.Toggle();
+            yield return Hold(0.2f);
+            Assert.AreEqual(SizeClass.Normal, baton.Item.SizeClass, "Extended, it no longer fits a pocket");
+            Assert.AreEqual(1.5f, baton.ServerStun(baton.StunProfile, Body.gameObject, dummy.gameObject).KnockdownSeconds);
+            Assert.IsTrue(baton.IsRecharging);
+            Assert.AreEqual(0f, baton.ServerStun(baton.StunProfile, Body.gameObject, dummy.gameObject).KnockdownSeconds, "Too soon");
+            baton.Item.Delete();
+        }
     }
 }

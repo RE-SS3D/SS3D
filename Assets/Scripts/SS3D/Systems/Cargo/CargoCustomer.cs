@@ -26,10 +26,11 @@ namespace SS3D.Systems.Cargo
             Account != null && Account.PayDepartment != Department.Cargo ? Account.PayDepartment : Department.None;
 
         /// <summary>
-        /// A head of staff (/tg/ <c>ACCESS_BUDGET</c>), who spends their own department's budget and decides what others ask for from
-        /// any computer.
+        /// Whether they spend their own department's budget and decide what others ask for from any computer (/tg/
+        /// <c>ACCESS_BUDGET</c>): a head of staff, or a cargo technician. /tg/'s warden does too; there is no such job here yet.
         /// </summary>
-        public bool IsHead => Account != null && Access.HasAll(new AccessMask(AccessLevel.Command));
+        public bool HoldsBudget => Account != null && (Access.HasAll(new AccessMask(AccessLevel.Command))
+            || (Account.PayDepartment == Department.Cargo && Access.HasAll(new AccessMask(AccessLevel.Cargo))));
 
         /// <summary>Whether <paramref name="pack"/> is for sale to them away from the ordering console, which sells everything.</summary>
         public bool MayOrder(SupplyPack pack) => Access.HasAll(new AccessMask(pack.BuyAccess));

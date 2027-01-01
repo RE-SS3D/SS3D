@@ -151,6 +151,7 @@ namespace SS3D.Data.Generated
         public const string CivillianAirlockGlass = "6e5eb55f1bdb70eefba047eaa48efb2f";
         public const string CleanerGrenade = "a425ebc0ab891aa4b98119957b620e75";
         public const string ClearPDA = "6683ed7d80a85e8cb5514abde52e13e7";
+        public const string Clipboard = "ba3502476419f4e338ae0bb164945860";
         public const string ClownPDA = "d2ba589012165bb68b17535f016e086d";
         public const string CocktailShaker = "44f50fdb7dbdb872588f0f669e8cb463";
         public const string CommandAirlock = "46c6ba5f143125480a10482f39324592";
@@ -745,6 +746,7 @@ namespace SS3D.Data.Generated
         public const string TableWood = "5e8a02c5ce0073644ac01bdb55d72a70";
         public const string TanguskaTripleDistilled = "8c99f14eca94b5f428e25bc0c689f323";
         public const string Taser = "b35a2498ed516c0ad8a703bd70069a85";
+        public const string TelescopicBatonBronze = "092ac8921028b4b2b5351aa2c54d4329";
         public const string Tequilla = "f5939b5e358d4934eb12df14d49179ea";
         public const string TeslaCoil = "d8615ee7a59d23b5fb0346331a71d49a";
         public const string TileBar = "75680e6a1df5ff547bdb5b8f116f766b";

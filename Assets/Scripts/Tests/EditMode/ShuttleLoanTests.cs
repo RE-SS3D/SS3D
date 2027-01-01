@@ -67,10 +67,13 @@ namespace SS3D.Tests.EditMode
             CargoShuttleClock clock = new();
             Assert.IsTrue(clock.Lend(ShuttleLoan.TripSeconds));
             Assert.AreEqual((CargoShuttlePlace.ToStation, 300f), (clock.Place, clock.SecondsToArrival));
+            Assert.AreEqual(300f, clock.TripSeconds, "what a console measures how far it has come by");
             Assert.IsFalse(clock.Lend(ShuttleLoan.TripSeconds));
             Assert.IsTrue(clock.Tick(300f));
             Assert.AreEqual(CargoShuttlePlace.Station, clock.Place);
             Assert.IsFalse(clock.Lend(ShuttleLoan.TripSeconds));
+            Assert.IsTrue(clock.Send());
+            Assert.AreEqual(CargoShuttleClock.TransitSeconds, clock.TripSeconds, "the way back is the usual minute");
         }
 
         // Guards: a renamed stamp flag or pack that would leave paperwork nobody can stamp, or a resupply without its crates.

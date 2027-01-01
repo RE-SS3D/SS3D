@@ -2285,6 +2285,13 @@
             "EnDescription": "A tray of blank paper. Take a sheet, or put one back."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Paper/Clipboard.asset",
+            "NameKey": "items.paper.clipboard.name",
+            "DescriptionKey": "items.paper.clipboard.desc",
+            "EnName": "Clipboard",
+            "EnDescription": "It holds papers, and a pen in its clip."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Paper/PaperBundle.asset",
             "NameKey": "items.paper.paperbundle.name",
             "DescriptionKey": "items.paper.paperbundle.desc",
@@ -3536,6 +3543,13 @@
             "DescriptionKey": "items.weapons.stunbaton.desc",
             "EnName": "Stun Baton",
             "EnDescription": "A Security baton with a charged head. A hit knocks the target down and tires them out; it goes through armor."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Weapons/TelescopicBatonBronze.asset",
+            "NameKey": "items.weapons.telescopic_baton_bronze.name",
+            "DescriptionKey": "items.weapons.telescopic_baton_bronze.desc",
+            "EnName": "Bronze-capped telescopic baton",
+            "EnDescription": "A compact yet robust personal defense weapon. It folds up to fit a pocket. Use it to extend it."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Weapons/SyndicateBomb.asset",

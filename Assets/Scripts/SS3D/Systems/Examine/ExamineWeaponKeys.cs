@@ -36,6 +36,12 @@ namespace SS3D.Systems.Examine
         public const string BatonNoCell = "examine.weapon.baton_no_cell";
         public const string BatonNoCellFallback = "It has <k=warn>no power cell</k>.";
 
+        /// <summary>A telescopic baton.</summary>
+        public const string BatonExtended = "examine.weapon.baton_extended";
+        public const string BatonExtendedFallback = "It is <k=warn>extended</k>.";
+        public const string BatonCollapsed = "examine.weapon.baton_collapsed";
+        public const string BatonCollapsedFallback = "It is collapsed.";
+
         public static readonly (string Key, string English)[] All =
         {
             (Rounds, RoundsFallback), (RoundsEmpty, RoundsEmptyFallback),
@@ -44,6 +50,7 @@ namespace SS3D.Systems.Examine
             (Shells, ShellsFallback), (BrokenOpen, BrokenOpenFallback),
             (BatonOn, BatonOnFallback), (BatonOff, BatonOffFallback),
             (BatonCharge, BatonChargeFallback), (BatonNoCell, BatonNoCellFallback),
+            (BatonExtended, BatonExtendedFallback), (BatonCollapsed, BatonCollapsedFallback),
         };
     }
 }

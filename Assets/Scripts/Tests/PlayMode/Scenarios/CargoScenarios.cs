@@ -391,8 +391,16 @@ namespace SS3D.Tests
             CrewRecord doctor = idAccess.CreateCrewRecord("Bob", "Doctor", Department.Medical, new AccessMask(AccessLevel.Medical));
             bank.Open(head.Id, head.Name, Department.Medical, PayGrade.Head);
             bank.Open(doctor.Id, doctor.Name, Department.Medical, PayGrade.Crew);
-            Assert.AreEqual((true, Department.Medical), (CargoCustomer.Of(head.Id).IsHead, CargoCustomer.Of(head.Id).Department));
-            Assert.IsFalse(CargoCustomer.Of(doctor.Id).IsHead);
+            Assert.AreEqual((true, Department.Medical), (CargoCustomer.Of(head.Id).HoldsBudget, CargoCustomer.Of(head.Id).Department));
+            Assert.IsFalse(CargoCustomer.Of(doctor.Id).HoldsBudget);
+
+            // So does a cargo technician, with Cargo's own budget; its access alone is not enough.
+            CrewRecord technician = idAccess.CreateCrewRecord("Dee", "Cargo Technician", Department.Cargo, new AccessMask(AccessLevel.Cargo));
+            CrewRecord visitor = idAccess.CreateCrewRecord("Eli", "Engineer", Department.Engineering, new AccessMask(AccessLevel.Engineering | AccessLevel.Cargo));
+            bank.Open(technician.Id, technician.Name, Department.Cargo, PayGrade.Crew);
+            bank.Open(visitor.Id, visitor.Name, Department.Engineering, PayGrade.Crew);
+            Assert.AreEqual((true, Department.None), (CargoCustomer.Of(technician.Id).HoldsBudget, CargoCustomer.Of(technician.Id).Department));
+            Assert.IsFalse(CargoCustomer.Of(visitor.Id).HoldsBudget);
         }
 
         [UnityTest]

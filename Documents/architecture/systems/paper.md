@@ -158,6 +158,7 @@ Both live in `Assets/Scripts/SS3D/Systems/Bureaucracy/`. Nothing else under `Sys
 - `CanvasVisuals.cs`: UI Toolkit elements for edits, shared by the baker and the window
 - `CanvasBaker.cs`, `CanvasTexturePool.cs`, `PaperSurface.cs`: client drawing onto the item
 - `PaperEditorView.cs`, `PaperEditorController.cs`: the page window (UI shell Diegetic layer, under a flashbang's white; `InputContext.MachineUI`)
+- `Clipboard.cs`: a clipboard's pen slot, beside a `PaperStack` with `_isClipboard` set that keeps its papers (`PaperStack.Turn` brings the bottom one up)
 - `Paper.cs`, `PaperForm.cs`, `PaperStack.cs`, `WritingUtensil.cs`, `Handwriting.cs`, `PaperSettings.cs`, `PaperFonts.cs`
 - `Assets/Scripts/SS3D/Systems/Inventory/Containers/Editor/PaperPrefabSetup.cs`: settings asset (fonts, stamps), pens
   and stamps (SS3D-Art blends via `Tools/export_item_meshes.py`), the sheet with its shapes, the bundle and the bin
@@ -187,7 +188,7 @@ Both live in `Assets/Scripts/SS3D/Systems/Bureaucracy/`. Nothing else under `Sys
 ## Not yet
 
 - The photocopier copies single sheets: no bundles, photos or people. Labels aren't saved with maps.
-- Clipboards and folders (SS3D-Art has both), borgs with their
+- Folders (SS3D-Art has them), borgs with their
   straight-line writer, photos: see the plan's phases. Stamp art for lawyers, security officers and detectives exists
   (`Lawstuff`, `Sec4`, `sec`) with no stamp model yet.
 - Paper planes don't hit eyes (D5) and there is no "crumpled paper" item name: examine adds a line instead.

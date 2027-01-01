@@ -64,6 +64,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             // Hangs at the side, weight forward of the grip: pistols (each also sets it on its own ItemHoldStyle).
             { "SecurityPistol", HoldStyle.BriefcaseFrontHeavy },
             { "Stechkin", HoldStyle.BriefcaseFrontHeavy },
+            // By its edge, as a sheet of paper.
+            { "Clipboard", HoldStyle.Pinch },
             // Upright in the fist: things with a business end, and things holding a fluid. Everything else small
             // enough hangs at the side (ForSize).
             { "SodaCan", HoldStyle.Soda },
@@ -71,6 +73,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             { "EpinephrineMedipen", HoldStyle.Soda },
             { "Taser", HoldStyle.Soda },
             { "StunBaton", HoldStyle.Soda },
+            { "TelescopicBatonBronze", HoldStyle.Soda },
             { "KitchenKnife", HoldStyle.Soda },
             { "BoxCutter", HoldStyle.Soda },
             { "GlassShard", HoldStyle.Soda },

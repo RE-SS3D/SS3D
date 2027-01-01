@@ -25,13 +25,13 @@ A station computer (`pda.md` §2) in the cargo bay that opens on the **Supply** 
 - **Buy privately:** one switch under the categories, off until it is turned on, as in /tg/. On, every order is paid from the account behind the ID card: the prices turn yellow and show what the buyer pays, and every button says **Buy**. Off, nothing can be bought by mistake: goodies show "Private only" in place of a price, and can't be ordered. It turns itself off when the app is closed or the card changes, so the next person at the console doesn't pay without knowing (/tg/'s stays on). The PDA has the same switch.
 - **The shuttle:** where it is between CentCom and the cargo bay, and how long until it arrives.
 - **The next shipment** beside the shop with what it costs and what the budget has left, the crew's requests, the ledger (§4), and the button that sends the shuttle.
-- **On any other computer or a PDA** the crew see their own orders and how far each has come, instead of the shipment. A head of staff sees the shipment and the requests there too (§3).
+- **On any other computer or a PDA** the crew see their own orders and how far each has come, instead of the shipment. A head of staff or a cargo technician sees the shipment and the requests there too (§3).
 
 **The cargo shuttle carries everything, both ways** (§6). **Call shuttle** on the console brings it from CentCom with what is in the cart; **Send to CentCom** takes away whatever is aboard to be sold (§7). The player's part: fill the cart, call the shuttle, unload it at the bay, load what is to be sold, send it back.
 
 **Catalog, not stock.** Unlike a vending machine's finite stock count, the console lists supply packs as standing orders from an off-station supplier — always available, gated by credits rather than availability. Each entry shows a name, its manifest (what's actually in the crate), and a cost.
 
-**Orders wait in a cart, and are paid when they ship,** as in /tg/. What is ordered at the console, or by a head of staff, goes in the cart at once; a crew request goes there when it is approved (§3). In the cart an order costs nothing, and Cargo can change how many there are or take it out. Only a department's free order is its own to cancel. The cart is paid for as the shuttle leaves CentCom, so an order added in the few seconds it takes to start its engines still comes along. Each order is charged to whoever pays for it (`economy.md` §6). One they can't pay for, or that there is no room for aboard, stays in the cart and the rest ships. A denied order costs nothing.
+**Orders wait in a cart, and are paid when they ship,** as in /tg/. What is ordered at the console, or by a head of staff or a cargo technician, goes in the cart at once; a crew request goes there when it is approved (§3). In the cart an order costs nothing, and Cargo can change how many there are or take it out. Only a department's free order is its own to cancel. The cart is paid for as the shuttle leaves CentCom, so an order added in the few seconds it takes to start its engines still comes along. Each order is charged to whoever pays for it (`economy.md` §6). One they can't pay for, or that there is no room for aboard, stays in the cart and the rest ships. A denied order costs nothing.
 
 **Several at once.** An order is for 1 to 50 of a pack, and the cart and the requests hold no more than 50 of it together. Each is its own crate with its own number and slip; the console shows those alike on one line. The console lists the cart and the requests only, as /tg/'s does: what was taken out, denied or shipped is in the ledger.
 
@@ -45,7 +45,7 @@ A station computer (`pda.md` §2) in the cargo bay that opens on the **Supply** 
 
 **The console orders; the crew asks.** What is ordered at the cargo ordering console is on the Cargo budget. On any other computer or a PDA the crew file a **request**: what they want and, if they like, why. It needs no card, but without one only Cargo can pay. The reason shows beside the request and on the requisition form. Someone at the ordering console approves it, which puts it in the cart (§2), or denies it. A request can ask for the requester's own department to pay, and anyone can buy from their own account without asking (`economy.md` §6). There's no credit threshold. The budget is Cargo's to manage, and an unhappy department takes it up with Cargo (or, once there is one, the Quartermaster) over the radio. This is SS13's arrangement: it makes Cargo the department everyone has to talk to.
 
-**A head of staff orders from anywhere,** as in /tg/. By their card, which has Command access and a department that pays them, the Supply app on a PDA or any computer:
+**A head of staff or a cargo technician orders from anywhere,** as in /tg/. By their card, which has Command access and a department that pays them, or Cargo's access and Cargo's pay (then the budget is Cargo's), the Supply app on a PDA or any computer:
 
 - **orders straight into the cart,** from their own department's budget or Cargo's;
 - **approves and denies requests.** Their own department pays for what they approve, whoever was asked to;
@@ -295,7 +295,7 @@ No new permanent chrome.
 | Cargo element | Touches existing / needed system |
 |---|---|
 | Ordering console screen | Machine screen (`main-hud.md` §4) |
-| Ordering and approving away from the console | A head of staff's ID (`id-access.md` §6) |
+| Ordering and approving away from the console | A head of staff's or a cargo technician's ID (`id-access.md` §6) |
 | Department orders | A station computer and its app (`pda.md` §3), the ID card it goes by (`pda.md` §2), the department's rooms and radio channel (§3, §5) |
 | Approval-pending notification | Cargo radio channel (`comms.md` §6) |
 | Budget ledger | Same real-inspectable-transaction discipline as round config's admin log (`round-config.md` §5) and the AI's audit trail (`ai-cyborgs.md` §4) |

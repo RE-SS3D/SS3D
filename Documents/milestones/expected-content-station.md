@@ -357,7 +357,7 @@ Runs cargo as a head of staff (/tg/ made the QM Command): holds the QM stamp, di
 
 | Id | Interaction | Tier | SS3D | Art | /tg/ | Note |
 |---|---|---|---|---|---|---|
-| QM1 | Join as Quartermaster with cargo-budget approval access | must | done | in game `StampQM`; Drive `Quartermaster Jumpsuit.fbx` (no cap; `Cargo Cap.fbx` could do) | `code/modules/jobs/job_types/quartermaster.dm` `/datum/outfit/job/quartermaster`; `id_trim/jobs.dm` `/datum/id_trim/job/quartermaster` | ⚑ /tg/: the QM has QM, Command, Vault and cargo access and a Command headset, but no special approval right: any cargo console user approves requests (CAP4, CGO4). Decision 16 follows /tg/: whoever is at the console and heads of staff approve, the crew requests (`cargo.md` §3). One slot at a head's wage; Cargo, Command, EVA, Maintenance and Crew access; `JumpsuitQuartermaster`, `HeadsetQuartermaster` (Supply and Command) and sunglasses. Left: the jacket, laceups, clipboard, bronze baton and silver ID. Only `disposaltest` has a Quartermaster's office |
+| QM1 | Join as Quartermaster with cargo-budget approval access | must | done | in game `StampQM`; Drive `Quartermaster Jumpsuit.fbx` (no cap; `Cargo Cap.fbx` could do) | `code/modules/jobs/job_types/quartermaster.dm` `/datum/outfit/job/quartermaster`; `id_trim/jobs.dm` `/datum/id_trim/job/quartermaster` | ⚑ /tg/: the QM has QM, Command, Vault and cargo access and a Command headset, but no special approval right: any cargo console user approves requests (CAP4, CGO4). Decision 16 follows /tg/: whoever is at the console and heads of staff approve, the crew requests (`cargo.md` §3). One slot at a head's wage; Cargo, Command, EVA, Maintenance and Crew access; `JumpsuitQuartermaster`, `HeadsetQuartermaster` (Supply and Command) and sunglasses. A clipboard in hand and a bronze telescopic baton in the backpack. Left: the jacket, laceups and silver ID. Only `disposaltest` has a Quartermaster's office |
 | QM2 | Approve or deny orders at the console | must | done | in game | `orderconsole.dm` `ui_act("approve")`, `ui_act("deny")` | Anybody at the console, and the QM from anywhere, on Cargo's budget (CGO4) |
 | QM3 | Earn the budget back: exports and the cargo shuttle | must | done | in game | `code/modules/cargo/exports.dm`; `supply.dm` `/obj/docking_port/mobile/supply` | CGO10 + CGO13 |
 
@@ -489,7 +489,7 @@ Most systems are there, but several jobs still have little to do between emergen
 
 Rows where /tg/ plays differently carry ⚑ and a "/tg/: …" note. Decisions 5–22 settle most of them. Still open for the owner:
 
-- CAP9: /tg/'s Captain carries a telescopic baton, with an energy gun and a flash in the locker; the row gives a flash and a disabler.
+- CAP9: /tg/'s Captain carries a telescopic baton, with an energy gun and a flash in the locker; the row gives a flash and a disabler. The baton itself is in the game (the Quartermaster's, with a bronze cap).
 - JAN12: /tg/ stocks the janitor's closet with a space-cleaner tank at round start, so `expected` may fit better than `later`.
 - SCI1 and RD2: /tg/'s research points are passive income and experiments unlock nodes, and any scientist can research. Both wait for a science design.
 - WRD4 and SEC13: criminal records are on the Nuke Ops catalog's Later list, but the Warden needs them.

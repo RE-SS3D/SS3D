@@ -215,6 +215,7 @@ namespace SS3D.Systems.ActionMessages
         public const string LockerForcing = "action.locker_forcing";
         public const string LockerShaking = "action.locker_shaking";
         public const string LockerBrokenOut = "action.locker_broken_out";
+        public const string BatonKnock = "action.baton_knock";
         public const string BatonNoCell = "action.baton_no_cell";
         public const string BatonNoCharge = "action.baton_no_charge";
         public const string BatonCharging = "action.baton_charging";
@@ -508,6 +509,7 @@ namespace SS3D.Systems.ActionMessages
             { PosterNoRoom, "There's no room for a poster there." },
             // The stun baton (combat.md §5, /tg/ baton.dm): the stun as onlookers see it, and why it wouldn't switch on.
             { BatonStun, "{0} stuns {1} with the {2}!" },
+            { BatonKnock, "{0} knocks {1} down with the {2}!" },
             { BatonNoCell, "The {2} has no power cell." },
             { BatonNoCharge, "The {2} is out of charge." },
             { BatonCharging, "The {2} is still charging." },
@@ -583,7 +585,7 @@ namespace SS3D.Systems.ActionMessages
         /// an injury with nobody behind it, which is sent to them alone.
         /// </summary>
         public static bool IsHostile(string key) =>
-            key is TakeBlind or TakeOpen or PutOn or BatonStun or ShockFelt or CrushFelt or MuleKnocksFelt or MuleDrivesOverFelt or CuffInteraction.Trying or CuffInteraction.Done
+            key is TakeBlind or TakeOpen or PutOn or BatonStun or BatonKnock or ShockFelt or CrushFelt or MuleKnocksFelt or MuleDrivesOverFelt or CuffInteraction.Trying or CuffInteraction.Done
                 or LockerPutStart or LockerPut or LockerShoved
                 or GrabLines.Held or GrabLines.Tightening or GrabLines.Choked or GrabLines.Thrown or GrabLines.Crashed or GrabLines.Slammed;
 

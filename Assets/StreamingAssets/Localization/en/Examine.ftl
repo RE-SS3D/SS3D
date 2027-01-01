@@ -1262,6 +1262,10 @@ items-weapons-stunbaton-name = Stun Baton
 
 items-weapons-stunbaton-desc = A Security baton with a charged head. A hit knocks the target down and tires them out; it goes through armor.
 
+items-weapons-telescopic_baton_bronze-name = Bronze-capped telescopic baton
+
+items-weapons-telescopic_baton_bronze-desc = A compact yet robust personal defense weapon. It folds up to fit a pocket. Use it to extend it.
+
 items-weapons-c20r-name = C-20r SMG
 
 items-weapons-c20r-desc = A compact Syndicate submachine gun. Fast and light-hitting, it needs both hands. Use to reload.
@@ -1509,6 +1513,10 @@ items-paper-paperbundle-desc = Sheets of paper held together. Take the top sheet
 items-paper-paperbin-name = Paper bin
 
 items-paper-paperbin-desc = A tray of blank paper. Take a sheet, or put one back.
+
+items-paper-clipboard-name = Clipboard
+
+items-paper-clipboard-desc = It holds papers, and a pen in its clip.
 
 items-storage-supply_crate-name = Supply Crate
 
@@ -3132,6 +3140,8 @@ action-poster_no_room = There's no room for a poster there.
 
 action-baton_stun = { $arg0 } stuns { $arg1 } with the { $arg2 }!
 
+action-baton_knock = { $arg0 } knocks { $arg1 } down with the { $arg2 }!
+
 action-baton_no_cell = The { $arg2 } has no power cell.
 
 action-baton_no_charge = The { $arg2 } is out of charge.
@@ -3151,6 +3161,10 @@ examine-weapon-baton_off = It is switched off.
 examine-weapon-baton_charge = It is <k=amount>{ $arg0 }%</k> charged.
 
 examine-weapon-baton_no_cell = It has <k=warn>no power cell</k>.
+
+examine-weapon-baton_extended = It is <k=warn>extended</k>.
+
+examine-weapon-baton_collapsed = It is collapsed.
 
 items-tools-space_cleaner-name = Space Cleaner
 

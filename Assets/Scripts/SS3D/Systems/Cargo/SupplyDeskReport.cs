@@ -6,7 +6,7 @@ using SS3D.Systems.IdAccess;
 namespace SS3D.Systems.Cargo
 {
     /// <summary>
-    /// What the Supply app's screen is sent for whoever may order at once: at the ordering console, or a head of staff anywhere. The
+    /// What the Supply app's screen is sent for whoever may order at once: at the ordering console, or a head of staff or a cargo technician anywhere. The
     /// cart, the requests and, at the console, the books.
     /// </summary>
     public sealed class SupplyDeskReport
@@ -17,7 +17,7 @@ namespace SS3D.Systems.Cargo
         /// <summary>It is the ordering console, which also sends the shuttle and shows the ledger.</summary>
         public bool IsConsole { get; set; }
 
-        /// <summary>Whose budget <see cref="Balance"/> is: Cargo's, or the head of staff's department's.</summary>
+        /// <summary>Whose budget <see cref="Balance"/> is: Cargo's, or the department's that pays them.</summary>
         public Department Department { get; set; } = Department.Cargo;
 
         public int Balance { get; set; }

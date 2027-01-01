@@ -1340,6 +1340,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dfcf81e88c98ba8682b186678460b05b
+    m_Address: TGBatonExtend
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0de3415e076f45882c97c0c81885dfe3
+    m_Address: TGWoodHit
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d777d59ecc3a4dc2a7a4369643033bdb
     m_Address: FootstepWoodBarefoot5
     m_ReadOnly: 0

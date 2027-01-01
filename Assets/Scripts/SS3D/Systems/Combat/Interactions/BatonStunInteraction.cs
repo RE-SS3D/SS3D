@@ -12,7 +12,7 @@ using UnityEngine;
 namespace SS3D.Systems.Combat.Interactions
 {
     /// <summary>
-    /// Help intent with a switched-on stun baton in hand: a click on someone in reach stuns them without hurting them, as
+    /// Help intent with a switched-on stun baton, or an extended telescopic one, in hand: a click on someone in reach stuns them without hurting them, as
     /// /tg/'s baton does on a left click out of combat mode (force 0: only the stun's sound, its stamina drain and its
     /// knockdown). It spends the same charge and starts the same cooldown as a Harm swing's stun
     /// (<see cref="StunBaton.ServerOnLivingConnect"/>); while the baton is still charging it only says so (/tg/
@@ -25,9 +25,9 @@ namespace SS3D.Systems.Combat.Interactions
         /// <summary>Above Search (20), so a Help click on someone with a live baton stuns them.</summary>
         public const int StunPriority = 30;
 
-        private readonly StunBaton _baton;
+        private readonly IStunningBaton _baton;
 
-        public BatonStunInteraction(StunBaton baton) => _baton = baton;
+        public BatonStunInteraction(IStunningBaton baton) => _baton = baton;
 
         public IntentType AllowedIntent => IntentType.Help;
 
@@ -65,7 +65,7 @@ namespace SS3D.Systems.Combat.Interactions
             }
 
             GameObject victim = human != null ? human.gameObject : creature.Root.gameObject;
-            MeleeWeaponProfile stun = _baton.ServerOnLivingConnect(StunBatonRules.StunOnly(BaseProfile()),
+            MeleeWeaponProfile stun = _baton.ServerStun(StunBatonRules.StunOnly(_baton.StunProfile),
                 attacker != null ? attacker.gameObject : hand.gameObject, victim);
             if (stun.KnockdownSeconds <= 0f)
             {
@@ -89,7 +89,7 @@ namespace SS3D.Systems.Combat.Interactions
         /// <summary>The hand holding the switched-on baton, if it can act now.</summary>
         private Hand ActingHand(InteractionEvent interactionEvent)
         {
-            if (_baton == null || !_baton.IsOn)
+            if (_baton is not Object live || live == null || !_baton.IsOn)
             {
                 return null;
             }
@@ -97,10 +97,6 @@ namespace SS3D.Systems.Combat.Interactions
             Hand hand = HeldItems.GetActingHand(interactionEvent);
             return hand != null && hand.CanActNow() && MeleeHitInteraction.MayStrike(hand) && hand.ItemInHand == _baton.Item ? hand : null;
         }
-
-        /// <summary>The baton's own melee profile, whose stamina drain and knockdown the stun lands.</summary>
-        private MeleeWeaponProfile BaseProfile() =>
-            _baton.TryGetComponent(out MeleeWeaponItemExtension melee) ? melee.Profile : MeleeWeaponProfile.StunBaton;
 
         /// <summary>A body that isn't the actor's own, alive or dead: a person or a creature.</summary>
         internal static bool TryResolveVictim(InteractionEvent interactionEvent, Hand hand, out HumanHealthController human,
@@ -132,9 +128,9 @@ namespace SS3D.Systems.Combat.Interactions
 
         private void WarnCharging(Entity attacker)
         {
-            if (attacker != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
+            if (_baton.RechargingKey != null && attacker != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
-                messages.Warn(ActionMessageKeys.BatonCharging, attacker.NetworkObject, null, _baton.NetworkObject);
+                messages.Warn(_baton.RechargingKey, attacker.NetworkObject, null, _baton.NetworkObject);
             }
         }
     }

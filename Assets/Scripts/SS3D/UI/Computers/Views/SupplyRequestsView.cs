@@ -14,7 +14,7 @@ namespace SS3D.UI.Computers.Views
     /// </summary>
     public sealed partial class SupplyRequestsView : ComputerAppView
     {
-        // Pages among the categories, for a head of staff.
+        // Pages among the categories, for whoever holds a budget.
         private const string RequestsPage = "Requests";
         private const string ShipmentPage = "Next shipment";
 
@@ -45,7 +45,7 @@ namespace SS3D.UI.Computers.Views
         private (bool HasCard, Department Department, bool HasAccount, bool OrdersAtOnce) Holder =>
             (_supply.HasCard, _supply.Department, _supply.Funds >= 0, Desk != null);
 
-        /// <summary>A head of staff's own department pays unless they say otherwise.</summary>
+        /// <summary>A budget holder's own department pays unless they say otherwise.</summary>
         private bool PaysFirst => Desk is { IsConsole: false } && _supply.Department != Department.None;
 
         public override bool Back()
@@ -173,7 +173,7 @@ namespace SS3D.UI.Computers.Views
             }
         }
 
-        /// <summary>What the crew asks for. Whatever is approved here, the head of staff's own department pays.</summary>
+        /// <summary>What the crew asks for. Whatever is approved here, their own department pays.</summary>
         private void DrawRequests(ComputerPage page)
         {
             page.Title = RequestsPage;

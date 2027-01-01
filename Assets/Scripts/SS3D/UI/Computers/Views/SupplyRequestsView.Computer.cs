@@ -12,7 +12,7 @@ namespace SS3D.UI.Computers.Views
 {
     /// <summary>
     /// On a computer: the shuttle, the shop with a search, and beside it what was ordered. At an ordering console, and for
-    /// a head of staff, the next shipment is there instead and a tab has the requests; the console also has the ledger and the
+    /// a head of staff or a cargo technician, the next shipment is there instead and a tab has the requests; the console also has the ledger and the
     /// shuttle's button. Under the categories a switch turns the whole shop to the buyer's own account, as /tg/'s does. Its page is drawn once
     /// and then changed in place. What Cargo adds or takes out shows at once, before the server has answered.
     /// </summary>
@@ -75,7 +75,7 @@ namespace SS3D.UI.Computers.Views
             _program.AddToClassList("pda-shop");
 
             VisualElement top = ComputerParts.Box("pda-shop__top");
-            top.Add(new ShuttleTrack(() => (_supply.ShuttlePlace, Left(_supply.ShuttleSeconds))));
+            top.Add(new ShuttleTrack(() => (_supply.ShuttlePlace, Left(_supply.ShuttleSeconds), _supply.ShuttleTripSeconds)));
             _button = new ComputerPane("pda-shop__send");
             top.Add(_button);
             _loan = new ComputerPane("pda-shop__loan");

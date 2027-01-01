@@ -102,7 +102,9 @@ It never says who wrote a label. Labels last until the thing is gone, and aren't
 
 ## 11. Later passes
 
-- Clipboards and folders.
+- Folders.
+
+**The clipboard** is in the game, as in /tg/: papers clip on top of each other, in order, and the top one shows and can be read, written on or stamped where it is. Its clip also holds one pen. A pen used on it goes in the clip if that is empty; an empty hand takes the pen out first, then the top sheet. In place of /tg/'s list of papers, **Turn page** in its menu brings the bottom sheet to the top.
 - Photographs: a picture on the front, writing on the back.
 - A cyborg's built-in writer.
 

@@ -34,6 +34,9 @@ namespace SS3D.Systems.Cargo.Shuttle
         /// <summary>Until the next place; 0 while it stands somewhere.</summary>
         public float SecondsLeft { get; private set; }
 
+        /// <summary>How long the flight it is on takes from end to end: /tg/'s minute, or as long as CentCom borrowed it for.</summary>
+        public float TripSeconds { get; private set; } = TransitSeconds;
+
         /// <summary>Until it is at the other end.</summary>
         public float SecondsToArrival => SecondsLeft + (Place is CargoShuttlePlace.LeavingCentCom or CargoShuttlePlace.LeavingStation ? TransitSeconds : 0f);
 
@@ -61,6 +64,7 @@ namespace SS3D.Systems.Cargo.Shuttle
 
             Start(CargoShuttlePlace.ToStation);
             SecondsLeft = tripSeconds;
+            TripSeconds = tripSeconds;
             return true;
         }
 
@@ -87,6 +91,7 @@ namespace SS3D.Systems.Cargo.Shuttle
         private void Start(CargoShuttlePlace place)
         {
             Place = place;
+            TripSeconds = TransitSeconds;
             SecondsLeft = place switch
             {
                 CargoShuttlePlace.LeavingCentCom or CargoShuttlePlace.LeavingStation => IgnitionSeconds,

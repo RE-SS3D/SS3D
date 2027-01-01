@@ -72,6 +72,9 @@ namespace SS3D.Systems.Cargo.Shuttle
         /// <summary>Server: whole seconds until it is at the other end; 0 while it stands.</summary>
         public int ServerSecondsToArrival => Mathf.CeilToInt(_clock.SecondsToArrival);
 
+        /// <summary>Server: whole seconds the flight it is on takes.</summary>
+        public int ServerTripSeconds => Mathf.CeilToInt(_clock.TripSeconds);
+
         /// <summary>Server: it is docked with its hatch unbolted.</summary>
         public bool ServerAtDock => _clock.Place is CargoShuttlePlace.Station or CargoShuttlePlace.LeavingStation && _shuttle is { AtDock: true };
 

@@ -31,7 +31,7 @@ namespace SS3D.Systems.Combat
     /// <see cref="StunBatonVisuals"/>.
     /// </summary>
     public sealed class StunBaton : InteractionTargetNetworkBehaviour, IToggleable, IPowerCellSocket, IMeleeConnectModifier,
-        IExamineContentProvider, IStorageAccessGate, IInteractionSourceExtension
+        IExamineContentProvider, IStorageAccessGate, IInteractionSourceExtension, IStunningBaton
     {
         /// <summary>Below pickup, as the flashlight's switch: a click on a baton lying about picks it up.</summary>
         private const int TogglePriority = 20;
@@ -59,6 +59,11 @@ namespace SS3D.Systems.Combat
 
         /// <summary>Server: the last stun's cooldown is still running (/tg/ <c>wait_desc</c>, "still charging!").</summary>
         public bool IsRecharging => !StunBatonRules.CooldownOver(Time.time, _lastStunAt);
+
+        public string RechargingKey => ActionMessageKeys.BatonCharging;
+
+        public MeleeWeaponProfile StunProfile =>
+            TryGetComponent(out MeleeWeaponItemExtension melee) ? melee.Profile : MeleeWeaponProfile.StunBaton;
 
         // The cell moves only through the baton's own verbs. The inventory's store path would put any small item in the
         // slot, skipping the fit rule.
@@ -228,6 +233,9 @@ namespace SS3D.Systems.Combat
             NarrateStun(attacker, target);
             return profile;
         }
+
+        public MeleeWeaponProfile ServerStun(MeleeWeaponProfile stun, GameObject attacker, GameObject target) =>
+            ServerOnLivingConnect(stun, attacker, target);
 
         /// <summary>Let go of mid-swing, the baton isn't there to stun: a club hit, with no charge spent and no cooldown.</summary>
         public MeleeWeaponProfile LetGoBeforeConnect(MeleeWeaponProfile profile) => StunBatonRules.AsClub(profile);

@@ -219,7 +219,7 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>
-        /// Puts <paramref name="amount"/> of <paramref name="pack"/> in the cart, at the console or for a head of staff, which the
+        /// Puts <paramref name="amount"/> of <paramref name="pack"/> in the cart, at the console or for whoever holds a budget, which the
         /// caller has checked; anyone else asks for it (<see cref="TryRequest"/>). Nothing is paid before it ships.
         /// <paramref name="orderedByRecord"/> is their card, zero for none, and <paramref name="chargedTo"/> pays when that isn't Cargo.
         /// </summary>
@@ -272,7 +272,7 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>
         /// Puts pending order <paramref name="orderId"/> in the cart for <paramref name="approver"/>, whom the caller has checked. A
-        /// head of staff who approves it away from the console pays for it from their own department's budget
+        /// budget holder who approves it away from the console pays for it from their own department's budget
         /// (<paramref name="payer"/>), as in /tg/; otherwise whoever was asked to pays.
         /// </summary>
         public CargoRefusal TryApprove(int orderId, string approver, int roundSeconds, Department? payer = null)
@@ -405,7 +405,7 @@ namespace SS3D.Systems.Cargo
             CargoRefusal.NoSuchPack => "That pack isn't in the catalog.",
             CargoRefusal.NoSuchOrder => "That order no longer exists.",
             CargoRefusal.NotPending => "That order has already been decided.",
-            CargoRefusal.NoAuthority => "That needs the ID card of a head of staff.",
+            CargoRefusal.NoAuthority => "That needs the ID card of a head of staff or a cargo technician.",
             CargoRefusal.UnsafeCargo => "For safety and ethical reasons, the automated supply shuttle cannot transport live organisms, "
                 + "human remains, classified nuclear weaponry, or undelivered departmental order crates.",
             CargoRefusal.NotForDepartment => "Your department can't order that.",

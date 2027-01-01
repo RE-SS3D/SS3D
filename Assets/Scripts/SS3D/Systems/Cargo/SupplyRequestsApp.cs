@@ -13,7 +13,7 @@ namespace SS3D.Systems.Cargo
 {
     /// <summary>
     /// What Cargo sells, from anywhere (cargo.md §3; /tg/ <c>budgetordering.dm</c>). Whatever it costs, an order waits for
-    /// approval, unless the card's own account pays (economy.md §6). A head of staff's card orders at once, from their own
+    /// approval, unless the card's own account pays (economy.md §6). The card of a head of staff or a cargo technician orders at once, from their own
     /// department's budget, and decides what others ask for. On an ordering console (<see cref="CargoConsole"/>) anybody fills the
     /// cart, decides the requests and sends the shuttle with it.
     /// </summary>
@@ -22,7 +22,7 @@ namespace SS3D.Systems.Cargo
         public const string AppId = "orders";
 
         /// <summary>
-        /// Asks for a pack, for Cargo to pay; at the console and from a head of staff it goes in the cart. <see cref="ComputerInput.Text"/> is its id
+        /// Asks for a pack, for Cargo to pay; at the console and from whoever holds a budget it goes in the cart. <see cref="ComputerInput.Text"/> is its id
         /// and the reason (<see cref="Words"/>).
         /// </summary>
         public const byte Request = 1;
@@ -33,7 +33,7 @@ namespace SS3D.Systems.Cargo
         /// <summary>Buys the pack whose id is <see cref="ComputerInput.Text"/> with the card's own account.</summary>
         public const byte Buy = 3;
 
-        // The rest are for an ordering console and, but for the shuttle, for a head of staff.
+        // The rest are for an ordering console and, but for the shuttle, for whoever holds a budget.
 
         /// <summary>Has as many as the text says of what order <see cref="ComputerInput.Value"/> is for in the cart; 0 takes them all out.</summary>
         public const byte SetAmount = 4;
@@ -126,7 +126,7 @@ namespace SS3D.Systems.Cargo
                 report.CentComMessage = shuttle.ServerMessage;
             }
 
-            if (console != null || customer.IsHead)
+            if (console != null || customer.HoldsBudget)
             {
                 report.Desk = Desk(shuttle, console != null ? Department.Cargo : customer.Account.PayDepartment, console != null);
             }
@@ -158,7 +158,7 @@ namespace SS3D.Systems.Cargo
             {
                 Work(console, input);
             }
-            else if (Customer.IsHead)
+            else if (Customer.HoldsBudget)
             {
                 Decide(input);
             }
@@ -181,10 +181,10 @@ namespace SS3D.Systems.Cargo
             hash.Add(SubSystems.TryGet(out CargoShuttleSubSystem shuttle) ? shuttle.ServerRevision : 0);
             CargoCustomer customer = Customer;
             hash.Add(customer.Account?.Balance);
-            hash.Add(customer.IsHead ? Ledger.BalanceOf(customer.Department) : 0);
+            hash.Add(customer.HoldsBudget ? Ledger.BalanceOf(customer.Department) : 0);
             foreach (CargoOrder order in Ledger.Orders)
             {
-                if (customer.IsHead || order.OrderedByRecord == Owner)
+                if (customer.HoldsBudget || order.OrderedByRecord == Owner)
                 {
                     hash.Add(order.Id);
                     hash.Add(order.State);
@@ -274,7 +274,7 @@ namespace SS3D.Systems.Cargo
             }
         }
 
-        /// <summary>What a head of staff does with the cart and the requests from here. What they approve, their own department pays.</summary>
+        /// <summary>What whoever holds a budget does with the cart and the requests from here. What they approve, their own department pays.</summary>
         private void Decide(in ComputerInput input)
         {
             CargoRefusal refusal = CargoRefusal.NoSuchOrder;
@@ -308,7 +308,7 @@ namespace SS3D.Systems.Cargo
             Answer(refusal, string.Empty);
         }
 
-        /// <summary>Away from the console only heads of staff fill the cart, and only with what their card may order; the rest ask.</summary>
+        /// <summary>Away from the console only heads of staff and cargo technicians fill the cart, and only with what their card may order; the rest ask.</summary>
         private void Ask(SupplyPack pack, byte action, string reason)
         {
             CargoCustomer customer = Customer;
@@ -323,7 +323,7 @@ namespace SS3D.Systems.Cargo
             {
                 refusal = Ledger.TryBuy(pack, customer.Record, customer.Access, RoundSeconds, out order);
             }
-            else if (customer.IsHead)
+            else if (customer.HoldsBudget)
             {
                 refusal = Ledger.TryOrder(pack, OwnerName, Owner, RoundSeconds, out order, chargedTo: payer);
             }
@@ -343,7 +343,7 @@ namespace SS3D.Systems.Cargo
                 : $"{order.PackName} requested from Cargo");
 
             // Cargo hears that something was ordered, unless it only just did.
-            if (!customer.IsHead && Ledger.Announce(1, RoundSeconds) is { } text && SubSystems.TryGet(out CommsSubSystem comms))
+            if (!customer.HoldsBudget && Ledger.Announce(1, RoundSeconds) is { } text && SubSystems.TryGet(out CommsSubSystem comms))
             {
                 comms.SendDeviceRadio(RadioChannel, "Supply requests", text);
             }

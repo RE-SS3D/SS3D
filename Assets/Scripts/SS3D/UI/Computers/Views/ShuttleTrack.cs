@@ -10,18 +10,15 @@ namespace SS3D.UI.Computers.Views
     {
         private const long FrameMs = 80;
 
-        private readonly Func<(CargoShuttlePlace Place, float SecondsLeft)> _now;
+        private readonly Func<(CargoShuttlePlace Place, float SecondsLeft, float TripSeconds)> _now;
         private readonly VisualElement _ship = ComputerParts.Box("pda-fly__ship");
         private readonly VisualElement _flame = ComputerParts.Box("pda-fly__flame");
         private readonly Label _centCom = ComputerParts.Text("CentCom", "pda-fly__stop");
         private readonly Label _bay = ComputerParts.Text("Cargo bay", "pda-fly__stop", "pda-fly__stop--bay");
         private bool _flares;
 
-        /// <summary>The longest this trip was seen to have left: a loan's is longer than the usual minute.</summary>
-        private float _trip;
-
-        /// <param name="now">Where it is, and how long until it is at the other end.</param>
-        public ShuttleTrack(Func<(CargoShuttlePlace Place, float SecondsLeft)> now)
+        /// <param name="now">Where it is, and how long until it is at the other end, of how long a flight.</param>
+        public ShuttleTrack(Func<(CargoShuttlePlace Place, float SecondsLeft, float TripSeconds)> now)
         {
             _now = now;
             AddToClassList("pda-fly");
@@ -44,7 +41,7 @@ namespace SS3D.UI.Computers.Views
 
         private string Words()
         {
-            (CargoShuttlePlace place, float left) = _now();
+            (CargoShuttlePlace place, float left, _) = _now();
             return place switch
             {
                 CargoShuttlePlace.CentCom => "At CentCom",
@@ -57,9 +54,8 @@ namespace SS3D.UI.Computers.Views
 
         private void Fly()
         {
-            (CargoShuttlePlace place, float left) = _now();
-            _trip = place == CargoShuttlePlace.ToStation ? Mathf.Max(_trip, left, CargoShuttleClock.TransitSeconds) : CargoShuttleClock.TransitSeconds;
-            float gone = 1f - Mathf.Clamp01(left / _trip);
+            (CargoShuttlePlace place, float left, float trip) = _now();
+            float gone = 1f - Mathf.Clamp01(left / Mathf.Max(1f, trip));
             float at = place switch
             {
                 CargoShuttlePlace.ToStation => gone,

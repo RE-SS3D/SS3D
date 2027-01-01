@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9fbd6da0c74d76746b141068081e0dc3, type: 3}
   m_Name: QuartermasterLoadout
   m_EditorClassIdentifier: 
-  HandLeftAsset: {fileID: 0}
+  HandLeftAsset: {fileID: 11400000, guid: 70666e7016c2f5fb16b258e3a2a181e8, type: 2}
   HandRightAsset: {fileID: 0}
   EquipmentAssets:
     _list:
@@ -32,6 +32,7 @@ MonoBehaviour:
   - Slot: 4
     Items:
     - {fileID: 11400000, guid: a25f42ae1a4499542a585a7b2ebfbed9, type: 2}
+    - {fileID: 11400000, guid: 82502cfafd46a3aecb6a6a93005426f3, type: 2}
   FirstHolderContents: []
   HandLeftContents: []
   HandRightContents: []

@@ -37,6 +37,9 @@ namespace SS3D.Systems.Cargo
         /// <summary>Until the cargo shuttle is at the other end; 0 while it stands.</summary>
         public int ShuttleSeconds { get; set; }
 
+        /// <summary>How long its flight takes from end to end, so that a screen opened halfway shows it halfway.</summary>
+        public int ShuttleTripSeconds { get; set; }
+
         /// <summary>What CentCom made of the last shipment, a line for each thing.</summary>
         public string CentComMessage { get; set; } = string.Empty;
 
@@ -46,7 +49,7 @@ namespace SS3D.Systems.Cargo
         /// <summary>What was ordered with this card, the newest first. Seconds are how long until the crate comes.</summary>
         public List<(int Id, string Name, int Price, CargoOrderState State, int Seconds)> Orders { get; } = new();
 
-        /// <summary>For whoever may order at once: anybody at an ordering console, a head of staff elsewhere. Null otherwise.</summary>
+        /// <summary>For whoever may order at once: anybody at an ordering console, a head of staff or a cargo technician elsewhere. Null otherwise.</summary>
         public SupplyDeskReport Desk { get; set; }
 
         public static SupplyRequestsReport Read(BinaryReader data)
@@ -61,6 +64,7 @@ namespace SS3D.Systems.Cargo
                 Funds = data.ReadInt32(),
                 ShuttlePlace = (CargoShuttlePlace)data.ReadByte(),
                 ShuttleSeconds = data.ReadInt32(),
+                ShuttleTripSeconds = data.ReadInt32(),
                 CentComMessage = data.ReadString(),
             };
             for (int left = data.ReadUInt16(); left > 0; left--)
@@ -87,6 +91,7 @@ namespace SS3D.Systems.Cargo
             data.Write(Funds);
             data.Write((byte)ShuttlePlace);
             data.Write(ShuttleSeconds);
+            data.Write(ShuttleTripSeconds);
             data.Write(CentComMessage);
             data.Write((ushort)Packs.Count);
             foreach (Pack pack in Packs)

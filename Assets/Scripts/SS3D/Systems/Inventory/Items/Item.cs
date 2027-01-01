@@ -159,7 +159,7 @@ namespace SS3D.Systems.Inventory.Items
         /// </summary>
         public float Weight => _weight;
 
-        public SizeClass SizeClass => _sizeClass;
+        public SizeClass SizeClass { get => _sizeClass; internal set => _sizeClass = value; } // Set, on every peer, by an item that folds up.
 
         /// <summary>No hand, slot or container takes this item; it moves only by dragging or physics.</summary>
         public bool TooHeavyToLift => _tooHeavyToLift;

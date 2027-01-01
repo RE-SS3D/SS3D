@@ -54,7 +54,7 @@ Crew kits (worn, then what spawns inside):
 | Doctor | medical jumpsuit, lab coat, HiTops, headset, medical belt, medical backpack; medkit in hand | belt: health scanner, one of each patch. Medkit: two brute patches, two burn patches, two gauze. Backpack: flashlight, defibrillator, survival box |
 | Janitor | janitor jumpsuit, black sneakers, headset, backpack; hands empty | backpack: survival box. The tools are in the custodial locker, as on /tg/ |
 | Cargo Technician | cargo jumpsuit, black sneakers, supply headset, backpack; hands empty | backpack: box cutter, survival box. /tg/ also gives a jacket and a universal scanner, which aren't in the game yet |
-| Quartermaster | quartermaster's jumpsuit, black sneakers, quartermaster headset, sunglasses, backpack; hands empty | backpack: survival box. /tg/ also gives a jacket, laceups, a clipboard, a bronze baton and a silver ID, which aren't in the game yet |
+| Quartermaster | quartermaster's jumpsuit, black sneakers, quartermaster headset, sunglasses, backpack; clipboard in the left hand | backpack: survival box, bronze-capped telescopic baton. /tg/ also gives a jacket, laceups and a silver ID, which aren't in the game yet |
 | Chemist | chemist's jumpsuit, lab coat, HiTops, medical headset, backpack; hands empty | backpack: survival box, beaker, dropper, syringe |
 | Bartender | dress shirt and slacks, armor vest, black sneakers, sunglasses, headset, backpack; hands empty | backpack: survival box, cocktail shaker, drinking glass |
 

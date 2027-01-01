@@ -28,7 +28,7 @@ namespace EditorTests
             SupplyRequestsReport sent = new()
             {
                 Card = "Ana Lima", Answer = "No", IsRefusal = true, Answers = 4, Department = Department.Medical, Funds = 275,
-                ShuttlePlace = CargoShuttlePlace.ToStation, ShuttleSeconds = 42, CentComMessage = "+200 credits: Received 1 crate.",
+                ShuttlePlace = CargoShuttlePlace.ToStation, ShuttleSeconds = 42, ShuttleTripSeconds = 180, CentComMessage = "+200 credits: Received 1 crate.",
             };
             sent.Packs.Add(new SupplyRequestsReport.Pack
             {
@@ -42,6 +42,7 @@ namespace EditorTests
             Assert.AreEqual((sent.Card, sent.Answer, sent.IsRefusal, sent.Answers, sent.Department, sent.Funds),
                 (got.Card, got.Answer, got.IsRefusal, got.Answers, got.Department, got.Funds));
             Assert.AreEqual((sent.ShuttlePlace, sent.ShuttleSeconds, sent.CentComMessage), (got.ShuttlePlace, got.ShuttleSeconds, got.CentComMessage));
+            Assert.AreEqual(180, got.ShuttleTripSeconds, "or a screen opened halfway shows the shuttle at the start");
             SupplyRequestsReport.Pack pack = got.Packs[0];
             Assert.AreEqual(("riot", "Security", "Riot gear", 900), (pack.Id, pack.Category, pack.Name, pack.Cost));
             Assert.AreEqual(("Shields", "Riot shield ×4", "Security", true, 15), (pack.Description, pack.Contents, pack.LockedTo, pack.IsGoody, pack.Coupon));
