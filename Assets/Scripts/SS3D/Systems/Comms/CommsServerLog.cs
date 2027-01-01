@@ -16,9 +16,13 @@ namespace SS3D.Systems.Comms
     {
         private readonly string _path = $"{UnityEngine.Application.dataPath}/../Logs/Comms.txt";
 
-        public void Append(CommsMessage message, string senderCkey)
+        /// <summary>
+        /// Records a feed line. <paramref name="speaker"/> is the player behind it, as "Character/ckey": the message only has
+        /// the name others see, which a disguise changes. Null for a line from the station itself.
+        /// </summary>
+        public void Append(CommsMessage message, string speaker)
         {
-            string sender = string.IsNullOrEmpty(senderCkey) ? message.Sender : $"{message.Sender}/{senderCkey}";
+            string sender = string.IsNullOrEmpty(speaker) ? message.Sender : speaker;
             Append($"[{message.Kind}] [{message.ChannelId}] [{sender}] {message.Text}");
         }
 

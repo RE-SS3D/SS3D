@@ -21,7 +21,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: the server refuses speak, whisper, shout and radio from a critical or dead body and allows them again after treatment, and such a body has no typing dots (comms §speech gates, §5, LocalSpeechEmitter.CanSpeak; the old critical-speech pilot); radio is sent and heard only through a worn headset for its channel, and by ghosts without one (comms §6); only admins announce, from any body or none, to the same listeners (§8); a starred line is done and never said, a critical body only gasps, and no client can send its own words as an emote (§5a); what was heard is kept for the chat window (§9) · Not cheaper because: needs the server speech handlers, the body's health state and the host's receipt of each message together
+    // Guards: the server refuses speak, whisper, shout and radio from a critical or dead body and allows them again after treatment, and such a body has no typing dots (comms §speech gates, §5, LocalSpeechEmitter.CanSpeak; the old critical-speech pilot); radio is sent and heard only through a worn headset for its channel, and by ghosts without one, under the name on the ID the speaker presents or as Unknown (comms §6); only admins announce, from any body or none, to the same listeners (§8); a starred line is done and never said, a critical body only gasps, and no client can send its own words as an emote (§5a); what was heard is kept for the chat window (§9) · Not cheaper because: needs the server speech handlers, the body's health state and the host's receipt of each message together
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Speech)]
     public class SpeechScenarios : ScenarioFixture
@@ -84,9 +84,13 @@ namespace SS3D.Tests
             CommsSubSystem comms = SubSystems.Get<CommsSubSystem>();
             LocalSpeechEmitter emitter = Body.GetComponent<LocalSpeechEmitter>();
             List<string> heard = new();
+            HashSet<string> crewNames = new();
             void Hear(CommsMessage message)
             {
-                if (message.Text.StartsWith(Probe)) heard.Add(message.Text.Substring(Probe.Length + 1));
+                if (!message.Text.StartsWith(Probe)) return;
+                string line = message.Text.Substring(Probe.Length + 1);
+                heard.Add(line);
+                if (line.StartsWith("crew")) crewNames.Add(message.Sender);
             }
 
             List<string> notices = new();
@@ -101,6 +105,7 @@ namespace SS3D.Tests
             void SendAll()
             {
                 heard.Clear();
+                crewNames.Clear();
                 notices.Clear();
                 foreach (string channel in new[] { "Public", "Security", "Engineering" })
                 {
@@ -130,6 +135,14 @@ namespace SS3D.Tests
                 CollectionAssert.AreEquivalent(
                     new[] { "crew Public", "device Public", "crew Security", "device Security" }, heard, "The security headset's channels only");
                 CollectionAssert.AreEquivalent(new[] { Refusal("Engineering") }, notices, "Only the channel it lacks is refused");
+                CollectionAssert.AreEquivalent(new[] { Body.Mind.DisplayName }, crewNames, "The radio names the card they spawned with");
+
+                AttachedContainer idSlot = Body.GetComponent<HumanInventory>().Containers.Single(worn => worn.ContainerType == ContainerType.Identification);
+                idSlot.Dump();
+                yield return WaitFor(() => !idSlot.Items.Any(), "the ID is off");
+                SendAll();
+                yield return Hold(1f);
+                CollectionAssert.AreEquivalent(new[] { HeadsetRadio.UnknownSender }, crewNames, "No ID, no name on the radio");
 
                 yield return Console.Expect($"kill {ServerHelpers.LocalCkey}", "Player killed");
                 yield return WaitFor(() => HostEntity != null && HostEntity != Body, "the player is a ghost");

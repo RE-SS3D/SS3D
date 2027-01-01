@@ -1,3 +1,5 @@
+using SS3D.Systems.Entities;
+using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using System.Collections.Generic;
@@ -12,7 +14,24 @@ namespace SS3D.Systems.Comms
     /// </summary>
     public static class HeadsetRadio
     {
+        /// <summary>Who someone with no ID on is over the radio.</summary>
+        public const string UnknownSender = "Unknown";
+
         private static readonly ContainerType[] EarSlots = { ContainerType.EarLeft, ContainerType.EarRight };
+
+        /// <summary>
+        /// Who <paramref name="speaker"/> is over the radio (comms.md §6): the name on the ID they present, as in person, but
+        /// <see cref="UnknownSender"/> without one, since listeners can't see how they look. A robot goes by its own name.
+        /// </summary>
+        public static string SenderName(Entity speaker)
+        {
+            if (!speaker.TryGetComponent(out HumanInventory inventory))
+            {
+                return LocalSpeechChipText.ResolveSpeakerName(speaker);
+            }
+
+            return PresentedIdentity.TryResolve(inventory, out PresentedIdentity identity) ? identity.Name : UnknownSender;
+        }
 
         /// <summary>Whether <paramref name="body"/> has <paramref name="channel"/>, built in or on a worn headset.</summary>
         public static bool Carries(GameObject body, CommsChannel channel) =>

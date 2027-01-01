@@ -154,6 +154,7 @@ Every headset is in the game. Most of these jobs aren't yet; each takes its head
 - **Binary is for robots and the AI**, whose radio is part of them, so they need no headset. They also have General, every department and Command, but not Syndicate or CentCom. /tg/'s silicons share a binary channel and hear the station's too.
 - **Announcements** (§8) reach every headset but the Syndicate's, and robots.
 - **The compose box offers only the channels your headset carries.** A line for a channel it lacks, typed with a slash word or a radio key (§5) or sent after the headset came off, isn't sent, and you're told why. It is never spoken aloud instead: that would give away a private message.
+- **The radio names you by the ID you present** (`id-access.md` §3), so a stolen card talks as its owner. Without one you are **"Unknown"**: listeners can't see you, so unlike a bubble it doesn't describe your outfit. Robots and the AI go by their own name.
 - **Who hears no speech hears no radio** (§3): the deafened (`health.md` §5a), the unconscious, those in cardiac arrest and the dead, announcements included. What was said meanwhile is missed for good: it isn't in their log either (§9). The deafened can still talk on it.
 - **Ghosts hear every channel and talk on none** (`observer.md` §2).
 
@@ -197,7 +198,7 @@ Everything heard gets logged, including muffled lines the player only partially 
 **The history is the chat window.** Open the column at the right edge (§7) and the last things you heard are there, among the out-of-character lines in the order they came. The **Chat tab** of the Escape menu goes further back and gives each line its time. This is where the exact-quote, investigation, and coordination use cases that made SS13's chat box valuable actually live. The feed's own scrollback was the earlier answer. In the playtest both players opened the chat to find what had been said (issue #2099), which is where SS13 keeps it, and one place to read back beats two.
 
 - **A spoken line** is tagged LOCAL, WHISPER or SHOUT, with the name the speaker went by when you heard it: what the ID they presented said, or their look (§3). Reading back never tells more than listening did.
-- **A radio line** has its channel's name and colour, as in the feed. Lines only you got there, such as a PDA message (`pda.md` §6), are kept with them.
+- **A radio line** has its channel's name and colour, and the name the feed gave its speaker (§6). Lines only you got there, such as a PDA message (`pda.md` §6), are kept with them.
 - **Spoken lines get a rough location tag**, where you heard them.
 
 ## 10. Voice compatibility

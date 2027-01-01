@@ -62,7 +62,7 @@ namespace EditorTests
             Assert.AreEqual(string.Empty, OocChatFormat.SenderName(line), "nobody said it");
         }
 
-        // Guards: a disguise holds in the bubble and in the log (comms.md §3, §9) · Not cheaper because: needs a body with an ID slot
+        // Guards: a disguise holds in the bubble, on the radio and in the log (comms.md §3, §6, §9) · Not cheaper because: needs a body with an ID slot
         [Test]
         public void ASpeakerGoesByTheIdTheyPresent_OrTheirLook()
         {
@@ -76,9 +76,11 @@ namespace EditorTests
                 Entity body = inventory.gameObject.AddComponent<Entity>();
                 Assert.AreEqual("Ana Ruiz", LocalSpeechChipText.ResolveSpeakerName(body), "the card they wear, whoever they are");
                 Assert.AreEqual("Ana Ruiz", new LocalSpeechSpeakerLooks().NameOf(body, 0f), "the same over their head");
+                Assert.AreEqual("Ana Ruiz", HeadsetRadio.SenderName(body), "and on the radio");
 
                 idSlot.RemoveItem(card);
                 Assert.AreEqual(PresentedIdentity.ShortLook(inventory), LocalSpeechChipText.ResolveSpeakerName(body), "no card: how they look");
+                Assert.AreEqual(HeadsetRadio.UnknownSender, HeadsetRadio.SenderName(body), "nobody sees that over the radio");
             }
             finally
             {
