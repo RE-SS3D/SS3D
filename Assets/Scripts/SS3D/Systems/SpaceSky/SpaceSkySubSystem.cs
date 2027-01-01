@@ -125,18 +125,20 @@ namespace SS3D.Systems.SpaceSky
         }
 
         /// <summary>
-        /// Before a round no station is loaded and the lobby covers a view of nothing but sky, drawn over the whole screen
+        /// Between rounds no station is loaded and the lobby covers a view of nothing but sky, drawn over the whole screen
         /// and then blurred. It cost an integrated GPU 25 ms a frame, so the sky goes plain and the camera skips occlusion.
         /// </summary>
         private void UpdateEmptyWorld(TileMap map)
         {
-            bool empty = map == null || map.ChunkCount == 0;
+            RoundState round = SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.CurrentRoundState : RoundState.Stopped;
+            bool hasCamera = SubSystems.TryGet(out PlayerCameraSubSystem playerCamera);
+            bool empty = EmptyWorldRule.IsEmpty(round, map?.ChunkCount ?? 0, hasCamera && playerCamera.HasBody);
             if (_material != null)
             {
                 SpaceSkyMaterial.SetPlain(_material, empty && !IsPreviewing);
             }
 
-            if (SubSystems.TryGet(out PlayerCameraSubSystem playerCamera))
+            if (hasCamera)
             {
                 playerCamera.SetWorldEmpty(empty);
             }

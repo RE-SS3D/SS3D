@@ -2,7 +2,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/SpaceSky/, Assets/Content/Resources/SpaceSky/, Assets/Content/Resources/Simple Toon/Shaders/StationFlatLighting.hlsl
 > Entry points: SpaceSkySubSystem, SpaceSkyRecipe, SpaceExposureBuilder
 > Status: partial
-> Verified: ddc35534e — 2026-12-24
+> Verified: bd55a20e0 — 2027-01-01
 
 # Rendering: space sky and starlight
 
@@ -20,7 +20,7 @@ Tuning (star size, brightness and flicker depth, speed and share, body weights, 
 
 **Hyperspace.** `ShowHyperspace(amount, heading)` blends the sky into a tunnel of streaks running astern, with a flash halfway; `ShuttleDriveView` ([shuttles](shuttles.md)) calls it for a player aboard a shuttle in hyperspace. At 1 the round's sky isn't computed at all. The light on the station stays the round's.
 
-**Cost.** The sky runs on every pixel nothing covers. Filling a 1080p screen it took about 25 ms on an Intel N100 (2026-12-31, v0.28.2), the same with or without a body. While no station is loaded (`TileMap.ChunkCount` 0, the lobby before a round) the shader stops at the plain space colour (`SpaceSkyMaterial.SetPlain`), and `PlayerCameraSubSystem.SetWorldEmpty` makes the camera skip ambient occlusion. In a round it still costs its full price per sky pixel.
+**Cost.** The sky runs on every pixel nothing covers. Filling a 1080p screen it took about 25 ms on an Intel N100 (2026-12-31, v0.28.2), the same with or without a body. While the world is empty (`EmptyWorldRule`: no body, and the round is stopped or no station chunk has arrived) the shader stops at the plain space colour (`SpaceSkyMaterial.SetPlain`), and `PlayerCameraSubSystem.SetWorldEmpty` makes the camera skip ambient occlusion. In a round it still costs its full price per sky pixel.
 
 Not built: a cheaper sky for weak graphics cards in a round; scenes other than Game have no space sky.
 

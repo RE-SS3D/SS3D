@@ -40,6 +40,9 @@ namespace SS3D.Systems.Screens
         /// <summary>The camera follows something other than the local player (a ghost following someone).</summary>
         public bool IsSpectating => _spectateTarget != null;
 
+        /// <summary>The local player has a body (a ghost counts) to look from.</summary>
+        public bool HasBody => _playerTarget != null;
+
         private bool _worldEmpty;
 
         /// <summary>The field of view the camera rests at, as its prefab has it.</summary>
@@ -130,7 +133,8 @@ namespace SS3D.Systems.Screens
         }
 
         /// <summary>
-        /// While no station is loaded there is nothing to shade, so the camera counts as unlit and skips ambient occlusion.
+        /// While the world is empty (EmptyWorldRule) there is nothing to shade, so the camera counts as unlit and skips
+        /// ambient occlusion.
         /// </summary>
         public void SetWorldEmpty(bool empty)
         {
