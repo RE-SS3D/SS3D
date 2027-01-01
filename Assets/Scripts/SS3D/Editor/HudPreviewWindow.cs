@@ -331,13 +331,16 @@ namespace SS3D.Editor
         {
             if (_ooc == null) return;
             const string Pointed = "Rory Lindqvist is pointing at the toolbox.";
+            const string Spoken = "Has anyone seen my wrench?";
+            const string Radioed = "plasma leak in the turbine hall";
+            const string RadioChannel = "Assets/Content/Data/Comms/Channels/Engineering.asset";
             string[] said =
             {
                 "anyone know where the disk is kept on this map?", "sorry, lagged", "brb, doorbell",
                 "who keeps bolting the bridge doors", "the round ends in 5 minutes", "gg all, that was a fun one",
                 "is there a wiki page for the chem dispenser?", "medbay is on fire again", "anyone want to play clown",
                 "nice shot with the extinguisher", "how do I open my backpack?", "click the little grid in its corner",
-                "thanks!", "anyone seen the captain", "he went to the bar", Pointed, "of course he did",
+                "thanks!", Spoken, Radioed, "anyone seen the captain", "he went to the bar", Pointed, "of course he did",
             };
             OocChannel[] channels = { OocChannel.Ooc, OocChannel.Looc, OocChannel.Ooc, OocChannel.Admin, OocChannel.Dead };
             string[] names = { "JOHN", "LARS VAN-DIJK", "HENK", "KAI", "ROSA" };
@@ -345,10 +348,14 @@ namespace SS3D.Editor
             int count = _oocOpen ? said.Length : 3;
             for (int i = said.Length - count; i < said.Length; i++)
             {
-                OocChatMessage message = new()
+                OocChatMessage message = said[i] switch
                 {
-                    Id = i + 1, Channel = said[i] == Pointed ? OocChannel.Action : channels[i % channels.Length], Sender = names[i % names.Length], Text = said[i],
+                    Pointed => new OocChatMessage { Channel = OocChannel.Action, Text = Pointed },
+                    Spoken => new OocChatMessage { Channel = OocChannel.Local, Character = "Lena Grimaldi", Text = Spoken },
+                    Radioed => HeardLines.Radio(new CommsMessage { Sender = "Marcus Voss", Text = Radioed }, "Engineering", AssetDatabase.LoadAssetAtPath<CommsChannel>(RadioChannel)),
+                    _ => new OocChatMessage { Channel = channels[i % channels.Length], Sender = names[i % names.Length], Text = said[i] },
                 };
+                message.Id = i + 1;
                 shown.Add(new OocColumnModel.Shown(message, 1f));
             }
 

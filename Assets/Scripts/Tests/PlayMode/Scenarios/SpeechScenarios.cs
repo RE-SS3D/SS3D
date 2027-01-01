@@ -21,7 +21,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: the server refuses speak, whisper, shout and radio from a critical or dead body and allows them again after treatment, and such a body has no typing dots (comms §speech gates, §5, LocalSpeechEmitter.CanSpeak; the old critical-speech pilot); radio is sent and heard only through a worn headset for its channel, and by ghosts without one (comms §6); only admins announce, from any body or none, to the same listeners (§8); a starred line is done and never said, a critical body only gasps, and no client can send its own words as an emote (§5a) · Not cheaper because: needs the server speech handlers, the body's health state and the host's receipt of each message together
+    // Guards: the server refuses speak, whisper, shout and radio from a critical or dead body and allows them again after treatment, and such a body has no typing dots (comms §speech gates, §5, LocalSpeechEmitter.CanSpeak; the old critical-speech pilot); radio is sent and heard only through a worn headset for its channel, and by ghosts without one (comms §6); only admins announce, from any body or none, to the same listeners (§8); a starred line is done and never said, a critical body only gasps, and no client can send its own words as an emote (§5a); what was heard is kept for the chat window (§9) · Not cheaper because: needs the server speech handlers, the body's health state and the host's receipt of each message together
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Speech)]
     public class SpeechScenarios : ScenarioFixture
@@ -40,8 +40,12 @@ namespace SS3D.Tests
             {
                 LocalSpeechEmitter emitter = Body.GetComponent<LocalSpeechEmitter>();
                 Assert.IsTrue(emitter.CanSpeak, "A healthy body can speak");
+                int keptBefore = KeptProbes(comms).Length;
                 SendProbes(comms, emitter);
                 yield return WaitFor(() => _heard == ProbesPerRound, "speak, whisper, shout and radio all arrive");
+                string radio = comms.ChannelSettings.GetWritableRadioChannels()[0].ResolveRadioHeader();
+                CollectionAssert.AreEquivalent(new[] { "LOCAL", "WHISPER", "SHOUT", radio }, KeptProbes(comms).Skip(keptBefore).ToArray(),
+                    "the chat window's log keeps what was heard");
 
                 emitter.CmdReportTyping(TypingState.Typing);
                 yield return WaitFor(() => emitter.Typing == TypingState.Typing, "a healthy body shows its typing dots");
@@ -467,6 +471,10 @@ namespace SS3D.Tests
             comms.HandleSpeakRequest(emitter, Probe + " shout", SpeechMode.Shout);
             comms.HandleRadioRequest(emitter, comms.ChannelSettings.GetWritableRadioChannels()[0].Id, Probe + " radio");
         }
+
+        /// <summary>The tags of the probes in the chat window's log (comms.md §9); a shout is kept in capitals, as it shows.</summary>
+        private static string[] KeptProbes(CommsSubSystem comms) => comms.OocLog
+            .Where(line => line.Text.StartsWith(Probe, System.StringComparison.OrdinalIgnoreCase)).Select(OocChatFormat.Tag).ToArray();
 
         private void OnLocalSpeech(Entity speaker, SpeechEvent speech)
         {

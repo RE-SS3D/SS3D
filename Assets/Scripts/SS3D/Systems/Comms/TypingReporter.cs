@@ -63,10 +63,11 @@ namespace SS3D.Systems.Comms
 
         /// <summary>
         /// <c>/bug</c>, or a slash word still being typed: "/oo" may become /ooc, so it shows nothing until the word ends and
-        /// the line's route is known.
+        /// the line's route is known. So does a lone ":", which may become a radio key.
         /// </summary>
         private static bool IsCommand(string draft) =>
             ChatCommands.IsCommand(draft)
+            || draft == ":"
             || (draft.Length > 0 && draft[0] == '/' && (draft.IndexOf(' ') < 0 || BugCommand.TryParse(draft, out _)));
 
         private void Report(Entity speaker, TypingState state)

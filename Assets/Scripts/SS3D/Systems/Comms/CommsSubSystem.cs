@@ -159,7 +159,7 @@ namespace SS3D.Systems.Comms
         }
 
         /// <summary>
-        /// Resolve a T-compose slash token (<c>eng</c>, <c>announce</c>) to a player-writable channel.
+        /// Resolve a T-compose slash token (<c>eng</c>, <c>announce</c>) or radio key (<c>:e</c>) to a player-writable channel.
         /// </summary>
         public bool TryResolveComposePrefix(string token, out CommsChannel channel)
         {
@@ -178,8 +178,7 @@ namespace SS3D.Systems.Comms
                     continue;
                 }
 
-                string prefix = candidate.ResolveComposePrefix();
-                if (string.Equals(prefix, needle, StringComparison.Ordinal))
+                if (candidate.AnswersTo(needle))
                 {
                     channel = candidate;
                     return true;

@@ -1,6 +1,6 @@
 /*
  * The chat column (comms.md §7, main-hud.md §4), ported from the UI bible's card (#gameplay/ooc-column,
- * gameplay/new.css): change it there first, then here. Out-of-character chat, with the action lines the player saw in its
+ * gameplay/new.css): change it there first, then here. Out-of-character chat, with what the player heard and saw done in its
  * history. It must not look like the radio cards, speech chips or the action feed: each line carries the channel's colour on its outer side, where every in-world surface
  * puts its accent on the left or none at all.
  * Lines stack from a small CHAT tab toward the middle of the screen, above it on the lower half and below it on the
@@ -21,6 +21,7 @@
  */
 
 @import url("../../Tokens/ui-tokens.uss");
+@import url("../../Tokens/ui-heard.uss");
 
 .ooc-column {
     position: absolute;
@@ -186,6 +187,8 @@
 .ooc-icon--users { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Users.png"); }
 .ooc-icon--ghost { background-image: url("project://database/Assets/Art/Icons/External/lorc/ghost.svg"); }
 .ooc-icon--badge { background-image: url("project://database/Assets/Art/Icons/External/andymeneely/police-badge.svg"); }
+.ooc-icon--speech { background-image: url("project://database/Assets/Art/Icons/External/delapouite/chat-bubble.svg"); }
+.ooc-icon--radio { background-image: url("project://database/Assets/Art/Icons/External/delapouite/radio-tower.svg"); }
 .ooc-icon--hand { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Hand.png"); }
 .ooc-icon--megaphone { background-image: url("project://database/Assets/Art/Icons/External/delapouite/megaphone.svg"); }
 /* Heroicons' plane points up; the bible turns it to point along the line (dress.css). */
@@ -330,6 +333,29 @@
     background-color: var(--ui-hud-panel);
 }
 
+/* A heard line: speech in its colour, a radio line in its channel's, as in the feed (ui-heard.uss). */
+.ooc-line--local,
+.ooc-line--radio {
+    border-right-color: var(--heard);
+}
+
+.ooc-column--left .ooc-line--local,
+.ooc-column--left .ooc-line--radio {
+    border-left-color: var(--heard);
+}
+
+.ooc-line--local .ooc-icon,
+.ooc-line--radio .ooc-icon,
+.ooc-chip--local .ooc-icon,
+.ooc-chip--radio .ooc-icon {
+    -unity-background-image-tint-color: var(--heard);
+}
+
+.ooc-line--local .ooc-line__tag-label,
+.ooc-line--radio .ooc-line__tag-label {
+    color: var(--heard-text);
+}
+
 /* An action line, in the action feed's pink: its icon and the words on one quiet line, so a busy room leaves space for
    the talk. */
 .ooc-line--action {
@@ -400,12 +426,12 @@
 }
 
 /* ── Channel chips: no outline (owner, 2026-12-16: more compact); a channel that shows has a wash of its colour behind
-   it, one filtered out has none. Icon and label stay in the channel's colour either way. */
+   it, one filtered out has none. Icon and label stay in the channel's colour either way. An admin's seven fill one row. */
 .ooc-chip {
     flex-direction: row;
     align-items: center;
     margin: 0 0 0 2px;
-    padding: 3px 7px;
+    padding: 3px 5px;
     min-width: 0;
     background-color: var(--chip-fill);
     border-width: 0;
@@ -429,6 +455,16 @@
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
     font-size: 11px;
     color: var(--tone);
+}
+
+.ooc-chip--local,
+.ooc-chip--radio {
+    background-color: var(--heard-wash);
+}
+
+.ooc-chip--local .ooc-chip__label,
+.ooc-chip--radio .ooc-chip__label {
+    color: var(--heard-text);
 }
 
 .ooc-chip--action {

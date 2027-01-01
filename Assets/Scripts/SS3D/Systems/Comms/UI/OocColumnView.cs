@@ -10,7 +10,7 @@ namespace SS3D.Systems.Comms.UI
 {
     /// <summary>
     /// The chat column on the HUD layer (comms.md §7): draws what <see cref="OocColumnModel"/> collects, the
-    /// out-of-character channels and, recalled, the action lines the player saw.
+    /// out-of-character channels and, recalled, what the player heard and saw done.
     /// Lines stack from a small CHAT tab, the one piece always on screen, toward the middle of the screen: above the tab
     /// on the lower half, below it on the upper half, against the tab's outer side. New and recalled lines grow the same
     /// way, so nothing under the pointer jumps. Hovering the tab or a showing line opens the panel: a frame a little
@@ -45,6 +45,8 @@ namespace SS3D.Systems.Comms.UI
             (OocColumnFilter.Looc, "LOOC", "looc"),
             (OocColumnFilter.Dead, "DEAD", "dead"),
             (OocColumnFilter.Admin, "ADMIN", "admin"),
+            (OocColumnFilter.Local, "LOCAL", "local"),
+            (OocColumnFilter.Radio, "RADIO", "radio"),
             (OocColumnFilter.Action, "ACTION", "action"),
         };
 
@@ -52,6 +54,7 @@ namespace SS3D.Systems.Comms.UI
         private static readonly Dictionary<string, string> ChannelIcons = new()
         {
             ["ooc"] = "chat", ["looc"] = "users", ["dead"] = "ghost", ["admin"] = "badge", ["action"] = "hand",
+            ["local"] = "speech", ["radio"] = "radio",
         };
 
         private readonly StyleSheet _styleSheet;
@@ -571,6 +574,7 @@ namespace SS3D.Systems.Comms.UI
                 OocColumnFilter each = channel;
                 Button chip = Chip(() => FilterToggled?.Invoke(each), ChannelIcons[suffix], tag, $"Show or hide {tag} in this column");
                 chip.AddToClassList("ooc-chip--" + suffix);
+                if (channel is OocColumnFilter.Local or OocColumnFilter.Radio) chip.AddToClassList("heard--" + suffix);
                 _chips[channel] = chip;
                 chips.Add(chip);
             }
@@ -721,6 +725,7 @@ namespace SS3D.Systems.Comms.UI
             row.AddToClassList("ooc-line");
             row.AddToClassList(message.IsSystem ? "ooc-line--system" : "ooc-line--" + OocChatFormat.ClassSuffix(message.Channel));
             row.EnableInClassList("ooc-line--persistent", pinned);
+            foreach (string each in OocChatFormat.HeardClasses(message)) row.AddToClassList(each);
             // Dismissed, an admin's message to you stays marked as yours in the history.
             row.EnableInClassList("ooc-line--direct", !pinned && message.Persistent);
 

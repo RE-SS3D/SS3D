@@ -903,8 +903,6 @@
    "Always show" is a setting only, and the Tab hint went, to fit. Its far edge carries a short bar to resize it. */
 .gp .gn.n-ooccol__top { align-self: stretch; flex-direction: row; justify-content: space-between; align-items: center; }
 .gp .gn.n-ooccol--left .n-ooccol__top { flex-direction: row-reverse; }
-.gp .gn.n-ooccol__hint { column-gap: 6px; align-items: center; }
-.gp .gn.n-ooccol__hint > .u-text { --gp-fs: 12px; color: var(--ui-text-dim); }
 .gp .gn.n-oocdraft__hint > .u-text { --gp-fs: 12px; color: var(--ui-text-dim); }
 .gp .gn.n-ooccol__options { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; column-gap: 2px; row-gap: 2px; }
 .gp .gn.n-ooccol--left .n-ooccol__options { justify-content: flex-start; }
@@ -931,6 +929,10 @@
 .gp .gn.n-ooc--dead { --tone: var(--ui-cat-access); --name-tone: rgb(193, 203, 255); }
 .gp .gn.n-ooc--system { --tone: var(--ui-text-dim); }
 .gp .gn.n-ooc--action { --tone: var(--ui-cat-sweet); --name-tone: var(--ui-text); }
+/* Heard in the world: speech, the radio's filter, and a radio line in its channel's own colour (Tokens/ui-heard.uss). */
+.gp .gn.n-ooc--local { --tone: var(--ui-cat-medical); }
+.gp .gn.n-ooc--radio { --tone: var(--ui-ok); }
+.gp .gn.n-ooc--eng { --tone: rgb(251, 86, 19); }
 
 /* A line: the channel's colour on its outer edge, where every in-character surface puts its accent on the left or none.
    The channel tag and who said it on one line, the words under them (owner, 2026-12-16). */
@@ -961,11 +963,13 @@
 
 /* Filter chips: no outline (owner, 2026-12-16: more compact); a channel that shows has a wash of its colour behind it,
    one filtered out has none. Icon and label stay in the channel's colour either way. */
-.gp .gn.n-oocchip { column-gap: 4px; padding: 3px 7px; border: 0; border-radius: 4px; background-color: var(--chip-fill); }
+.gp .gn.n-oocchip { column-gap: 4px; padding: 3px 5px; border: 0; border-radius: 4px; background-color: var(--chip-fill); }
 .gp .gn.n-oocchip.n-ooc--ooc { --chip-fill: rgba(242, 242, 240, 0.16); }
 .gp .gn.n-oocchip.n-ooc--looc { --chip-fill: rgba(86, 178, 255, 0.24); }
 .gp .gn.n-oocchip.n-ooc--admin { --chip-fill: rgba(255, 188, 64, 0.24); }
 .gp .gn.n-oocchip.n-ooc--dead { --chip-fill: rgba(142, 160, 255, 0.24); }
+.gp .gn.n-oocchip.n-ooc--local { --chip-fill: rgba(70, 220, 190, 0.24); }
+.gp .gn.n-oocchip.n-ooc--radio { --chip-fill: rgba(92, 214, 122, 0.24); }
 .gp .gn.n-oocchip .gp-icon { width: 12px; height: 12px; color: var(--tone); }
 .gp .gn.n-oocchip .u-text { --gp-fs: 11px; color: var(--tone); }
 .gp .gn.n-oocchip.is-off { background-color: transparent; }

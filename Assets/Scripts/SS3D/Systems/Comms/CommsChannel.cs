@@ -20,6 +20,14 @@ namespace SS3D.Systems.Comms
     [CreateAssetMenu(fileName = "New Comms Channel", menuName = "SS3D/Comms/Channel")]
     public class CommsChannel : ScriptableObject
     {
+        /// <summary>Command's <see cref="ComposeKey"/>.</summary>
+        public const string CommandKey = ":c";
+
+        /// <summary>General's <see cref="ComposeKey"/>.</summary>
+        public const string GeneralKey = ";";
+
+        private const int DepartmentOrder = 50;
+
         [Tooltip("Short tag, e.g. ENG, and in lower case the channel's slash word. Falls back to a truncated asset name when empty.")]
         public string Abbreviation;
 
@@ -37,11 +45,14 @@ namespace SS3D.Systems.Comms
         public bool AvailableInCompose;
 
         [Tooltip("Place in the Tab list, lowest first, after local speech: General 0, Command 10, departments 50. Channels with the same number go by name.")]
-        public int ComposeOrder = 50;
+        public int ComposeOrder = DepartmentOrder;
 
         [Tooltip(
             "Slash token for T-compose (e.g. announce → /announce). Empty: Radio uses lowercased Abbreviation (ENG → /eng); Announcement requires an explicit value.")]
         public string ComposePrefix;
+
+        [Tooltip("SS13's key for the channel at the start of a line, with its mark: ; for General, :e for Engineering. Use /tg/'s letter. Empty: none.")]
+        public string ComposeKey;
 
         [Tooltip("Admin role gate (enforced when non-None).")]
         public ServerRoleTypes RoleRequiredToUse = ServerRoleTypes.None;
@@ -51,6 +62,9 @@ namespace SS3D.Systems.Comms
 
         /// <summary>Stable registry key — Unity asset name.</summary>
         public string Id => name;
+
+        /// <summary>A department's own channel, by its place in the Tab list; not General, Command or a faction's.</summary>
+        public bool IsDepartment => ComposeOrder >= DepartmentOrder;
 
         /// <summary>The Tab list's order: <see cref="ComposeOrder"/>, then name.</summary>
         public static int CompareInCompose(CommsChannel a, CommsChannel b)
@@ -108,6 +122,10 @@ namespace SS3D.Systems.Comms
 
             return null;
         }
+
+        /// <summary>Whether <paramref name="word"/>, in lower case, is this channel's slash word (<c>eng</c>) or its key (<c>:e</c>).</summary>
+        public bool AnswersTo(string word) =>
+            !string.IsNullOrEmpty(word) && (word == ResolveComposePrefix() || word == ComposeKey);
 
         /// <summary>
         /// Whether players may target this channel via a leading <c>/prefix</c> in T-compose.

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using FishNet.Broadcast;
+using FishNet.CodeGenerating;
 using SS3D.Permissions;
 
 namespace SS3D.Systems.Comms
@@ -30,6 +31,13 @@ namespace SS3D.Systems.Comms
         /// (<see cref="ClientChatLog"/>). Never sent, and the server refuses a line that claims it.
         /// </summary>
         Action = 5,
+        /// <summary>
+        /// What the player heard said around them (comms.md §9): spoken, whispered or shouted, at the tier they heard it. The
+        /// client's own, like <see cref="Action"/>.
+        /// </summary>
+        Local = 6,
+        /// <summary>What the player heard on a radio (comms.md §9), and the feed lines only they got. The client's own, like <see cref="Action"/>.</summary>
+        Radio = 7,
     }
 
     /// <summary>Why the server refuses a chat line; <see cref="None"/> lets it through.</summary>
@@ -79,6 +87,12 @@ namespace SS3D.Systems.Comms
         /// -1 for an observer with no ghost and on every other channel.
         /// </summary>
         public int SpeakerObjectId;
+        /// <summary>A heard line's tag when it isn't its channel's: the radio channel's name, or how a voice was used. Never sent.</summary>
+        [ExcludeSerialization]
+        public string Heading;
+        /// <summary>A radio line's <see cref="CommsChannel.Id"/>, which colours it; null for a feed line on no channel. Never sent.</summary>
+        [ExcludeSerialization]
+        public string RadioId;
     }
 
     /// <summary>Client → server chat request; the server resolves the sender from the connection.</summary>
@@ -130,8 +144,14 @@ namespace SS3D.Systems.Comms
             return true;
         }
 
-        /// <summary>A channel a player can write in; <see cref="OocChannel.Action"/> is the client's own.</summary>
-        public static bool IsValidChannel(OocChannel channel) => channel != OocChannel.Action && Enum.IsDefined(typeof(OocChannel), channel);
+        /// <summary>A channel a player can write in; those of <see cref="IsInWorld"/> are the client's own.</summary>
+        public static bool IsValidChannel(OocChannel channel) => !IsInWorld(channel) && Enum.IsDefined(typeof(OocChannel), channel);
+
+        /// <summary>
+        /// What happened in the world and the client put in its own log: heard, or seen done. It showed there as it happened, so
+        /// the column only recalls it.
+        /// </summary>
+        public static bool IsInWorld(OocChannel channel) => channel is OocChannel.Action or OocChannel.Local or OocChannel.Radio;
 
         public static bool KeepsHistory(OocChannel channel) => channel is OocChannel.Ooc or OocChannel.Admin;
 
@@ -184,25 +204,42 @@ namespace SS3D.Systems.Comms
             OocChannel.Dead => "DEAD",
             OocChannel.Help => "AHELP",
             OocChannel.Action => "ACTION",
+            OocChannel.Local => "LOCAL",
+            OocChannel.Radio => "RADIO",
             _ => "OOC",
         };
 
-        /// <summary>A line's tag: as its channel's, except an admin's message to one player reads PM.</summary>
+        /// <summary>A line's tag: as its channel's, except an admin's message to one player reads PM and a heard line may have its own.</summary>
         public static string Tag(OocChatMessage message) =>
-            message.Channel == OocChannel.Help && !string.IsNullOrEmpty(message.Recipient) ? "PM" : Tag(message.Channel);
+            !string.IsNullOrEmpty(message.Heading) ? message.Heading
+            : message.Channel == OocChannel.Help && !string.IsNullOrEmpty(message.Recipient) ? "PM"
+            : Tag(message.Channel);
 
-        /// <summary>The lowercase name used in style classes: <c>ooc</c>, <c>looc</c>, <c>admin</c>, <c>dead</c>, <c>ahelp</c>, <c>action</c>.</summary>
+        /// <summary>
+        /// The lowercase name used in style classes: <c>ooc</c>, <c>looc</c>, <c>admin</c>, <c>dead</c>, <c>ahelp</c>, <c>action</c>,
+        /// <c>local</c>, <c>radio</c>.
+        /// </summary>
         public static string ClassSuffix(OocChannel channel) => Tag(channel).ToLowerInvariant();
+
+        /// <summary>The classes that colour a heard line, speech's or its radio channel's (Tokens/ui-heard.uss); none for any other line.</summary>
+        public static string[] HeardClasses(OocChatMessage message) => message.Channel switch
+        {
+            OocChannel.Local => new[] { "heard--local" },
+            OocChannel.Radio when string.IsNullOrEmpty(message.RadioId) => new[] { "heard--radio" },
+            OocChannel.Radio => new[] { "heard--radio", "heard--radio-" + message.RadioId.ToLowerInvariant() },
+            _ => Array.Empty<string>(),
+        };
 
         /// <summary>
         /// The account name for OOC and admin chat, so OOC can't casually tie a player to who they're playing;
         /// "Character (account)" for LOOC, since it's about the people around you (comms.md §7); the character the
-        /// ghost joined as for dead chat (owner, 2026-12-01), the account if they only observed. Empty for a system line and for an
-        /// action line, which names who acts in its words.
+        /// ghost joined as for dead chat (owner, 2026-12-01), the account if they only observed; who was heard, never an account,
+        /// for speech and radio. Empty for a system line and for an action line, which names who acts in its words.
         /// </summary>
         public static string SenderName(OocChatMessage message)
         {
             if (message.IsSystem || message.Channel == OocChannel.Action) return string.Empty;
+            if (OocChatRules.IsInWorld(message.Channel)) return message.Character ?? string.Empty;
             string account = message.Sender ?? string.Empty;
             if (message.Channel == OocChannel.Help && !string.IsNullOrEmpty(message.Recipient)) return $"{account} → {message.Recipient}";
             if (message.Channel == OocChannel.Dead) return string.IsNullOrWhiteSpace(message.Character) ? account : message.Character;

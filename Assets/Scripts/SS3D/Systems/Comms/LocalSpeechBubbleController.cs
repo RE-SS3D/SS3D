@@ -455,13 +455,19 @@ namespace SS3D.Systems.Comms
 
             AudibilityTier heard = LocalSpeechListener.Settle(_listener.ComputeTier(_localViewer, speaker, speechEvent.Mode),
                 LocalSpeechListener.HearingCapOf(_localViewer));
+            int garbleSeed = speaker.GetInstanceID() ^ speechEvent.ServerTimestamp.GetHashCode();
+            if (HeardLines.TryKeepSpeech(LocalSpeechChipText.ResolveSpeakerName(speaker), speechEvent, heard, garbleSeed, out OocChatMessage line))
+            {
+                _commsSubSystem.ClientLog.AddOwn(line);
+            }
+
             SpeechStacks.Push(_activeSpeeches, speaker, _config.MaxStackedMessagesPerSpeaker, new ActiveSpeech
             {
                 Text = speechEvent.Text,
                 Mode = speechEvent.Mode,
                 StartTime = now,
                 ExpiryTime = now + duration,
-                GarbleSeed = speaker.GetInstanceID() ^ speechEvent.ServerTimestamp.GetHashCode(),
+                GarbleSeed = garbleSeed,
                 CurrentTier = AudibilityTier.Inaudible,
                 HeardTier = heard,
                 FromDots = landed,

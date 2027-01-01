@@ -36,6 +36,8 @@ namespace EditorTests
             Assert.IsTrue(OocChatRules.IsValidChannel(OocChannel.Admin));
             Assert.IsFalse(OocChatRules.IsValidChannel((OocChannel)42));
             Assert.IsFalse(OocChatRules.IsValidChannel(OocChannel.Action), "action lines are the client's own; nobody can send one");
+            Assert.IsFalse(OocChatRules.IsValidChannel(OocChannel.Local), "nor words somebody is meant to have said");
+            Assert.IsFalse(OocChatRules.IsValidChannel(OocChannel.Radio));
         }
 
         [Test]
@@ -469,6 +471,65 @@ namespace EditorTests
             Assert.IsNull(route.Ooc);
             Assert.IsNull(route.Radio, "local speech");
             UnityEngine.Object.DestroyImmediate(eng);
+        }
+
+        // Guards: comms.md §5's radio keys open the channel they name, :h the headset's own department, and a line meant for a radio is never said aloud · Not cheaper because: already pure
+        [TestCase("Engineering", ";hello", "Public")]
+        [TestCase("Engineering", ":c hello", "Command")]
+        [TestCase("Engineering", ":h hello", "Engineering")]
+        [TestCase("Command,Engineering", ":h hello", "Engineering")]
+        [TestCase("Command,Engineering,Medical", ":h hello", "Command")]
+        [TestCase("", ":h hello", "Public")]
+        [TestCase("none", ":h hello", "Public")]
+        [TestCase("Engineering", ":x hello", null)]
+        [TestCase("Engineering", ":) hello", null)]
+        public void ComposeTargets_RadioKeys_OpenTheirChannel(string carried, string draft, string expected)
+        {
+            CommsChannel general = Radio("Public", CommsChannel.GeneralKey, 0);
+            CommsChannel command = Radio("Command", CommsChannel.CommandKey, 10);
+            CommsChannel engineering = Radio("Engineering", ":e", 50);
+            CommsChannel medical = Radio("Medical", ":m", 50);
+            CommsChannel[] all = { general, command, engineering, medical };
+            CommsChannel[] worn = carried == "none"
+                ? System.Array.Empty<CommsChannel>()
+                : System.Array.FindAll(all, channel => channel == general || System.Array.IndexOf(carried.Split(','), channel.name) >= 0);
+            ComposeTargets targets = new();
+            targets.Rebuild(canSpeak: true, ghost: false, admin: false, worn);
+
+            ComposeRoute route = targets.Route(draft, word => System.Array.Find(all, channel => channel.AnswersTo(word)));
+            Assert.AreEqual(expected, route.Radio != null ? route.Radio.name : null);
+            Assert.AreEqual(expected != null ? "hello" : draft, route.Body);
+            Assert.IsNull(route.Ooc);
+            foreach (CommsChannel channel in all) UnityEngine.Object.DestroyImmediate(channel);
+        }
+
+        [Test]
+        public void ComposeTargets_RadioKeys_AreWordsOutOfCharacter()
+        {
+            CommsChannel general = Radio("Public", CommsChannel.GeneralKey, 0);
+            System.Func<string, CommsChannel> radioWord = word => general.AnswersTo(word) ? general : null;
+            ComposeTargets targets = new();
+            targets.Rebuild(canSpeak: true, ghost: false, admin: false, new[] { general });
+            targets.Select(OocChannel.Ooc);
+            ComposeRoute route = targets.Route(";) good one", radioWord);
+            Assert.AreEqual(OocChannel.Ooc, route.Ooc, "a smile in OOC stays there");
+            Assert.AreEqual(";) good one", route.Body);
+
+            targets.Rebuild(canSpeak: false, ghost: true, admin: false, null);
+            targets.Select(null);
+            route = targets.Route(";help", radioWord);
+            Assert.AreEqual(OocChannel.Dead, route.Ooc, "a ghost has no radio");
+            Assert.AreEqual(";help", route.Body);
+            UnityEngine.Object.DestroyImmediate(general);
+        }
+
+        private static CommsChannel Radio(string name, string key, int order)
+        {
+            CommsChannel channel = UnityEngine.ScriptableObject.CreateInstance<CommsChannel>();
+            channel.name = name;
+            channel.ComposeKey = key;
+            channel.ComposeOrder = order;
+            return channel;
         }
 
         [Test]

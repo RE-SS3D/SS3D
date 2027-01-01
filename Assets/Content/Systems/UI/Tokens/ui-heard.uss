@@ -1,0 +1,22 @@
+/*
+ * What a player heard, in the chat window's history and the lobby's Chat tab (comms.md §9): speech, the radio as a whole
+ * (its filter, and feed lines on no channel) and each radio channel. A class sets the colour (--heard) and the surface's own
+ * sheet uses it. A radio channel's is the one its lines have in the feed, CommsChannel.Color on the channel's asset:
+ * HeadsetChannelDataTests keeps the two in step. Words take --heard-text: the same, but 45 % of the way to white for the
+ * channels too dark to read on a line's plate (Command, CentCom, Syndicate, Binary).
+ */
+
+.heard--local { --heard: var(--ui-cat-medical); --heard-text: var(--ui-cat-medical); --heard-wash: rgba(70, 220, 190, 0.24); }
+.heard--radio { --heard: var(--ui-ok); --heard-text: var(--ui-ok); --heard-wash: rgba(92, 214, 122, 0.24); }
+
+.heard--radio-public { --heard: rgb(160, 160, 160); --heard-text: rgb(160, 160, 160); }
+.heard--radio-command { --heard: rgb(50, 90, 220); --heard-text: rgb(142, 164, 236); }
+.heard--radio-centcom { --heard: rgb(35, 135, 65); --heard-text: rgb(134, 189, 150); }
+.heard--radio-engineering { --heard: rgb(251, 86, 19); --heard-text: rgb(251, 86, 19); }
+.heard--radio-medical { --heard: rgb(120, 205, 255); --heard-text: rgb(120, 205, 255); }
+.heard--radio-science { --heard: rgb(175, 95, 225); --heard-text: rgb(175, 95, 225); }
+.heard--radio-security { --heard: rgb(255, 110, 110); --heard-text: rgb(255, 110, 110); }
+.heard--radio-service { --heard: rgb(145, 225, 115); --heard-text: rgb(145, 225, 115); }
+.heard--radio-supply { --heard: rgb(196, 152, 102); --heard-text: rgb(196, 152, 102); }
+.heard--radio-syndicate { --heard: rgb(175, 30, 40); --heard-text: rgb(211, 131, 137); }
+.heard--radio-binary { --heard: rgb(110, 110, 110); --heard-text: rgb(175, 175, 175); }

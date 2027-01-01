@@ -8,8 +8,8 @@ namespace SS3D.Systems.Comms
     /// What the HUD's out-of-character column shows (comms.md §7), with no Unity in it (EditMode-tested). The column
     /// is quiet when idle: a new line shows for <see cref="ShowSeconds"/>, fades over <see cref="FadeSeconds"/> and
     /// goes. Recalling it (a held key, hovering it, or the always-visible setting) shows the last
-    /// <see cref="RecallLines"/> lines of the log instead, with the last <see cref="RecallActionLines"/> action lines
-    /// among them. A persistent line (an admin's message to this player)
+    /// <see cref="RecallLines"/> lines of the log instead, what the player heard included, with the last
+    /// <see cref="RecallActionLines"/> action lines among them. A persistent line (an admin's message to this player)
     /// stays at the top until dismissed. Channels the player filtered out (<see cref="Hidden"/>) never show; server
     /// notices and persistent lines can't be filtered.
     /// </summary>
@@ -113,12 +113,13 @@ namespace SS3D.Systems.Comms
 
         /// <summary>
         /// The lines to draw, top to bottom: persistent lines first, then either the recalled history from
-        /// <paramref name="log"/> (oldest first) or the fresh lines still fading. Without <paramref name="withActions"/> the
-        /// history is the talk alone: a column that is only kept in view must not repeat the action feed as it happens.
+        /// <paramref name="log"/> (oldest first) or the fresh lines still fading. Without <paramref name="withInWorld"/> the
+        /// history is the out-of-character talk alone: a column that is only kept in view must not repeat the speech bubbles,
+        /// the radio and the action feed as they happen.
         /// <paramref name="room"/> is the height the lines have, in the column's pixels: the pinned lines take theirs first,
         /// and history that doesn't fit under them is left out.
         /// </summary>
-        public void Collect(float now, bool recalled, IEnumerable<OocChatMessage> log, List<Shown> into, bool withActions = true,
+        public void Collect(float now, bool recalled, IEnumerable<OocChatMessage> log, List<Shown> into, bool withInWorld = true,
             float room = float.PositiveInfinity)
         {
             into.Clear();
@@ -142,9 +143,9 @@ namespace SS3D.Systems.Comms
                         // An admin's message to you is pinned above until dismissed; after that it's history like any
                         // other line.
                         if (IsPinned(message.Id) || Hides(message)) continue;
-                        if (message.Channel != OocChannel.Action) talk++;
-                        else if (withActions) actions++;
-                        else continue;
+                        if (!withInWorld && OocChatRules.IsInWorld(message.Channel)) continue;
+                        if (message.Channel == OocChannel.Action) actions++;
+                        else talk++;
                         recent.Add(message);
                     }
                 }

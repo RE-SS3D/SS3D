@@ -53,6 +53,7 @@ namespace EditorTests
         }
 
         [TestCase("/")]
+        [TestCase(":")]
         [TestCase("/oo")]
         [TestCase("/bug")]
         [TestCase("/bug the door ate me")]

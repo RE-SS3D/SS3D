@@ -116,6 +116,38 @@ namespace EditorTests
             }
         }
 
+        // /tg/'s letters (code/__DEFINES/radio.dm and say.dm), which its players type out of habit.
+        [TestCase("Public", CommsChannel.GeneralKey)]
+        [TestCase("Command", CommsChannel.CommandKey)]
+        [TestCase("Engineering", ":e")]
+        [TestCase("Medical", ":m")]
+        [TestCase("Science", ":n")]
+        [TestCase("Security", ":s")]
+        [TestCase("Service", ":v")]
+        [TestCase("Supply", ":u")]
+        [TestCase("Syndicate", ":t")]
+        [TestCase("CentCom", ":y")]
+        [TestCase("Binary", ":b")]
+        public void RadioChannel_HasItsTgKey(string channel, string key)
+        {
+            CommsChannel asset = Load<CommsChannel>(Channels + channel + ".asset");
+            Assert.AreEqual(key, asset.ComposeKey);
+            Assert.IsTrue(asset.AnswersTo(key));
+            Assert.AreEqual(channel is not ("Public" or "Command" or "Syndicate" or "CentCom" or "Binary"), asset.IsDepartment, "what :h may open");
+        }
+
+        // The chat window colours a radio line by class, the feed by the asset: one colour, in two places.
+        [Test]
+        public void EveryRadioChannel_HasItsFeedColour_InTheChatWindow()
+        {
+            string sheet = System.IO.File.ReadAllText("Assets/Content/Systems/UI/Tokens/ui-heard.uss");
+            foreach (string channel in TabOrder)
+            {
+                Color32 colour = Load<CommsChannel>(Channels + channel + ".asset").Color;
+                StringAssert.Contains($".heard--radio-{channel.ToLowerInvariant()} {{ --heard: rgb({colour.r}, {colour.g}, {colour.b});", sheet);
+            }
+        }
+
         [Test]
         public void Robot_HasBinaryAndTheStationsChannels_ButNotTheSyndicatesOrCentComs()
         {
