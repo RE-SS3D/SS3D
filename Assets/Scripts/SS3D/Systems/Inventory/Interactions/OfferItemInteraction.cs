@@ -2,6 +2,7 @@ using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -38,11 +39,13 @@ namespace SS3D.Systems.Inventory.Interactions
         {
             _offeredTo = null;
             Hand hand = HeldItems.GetActingHand(interactionEvent);
-            if (hand == null || !TryGetOther(interactionEvent, out Hands other))
+            // Asked here and not in CanInteract: with no offer to make, the next quick click would reload a gun instead.
+            if (hand == null || !TryGetOther(interactionEvent, out Hands other) || MeleeRecoveryTracker.On(hand).IsBusy)
             {
                 return false;
             }
 
+            Recover(hand);
             if (hand.IsOfferedTo(other.NetworkObject))
             {
                 hand.ServerEndOffer();
@@ -62,6 +65,17 @@ namespace SS3D.Systems.Inventory.Interactions
                 : new InteractionNarration(OfferLines.Offers, Public,
                     InteractionNarration.ActorOf(interactionEvent), _offeredTo.NetworkObject, item.NetworkObject);
             return !string.IsNullOrEmpty(narration.Key);
+        }
+
+        /// <summary>The hand's own recovery, as a hug's, so quick clicks don't offer and take back over and over in everyone's feed.</summary>
+        private static void Recover(Hand hand)
+        {
+            MeleeRecoveryTracker.On(hand).BeginSwingCycle(0f, OfferRules.RecoverySeconds);
+            CombatInteractionNetwork combat = hand.GetComponentInParent<CombatInteractionNetwork>();
+            if (combat != null)
+            {
+                combat.ServerNotifyMeleeRecovery(hand, OfferRules.RecoverySeconds);
+            }
         }
 
         /// <summary>The hands of the body clicked, when it is somebody else's.</summary>
@@ -96,7 +110,7 @@ namespace SS3D.Systems.Inventory.Interactions
 
     /// <summary>
     /// Help, with an empty hand, on someone holding something out to you: takes it. Before anything else an empty hand does to
-    /// them, but a body that needs CPR or helping up isn't offering.
+    /// them: someone crawling can offer too, and is helped up by the next click.
     /// </summary>
     public sealed class TakeOfferedInteraction : IInteraction, IIntentRestrictedInteraction, INarratedInteraction, IHeldOutInteraction
     {

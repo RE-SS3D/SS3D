@@ -7,12 +7,14 @@ using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Comms.Emotes;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
+using SS3D.Systems.Hunger;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
@@ -27,10 +29,10 @@ using UnityEngine.TestTools;
 namespace SS3D.Tests
 {
     // Guards: a click with an item (a part-empty gun too) on someone, on their feet or the floor, holds it out to them and nobody
-    // else; clicking again, going to Harm or walking off ends it; the other arm still waves and aims its flashlight; and someone
-    // offering has the item taken from their hand by an empty one, a stack into the one the other hand holds (inventory-storage.md
-    // §9) · Not cheaper because: both verbs come off the hand through the live interaction pipeline, the offer ends on the two
-    // bodies' own hands and places, and the gestures share the live body's arms
+    // else; clicking again (not at once), going to Harm or walking off ends it; food is offered from the menu; the other arm still
+    // waves and aims its flashlight; and someone offering has the item taken from their hand by an empty one, a stack into the one
+    // the other hand holds (inventory-storage.md §9) · Not cheaper because: both verbs come off the hand through the live
+    // interaction pipeline, the offer ends on the two bodies' own hands and places, and the gestures share the live body's arms
     [Category(TestCategories.Scenarios)]
     public class OfferItemScenarios : ScenarioFixture
     {
@@ -55,25 +57,49 @@ namespace SS3D.Tests
             Assert.AreEqual(Offer, Controller.ClickForTesting(other.gameObject, Chest(other)), "a plain click offers it");
             yield return Run(other, Offer);
             yield return WaitFor(() => Hand.IsOfferedTo(taker.NetworkObject), "it is held out to them");
+            yield return Run(other, Offer);
+            yield return Hold(0.2f);
+            Assert.IsTrue(MeleeRecoveryTracker.On(Hand).IsBusy && Hand.IsOfferedTo(taker.NetworkObject), "a second click right after does nothing");
+            Assert.AreEqual(Offer, Controller.ClickForTesting(other.gameObject, Chest(other)), "rather than reload the gun");
             Assert.AreSame(Hand, Hand.OfferingTo(Body.GetComponent<Hands>(), taker.NetworkObject));
             Assert.IsNull(Hand.OfferingTo(Body.GetComponent<Hands>(), Body.NetworkObject), "and to nobody else");
             HumanoidPointGesture arm = Body.GetComponent<HumanoidPointGesture>();
             yield return WaitFor(() => arm.Weight > 0.9f && arm.Side == Hand.Side, "the arm is out");
 
+            yield return Recovered();
             yield return Run(other, Offer);
             yield return WaitFor(() => !Hand.IsOfferedTo(taker.NetworkObject), "the same click takes it back");
 
+            yield return Recovered();
             yield return Run(other, Offer);
             yield return WaitFor(() => Hand.IsOfferedTo(taker.NetworkObject), "offered again");
             Controller.RequestToggleIntent();
             yield return WaitFor(() => !Hand.IsOfferedTo(taker.NetworkObject), "going to Harm ends it");
             yield return WaitFor(() => !arm.IsPointing, "and the arm comes down");
 
+            yield return Recovered();
             yield return Run(other, Offer);
             yield return WaitFor(() => Hand.IsOfferedTo(taker.NetworkObject), "offered once more");
             Teleport(Body, Body.transform.position - (Body.transform.forward * (OfferRules.FarthestApart + 0.5f)));
             yield return WaitFor(() => !Hand.IsOfferedTo(taker.NetworkObject), "it ends once they are too far apart");
             Assert.AreSame(gun, Hand.ItemInHand, "and the item never left the hand");
+        }
+
+        [UnityTest]
+        public IEnumerator Food_IsOfferedAndTakenBack_FromTheMenu_WhileAClickFeedsThem()
+        {
+            Entity other = Other();
+            NetworkObject taker = other.NetworkObject;
+            EmptyHands(Body);
+            SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Items.Banana, Hand.Container);
+            yield return Hold(0.5f);
+            Assert.AreEqual(nameof(FeedInteraction), Controller.ClickForTesting(other.gameObject, Chest(other)), "a plain click feeds them");
+            yield return Run(other, Offer);
+            yield return WaitFor(() => Hand.IsOfferedTo(taker), "the menu's Offer holds it out");
+            Assert.AreEqual(nameof(FeedInteraction), Controller.ClickForTesting(other.gameObject, Chest(other)), "a click still feeds them");
+            yield return Recovered();
+            yield return Run(other, Offer);
+            yield return WaitFor(() => !Hand.IsOfferedTo(taker), "and the menu takes it back");
         }
 
         // Both hands full and the offering one selected: the arm the server would pick for the wave is the one that is taken.
@@ -247,7 +273,20 @@ namespace SS3D.Tests
                 Assert.IsTrue(Hand.IsOfferedTo(taker), $"and it stands, {Vector3.Distance(Body.transform.position, other.transform.position):0.00} m from their middle");
                 Hand.ServerEndOffer();
             }
+
+            EmptyHands(Body);
+            TestHelpers.StandBeside(Body, other, 0.8f);
+            Hand giving = other.GetComponent<Hands>().SelectedHand;
+            SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Items.Wrench, giving.Container);
+            yield return Hold(0.5f);
+            giving.ServerOffer(Body.GetComponent<Hands>());
+            yield return Hold(0.3f);
+            Assert.IsTrue(ragdoll.IsDowned && giving.IsOfferedTo(Body.NetworkObject), $"someone crawling can offer too (able to act: {giving.CanActNow()}, "
+                + $"{Vector3.Distance(Body.transform.position, other.transform.position):0.00} m apart)");
+            Assert.AreEqual(Take, Controller.ClickForTesting(other.gameObject, bones.GetBoneTransform(HumanBodyBones.Hips).position), "and it is taken from them");
         }
+
+        private IEnumerator Recovered() => WaitFor(() => !MeleeRecoveryTracker.On(Hand).IsBusy, "the hand can offer again");
 
         private Hand Free => Body.GetComponent<Hands>().PlayerHands.First(hand => hand != Hand);
 

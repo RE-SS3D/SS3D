@@ -8,6 +8,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>The taker may be this far from the middle of the giver, metres, to their nearest part: a step more than an arm reaches.</summary>
         public const float FarthestApart = 2f;
 
+        /// <summary>Seconds before the hand offers or takes back again: /tg/'s <c>CLICK_CD_MELEE</c>, as after a hug.</summary>
+        public const float RecoverySeconds = 0.8f;
+
         /// <summary>How high above the feet of whoever it is offered to the arm goes, metres.</summary>
         public const float HandHeight = 1.15f;
 
