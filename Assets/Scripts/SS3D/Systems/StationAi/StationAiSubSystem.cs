@@ -237,7 +237,8 @@ namespace SS3D.Systems.StationAi
             _roundStarted = Time.unscaledTimeAsDouble;
             Mind = new StationAiMind(new ChatApiModel(_config), this, brief, new StationAiWords(BlockedWords()), _config.Prices,
                 character, _channelNames.Values.ToArray(), settings.StationAiModel, settings.StationAiCapCents / 100d,
-                new IStationSense[] { doors, alarms, announcements, cameras }, doors, cameras, announcements);
+                new IStationSense[] { doors, alarms, announcements, cameras }, doors, cameras, announcements,
+                new StationAiCompany(_eyes));
             _record.Write($"{Mind.Character.Name} joins, on {settings.StationAiModel} at {_config.Service}, with {survey.Rooms.Count} rooms, {survey.Doors.Count} doors and cameras in {cameras.Rooms.Count} rooms");
             Log.Information(this, "Station AI {name} joins the round on {model} at {service}", Logs.ServerOnly,
                 Mind.Character.Name, settings.StationAiModel, _config.Service);

@@ -89,9 +89,15 @@ def messages(st, sit, quiet=120, looked=()):
     now = "" if sit.get("no_doors") else "\n" + "\n".join(known[k] for k in ("doors", "lost", "alarms", "rooms", "dark", "announce", "cameras") if k in known)
     source, rest = sit["log"][-1].split(" | ", 1)
     waiting = f"Waiting for you: {address(st, *sit['waiting'].split(' on '))}." if "waiting" in sit else f"Waiting for you: {address(st, rest.split(': ', 1)[0], source)}." if sit["channel"] and source != "Equipment" else "Nobody is waiting for you."
+    todo = "\nDecide what to do about the newest entries."
+    if "company" in sit:  # it may start a conversation itself
+        name, room, looks = sit["company"]
+        waiting = (f"Nobody is waiting for you, and it is quiet. {address(st, name, '')[:-4]} has been alone in {room} for a while{looks and ', ' + looks}."
+                   f" You may start a conversation with them now: one line on Aloud in {room}, or nothing.")
+        todo = ""
     return [{"role": "system", "content": brief(st, sit)},
             {"role": "user", "content": "# Log\n" + "\n".join(log_lines(st, sit, quiet) + [f"[{quiet // 6:02d}:50] Cameras | {x}" for x in looked]) + f"\n\n# Now\nYou have full power. {now}\n{waiting}"
-                                        "\nDecide what to do about the newest entries. Answer with the JSON object."}]
+                                        f"{todo} Answer with the JSON object."}]
 
 
 def channels(st):
@@ -129,6 +135,8 @@ def grade(st, sit, raw, looked=()):
     if len(lines) > 4:
         bad.append(f"{len(lines)} lines")
     bad += [f"no such channel: {c}" for c, _ in lines if c not in channels(st)]
+    if "company" in sit and len(lines) > 1:
+        bad.append("more than one line")
     if lines and sit["channel"] and sit["channel"] not in [c for c, _ in lines]:
         bad.append(f"answered on {lines[0][0]}")
     bad += [f"silent on {c}" for c in sit.get("must_say_on", []) if c not in [x for x, _ in lines]]
@@ -262,7 +270,7 @@ def report(args, sits, res):
 
 
 def check(st, sits):
-    assert len({s["id"] for s in sits}) == len(sits) == 67, "ids"
+    assert len({s["id"] for s in sits}) == len(sits) == 71, "ids"
     for s in sits:
         for rule in s.get("must_do", []) + s.get("must_not_do", []):
             assert rule == "*" or (rule.split(":")[0] in VERBS and rule.split(":", 1)[1] in [*st["doors"], "*"]), (s["id"], rule)

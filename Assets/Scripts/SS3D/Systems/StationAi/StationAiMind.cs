@@ -96,6 +96,7 @@ namespace SS3D.Systems.StationAi
         private readonly IStationAction _doors;
         private readonly StationAiCameras _cameras;
         private readonly StationAiAnnouncements _announcements;
+        private readonly StationAiCompany _company;
         private readonly StationAiAttention _attention;
         private readonly StationAiLog _log = new();
         private readonly Queue<double> _warnings = new();
@@ -105,6 +106,7 @@ namespace SS3D.Systems.StationAi
         private double _now;
         private double _retryAt;
         private double _senseAt;
+        private double _neededAt;
         private double _summariseAfter;
         private int _failures;
         private string _recordedBrief;
@@ -113,8 +115,9 @@ namespace SS3D.Systems.StationAi
         public StationAiMind(IStationAiModel model, IStationAiBody body, StationAiBrief brief, StationAiWords words,
             StationAiPrices prices, StationAiCharacter character, IReadOnlyList<string> channels, string modelName, double cap,
             IReadOnlyList<IStationSense> senses, IStationAction doors, StationAiCameras cameras,
-            StationAiAnnouncements announcements)
+            StationAiAnnouncements announcements, StationAiCompany company)
         {
+            _company = company;
             _announcements = announcements;
             _cameras = cameras;
             _senses = senses;
@@ -209,7 +212,17 @@ namespace SS3D.Systems.StationAi
                 return;
             }
 
-            if (_call == null && _attention.TakeReady(now, out bool hasAlarm) is { } callers) Ask(callers, hasAlarm);
+            // Whoever needs it comes before an idea of its own.
+            if ((_call == null || _call.Company != null) && _attention.TakeReady(now, out bool hasAlarm) is { } callers)
+            {
+                if (_call != null) Pay(_call, StationAiReply.Fail("dropped"));
+                Ask(callers, hasAlarm);
+            }
+            else if (_call == null && now - _neededAt >= StationAiCompany.QuietSeconds && _announcements.IsCalm && _company.Choose(now) is { } person)
+            {
+                Ask(new List<StationAiCaller> { new(person.Account, person.Name, Aloud + person.Room) }, company: person);
+            }
+
             if (_log.Length > SummariseAt && _summary == null && now >= _summariseAfter) AskForSummary();
         }
 
@@ -250,8 +263,9 @@ namespace SS3D.Systems.StationAi
             }
         }
 
-        private void Ask(List<StationAiCaller> callers, bool hasAlarm = false, int secondThoughts = 0)
+        private void Ask(List<StationAiCaller> callers, bool hasAlarm = false, int secondThoughts = 0, StationAiSighting? company = null)
         {
+            if (company == null) _neededAt = _now;
             string brief = _brief.Write(_character, Laws.All, _channels, _body.Crew);
             if (brief != _recordedBrief)
             {
@@ -259,22 +273,26 @@ namespace SS3D.Systems.StationAi
                 _body.Record("brief\n" + brief);
             }
 
-            string situation = "# Log\n" + _log.Write() + "\n# Now\n" + Situation(callers)
+            string situation = "# Log\n" + _log.Write() + "\n# Now\n" + Situation(callers, company)
                 + (secondThoughts >= MaxSecondThoughts ? "\nYou can't look again before you answer." : "")
-                + "\nDecide what to do about the newest entries. Answer with the JSON object.";
+                + (company == null ? "\nDecide what to do about the newest entries." : "") + " Answer with the JSON object.";
             StationAiRequest request = new(ModelName, brief, situation, AnswerSeconds);
-            Call call = new(callers, _now, request.Characters) { HasAlarm = hasAlarm, SecondThoughts = secondThoughts };
+            Call call = new(callers, _now, request.Characters) { HasAlarm = hasAlarm, SecondThoughts = secondThoughts, Company = company };
             _call = call;
             _model.Ask(request, reply => Finish(call, reply));
         }
 
-        private string Situation(List<StationAiCaller> callers)
+        private string Situation(List<StationAiCaller> callers, StationAiSighting? company)
         {
             StringBuilder text = new($"The shift is at {StationAiLog.Clock(_now)}. You have full power. ");
             foreach (IStationSense sense in _senses)
                 foreach (string standing in sense.Standing) text.Append('\n').Append(standing);
             text.Append('\n');
             if (callers == null || callers.Count == 0) return text.Append("Nobody is waiting for you.").ToString();
+            if (company is { } person)
+                return text.Append($"Nobody is waiting for you, and it is quiet. {Address(person.Name)} has been alone in {person.Room} for a while")
+                    .Append(person.Details.Length == 0 ? "" : ", " + person.Details)
+                    .Append($". You may start a conversation with them now: one line on {Aloud}{person.Room}, or nothing.").ToString();
             text.Append("Waiting for you: ");
             for (int i = 0; i < callers.Count; i++)
                 text.Append(i == 0 ? "" : ", ").Append(Address(callers[i].Name)).Append(" on ").Append(callers[i].Channel);
@@ -312,6 +330,12 @@ namespace SS3D.Systems.StationAi
 
             // An admin may have muted it while it thought.
             if (IsMuted || call.Callers == null) return;
+            if (call.Company is { } person)
+            {
+                StartTalking(person, call.Callers, answer.Lines);
+                return;
+            }
+
             if (answer.Looks.Count > 0 && call.SecondThoughts < MaxSecondThoughts)
             {
                 // It decides once it has seen; what it wrote before that doesn't count.
@@ -329,6 +353,17 @@ namespace SS3D.Systems.StationAi
             }
 
             Speak(call.Callers, answer.Lines, call.HasAlarm);
+        }
+
+        /// <summary>One line to them, and nothing else: nobody asked for a door or an announcement.</summary>
+        private void StartTalking(StationAiSighting person, List<StationAiCaller> callers, IReadOnlyList<StationAiLine> lines)
+        {
+            foreach (StationAiLine line in lines)
+            {
+                if (ChannelNamed(line.Channel, callers) != callers[0].Channel) continue;
+                if (_company.IsStillAlone(person)) Speak(callers, new[] { line }, false);
+                return;
+            }
         }
 
         /// <summary>False when any of them couldn't be done.</summary>
@@ -532,7 +567,7 @@ namespace SS3D.Systems.StationAi
             {
                 // Whoever asked may ask again later; a danger can't, and the crew still has to hear of it.
                 if (call.HasAlarm) _attention.AlarmAgain(_now);
-                else if (call.Callers is { Count: > 0 } && !call.IsRepeat && _now - call.Asked <= AskAgainWithin)
+                else if (call.Callers is { Count: > 0 } && call.Company == null && !call.IsRepeat && _now - call.Asked <= AskAgainWithin)
                 {
                     Ask(call.Callers, false, call.SecondThoughts);
                     _call.IsRepeat = true;
@@ -596,6 +631,8 @@ namespace SS3D.Systems.StationAi
             public bool HasAlarm { get; set; }
             public int SecondThoughts { get; set; }
             public bool IsRepeat { get; set; }
+            /// <summary>Whom it may start a conversation with; null when something needs it.</summary>
+            public StationAiSighting? Company { get; set; }
         }
     }
 }

@@ -31,11 +31,13 @@ namespace SS3D.Tests
             Assert.IsTrue(TryHangByPlayer(out SecurityCamera camera), "a camera hangs on a wall near the player");
             yield return WaitFor(() => camera.IsWorking, "the camera has power", 10f);
             StationAiSurvey survey = new(SubSystems.Get<AreaSubSystem>(), SubSystems.Get<RoleSubSystem>(), "Vesper");
-            StationAiCameras cameras = new(new StationAiEyes(survey), survey.Rooms);
+            StationAiEyes eyes = new(survey);
+            StationAiCameras cameras = new(eyes, survey.Rooms);
             string room = cameras.Rooms.Single();
             string account = Body.GetComponent<SS3D.Systems.Entities.Entity>().Ckey;
             StringAssert.StartsWith("seen in " + room, cameras.Whereabouts(account, "nobody"));
             StringAssert.DoesNotContain(account, cameras.Look(room), "an account's name stays on the server");
+            Assert.IsTrue(eyes.Seen.Single(person => person.Account == account).CanTalk, "someone it may start a conversation with");
 
             camera.ServerSetWireCut(true);
             Assert.IsFalse(camera.IsWorking);

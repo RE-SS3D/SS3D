@@ -27,13 +27,14 @@ namespace SS3D.Systems.StationAi
     /// <summary>Someone a working camera sees now, as a person looking from the camera would describe them.</summary>
     public readonly struct StationAiSighting
     {
-        public StationAiSighting(string account, string name, string room, string door, string looks)
+        public StationAiSighting(string account, string name, string room, string door, string looks, bool canTalk = true)
         {
             Account = account;
             Name = name;
             Room = room;
             Door = door;
             Looks = looks;
+            CanTalk = canTalk;
         }
 
         /// <summary>Finds a speaker's own body. Never logged or sent; null for a body nobody plays.</summary>
@@ -49,6 +50,9 @@ namespace SS3D.Systems.StationAi
 
         /// <summary>What else shows: "is handcuffed; holds a crowbar". Empty for nothing of note.</summary>
         public string Looks { get; }
+
+        /// <summary>Awake, with a player at the keys.</summary>
+        public bool CanTalk { get; }
 
         /// <summary>"by Hallway to Medbay, holds a crowbar", or empty.</summary>
         public string Details => string.Join(", ", new[] { Door == null ? "" : "by " + Door, Looks }.Where(part => !string.IsNullOrEmpty(part)));

@@ -42,7 +42,7 @@ namespace EditorTests.StationAi
             _mind = new StationAiMind(_model, _body, brief, new StationAiWords(new[] { "badword" }), StationAiPrices.Default,
                 StationAiCharacter.Vesper, new[] { "General", "Command", "Medical" }, "some-model", 0.5,
                 new IStationSense[] { doors, _equipment, cameras }, doors, cameras,
-                new StationAiAnnouncements(new StationAiAlarms(() => new StationAiRoomReading[0]), () => _supermatter, job => job == "Doctor"));
+                new StationAiAnnouncements(new StationAiAlarms(() => new StationAiRoomReading[0]), () => _supermatter, job => job == "Doctor"), new StationAiCompany(new FakeEyes()));
         }
 
         [Test]

@@ -51,7 +51,8 @@ namespace SS3D.Systems.StationAi
                     Vector3 feet = body.FeetPosition;
                     if (_survey.RoomAt(body.transform) is not { } room || !working.Any(camera => CanSee(camera, feet))) continue;
                     if (!body.TryGetComponent(out HumanInventory inventory)) continue;
-                    yield return new StationAiSighting(body.Ckey, NameOf(inventory, body.Ckey), room, _survey.DoorBy(feet, room), LooksOf(inventory));
+                    yield return new StationAiSighting(body.Ckey, NameOf(inventory, body.Ckey), room, _survey.DoorBy(feet, room), LooksOf(inventory),
+                        health.Snapshot.IsConscious && health.Snapshot.State != HealthState.Dead && body.Owner.IsActive);
                 }
             }
         }

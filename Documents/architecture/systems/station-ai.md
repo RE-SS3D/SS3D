@@ -24,6 +24,8 @@ A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-
 
 **Doors:** power, bolts, welds, a firelock and a cut AI control wire stop it. It is in the door's access log under its name. It keeps track of the bolts it dropped and lifts them when it goes offline, runs out of budget, is switched off or the round ends.
 
+**Conversations it starts:** `StationAiCompany` chooses someone awake who has been alone in a camera's view for 20 s: from 4 minutes into the round, once in 5 minutes, the same person once in 15, after a minute in which nobody needed the AI, and never during a danger. The mind then asks the model for one line to them, or none; doors, looks and other channels in that answer are ignored. A question or an alarm drops it, and so does someone else walking in.
+
 **Announcements:** `StationAiAnnouncements` decides when the model's line on "Announcement" goes out: three rooms burning or without air (not counting those that were so as the round began), a supermatter in emergency, or a caller whose job starts with Command access. One in 3 minutes for each reason. It goes through `CommsSubSystem.SendAnnouncement` with the AI as the sender.
 
 **Alarms:** `StationAiAlarms` compares every room's air alarms, fire alarms and power twice a second. A fire alarm is news the moment it rings, since it latches until reset. Any other change must last 3 s, and a room is news once in 20 s. A worse reading wakes the AI at once, without the second it gives people to join in, at most 6 times a minute; a cleared one waits in the log. A dark room reports nothing.
@@ -48,7 +50,7 @@ key=…
 - `StationAiSubSystem.cs` — the game's side: round start and end, channels, manifest, notice. Only this, the survey, the airlock, `ChatApiModel` and `StationAiConfig` know Unity and other systems.
 - `StationAiMind.cs` — every rule about when it asks, speaks, fails and stops. Plain C#, driven by `Tick(seconds)`.
 - `StationAiSurvey.cs`, `StationAiAirlock.cs` — the map and the airlocks, for the plain classes that use them.
-- `StationAiDoors.cs`, `StationAiAlarms.cs`, `StationAiAnnouncements.cs` — what it can do and what it senses, plain C#.
+- `StationAiDoors.cs`, `StationAiAlarms.cs`, `StationAiAnnouncements.cs`, `StationAiCompany.cs` — what it can do and what it senses, plain C#.
 - `StationAiEyes.cs` — what the cameras see, from the game; `StationAiCameras.cs` — the same in words, plain C#.
 - `ChatApiModel.cs` — the OpenAI-style request.
 - `Tests/EditMode/StationAi/` — a scripted model, fake doors and a recorded body; `StationAiDoorScenarios` and `StationAiCameraScenarios` (PlayMode) — a real airlock and a real camera; `SecurityCameraPrefabTests` — the prefab's links.

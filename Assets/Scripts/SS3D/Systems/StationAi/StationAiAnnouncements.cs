@@ -33,6 +33,9 @@ namespace SS3D.Systems.StationAi
             _isHead = isHead;
         }
 
+        /// <summary>No room burns or loses its air, and the supermatter holds.</summary>
+        public bool IsCalm => _alarms.Struck.Count == 0 && _failingSupermatter() == null;
+
         public IEnumerable<string> Standing
         {
             get
