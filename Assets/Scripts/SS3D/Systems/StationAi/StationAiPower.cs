@@ -29,17 +29,21 @@ namespace SS3D.Systems.StationAi
     /// </summary>
     public sealed class StationAiPower : IStationSense
     {
-        /// <summary>The charge, in percent, below which the batteries are news.</summary>
-        public const float LowPercent = 20f;
+        /// <summary>
+        /// The charge, in percent, below which the batteries are news. A map with an engine to start begins at 25 %
+        /// (electricity.md §2), so this leaves its Engineering most of that time before the AI raises the alarm.
+        /// </summary>
+        public const float LowPercent = 10f;
         /// <summary>Seconds over which it judges whether the charge rises or falls.</summary>
         public const double TrendSeconds = 60;
 
-        private const float AgainPercent = 30f;
+        private const float AgainPercent = 20f;
         private const float SteadyPercent = 0.2f;
 
         private readonly Func<StationAiPowerReading?> _read;
         private readonly Queue<(double At, float Percent)> _past = new();
         private bool _isLow;
+        private double _now;
 
         /// <param name="read">Null when the station has no grid.</param>
         public StationAiPower(Func<StationAiPowerReading?> read)
@@ -66,6 +70,7 @@ namespace SS3D.Systems.StationAi
         {
             if (_read() is not { CapacityKwh: > 0f } reading) yield break;
             float percent = Percent(reading);
+            _now = now;
             if (_past.Count == 0 || now - Newest() >= 5) _past.Enqueue((now, percent));
             while (_past.Count > 2 && now - _past.Peek().At > TrendSeconds) _past.Dequeue();
 
@@ -97,7 +102,7 @@ namespace SS3D.Systems.StationAi
             string charge = string.Format(CultureInfo.InvariantCulture, "The station's batteries hold {0:0} % charge", percent);
             if (_past.Count < 2) return charge + ".";
             (double since, float before) = _past.Peek();
-            double seconds = Newest() - since;
+            double seconds = _now - since;
             float change = percent - before;
             if (seconds <= 0 || Math.Abs(change) < SteadyPercent) return charge + " and stay level.";
             if (change > 0) return charge + " and are filling.";

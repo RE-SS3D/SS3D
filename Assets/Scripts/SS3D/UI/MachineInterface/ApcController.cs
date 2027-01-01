@@ -30,8 +30,9 @@ namespace SS3D.UI.MachineInterface
     {
         private const float ChargePerSecond = 0.01f;
 
-        // /tg/ start_charge: a placed APC's cell starts at 90%.
-        private const float StartingCharge = 0.9f;
+        // Full, where /tg/'s start_charge is 90%: a whole station topping up its cells at once empties the SMES three times as
+        // fast as the rooms do (owner, 2027-01-01).
+        private const float StartingCharge = 1f;
 
         [SerializeField]
         [Tooltip("Title prefix; the panel shows \"APC · {ROOM NAME}\" once the APC has a room.")]

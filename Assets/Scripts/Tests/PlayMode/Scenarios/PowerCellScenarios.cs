@@ -32,14 +32,14 @@ namespace SS3D.Tests
         private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();
 
         [UnityTest]
-        public IEnumerator EveryApc_StartsWithACellAt90Percent_AndItsRoomIsLit()
+        public IEnumerator EveryApc_StartsWithAFullCell_AndItsRoomIsLit()
         {
             ApcController[] apcs = Object.FindObjectsByType<ApcController>(FindObjectsSortMode.None);
             Assert.IsNotEmpty(apcs, "The test room has an APC");
             foreach (ApcController apc in apcs)
             {
                 Assert.IsTrue(apc.CellPresent, "An APC spawns with its cell");
-                Assert.That(apc.Cell.Percent, Is.InRange(90, 100), "it started at 90% and charges from the grid");
+                Assert.That(apc.Cell.Percent, Is.InRange(99, 100), "full, and kept so by the grid");
                 Assert.AreNotEqual(ApcControlFlags.None, apc.Channels, "so every channel is on");
                 Assert.IsFalse(apc.GetComponent<ApcCover>().IsOpen, "behind a shut cover");
             }
@@ -50,7 +50,7 @@ namespace SS3D.Tests
             ItemLifecycle.ServerDeleteContents(first.gameObject);
             yield return Hold(0.3f);
             typeof(ApcController).GetMethod("PackStartingCell", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(first, null);
-            Assert.AreEqual(90, first.Cell.Percent, "a placed APC's cell starts at 90%");
+            Assert.AreEqual(100, first.Cell.Percent, "a placed APC's cell starts full");
         }
 
         // ItemLifecycle.ServerDelete skips an item Unity is already destroying; mid-round it must still despawn one.

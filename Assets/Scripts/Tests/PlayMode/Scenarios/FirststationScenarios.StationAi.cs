@@ -17,7 +17,7 @@ namespace SS3D.Tests
 {
     public partial class FirststationScenarios
     {
-        // Guards: on the shipped map every holopad stands in a room the station AI knows and has power, a calm station reads
+        // Guards: on the shipped map its core has power in a room it can't lock, every holopad stands in a room the station AI knows and has power, a calm station reads
         // as a few short lines, and it reads why a room is
         // dark from its APC, and its orders reach a room's vents and scrubbers (ai-cyborgs.md §3, §10) · Not cheaper
         // because: the rooms, doors, pads, APCs and vents are the map's
@@ -30,6 +30,13 @@ namespace SS3D.Tests
             foreach (HoloPad pad in pads) Assert.IsNotNull(survey.RoomOf(pad.Placed), $"the room of the pad at {pad.transform.position}");
             yield return WaitFor(() => pads.All(pad => pad.IsWorking), "every pad has power", 20f);
             yield return WaitFor(() => survey.ReadAlarms().Count(room => room.HasPower && room.Air != null) > 40, "the air alarms measure", 20f);
+
+            Assert.AreEqual("AI Core", survey.RoomOf(survey.Core.Placed));
+            Assert.IsTrue(survey.Core.HasPower, "its core has power");
+            StationAiKnownDoor coreDoor = survey.Doors.Single(door => door.Room == "AI Core" || door.Other == "AI Core");
+            Assert.IsTrue(coreDoor.IsOffLimits);
+            StringAssert.Contains("Captain", coreDoor.OpenedBy);
+            StringAssert.DoesNotContain("everyone", coreDoor.OpenedBy);
 
             StationAiDoors doors = new(survey.Doors);
             StationAiApcs apcs = new(survey.Rooms, survey.ReadApc);
@@ -57,6 +64,30 @@ namespace SS3D.Tests
             StringAssert.Contains("Kitchen (taking all the air out, by you)", air.Standing.Single());
             StringAssert.Contains("Kitchen", air.LetGo());
             Assert.AreEqual(usual, kitchen.Air.Mode);
+        }
+
+        // Guards: a round on the shipped map starts with power for 10 to 15 minutes, its generators off, and the station AI
+        // doesn't read the start as a blackout (electricity.md §2) · Not cheaper because: the load, solar and batteries are
+        // the map's
+        [UnityTest]
+        public IEnumerator Firststation_StartsWithPowerForTenToFifteenMinutes()
+        {
+            const float Seconds = 20f;
+            StationAiPower power = new(StationAiSurvey.PowerSupply);
+            ElectricitySubSystem grid = SubSystems.Get<ElectricitySubSystem>();
+            Assert.IsTrue(grid.TryReadMainGrid(out float before, out float capacity, out _));
+            float start = Time.time;
+            while (Time.time - start < Seconds)
+            {
+                Assert.IsEmpty(power.Sense(Time.time - start), "no power alarm");
+                yield return null;
+            }
+
+            grid.TryReadMainGrid(out float after, out _, out float made);
+            float minutes = capacity * 0.25f / ((before - after) / (Time.time - start) * 60f);
+            string now = string.Join(" ", power.Standing);
+            Debug.Log($"[Power] {before:0.0} to {after:0.0} of {capacity:0.0} kWh, made {made:0} kW: {minutes:0.0} minutes from 25 %. {now}");
+            Assert.That(minutes, Is.InRange(10f, 15f));
         }
 
         private static ApcController ApcOf(string room)

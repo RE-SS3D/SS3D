@@ -31,6 +31,17 @@ namespace EditorTests.StationAi
         }
 
         [Test]
+        public void TheTimeLeft_CountsToTheLastReading_NotToTheLastOneItKept()
+        {
+            _power.Sense(0).ToList();
+            _reading = new StationAiPowerReading(79f, 100f, 0f);
+            _power.Sense(6).ToList();
+            _reading = new StationAiPowerReading(78f, 100f, 0f);
+            _power.Sense(10).ToList();
+            StringAssert.Contains("about 7 minutes", _power.Standing.Single(), "2 % in 10 s");
+        }
+
+        [Test]
         public void AFedGrid_IsSaidToFill()
         {
             _power.Sense(0).ToList();
@@ -43,12 +54,12 @@ namespace EditorTests.StationAi
         public void AlmostEmpty_IsDangerOnce()
         {
             _power.Sense(0).ToList();
-            _reading = new StationAiPowerReading(19f, 100f, 0f);
+            _reading = new StationAiPowerReading(9f, 100f, 0f);
             StationAiReport report = _power.Sense(60).Single();
             Assert.IsTrue(report.IsDanger);
-            _reading = new StationAiPowerReading(22f, 100f, 0f);
+            _reading = new StationAiPowerReading(12f, 100f, 0f);
             Assert.IsEmpty(_power.Sense(65));
-            _reading = new StationAiPowerReading(18f, 100f, 0f);
+            _reading = new StationAiPowerReading(8f, 100f, 0f);
             Assert.IsEmpty(_power.Sense(70), "around the edge it says it once");
         }
 
