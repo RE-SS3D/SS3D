@@ -169,7 +169,7 @@ namespace SS3D.Systems.Bots
             sections.Add(new ExamineSection(BotDamageRules.Describe(Damage)));
         }
 
-        /// <summary>Server: locks or unlocks it, with an ID that has access; anyone else is told so.</summary>
+        /// <summary>Server: locks or unlocks it, with its hatch shut and an ID that has access; anyone else is told why not.</summary>
         public void ServerToggleLock(HumanInventory inventory)
         {
             if (!IsServerInitialized || !IsWhole)
@@ -177,13 +177,13 @@ namespace SS3D.Systems.Bots
                 return;
             }
 
-            if (MuleAccess.WorksControls(inventory))
+            if (!_hatch.IsOpen && MuleAccess.WorksControls(inventory))
             {
                 _locked.Value = !_locked.Value;
             }
             else if (inventory != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
-                messages.Warn(ActionMessageKeys.BotLocked, inventory.NetworkObject, item: NetworkObject);
+                messages.Warn(_hatch.IsOpen ? ActionMessageKeys.HatchOpen : ActionMessageKeys.BotLocked, inventory.NetworkObject, item: NetworkObject);
             }
         }
 

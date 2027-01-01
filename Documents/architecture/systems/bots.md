@@ -36,9 +36,10 @@ A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hi
 
 - `MuleBrain` (plain C#): the errand, the destination and home, the three switches. `MuleMind` (server) drives it: it finds the way with the creatures' navigation, unloads or picks up at the beacon, and notices when it is stuck.
 - `MuleControls` (networked): on, locked, damage, number; `ServerOrder(MuleOrder, word)` is the one way in for both screens. It registers in `SceneRegistry<MuleControls>`, which the app lists.
-- `MuleLoad`: what rides on the bed. The load stays its own network object, placed on the bed by every peer each frame, with its colliders off (`UntouchableParts`). It is an `ILiftedLoad`, as a machine on a cart is, so a save and a round's end put it back on the floor.
+- `MuleLoad`: what rides on the bed. The load stays its own network object, placed on the bed by every peer each frame, with its colliders off (`UntouchableParts`). The bed is a child of the model. It is an `ILiftedLoad`, as a machine on a cart is, so a save and a round's end put it back on the floor.
 - `MuleCell`: an `IPowerCellSocket` behind the hatch, and what a tile costs. `MuleTraffic`: slowing for people, and knocking them down or driving over them with the avoidance wire cut. `MuleLook`: the wheels.
 - `MulePanel` is an `IMachinePanel`, so its screen is the generic machine panel. `BotKeeperApp` and `BotKeeperReport`, with `UI/Computers/Views/BotKeeperView.cs`, are the app.
+- It finds its way as `NavMode.Roller` ([npcs](npcs.md)): round tables and seats too, over what lies flat.
 - Its wires are `WireKind.Mule` in `Systems/Engineering/WireSets.cs` and `WireBoard.cs`; the hatch asks an `IHatchLock` before a screwdriver opens it.
 - `DeliveryBeacons` reads the map's markers (`SpawnPointKind.DeliveryBeacon`); their names are `SpawnPoints/DeliveryBeaconNames.cs`.
 - Built by `Systems/Npc/Editor/MuleBotRecipe.cs` from `Tools/export_mulebot.py`. Cargo's pack names it by catalog id (`SupplyPack.Creature`), and `SupplyCrateSpawner.ServerSpawnBeside` brings it.
@@ -70,6 +71,7 @@ A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hi
 
 - A bot parked in a doorway doesn't reopen a door a player closed on it → `AirLockPassers.Hold` holds whoever was there, like a person, until it steps away; a newcomer still opens it.
 - A bot waits forever at a shut door → the airlock only scans around players → register the body as an `IAirLockPasser` as well as giving the mind `OpensDoor`; either alone does nothing.
+- What rides on a bot jitters → `NpcAnimationDriver` glides the model between network ticks, and the body under it moves in steps → hang the mount on the model (`Visual`), and follow it in a `LateUpdate` ordered after the driver's (`MuleLoad`).
 - The brush doesn't spin → every clip keys the brush bone, so the Animator writes it each frame → turn it in `LateUpdate`, from its rest rotation.
 - The arm hangs in the air → the source blend's rest pose holds it up; its saved pose has the brush on the floor → `export_cleanbot.py` keeps the saved pose and lays the actions' movement over it.
 

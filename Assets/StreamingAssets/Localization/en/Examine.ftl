@@ -1806,6 +1806,10 @@ examine-powercell-charge = Its charge reads <k=amount>{ $arg0 }%</k>.
 
 examine-cellcharger-charge = Current charge: <k=amount>{ $arg0 }%</k>.
 
+items-parts-power_cells-power_cell_upgraded-name = Upgraded Power Cell
+
+items-parts-power_cells-power_cell_upgraded-desc = Holds two and a half times what a standard cell does.
+
 items-parts-power_cells-power_cell_high-name = High-Capacity Power Cell
 
 items-parts-power_cells-power_cell_high-desc = Holds ten times what a standard cell does.
@@ -3039,6 +3043,8 @@ action-light_replacer_status = Your light replacer holds { $arg0 }.
 action-bot_locked = The { $arg2 }'s controls are locked.
 
 action-hatch_locked = The maintenance panel is locked!
+
+action-hatch_open = The maintenance panel must be closed!
 
 action-mule_knocks = The { $arg1 } knocks over { $arg0 }!
 

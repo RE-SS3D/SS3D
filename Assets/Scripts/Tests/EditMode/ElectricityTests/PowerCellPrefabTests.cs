@@ -20,6 +20,7 @@ namespace EditorTests
         private const string MapEntries = "Assets/Content/Data/TileMap/Resources/Items/Functional/Parts/PowerCells/";
 
         [TestCase("PowerCell", "PowerCell", 10f, false)]
+        [TestCase("PowerCellUpgraded", "PowerCell", 25f, false)]
         [TestCase("PowerCellHigh", "PowerCellHigh", 100f, false)]
         [TestCase("PowerCellSuper", "PowerCellSuper", 200f, false)]
         [TestCase("PowerCellHyper", "PowerCellHyper", 300f, false)]

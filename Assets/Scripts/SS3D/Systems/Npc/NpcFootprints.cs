@@ -2,6 +2,7 @@
 using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Health;
+using SS3D.Systems.Navigation;
 using SS3D.Systems.Tile;
 using System.Collections.Generic;
 using UnityEngine;
@@ -27,8 +28,8 @@ namespace SS3D.Systems.Npc
         private static readonly List<Collider> Colliders = new();
         private static int BuiltFrame = -1;
 
-        /// <summary>Whether movable furniture stands on <paramref name="cell"/> right now.</summary>
-        public static bool IsBlocked(TileCoord cell)
+        /// <summary>Whether movable furniture that stops <paramref name="mode"/> stands on <paramref name="cell"/> right now.</summary>
+        public static bool IsBlocked(TileCoord cell, NavMode mode)
         {
             if (BuiltFrame != Time.frameCount)
             {
@@ -36,15 +37,15 @@ namespace SS3D.Systems.Npc
                 Kept.Refresh(SceneRegistry<Draggable>.All);
             }
 
-            return Kept.Covers(cell);
+            return Kept.Covers(cell, mode);
         }
 
         /// <summary>
         /// Whether <paramref name="draggable"/> stands in a walker's way. A creature never does: a living one is kept off
         /// by <c>NpcCrowd</c>, and a corpse blocks nothing (npcs.md §2). A tile object does when its asset says walkers
-        /// can't pass it (an office chair they go under); a loose one (crate, bomb, girder) always does.
+        /// can't pass it (an office chair they go under, but a roller doesn't); a loose one (crate, bomb, girder) always does.
         /// </summary>
-        public static bool Blocks(Component draggable)
+        public static bool Blocks(Component draggable, NavMode mode = NavMode.Walker)
         {
             if (draggable == null || draggable.TryGetComponent(out ICreatureHealth _))
             {
@@ -54,7 +55,8 @@ namespace SS3D.Systems.Npc
             if (draggable.TryGetComponent(out PlacedTileObject placed))
             {
                 // Lifted off its tile, it is in somebody's hands or on a MULEbot's bed.
-                return placed.tileObjectSO != null && placed.tileObjectSO.blocksWalkers && !placed.IsLifted;
+                TileObjectSo asset = placed.tileObjectSO;
+                return asset != null && (mode == NavMode.Roller ? asset.StopsRollers : asset.blocksWalkers) && !placed.IsLifted;
             }
 
             return true;
@@ -124,17 +126,22 @@ namespace SS3D.Systems.Npc
             /// <summary>Asks in which every piece that lies still is measured once: about a second.</summary>
             public const int AsksPerRound = 30;
 
-            private readonly HashSet<TileCoord> _cells = new();
+            private readonly HashSet<TileCoord> _walkerCells = new();
+
+            /// <summary>Those, and what only a roller can't pass.</summary>
+            private readonly HashSet<TileCoord> _rollerCells = new();
 
             /// <summary>What was measured, in the order of the list.</summary>
             private readonly List<Footprint> _measured = new();
             private int _next;
 
-            public bool Covers(TileCoord cell) => _cells.Contains(cell);
+            public bool Covers(TileCoord cell, NavMode mode = NavMode.Walker) =>
+                (mode == NavMode.Roller ? _rollerCells : _walkerCells).Contains(cell);
 
             public void Clear()
             {
-                _cells.Clear();
+                _walkerCells.Clear();
+                _rollerCells.Clear();
                 _measured.Clear();
                 _next = 0;
             }
@@ -165,10 +172,15 @@ namespace SS3D.Systems.Npc
                     return;
                 }
 
-                _cells.Clear();
+                _walkerCells.Clear();
+                _rollerCells.Clear();
                 foreach (Footprint piece in _measured)
                 {
-                    _cells.UnionWith(piece.Cells);
+                    _rollerCells.UnionWith(piece.Cells);
+                    if (piece.StopsWalkers)
+                    {
+                        _walkerCells.UnionWith(piece.Cells);
+                    }
                 }
             }
         }
@@ -183,6 +195,9 @@ namespace SS3D.Systems.Npc
             private Quaternion _rotation;
 
             public HashSet<TileCoord> Cells { get; } = new();
+
+            /// <summary>It stops a walker too, not a roller alone.</summary>
+            public bool StopsWalkers { get; private set; }
 
             /// <summary>
             /// Measures <paramref name="piece"/> if it is another one, moved, or is <paramref name="due"/>. True when its tiles changed.
@@ -223,12 +238,14 @@ namespace SS3D.Systems.Npc
                 _before.Clear();
                 _before.UnionWith(Cells);
                 Cells.Clear();
-                if (Blocks(piece))
+                bool stoppedWalkers = StopsWalkers;
+                StopsWalkers = Blocks(piece);
+                if (Blocks(piece, NavMode.Roller))
                 {
                     AddCells(BoundsOf(piece), Cells);
                 }
 
-                return !Cells.SetEquals(_before);
+                return StopsWalkers != stoppedWalkers || !Cells.SetEquals(_before);
             }
         }
     }

@@ -65,6 +65,7 @@ namespace SS3D.Systems.ActionMessages
         public const string KickCreatureNamed = "action.kick_creature_named";
         public const string BotLocked = "action.bot_locked";
         public const string HatchLocked = "action.hatch_locked";
+        public const string HatchOpen = "action.hatch_open";
         public const string MuleKnocks = "action.mule_knocks";
         public const string MuleKnocksFelt = "action.mule_knocks_felt";
         public const string MuleDrivesOver = "action.mule_drives_over";
@@ -336,6 +337,7 @@ namespace SS3D.Systems.ActionMessages
             { KickCreatureNamed, "{0} kicks {1}." },
             { BotLocked, "The {2}'s controls are locked." },
             { HatchLocked, "The maintenance panel is locked!" },
+            { HatchOpen, "The maintenance panel must be closed!" },
             { MuleKnocks, "The {1} knocks over {0}!" },
             { MuleKnocksFelt, "The {2} knocks you over!" },
             { MuleDrivesOver, "The {1} drives over {0}!" },

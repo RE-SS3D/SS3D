@@ -3075,6 +3075,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bbdfe91deb4446a3b7935f67b9a52841
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/PowerCellUpgraded.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bbe10087772e51d28dc9c138e629e097
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterRobots.prefab
     m_ReadOnly: 0

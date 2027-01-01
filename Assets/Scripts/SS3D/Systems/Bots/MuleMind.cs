@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data.AssetDatabases;
@@ -8,7 +7,6 @@ using SS3D.Systems.Area;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Items;
-using SS3D.Systems.Navigation;
 using SS3D.Systems.Npc;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -18,7 +16,7 @@ namespace SS3D.Systems.Bots
 {
     /// <summary>
     /// Server: drives a MULEbot where its <see cref="MuleBrain"/> is sent, does its business at the beacons (/tg/
-    /// <c>handle_delivery</c>), pays the cell for every tile, and drops its parts when it is destroyed.
+    /// <c>handle_delivery</c>), pays the cell for every tile, and now and then leaves an arm when it is destroyed.
     /// </summary>
     [RequireComponent(typeof(NpcActor), typeof(NpcMover), typeof(MuleControls))]
     public sealed class MuleMind : Actor, INpcMind
@@ -35,16 +33,12 @@ namespace SS3D.Systems.Bots
 
         private const float SparkHeight = 0.4f;
 
-        [SerializeField]
-        private ObjectAssetReference _sensor;
+        /// <summary>/tg/ <c>_bots.dm</c> <c>explode()</c>.</summary>
+        private const float ArmChance = 0.5f;
 
         [SerializeField]
-        private ObjectAssetReference _rod;
+        private ObjectAssetReference _arm;
 
-        [SerializeField]
-        private ObjectAssetReference _cable;
-
-        private readonly List<Vector2Int> _path = new();
         private NpcActor _actor;
         private NpcMover _mover;
         private MuleControls _controls;
@@ -102,7 +96,7 @@ namespace SS3D.Systems.Bots
                 return intent;
             }
 
-            WatchTheWay(senses, here, beacon, navigator);
+            WatchTheWay(senses);
             if (CanMove)
             {
                 intent.State = NpcBrainState.Wander;
@@ -132,19 +126,16 @@ namespace SS3D.Systems.Bots
         {
             Brain.Stop();
             _controls.Load.ServerPutDown();
-            _controls.Cell.ServerLetCellFall();
+            ItemLifecycle.ServerDeleteContents(gameObject); // Its cell goes with it, as in /tg/ (mulebot.dm Destroy()).
             Spark();
             if (SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
                 messages.Narrate(ActionMessageKeys.MuleBlowsApart, _actor.NetworkObject, null, null, ActionVisibility.Public);
             }
 
-            if (SubSystems.TryGet(out ItemSubSystem items))
+            if (Random.value < ArmChance && SubSystems.TryGet(out ItemSubSystem items))
             {
-                Drop(items, _sensor);
-                Drop(items, _rod);
-                Drop(items, _rod);
-                Drop(items, _cable);
+                Drop(items, _arm);
             }
         }
 
@@ -233,15 +224,12 @@ namespace SS3D.Systems.Bots
                 : "an unknown place";
 
         /// <summary>Notices that it is stuck, and that it no longer is.</summary>
-        private void WatchTheWay(in NpcSenses senses, Vector2Int here, in DeliveryBeacon beacon, NpcNavigator navigator)
+        private void WatchTheWay(in NpcSenses senses)
         {
             if (senses.PathFailed)
             {
-                // The search says whether there is a way at all; stuck with one means something stands in it.
-                bool way = !navigator.TryFindPath(NavMode.Walker, here, beacon.Cell, _path, out NavResult result, false, OpensDoor)
-                    || result == NavResult.Found;
                 _stuckAt = senses.Position;
-                GetStuck(way ? MuleMode.Blocked : MuleMode.Unreachable, senses.Now);
+                GetStuck(_mover.HasNoWay ? MuleMode.Unreachable : MuleMode.Blocked, senses.Now);
             }
             else if (Brain.Trouble != MuleMode.Ready && (senses.Position - _stuckAt).sqrMagnitude > ClearDistance * ClearDistance)
             {

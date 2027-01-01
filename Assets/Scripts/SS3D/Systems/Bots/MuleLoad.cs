@@ -30,10 +30,11 @@ namespace SS3D.Systems.Bots
     /// the server takes it off its tile (<see cref="TileRelocation.TryLift"/>), and every peer draws its own copy on the bed,
     /// out of the way of hands and feet, until it is stood on a tile again.
     /// </summary>
+    [DefaultExecutionOrder(100)] // Its LateUpdate comes after NpcAnimationDriver has moved the model, and the bed on it.
     public sealed class MuleLoad : NetworkActor, ILiftedLoad
     {
         [SerializeField]
-        [Tooltip("Where a crate stands on it.")]
+        [Tooltip("Where a crate stands on it: a child of the model, which glides, not of the body, which moves in network ticks.")]
         private Transform _bed;
 
         private readonly SyncVar<MuleLoadState> _state = new(new MuleLoadState { LoadId = MuleLoadState.Nothing });
@@ -178,7 +179,7 @@ namespace SS3D.Systems.Bots
         private static bool CanStandOn(TileMap map, PlacedTileObject placed, Vector3 feet, Vector2Int cell, Direction facing) =>
             CarryRules.CanPutDown(map, placed, feet, cell, facing);
 
-        // After the bot's body is drawn for the frame, so the crate doesn't trail it.
+        // After the bot's model is moved for the frame (the execution order above), so the crate doesn't trail it.
         private void LateUpdate()
         {
             if (!IsLoaded)

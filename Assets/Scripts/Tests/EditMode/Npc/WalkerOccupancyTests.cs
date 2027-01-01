@@ -38,12 +38,16 @@ namespace EditorTests.Npc
             TileMapTestUtilities.PlacePlenum(context, counter);
             TileMapTestUtilities.PlacePlenum(context, table);
             Place(context, Furniture("TestCounter", blocksWalkers: true), counter);
-            Place(context, Furniture("TestTable", blocksWalkers: false), table);
+            TileObjectSo tableSo = Furniture("TestTable", blocksWalkers: false);
+            tableSo.blocksRollers = true;
+            Place(context, tableSo, table);
 
             Assert.IsTrue(context.Query.TryGetOccupancy(context.Query.WorldToTile(counter), out TileOccupancy solid));
             Assert.IsTrue(solid.BlocksWalker, "a counter stops a walker");
+            Assert.IsTrue(solid.BlocksRoller, "and a MULEbot");
             Assert.IsTrue(context.Query.TryGetOccupancy(context.Query.WorldToTile(table), out TileOccupancy open));
             Assert.IsFalse(open.BlocksWalker, "a walker goes under a table");
+            Assert.IsTrue(open.BlocksRoller, "a MULEbot doesn't");
         }
 
         [Test]

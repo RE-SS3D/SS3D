@@ -116,7 +116,7 @@ namespace SS3D.Systems.Bots
         }
 
         /// <summary>Server: the cell falls out where the bot is.</summary>
-        public void ServerLetCellFall()
+        private void ServerLetCellFall()
         {
             if (Cell != null && Cell.TryGetComponent(out Item item))
             {

@@ -202,7 +202,7 @@ namespace SS3D.Systems.Npc.Editor
         {
             GameObject eye = new("ViewPoint") { layer = root.layer };
             eye.transform.SetParent(root.transform, false);
-            eye.transform.localPosition = Vector3.up * (profile.NavMode == NavMode.Walker ? NpcActor.WalkerEyeHeight : 0f);
+            eye.transform.localPosition = Vector3.up * (profile.NavMode != NavMode.Flyer ? NpcActor.WalkerEyeHeight : 0f);
             root.AddComponent<CreatureBody>().ViewPoint = eye;
         }
 

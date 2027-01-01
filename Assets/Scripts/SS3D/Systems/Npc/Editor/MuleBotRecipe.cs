@@ -25,7 +25,7 @@ namespace SS3D.Systems.Npc.Editor
     {
         private const string Folder = "Assets/Content/WorldObjects/Entities/Silicon/MuleBot";
         private const string ModelPath = "Assets/Art/Models/Entities/Sillicon/Robots/MuleBotMini.fbx";
-        private const string CellPath = "Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/PowerCellHigh.prefab";
+        private const string CellPath = "Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/PowerCellUpgraded.prefab";
         private const string References = "Assets/Content/Data/ObjectAssetReferences/";
         private const string Icon = "Assets/Art/Icons/External/delapouite/tracked-robot.svg";
         private const int Wheels = 6;
@@ -66,7 +66,7 @@ namespace SS3D.Systems.Npc.Editor
         {
             profile.DisplayName = "MULEbot";
             profile.ProperName = false;
-            profile.NavMode = NavMode.Walker;
+            profile.NavMode = NavMode.Roller;
             profile.Temperament = NpcTemperament.Timid;
             profile.Solid = true;
             profile.BreaksObstacles = false;
@@ -123,13 +123,12 @@ namespace SS3D.Systems.Npc.Editor
             Transform bed = new GameObject("Bed") { layer = root.layer }.transform;
             bed.SetParent(root.transform, false);
             bed.localPosition = Vector3.up * BedHeight;
+            bed.SetParent(visual, true); // The model glides between the body's network ticks, and the crate with it.
             Set(root.AddComponent<MuleLoad>(), "_bed", bed);
             root.AddComponent<MuleControls>();
 
             MuleMind mind = root.AddComponent<MuleMind>();
-            Set(mind, "_sensor", Load<ObjectAssetReference>(References + "ProximitySensor.asset"));
-            Set(mind, "_rod", Load<ObjectAssetReference>(References + "SteelRod.asset"));
-            Set(mind, "_cable", Load<ObjectAssetReference>(References + "ElectricalCable.asset"));
+            Set(mind, "_arm", Load<ObjectAssetReference>(References + "RobotArm.asset"));
             root.AddComponent<MuleTraffic>();
 
             Transform[] wheels = Enumerable.Range(0, Wheels).Select(index => Part(visual, "Wheel" + index)).ToArray();

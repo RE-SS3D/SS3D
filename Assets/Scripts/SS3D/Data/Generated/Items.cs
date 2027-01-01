@@ -603,6 +603,7 @@ namespace SS3D.Data.Generated
         public const string PowerCellHigh = "40a0ca892165fab4e8cabb2a6e8e7331";
         public const string PowerCellHyper = "e83030e95d3af9a478dc390e5e491123";
         public const string PowerCellSuper = "9c65c1ceb048acd4aaa7549f5a577922";
+        public const string PowerCellUpgraded = "bbdfe91deb4446a3b7935f67b9a52841";
         public const string ProximitySensor = "dddee44602ac805499bd8ca4ea901ccc";
         public const string Pumpkin = "97e0a705aa3dd4148a0fb436ca80663b";
         public const string PushBroom = "aa774753dff000b46affdc1c280a1122";

@@ -25,8 +25,9 @@ namespace SS3D.Systems.Navigation
                 return false;
             }
 
-            // A walker goes round solid furniture and under tables (npcs.md §8); a flyer goes over both.
-            return mode == NavMode.Flyer || (occupancy.HasPlenum && !occupancy.BlocksWalker);
+            // A walker goes round solid furniture and under tables (npcs.md §8), a roller round both (bots.md §3a); a flyer goes over both.
+            return mode == NavMode.Flyer
+                || (occupancy.HasPlenum && !(mode == NavMode.Roller ? occupancy.BlocksRoller : occupancy.BlocksWalker));
         }
 
         /// <summary>

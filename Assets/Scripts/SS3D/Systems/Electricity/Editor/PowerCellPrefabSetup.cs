@@ -80,6 +80,7 @@ namespace SS3D.Systems.Electricity.Editor
         /// </summary>
         public static readonly CellKind[] Variants =
         {
+            new("PowerCellUpgraded", "power_cell_upgraded", "PowerCell", 25f, false),
             new("PowerCellHigh", "power_cell_high", "PowerCellHigh", 100f, false),
             new("PowerCellSuper", "power_cell_super", "PowerCellSuper", 200f, false),
             new("PowerCellHyper", "power_cell_hyper", "PowerCellHyper", 300f, false),

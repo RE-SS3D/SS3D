@@ -202,6 +202,8 @@ namespace SS3D.Systems.Examine.Editor
             }
 
             // The bigger power cells (PowerCellPrefabSetup.Tiers).
+            FluentSource.UpsertEnglish("items.parts.power_cells.power_cell_upgraded.name", "Upgraded Power Cell");
+            FluentSource.UpsertEnglish("items.parts.power_cells.power_cell_upgraded.desc", "Holds two and a half times what a standard cell does.");
             FluentSource.UpsertEnglish("items.parts.power_cells.power_cell_high.name", "High-Capacity Power Cell");
             FluentSource.UpsertEnglish("items.parts.power_cells.power_cell_high.desc", "Holds ten times what a standard cell does.");
             FluentSource.UpsertEnglish("items.parts.power_cells.power_cell_super.name", "Super-Capacity Power Cell");

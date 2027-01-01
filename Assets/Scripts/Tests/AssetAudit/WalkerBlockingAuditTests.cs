@@ -30,6 +30,21 @@ namespace SS3D.Tests.AssetAudit
             "Recycler",
         };
 
+        /// <summary>What a MULEbot drives over as well: the flat part of <see cref="WalkersPass"/>. The rest of that list stops it (bots.md §3a).</summary>
+        private static readonly HashSet<string> RollersPass = new()
+        {
+            "Vent", "AtmosInjector", "ScrubberIntake", "CargoPad", "ExportPad", "BountyPad", "AtmosMeter", "FloorDrain", "ConveyorBelt", "MassDriver",
+        };
+
+        [Test]
+        public void EveryFurniture_StopsRollersOrIsOnTheirPassList()
+        {
+            string[] wrong = AssetAuditUtilities.AllTileObjectSo()
+                .Where(so => (so.layer == TileLayer.FurnitureBase || so.tabletop) && so.StopsRollers == RollersPass.Contains(so.name))
+                .Select(AssetDatabase.GetAssetPath).ToArray();
+            Assert.IsEmpty(wrong, "set blocksRollers, or add it to RollersPass if it lies flat on the floor:\n" + string.Join("\n", wrong));
+        }
+
         [Test]
         public void EveryFurniture_BlocksWalkersOrIsOnThePassList()
         {

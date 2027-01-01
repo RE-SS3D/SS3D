@@ -5068,6 +5068,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: PowerCellUpgraded
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: ProximitySensor
     Mode: 2
     Subcategory: 305

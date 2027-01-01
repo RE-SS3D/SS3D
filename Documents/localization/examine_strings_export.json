@@ -2957,6 +2957,13 @@
             "EnDescription": "Holds twenty times what a standard cell does."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/PowerCells/PowerCellUpgraded.asset",
+            "NameKey": "items.parts.power_cells.power_cell_upgraded.name",
+            "DescriptionKey": "items.parts.power_cells.power_cell_upgraded.desc",
+            "EnName": "Upgraded Power Cell",
+            "EnDescription": "Holds two and a half times what a standard cell does."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/Robotics/RobotArm.asset",
             "NameKey": "items.parts.robot_arm.name",
             "DescriptionKey": "items.parts.robot_arm.desc",

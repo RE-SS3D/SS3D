@@ -20,6 +20,9 @@ namespace SS3D.Systems.Tile
         /// <summary>Solid furniture a walking creature can't pass (<see cref="TileObjectSo.blocksWalkers"/>); a flyer goes over.</summary>
         public bool BlocksWalker;
 
+        /// <summary>Furniture a machine as wide as its tile can't pass: all that <see cref="BlocksWalker"/>, and tables and seats (<see cref="TileObjectSo.StopsRollers"/>).</summary>
+        public bool BlocksRoller;
+
         /// <summary>
         /// When true the door blocks vision. Open doors will set this false once door state exists.
         /// </summary>

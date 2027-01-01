@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Npc.NpcProfile
   DisplayName: MULEbot
   ProperName: 0
-  NavMode: 1
+  NavMode: 2
   Temperament: 1
   Solid: 1
   BreaksObstacles: 0
