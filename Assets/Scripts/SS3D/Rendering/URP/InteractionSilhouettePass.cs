@@ -13,6 +13,8 @@ namespace SS3D.Rendering.URP
         [SessionScoped] public static Camera PlayerCamera;
         [RoundScoped] internal static readonly Dictionary<Renderer, Color> Sources = new();
 
+        public static bool IsShown(Renderer source) => Sources.ContainsKey(source);
+
         public static void Show(Renderer source, Color color) => Sources[source] = color.linear;
         public static void Hide(Renderer source) => Sources.Remove(source);
 
@@ -59,8 +61,13 @@ namespace SS3D.Rendering.URP
         {
             renderPassEvent = RenderPassEvent.AfterRenderingTransparents;
             Shader shader = Shader.Find("Custom/InteractionOutline");
-            if (shader != null)
-                _material = CoreUtils.CreateEngineMaterial(shader);
+            if (shader == null)
+            {
+                Debug.LogWarning("InteractionSilhouettePass: Custom/InteractionOutline is missing, so hover outlines won't draw.");
+                return;
+            }
+
+            _material = CoreUtils.CreateEngineMaterial(shader);
         }
 
         public bool ShouldDraw(Camera camera) => _material != null && camera == InteractionSilhouettes.PlayerCamera
