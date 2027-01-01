@@ -51,11 +51,13 @@ namespace EditorTests
             Assert.That(settings.Voice.StationVoice, Is.True, "the voice is there unless someone turns it off");
             settings.AddAiService("DeepSeek");
             settings.AddAiService("deepseek");
+            settings.Voice.StationVoiceStyle = StationVoiceStyle.Metallic;
             new PlayerSettingsStore(SettingsPath).Save(settings);
 
             PlayerSettings loaded = new PlayerSettingsStore(SettingsPath).Load();
             Assert.That(loaded.AiServices, Is.EqualTo(new[] { "DeepSeek" }));
             Assert.That(loaded.KnowsAiService("DeepSeek"), Is.True);
+            Assert.That(loaded.Voice.StationVoiceStyle, Is.EqualTo(StationVoiceStyle.Metallic));
             Assert.That(loaded.KnowsAiService("Elsewhere"), Is.False);
         }
 

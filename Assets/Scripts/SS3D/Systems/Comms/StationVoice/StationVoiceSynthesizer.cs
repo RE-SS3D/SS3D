@@ -1,4 +1,5 @@
 using SherpaOnnx;
+using SS3D.Systems.Settings;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -46,13 +47,13 @@ namespace SS3D.Systems.Comms.StationVoice
         });
 
         /// <summary>The spoken line, mono; empty when there is nothing to say.</summary>
-        public Task<(float[] Samples, int Rate)> SpeakAsync(string text) => Task.Run(() =>
+        public Task<(float[] Samples, int Rate)> SpeakAsync(string text, StationVoiceStyle style) => Task.Run(() =>
         {
-            lock (_gate) return Make(text, Speed);
+            lock (_gate) return Make(text, Speed, style);
         });
 
         /// <summary>The line sentence by sentence, in order, so that it can begin while the rest is still being made.</summary>
-        public StationVoiceLine SpeakInParts(string text)
+        public StationVoiceLine SpeakInParts(string text, StationVoiceStyle style)
         {
             List<string> sentences = StationVoiceShaper.Sentences(text);
             StationVoiceLine line = new(sentences.Count);
@@ -65,7 +66,7 @@ namespace SS3D.Systems.Comms.StationVoice
                         // The gate is let go between sentences, so that an urgent line doesn't wait for a whole one.
                         lock (_gate)
                         {
-                            (float[] samples, int rate) = line.IsStopped ? (Array.Empty<float>(), 0) : Make(sentences[i], SentenceSpeed);
+                            (float[] samples, int rate) = line.IsStopped ? (Array.Empty<float>(), 0) : Make(sentences[i], SentenceSpeed, style);
                             bool isLast = i == sentences.Count - 1;
                             line.Finish(i, isLast || samples.Length == 0 ? samples : StationVoiceShaper.WithPause(samples, rate), rate);
                         }
@@ -89,7 +90,7 @@ namespace SS3D.Systems.Comms.StationVoice
             }
         }
 
-        private (float[] Samples, int Rate) Make(string text, float speed)
+        private (float[] Samples, int Rate) Make(string text, float speed, StationVoiceStyle style)
         {
             if (!EnsureLoaded()) return (Array.Empty<float>(), 0);
 
@@ -101,7 +102,7 @@ namespace SS3D.Systems.Comms.StationVoice
                 float[] samples = audio.Samples;
                 return samples.Length == 0
                     ? (Array.Empty<float>(), 0)
-                    : (StationVoiceShaper.Shape(samples, audio.SampleRate, text), audio.SampleRate);
+                    : (StationVoiceShaper.Shape(samples, audio.SampleRate, text, style), audio.SampleRate);
             }
             finally
             {

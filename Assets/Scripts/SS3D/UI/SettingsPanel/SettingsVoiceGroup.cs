@@ -21,6 +21,9 @@ namespace SS3D.UI.SettingsPanel
         private const string SystemDefaultMicrophone = "System default";
         private const int MeterMilliseconds = 50;
 
+        /// <summary>In the order of <see cref="StationVoiceStyle"/>.</summary>
+        private static readonly string[] Styles = { "Natural", "Metallic", "Robotic", "Half robotic" };
+
         private static readonly string[] CheckOrSend = { "Check first", "Send" };
 
         private readonly PlayerSettingsPanel _panel;
@@ -50,6 +53,20 @@ namespace SS3D.UI.SettingsPanel
             VisualElement station = _panel.Group("Station AI");
             _panel.Segmented(station, "stationVoice", "Speaks out loud", OffOn, () => Voice.StationVoice ? 1 : 0, 1,
                 i => SetStationVoice(i == 1), () => new RowState("A computer-generated voice, made on your own computer. Without it you read what it says."));
+            SettingRow style = _panel.Segmented(station, "stationVoiceStyle", "How it sounds", Styles, () => (int)Voice.StationVoiceStyle, 0,
+                i => _settings.SetStationVoiceStyle((StationVoiceStyle)i), () => new RowState("Only for you. It changes from its next line."));
+            SettingRow sample = _panel.Row(station, "stationVoiceSample", "Try it");
+            sample.SetChanged(false);
+            sample.SetNote("It says a few words in the sound you picked.", NoteTone.Secondary, false);
+            ActionButton(sample.Control, "settings-stationVoiceSample", "HEAR IT", () =>
+            {
+                if (StationVoice is { } speaker) speaker.PlaySample();
+            });
+            _panel.OnRefresh(() =>
+            {
+                style.Root.style.display = Voice.StationVoice ? DisplayStyle.Flex : DisplayStyle.None;
+                sample.Root.style.display = Voice.StationVoice && StationVoice is { IsModelInstalled: true } ? DisplayStyle.Flex : DisplayStyle.None;
+            });
             ModelRow(station, "stationVoiceModel", "Its voice", () => StationVoice is { } speaker ? speaker.ModelDownload : null,
                 () => Voice.StationVoice && StationVoice is { IsModelInstalled: false },
                 $"Downloads once ({StationVoiceSubSystem.ModelMegabytes} MB), by itself when you join a server with an AI.", () => SetStationVoice(false));

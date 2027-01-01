@@ -261,8 +261,14 @@ namespace SS3D.Systems.Settings
         public bool SendOnRelease;
         /// <summary>The station AI speaks out loud. On by default: its voice downloads by itself once the player has agreed to play with an AI.</summary>
         public bool StationVoice = true;
+        /// <summary>How that voice sounds to this player.</summary>
+        public StationVoiceStyle StationVoiceStyle;
 
-        internal void Sanitize() => Microphone ??= string.Empty;
+        internal void Sanitize()
+        {
+            Microphone ??= string.Empty;
+            if (!Enum.IsDefined(typeof(StationVoiceStyle), StationVoiceStyle)) StationVoiceStyle = StationVoiceStyle.Natural;
+        }
     }
 
     /// <summary>

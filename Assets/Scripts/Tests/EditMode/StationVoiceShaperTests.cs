@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Comms.StationVoice;
+using SS3D.Systems.Settings;
 
 namespace EditorTests
 {
@@ -65,6 +66,24 @@ namespace EditorTests
 
             Assert.That(Level(line, 20000), Is.EqualTo(0.24f).Within(0.04f));
             Assert.That(line.Max(Math.Abs), Is.LessThan(1f));
+        }
+
+        [TestCase(StationVoiceStyle.Metallic)]
+        [TestCase(StationVoiceStyle.Robotic)]
+        [TestCase(StationVoiceStyle.HalfRobotic)]
+        public void Shape_ARobotSpeaksOnOneNote_AsLoudAsTheVoice(StationVoiceStyle style)
+        {
+            float[] rising = Hum(0.7f, 80f).Concat(Hum(0.7f, 95f)).Concat(Hum(0.7f, 115f)).ToArray();
+
+            float[] line = StationVoiceShaper.Shape(rising, Rate, "Hello.", style);
+
+            float[] pitch = StationVoiceShaper.TrackPitch(line, Rate);
+            foreach (int frame in new[] { 40, 105, 175 })
+                Assert.That(pitch[frame], Is.EqualTo(91f).Within(2f), $"frame {frame}");
+            Assert.That(Level(line, 20000), Is.EqualTo(0.24f).Within(0.05f));
+            Assert.That(line.Max(Math.Abs), Is.LessThan(1f));
+            Assert.DoesNotThrow(() => StationVoiceShaper.Shape(new float[Rate], Rate, "Hello.", style));
+            Assert.DoesNotThrow(() => StationVoiceShaper.Shape(new float[1], Rate, "Hello.", style));
         }
 
         [TestCase(100f)]

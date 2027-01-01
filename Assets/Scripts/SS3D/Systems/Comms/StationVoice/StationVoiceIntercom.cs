@@ -17,6 +17,9 @@ namespace SS3D.Systems.Comms.StationVoice
 
         private const float LowestHertz = 350f;
         private const float HighestHertz = 3600f;
+        /// <summary>A robot's buzz needs more of the tones to be understood, so its speaker is a better one.</summary>
+        private const float RobotLowestHertz = 250f;
+        private const float RobotHighestHertz = 5200f;
         private const float BodyHertz = 900f;
         private const float BodyDecibels = 3f;
         private const float RingHertz = 2100f;
@@ -28,12 +31,12 @@ namespace SS3D.Systems.Comms.StationVoice
         /// <summary>Peaks are left alone up to here and rounded off above.</summary>
         private const float Knee = 0.6f;
 
-        internal static float[] Apply(float[] samples, int rate)
+        internal static float[] Apply(float[] samples, int rate, bool isRobot = false)
         {
             UnsafeList<float> sound = StationVoicePitch.Copy(samples);
             try
             {
-                ApplyBurst(ref sound, rate);
+                ApplyBurst(ref sound, rate, isRobot ? RobotLowestHertz : LowestHertz, isRobot ? RobotHighestHertz : HighestHertz);
                 return StationVoicePitch.ToArray(in sound);
             }
             finally
@@ -43,13 +46,13 @@ namespace SS3D.Systems.Comms.StationVoice
         }
 
         [BurstCompile(FloatMode = FloatMode.Fast)]
-        private static void ApplyBurst(ref UnsafeList<float> sound, int rate)
+        private static void ApplyBurst(ref UnsafeList<float> sound, int rate, float lowest, float highest)
         {
             // Two filters a side with these widths make a flat fourth-order edge (Butterworth).
-            Filter(ref sound, Filter2.HighPass(LowestHertz, 0.541f, rate));
-            Filter(ref sound, Filter2.HighPass(LowestHertz, 1.307f, rate));
-            Filter(ref sound, Filter2.LowPass(HighestHertz, 0.541f, rate));
-            Filter(ref sound, Filter2.LowPass(HighestHertz, 1.307f, rate));
+            Filter(ref sound, Filter2.HighPass(lowest, 0.541f, rate));
+            Filter(ref sound, Filter2.HighPass(lowest, 1.307f, rate));
+            Filter(ref sound, Filter2.LowPass(highest, 0.541f, rate));
+            Filter(ref sound, Filter2.LowPass(highest, 1.307f, rate));
             Filter(ref sound, Filter2.Peak(BodyHertz, 1.5f, BodyDecibels, rate));
             Filter(ref sound, Filter2.Peak(RingHertz, 2.5f, RingDecibels, rate));
 
@@ -87,7 +90,7 @@ namespace SS3D.Systems.Comms.StationVoice
             }
         }
 
-        private static void Filter(ref UnsafeList<float> sound, Filter2 filter)
+        internal static void Filter(ref UnsafeList<float> sound, Filter2 filter)
         {
             float a = 0f, b = 0f;
             for (int i = 0; i < sound.Length; i++)
@@ -106,7 +109,7 @@ namespace SS3D.Systems.Comms.StationVoice
             return size <= Knee ? sample : Math.Sign(sample) * (Knee + (1f - Knee) * (float)Math.Tanh((size - Knee) / (1f - Knee)));
         }
 
-        private static float SpeechRms(in UnsafeList<float> sound)
+        internal static float SpeechRms(in UnsafeList<float> sound)
         {
             double sum = 0;
             int count = 0;
@@ -121,7 +124,7 @@ namespace SS3D.Systems.Comms.StationVoice
         }
 
         /// <summary>A second-order filter (the Audio EQ Cookbook's).</summary>
-        private struct Filter2
+        internal struct Filter2
         {
             public float B0, B1, B2, A1, A2;
 
@@ -135,6 +138,13 @@ namespace SS3D.Systems.Comms.StationVoice
             {
                 double turn = 2 * Math.PI * hertz / rate, width = Math.Sin(turn) / (2 * q), cos = Math.Cos(turn);
                 return Of((1 - cos) / 2, 1 - cos, (1 - cos) / 2, 1 + width, -2 * cos, 1 - width);
+            }
+
+            /// <summary>Only the tones around <paramref name="hertz"/>, those as loud as they were.</summary>
+            public static Filter2 Band(float hertz, float q, int rate)
+            {
+                double turn = 2 * Math.PI * hertz / rate, width = Math.Sin(turn) / (2 * q), cos = Math.Cos(turn);
+                return Of(width, 0, -width, 1 + width, -2 * cos, 1 - width);
             }
 
             public static Filter2 Peak(float hertz, float q, float decibels, int rate)

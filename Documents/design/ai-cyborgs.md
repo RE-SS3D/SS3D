@@ -250,7 +250,7 @@ The AI is there from the start of every round, however many are playing, on a se
 
 ### How it sounds
 
-**Slow, calm and unsettling, not robotic** (owner, 2026-12-31). It sounds like a person who is never hurried and never upset, whatever it is saying. HAL 9000 is the reference for the manner. Each character varies it slightly.
+**Slow, calm and unsettling, not robotic, unless the player picks it** (owner, 2026-12-31 and 2027-01-01). A setting gives the same voice a metallic, robotic or half robotic sound, for that player only. It sounds like a person who is never hurried and never upset, whatever it is saying. HAL 9000 is the reference for the manner. Each character varies it slightly.
 
 - **Its radio lines have no voice** (owner, 2026-12-31). They reach everyone on the channel, and hearing each one would spoil the voice for the moments it is meant for.
 - **Lines spoken aloud come from the camera or the core,** and carry and muffle like any sound in the world (`audio.md` §3).

@@ -1,3 +1,4 @@
+using SS3D.Systems.Settings;
 using System;
 using System.Collections.Generic;
 
@@ -27,11 +28,17 @@ namespace SS3D.Systems.Comms.StationVoice
         /// <summary>How far from where its text puts it a sentence's end may lie, as a share of the line.</summary>
         private const float PauseSearch = 0.15f;
 
-        /// <summary>The whole treatment: even loudness, no silence at the ends, longer pauses, flatter pitch, a wall panel's speaker.</summary>
-        public static float[] Shape(float[] samples, int rate, string text)
+        /// <summary>The whole treatment: even loudness, no silence at the ends, longer pauses, flatter pitch or a robot's, a wall panel's speaker.</summary>
+        public static float[] Shape(float[] samples, int rate, string text, StationVoiceStyle style = StationVoiceStyle.Natural)
         {
             float[] line = LengthenPauses(Trim(Level(samples), rate), rate, text);
-            return StationVoiceIntercom.Apply(FlattenPitch(line, rate, PitchMovement, PitchSemitones), rate);
+            return style switch
+            {
+                StationVoiceStyle.Metallic => StationVoiceIntercom.Apply(StationVoiceRobot.Metallic(OnOneNote(line, rate), rate), rate),
+                StationVoiceStyle.Robotic => StationVoiceIntercom.Apply(StationVoiceRobot.Robotic(line, rate), rate, isRobot: true),
+                StationVoiceStyle.HalfRobotic => StationVoiceIntercom.Apply(StationVoiceRobot.HalfRobotic(line, OnOneNote(line, rate), rate), rate, isRobot: true),
+                _ => StationVoiceIntercom.Apply(FlattenPitch(line, rate, PitchMovement, PitchSemitones), rate),
+            };
         }
 
         /// <summary>Where each sentence but the last ends in <paramref name="text"/>, as a share of its length.</summary>
@@ -130,6 +137,13 @@ namespace SS3D.Systems.Comms.StationVoice
             if (middle <= 0f) return samples;
 
             return StationVoicePitch.Move(samples, rate, pitch, middle, movement, (float)Math.Pow(2, semitones / 12));
+        }
+
+        /// <summary>The same note for every sentence, whatever its own middle was.</summary>
+        private static float[] OnOneNote(float[] samples, int rate)
+        {
+            float[] pitch = TrackPitch(samples, rate);
+            return Median(pitch) <= 0f ? samples : StationVoicePitch.Move(samples, rate, pitch, StationVoiceRobot.Hertz, 0f, 1f);
         }
 
         /// <summary>The pitch in hertz every 10 ms, 0 where there is none.</summary>

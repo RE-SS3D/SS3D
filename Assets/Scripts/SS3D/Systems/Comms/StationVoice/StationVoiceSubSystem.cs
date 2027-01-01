@@ -3,6 +3,7 @@ using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
+using SS3D.Systems.Audio;
 using SS3D.Systems.Comms.Voice;
 using SS3D.Systems.Settings;
 using System;
@@ -32,6 +33,10 @@ namespace SS3D.Systems.Comms.StationVoice
         private bool _loading;
         private bool _hasFetched;
         private bool _isAutomated;
+        private Task<(float[] Samples, int Rate)> _sample;
+        private AudioSource _sampleSource;
+
+        private const string SampleText = "Good morning. All systems are working. I will be watching.";
 
         /// <summary>Whether the voice's model is on this machine; without it the station doesn't speak.</summary>
         public bool IsModelInstalled { get; private set; }
@@ -58,11 +63,16 @@ namespace SS3D.Systems.Comms.StationVoice
         /// <summary>Not in an automated run: loading the model and speaking loads the CPU, and nobody wants to hear it.</summary>
         private bool IsOn => !_isAutomated && IsModelInstalled && _settings != null && _settings.Settings.Voice.StationVoice;
 
+        private StationVoiceStyle Style => _settings.Settings.Voice.StationVoiceStyle;
+
+        /// <summary>The settings' "Hear it": a line in the picked style, to this player alone. Again restarts it.</summary>
+        public void PlaySample() => _sample = Prepare(SampleText);
+
         /// <summary>Starts speaking a line in the background, or returns null when the voice is off. Never throws; a failed line is empty.</summary>
         public Task<(float[] Samples, int Rate)> Prepare(string text) => IsOn && !string.IsNullOrWhiteSpace(text) ? Speak(text) : null;
 
         /// <summary>The same, sentence by sentence, for a line that should begin as soon as it can.</summary>
-        public StationVoiceLine PrepareInParts(string text) => IsOn && !string.IsNullOrWhiteSpace(text) ? _synthesizer.SpeakInParts(text) : null;
+        public StationVoiceLine PrepareInParts(string text) => IsOn && !string.IsNullOrWhiteSpace(text) ? _synthesizer.SpeakInParts(text, Style) : null;
 
         /// <summary>For a line that came out without all of its sound.</summary>
         public void Report(Exception error) => Log.Error(this, error, "Station voice: a line failed", Logs.ClientOnly);
@@ -89,6 +99,7 @@ namespace SS3D.Systems.Comms.StationVoice
         private void Update()
         {
             FollowDownload();
+            FollowSample();
             if (_settings == null && !SubSystems.TryGet(out _settings)) return;
             if (_loading || !IsOn) return;
 
@@ -103,6 +114,28 @@ namespace SS3D.Systems.Comms.StationVoice
             if (ModelDownload.Error == _loggedDownloadError) return;
             _loggedDownloadError = ModelDownload.Error;
             if (_loggedDownloadError != null) Log.Warning(this, _loggedDownloadError, "Station voice: the voice didn't download", Logs.ClientOnly);
+        }
+
+        private void FollowSample()
+        {
+            if (_sample is not { IsCompleted: true }) return;
+
+            (float[] samples, int rate) = _sample.Result;
+            _sample = null;
+            if (samples.Length == 0) return;
+
+            if (_sampleSource == null)
+            {
+                _sampleSource = gameObject.AddComponent<AudioSource>();
+                _sampleSource.spatialBlend = 0f;
+                _sampleSource.outputAudioMixerGroup = MainAudioMixer.FindGroup(MainAudioMixer.PersonalGroup);
+            }
+
+            AudioClip clip = AudioClip.Create("StationVoiceSample", samples.Length, 1, rate, false);
+            clip.SetData(samples, 0);
+            _sampleSource.Stop();
+            _sampleSource.PlayOneShot(clip);
+            Destroy(clip, clip.length + 1f);
         }
 
         private async void Load()
@@ -122,7 +155,7 @@ namespace SS3D.Systems.Comms.StationVoice
             float started = Time.realtimeSinceStartup;
             try
             {
-                (float[] samples, int rate) = await _synthesizer.SpeakAsync(text);
+                (float[] samples, int rate) = await _synthesizer.SpeakAsync(text, Style);
                 Log.Information(this, "Station voice: {length} characters ready in {seconds:F2} s", Logs.ClientOnly, text.Length,
                     Time.realtimeSinceStartup - started);
                 return (samples, rate);
