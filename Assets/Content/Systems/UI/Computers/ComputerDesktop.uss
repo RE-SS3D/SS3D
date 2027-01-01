@@ -284,6 +284,8 @@
 /* ── The materials market ── */
 .pda-trade { flex-direction: row; align-items: center; flex-shrink: 0; min-height: 54px; padding: 4px 8px 4px 14px; border-bottom-width: 1px; border-bottom-color: var(--pda-line); }
 .pda-trade__words { flex-grow: 1; flex-basis: 0; }
+.pda .pda-trade__ordered { font-size: var(--pda-type-now); color: var(--pda-own); }
+.pda .pda-trade__terms { margin: 6px 0 0 0; }
 .pda-trade__trend { flex-shrink: 0; width: 22px; height: 22px; margin: 0 8px; }
 .pda-trade__trend.is-up { -unity-background-image-tint-color: var(--pda-ok); }
 .pda-trade__trend.is-down { -unity-background-image-tint-color: var(--pda-danger); }

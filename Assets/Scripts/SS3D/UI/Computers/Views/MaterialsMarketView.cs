@@ -85,7 +85,7 @@ namespace SS3D.UI.Computers.Views
             string no = _market.Card.Length == 0 ? AskForCard + " to buy" : _market.Refusal;
             words.Add(no.Length > 0
                 ? ComputerParts.Text(no, "pda-side__words", "is-danger")
-                : ComputerParts.Text("Sheets come with the next cargo shuttle. To sell, use a stack on this computer.", "pda-side__dim"));
+                : ComputerParts.Text("Click an amount to add sheets to the order. To sell, use a stack on this computer.", "pda-side__dim"));
             pane.Add(words);
             pane.Add(ComputerParts.Clock(() => "Prices change in " + ComputerParts.Minutes(Left(_market.SecondsToUpdate)), "pda-orders__ready"));
         }
@@ -107,6 +107,11 @@ namespace SS3D.UI.Computers.Views
             words.Add(ComputerParts.Text(Name(good), "pda-side__name"));
             string stock = good.Stock > 0 ? $"{Count(good.Stock)} in stock" : "Sold out";
             words.Add(ComputerParts.Text($"{stock}. Sells for {good.SellsFor}%", "pda-side__dim"));
+            if (good.Ordered > 0)
+            {
+                words.Add(ComputerParts.Text($"{Count(good.Ordered)} in {(_market.ForCargo ? "Cargo's" : "your")} order", "pda-trade__ordered"));
+            }
+
             line.Add(words);
 
             (string icon, string tone) = good.Trend switch
@@ -173,7 +178,15 @@ namespace SS3D.UI.Computers.Views
 
             VisualElement sums = ComputerParts.Box("pda-side__end");
             sums.Add(ShopParts.Sum(Payer, _market.Funds >= 0 ? ShopParts.Credits(_market.Funds) : "None", _market.Funds < 0));
-            sums.Add(ShopParts.Sum("Order", ShopParts.Credits(_market.OrderPrice)));
+            if (_market.OrderPrice > 0)
+            {
+                sums.Add(ShopParts.Sum("Sheets", ShopParts.Credits(_market.OrderPrice - CargoLedger.SheetCrateFee)));
+                sums.Add(ShopParts.Sum("Crate", ShopParts.Credits(CargoLedger.SheetCrateFee)));
+                sums.Add(ShopParts.Sum("To pay", ShopParts.Credits(_market.OrderPrice)));
+                sums.Add(ComputerParts.Text("Nothing is paid yet. The order is in the supply console's cart, and is paid when the cargo shuttle leaves CentCom with it.",
+                    "pda-side__words", "pda-trade__terms"));
+            }
+
             pane.Add(sums);
         }
 
