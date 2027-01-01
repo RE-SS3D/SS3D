@@ -186,6 +186,12 @@ Circuit boards, power cells, machine parts and lockers sell for nothing, as in /
 
 **Packs cost what /tg/'s do and hold what theirs do,** less what the game doesn't have. An emitter crate's lock takes both Command and Engineering access, for /tg/'s Chief Engineer's. Sheets are not packs: they are bought at the materials market (§7b).
 
+**What is still not sold,** of /tg/'s packs:
+
+- **Nothing of the sort in the game yet:** bomb, fire and plain space suits, riot and bulletproof gear, blood, chemicals and surgery tools, seeds and garden gear, animals, instruments, toys, mechs, modules and implants.
+- **Would fill a room:** the solar panel crate, twenty-one panels that /tg/ packs as parts to put together. It waits for such a part, and so do the conveyor and shuttle engine crates.
+- **Waits for a system:** weapons that Science has to research first (the ion rifle), what a hacked console sells, and refills for vending machines.
+
 **The universal scanner** (/tg/'s) is Cargo's hand tool; a Cargo Technician starts with one in hand. It is held out and aimed as the light replacer is (`cleaning.md` §3): what it points at shows green where a click would work and red where not, and a click does it, within arm's reach. Not aimed, clicks do what they always do, and it is in the right-click menu. It does two jobs, switched by using it or with the throw key while it is aimed:
 
 - **Export scanner:** points at a thing, wrapped or not, and says what it and everything in it would sell for.
