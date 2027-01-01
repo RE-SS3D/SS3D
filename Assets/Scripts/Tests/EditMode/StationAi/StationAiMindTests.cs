@@ -19,6 +19,7 @@ namespace EditorTests.StationAi
         private ScriptedSense _equipment;
         private FakeEyes _eyes;
         private FakeAir _vents;
+        private StationAiCoreReading _core;
 
         private float? _supermatter;
         private double _clock;
@@ -27,6 +28,7 @@ namespace EditorTests.StationAi
         public void SetUp()
         {
             _supermatter = null;
+            _core = new StationAiCoreReading(true, 1f, 1f);
             _clock = 0;
             _model = new ScriptedModel();
             _body = new RecordedBody();
@@ -42,11 +44,12 @@ namespace EditorTests.StationAi
             StationAiAir air = new(new[] { new StationAiKnownAir("Storage", false, _vents) });
             _eyes = new FakeEyes();
             StationAiCameras cameras = new(_eyes, new[] { "Medbay", "Storage" });
-            StationAiBrief brief = new("{name}\n[[malfunctioning]]\nGo after them.\n[[/malfunctioning]]\n{laws}\n{channels}\n{doors}\n{manifest}\n", new[] { "Medbay", "Storage" }, doors.All, cameras.Rooms);
+            StationAiBrief brief = new("{name}\n[[malfunctioning]]\nGo after them.\n[[/malfunctioning]]\n{laws}\n{channels}\n{doors}\n{manifest}\n[[core]]\nYou live in {core}.\n[[/core]]\n", new[] { "Medbay", "Storage" }, doors.All, cameras.Rooms, "Core Room");
+            StationAiCore core = new("Core Room", 180, () => _core);
             _mind = new StationAiMind(_model, _body, brief, new StationAiWords(new[] { "badword" }), StationAiPrices.Default,
                 StationAiCharacter.Vesper, new[] { "General", "Command", "Medical" }, "some-model", 0.5,
-                new IStationSense[] { doors, air, _equipment, cameras }, doors, air, cameras,
-                new StationAiAnnouncements(new StationAiAlarms(() => new StationAiRoomReading[0]), () => _supermatter, job => job == "Doctor"), new StationAiCompany(new FakeEyes()));
+                new IStationSense[] { core, doors, air, _equipment, cameras }, doors, air, cameras,
+                new StationAiAnnouncements(new StationAiAlarms(() => new StationAiRoomReading[0]), () => _supermatter, job => job == "Doctor"), new StationAiCompany(new FakeEyes()), core);
         }
 
         [Test]
@@ -563,6 +566,95 @@ namespace EditorTests.StationAi
             int asked = _model.Requests.Count;
             _mind.Tick(200);
             Assert.AreEqual(asked, _model.Requests.Count);
+        }
+
+        [Test]
+        public void WithItsCoreWithoutPower_ItIsWarned_AndWithTheBatteryEmptyItIsGone()
+        {
+            _storage.IsBolted = false;
+            _mind.Hear("Medical", "acc", "Ana Reyes", "AI, bolt the storage");
+            _mind.Tick(1);
+            _mind.Tick(2);
+            StringAssert.Contains("You live in Core Room.", _model.Last.Brief);
+            _model.Work(null, ("Medbay to Storage", "bolt"));
+            Assert.IsTrue(_storage.IsBolted);
+
+            _core = new StationAiCoreReading(false, 0.6f, 1f);
+            _mind.Tick(10);
+            _mind.Tick(11);
+            Assert.AreEqual(1, _model.Open, "it may call for help unasked");
+            StringAssert.Contains("Your core in Core Room has no power from its room. Its battery holds 60 %, which lasts about 2 minutes.", _model.Last.Situation);
+
+            _core = new StationAiCoreReading(false, 0f, 1f);
+            _mind.Tick(20);
+            Assert.IsTrue(_mind.IsDark);
+            Assert.IsFalse(_storage.IsBolted, "its bolts let go");
+            _model.Say(("General", "Help."));
+            Assert.IsEmpty(_body.Said, "what it was still thinking is lost");
+            _mind.Hear("Medical", "acc", "Ana Reyes", "AI, are you there?");
+            _mind.Tick(22);
+            _mind.Tick(23);
+            Assert.AreEqual(0, _model.Open);
+
+            _core = new StationAiCoreReading(true, 0.1f, 1f);
+            _mind.Tick(80);
+            Assert.IsFalse(_mind.IsDark);
+            string log = _mind.Log.Write();
+            StringAssert.Contains("You were dark for 1m00s", log);
+            StringAssert.DoesNotContain("are you there", log);
+        }
+
+        [Test]
+        public void ACoreWhoseRoomIsNotPoweredYet_AsTheShiftStarts_IsNoAlarm()
+        {
+            StationAiCoreReading reading = new(false, 1f, 1f);
+            StationAiCore core = new("Core Room", 180, () => reading);
+            Assert.IsEmpty(core.Sense(1));
+            reading = new StationAiCoreReading(true, 1f, 1f);
+            Assert.IsEmpty(core.Sense(2));
+            reading = new StationAiCoreReading(false, 1f, 1f);
+            Assert.IsTrue(core.Sense(3).Single().IsDanger);
+        }
+
+        [Test]
+        public void SomeoneWhoBreaksItsCore_IsNoticed_AndADestroyedCoreIsTheEnd()
+        {
+            _mind.Tick(1);
+            _core = new StationAiCoreReading(true, 1f, 0.7f);
+            _mind.Tick(2);
+            StringAssert.Contains("breaking your core in Core Room: 70 %", _mind.Log.Write());
+            _core = new StationAiCoreReading(false, 0f, 0f);
+            _mind.Tick(3);
+            Assert.IsTrue(_mind.IsDark);
+            StringAssert.Contains("its core is destroyed", _mind.Describe());
+        }
+
+        [Test]
+        public void ItPicksItsFace_AndKeepsItUntilItPicksAnother()
+        {
+            _mind.Hear("Medical", "acc", "Ana Reyes", "AI, hello");
+            _mind.Tick(1);
+            _mind.Tick(2);
+            _model.Reply(StationAiReply.Answered("{\"why\": \"a reason\", \"say\": [], \"face\": \"sly\"}", new StationAiUsage(3000, 100, 50)));
+            Assert.AreEqual(new[] { "sly" }, _body.Faces);
+            _mind.SetMuted(true);
+            _mind.SetMuted(false);
+            Assert.AreEqual(new[] { "sly", "bored", "sly" }, _body.Faces);
+        }
+
+        [Test]
+        public void ItCanSilenceAnAirAlarm_AndThatEndsWithIt()
+        {
+            _mind.Hear("Medical", "acc", "Ana Reyes", "AI, hello");
+            _mind.Tick(1);
+            _mind.Tick(2);
+            _model.Reply(StationAiReply.Answered("{\"why\": \"a reason\", \"air\": [{\"room\": \"Storage\", \"do\": \"silence\"}, {\"room\": \"Storage\", \"do\": \"empty\"}]}", new StationAiUsage(3000, 100, 50)));
+            Assert.IsFalse(_vents.Warns);
+            Assert.AreEqual(AirAlarmPresetMode.Panic, _vents.Mode);
+            _core = new StationAiCoreReading(false, 0f, 1f);
+            _mind.Tick(10);
+            Assert.IsTrue(_vents.Warns);
+            Assert.AreNotEqual(AirAlarmPresetMode.Panic, _vents.Mode);
         }
 
         [Test]

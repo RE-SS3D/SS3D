@@ -37,6 +37,9 @@ namespace SS3D.Systems.StationAi
         /// <summary>The AI's own announcement, in its name.</summary>
         void AnnounceAsItself(string text);
 
+        /// <summary>Shows a face on its core's screens, by the brief's word for it; does nothing for a word that isn't one.</summary>
+        void ShowFace(string face);
+
         /// <summary>Writes to the server's own record of what the AI did and why. Players never see it.</summary>
         void Record(string line);
 
@@ -81,6 +84,9 @@ namespace SS3D.Systems.StationAi
         /// <summary>Speech in a room is a channel of its own to the model: "Aloud in Medbay".</summary>
         public const string Aloud = "Aloud in ";
         private const double SenseSeconds = 0.5;
+        /// <summary>What its core shows while it can't answer: nobody home, but not dead.</summary>
+        private const string AbsentFace = "bored";
+        private const string UsualFace = "calm";
 
         private const string SummaryBrief =
             "You keep the notes of {name}, the artificial intelligence of a space station. Below is the oldest part of its log: "
@@ -102,6 +108,7 @@ namespace SS3D.Systems.StationAi
         private readonly StationAiCameras _cameras;
         private readonly StationAiAnnouncements _announcements;
         private readonly StationAiCompany _company;
+        private readonly StationAiCore _core;
         private readonly StationAiAttention _attention;
         private readonly StationAiLog _log = new();
         private readonly Queue<double> _warnings = new();
@@ -116,13 +123,16 @@ namespace SS3D.Systems.StationAi
         private double _summariseAfter;
         private int _failures;
         private string _recordedBrief;
+        private string _face = UsualFace;
+        private double _darkSince;
         private bool _disposed;
 
         public StationAiMind(IStationAiModel model, IStationAiBody body, StationAiBrief brief, StationAiWords words,
             StationAiPrices prices, StationAiCharacter character, IReadOnlyList<string> channels, string modelName, double cap,
             IReadOnlyList<IStationSense> senses, IStationAction doors, IStationAction air, StationAiCameras cameras,
-            StationAiAnnouncements announcements, StationAiCompany company)
+            StationAiAnnouncements announcements, StationAiCompany company, StationAiCore core = null)
         {
+            _core = core;
             _company = company;
             _announcements = announcements;
             _cameras = cameras;
@@ -158,6 +168,9 @@ namespace SS3D.Systems.StationAi
         /// <summary>It hears, and asks and says nothing.</summary>
         public bool IsMuted { get; private set; }
 
+        /// <summary>Its core has no power left or is destroyed: it hears, knows and does nothing.</summary>
+        public bool IsDark { get; private set; }
+
         /// <summary>It has a secret goal, for as long as the law that gave it stands.</summary>
         public bool IsMalfunctioning => _malfunction != null && Laws.All.Contains(_malfunction.Law);
 
@@ -168,7 +181,7 @@ namespace SS3D.Systems.StationAi
         /// <param name="account">Tells people apart; never logged or sent. Null for a machine's line, which wakes nobody.</param>
         public void Hear(string channel, string account, string name, string text)
         {
-            if (_disposed) return;
+            if (_disposed || IsDark) return;
             bool isMachine = string.IsNullOrEmpty(account);
             string shown = isMachine ? StationAiText.OneLine(name, 64) : StationAiText.PublicName(name, account);
             string place = isMachine ? null : _cameras.Whereabouts(account, shown);
@@ -186,13 +199,16 @@ namespace SS3D.Systems.StationAi
         /// </summary>
         public void HearAloud(string account, string name, string room, string text)
         {
-            if (_disposed || string.IsNullOrEmpty(account)) return;
+            if (_disposed || IsDark || string.IsNullOrEmpty(account)) return;
             string channel = Aloud + room;
             if (_attention.IsForIt(new StationAiCaller(account, name, channel), text, _now)) Hear(channel, account, name, text);
         }
 
         /// <summary>The station was told something.</summary>
-        public void HearAnnouncement(string text) => Note("Announcement", StationAiText.Quote(text, MaxMessageLength));
+        public void HearAnnouncement(string text)
+        {
+            if (!IsDark) Note("Announcement", StationAiText.Quote(text, MaxMessageLength));
+        }
 
         /// <summary>Its laws were changed: it notices, and says nothing about it unasked.</summary>
         public void LawsChanged() => Note("Your laws", "They were changed just now, from an authorised console. The ones above are in force.");
@@ -216,6 +232,7 @@ namespace SS3D.Systems.StationAi
             IsMuted = muted;
             _attention.Drop();
             _body.Record(muted ? "muted by an admin" : "unmuted by an admin");
+            ShowFace();
         }
 
         /// <summary>Call every frame, with the seconds since the round began.</summary>
@@ -224,6 +241,8 @@ namespace SS3D.Systems.StationAi
             if (_disposed) return;
             _now = now;
             GiveUpOnLateCalls();
+            CheckCore();
+            if (IsDark) return;
             Sense();
             if (IsMuted || State == StationAiState.OutOfBudget) return;
             if (Spent >= Cap)
@@ -271,7 +290,7 @@ namespace SS3D.Systems.StationAi
         /// <summary>A sentence for the console.</summary>
         public string Describe()
         {
-            string state = IsMuted ? "muted" : State switch
+            string state = IsDark ? _core.Now.IsDestroyed ? "dead: its core is destroyed" : "dark: its core has no power left" : IsMuted ? "muted" : State switch
             {
                 StationAiState.Unreachable => "offline: the service isn't answering, retrying every minute",
                 StationAiState.OutOfBudget => "offline for the rest of the round: the spending cap is reached",
@@ -283,6 +302,31 @@ namespace SS3D.Systems.StationAi
 
         /// <summary>What its calls used and cost this round, by cause.</summary>
         public string DescribeUsage() => _meter.Describe(_now);
+
+        /// <summary>
+        /// With its core dark there is no AI, until the power returns. What it held shut or empty is let go: that is what
+        /// whoever did it gets for it.
+        /// </summary>
+        private void CheckCore()
+        {
+            if (_core == null || _core.IsDark == IsDark) return;
+            if (IsDark)
+            {
+                IsDark = false;
+                Note("You", $"Your core has power again. You were dark for {StationAiLog.Clock(_now - _darkSince)}: you heard and knew nothing in that time.");
+                ShowFace();
+                return;
+            }
+
+            DropCalls("its core went dark");
+            _attention.Drop();
+            LetGo();
+            Note("You", "Your core went dark, and you with it.");
+            _darkSince = _now;
+            IsDark = true;
+        }
+
+        private void ShowFace() => _body.ShowFace(IsMuted || State != StationAiState.Working ? AbsentFace : _face);
 
         /// <summary>Its equipment reports even while it can't answer, so that it knows what it missed.</summary>
         private void Sense()
@@ -384,11 +428,18 @@ namespace SS3D.Systems.StationAi
                 State = StationAiState.Working;
                 Note("You", "Your connection is back. You were offline until now, and could not answer.");
                 _body.Announce($"{_character.Name}, the station's artificial intelligence, is back online.");
+                ShowFace();
                 return;
             }
 
             // An admin may have muted it while it thought.
             if (IsMuted || call.Callers == null) return;
+            if (answer.Face.Length > 0)
+            {
+                _face = answer.Face;
+                ShowFace();
+            }
+
             if (call.Company is { } person)
             {
                 StartTalking(person, call.Callers, answer.Lines);
@@ -674,6 +725,7 @@ namespace SS3D.Systems.StationAi
             _attention.Drop();
             Note("You", "You lost your connection and went offline.");
             LetGo();
+            ShowFace();
             _body.Announce($"{_character.Name}, the station's artificial intelligence, has gone offline.");
         }
 
@@ -684,6 +736,7 @@ namespace SS3D.Systems.StationAi
             DropCalls("the spending cap is reached");
             _attention.Drop();
             LetGo();
+            ShowFace();
             _body.Record($"spending cap of {Dollars(Cap)} reached");
             if (wasHeard)
                 _body.Announce($"{_character.Name}, the station's artificial intelligence, has gone offline for the rest of the shift.");

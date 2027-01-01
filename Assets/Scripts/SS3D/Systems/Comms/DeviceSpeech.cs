@@ -27,6 +27,7 @@ namespace SS3D.Systems.Comms
         /// <summary>Metres: a voice meant for the whole room, not for whoever stands right under it.</summary>
         private const float FullVolumeWithin = 7f;
         private const float Volume = 1f;
+        private const float SlowestTempo = 0.5f;
         /// <summary>Metres by which a device on this client may stand off where the server has it.</summary>
         private const float MouthSlack = 0.3f;
 
@@ -185,9 +186,11 @@ namespace SS3D.Systems.Comms
             _clip.SetData(samples, 0);
             // Speech is muffled by walls and closed doors only (comms.md §3); the sounds' own check counts furniture too.
             _voice.Occlusion.IgnoresWalls = line.Heard == AudibilityTier.Clear;
+            float tempo = Mathf.Clamp(line.Message.Tempo, SlowestTempo, 1f);
+            _voice.Source.pitch = tempo;
             _voice.Play(_clip, line.Message.Point, Volume);
             // The words stay up while they are spoken.
-            line.Expiry = Mathf.Max(line.Expiry, now + _clip.length + 1f);
+            line.Expiry = Mathf.Max(line.Expiry, now + (_clip.length / tempo) + 1f);
         }
 
         private void DropClip()

@@ -26,11 +26,15 @@ It serves the [vision](vision.md)'s pillar 1 (someone whose job is the whole sta
 - **When the room loses power, the AI runs on its battery.** Everything still works, and its voice slows and deepens as the charge falls (§10), so whoever talks to it hears that something is wrong.
 - **When the battery is empty, the AI goes silent.** It hears nothing and does nothing. When power returns it comes back, remembering the round up to the moment it went dark.
 
+- **Going dark lets go of the station.** The bolts it dropped, the rooms it emptied and the alarms it silenced go back to normal: that is what the crew gets for reaching the core (*proposed*).
+- **The battery lasts three minutes** (*proposed*; /tg/'s lasts nearly seven), so cutting the power is a plan, and holding the room is a short fight.
+- **Its screens show a face that the AI picks itself:** calm, pleased, sly, angry, surprised or bored (*proposed*). It may hide its mood.
+
 This is SS13's rule: an AI whose room loses power lives on an internal battery, and revives once it has recharged (Goonstation wiki, *Killing the AI*).
 
 **Only the AI's room holds the AI.** Crew with AI Upload access may enter (`id-access.md` §4), and the AI can't work the doors of its own room (§3). It can't lock its caretakers out, or let anyone in.
 
-**Later pass: destroying the core.** The core has its own integrity and can be broken. A destroyed core is a wreck that has to be rebuilt, not a wait for a respawn.
+**Destroying the core.** The core has its own integrity and can be broken, which ends the AI for the round. **Later pass: rebuilding it.** A destroyed core is a wreck that has to be rebuilt, not a wait for a respawn.
 
 ## 3. What the AI knows and controls
 
@@ -324,7 +328,7 @@ The AI is there from the start of every round, however many are playing, on a se
 
 ## 13. Out of scope for this pass
 
-- Everything marked **Later pass** above: control of more than doors, law modules and the console, destroying the core, hacking it, a player in the seat
+- Everything marked **Later pass** above: control of more than doors, law modules and the console, rebuilding a destroyed core, hacking it, a player in the seat
 - Malfunction events that change how the AI talks, such as a pirate or a surfer
 - What pulsing the AI control wire does
 - How the malfunctioning-AI gamemode picks and changes a language-model AI, beyond §1's rule that only changed laws turn it (`antagonist-content.md` §5)

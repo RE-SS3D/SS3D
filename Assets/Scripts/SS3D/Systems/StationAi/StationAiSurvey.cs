@@ -45,6 +45,7 @@ namespace SS3D.Systems.StationAi
 
             _named = _known.Values.ToLookup(NameOf);
             Rooms = _named.Select(room => room.Key).OrderBy(name => name, StringComparer.Ordinal).ToList();
+            Core = SceneRegistry<AiCore>.All.FirstOrDefault(core => RoomOf(core.Placed) != null);
             Doors = SurveyDoors(roles, aiName);
         }
 
@@ -52,10 +53,13 @@ namespace SS3D.Systems.StationAi
 
         public IReadOnlyList<StationAiKnownDoor> Doors { get; }
 
+        /// <summary>The core the AI lives in; null on a map without one. Taken as the round starts.</summary>
+        public AiCore Core { get; }
+
         /// <summary>The rooms an air alarm works the vents of.</summary>
         public IReadOnlyList<StationAiKnownAir> Air => _known.Values.GroupBy(NameOf)
             .Where(room => AirAlarmsIn(room.Key).Any())
-            .Select(room => new StationAiKnownAir(room.Key, room.Any(record => record.AiAccess == AreaAiAccess.OffLimits), new StationAiAirAlarm(this, room.Key)))
+            .Select(room => new StationAiKnownAir(room.Key, room.Any(IsOffLimits), new StationAiAirAlarm(this, room.Key)))
             .OrderBy(room => room.Room, StringComparer.Ordinal).ToList();
 
         /// <summary>The room a machine serves; null for one it doesn't know, or on a shuttle.</summary>
@@ -229,7 +233,7 @@ namespace SS3D.Systems.StationAi
                 if (room == null) continue;
                 Vector2Int cell = placed.WorldOrigin;
                 places.Add(new StationAiDoorPlace(NameOf(room), other == null ? null : NameOf(other), cell.x, cell.y));
-                found.Add((door, room.AiAccess == AreaAiAccess.OffLimits || other?.AiAccess == AreaAiAccess.OffLimits));
+                found.Add((door, IsOffLimits(room) || (other != null && IsOffLimits(other))));
             }
 
             string[] names = StationAiDoorNames.For(places);
@@ -269,6 +273,9 @@ namespace SS3D.Systems.StationAi
             List<string> opening = jobs.Where(job => gate.Allows(roles.StartingAccessOf(job))).ToList();
             return opening.Count == jobs.Count ? "everyone" : opening.Count == 0 ? "nobody's job" : string.Join(", ", opening);
         }
+
+        /// <summary>Marked so on the map, or the room of its own core: it can't lock its caretakers out (ai-cyborgs.md §2).</summary>
+        private bool IsOffLimits(AreaRecord room) => room.AiAccess == AreaAiAccess.OffLimits || (Core != null && NameOf(room) == RoomOf(Core.Placed));
 
         private static string NameOf(AreaRecord room) => StationAiText.OneLine(room.DisplayName, 60);
 

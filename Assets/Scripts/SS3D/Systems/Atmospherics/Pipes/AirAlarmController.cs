@@ -307,9 +307,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
             }
 
             TileCoord sampleCoord = AreaDeviceTileResolver.GetAirTile(reader, tileSubSystem.QueryService);
-            bool sampled = AtmosAreaSampler.TrySampleTile(sampleCoord, atmosSubSystem.Simulation, out AtmosAreaSample sample);
+            bool sampled = AirHazard.TryRead(atmosSubSystem.Simulation, sampleCoord, out AtmosAreaSample sample);
 
-            // A tile with no gas at all gives no sample, and is as empty as a cycle can make it.
+            // Without a reading it is as empty as a cycle can make it.
             if ((sampled || atmosSubSystem.Simulation.TryGetCellIndex(sampleCoord, out int _))
                 && AirAlarmModeRules.CycleHasEmptied(ActiveMode, sampled ? sample.AveragePressureKpa : 0f))
             {

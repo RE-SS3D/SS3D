@@ -17,6 +17,9 @@ namespace SS3D.Systems.StationAi
         private const string CamerasPart = "cameras";
         private const string NoCamerasPart = "no cameras";
 
+        /// <summary>For an AI that lives in a core on the map.</summary>
+        private const string CorePart = "core";
+
         /// <summary>For an AI with a secret goal of its own (<see cref="StationAiMalfunction"/>).</summary>
         private const string MalfunctioningPart = "malfunctioning";
 
@@ -25,7 +28,8 @@ namespace SS3D.Systems.StationAi
         /// <param name="rooms">The rooms it knows of.</param>
         /// <param name="doors">The doors it knows of; with none, it is told that it only hears and speaks.</param>
         /// <param name="watched">The rooms with a camera; with none, it is told that it sees nothing.</param>
-        public StationAiBrief(string template, IReadOnlyList<string> rooms, IReadOnlyList<StationAiKnownDoor> doors, IReadOnlyList<string> watched)
+        /// <param name="coreRoom">Where its core stands; null for an AI without one.</param>
+        public StationAiBrief(string template, IReadOnlyList<string> rooms, IReadOnlyList<StationAiKnownDoor> doors, IReadOnlyList<string> watched, string coreRoom = null)
         {
             bool hasDoors = doors.Count > 0;
             bool hasCameras = watched.Count > 0;
@@ -33,7 +37,8 @@ namespace SS3D.Systems.StationAi
             foreach (StationAiKnownDoor door in doors)
                 doorText.Append(doorText.Length == 0 ? "" : "\n").Append("- ").Append(door.Name).Append(": ").Append(door.IsOffLimits ? "off limits" : door.OpenedBy);
             string text = Part(Part(template.Replace("\r", string.Empty), DoorsPart, hasDoors), NoDoorsPart, !hasDoors);
-            _template = Part(Part(text, CamerasPart, hasCameras), NoCamerasPart, !hasCameras)
+            _template = Part(Part(Part(text, CamerasPart, hasCameras), NoCamerasPart, !hasCameras), CorePart, coreRoom != null)
+                .Replace("{core}", coreRoom ?? string.Empty)
                 .Replace("{cameras}", string.Join(", ", watched))
                 .Replace("{rooms}", string.Join(", ", rooms))
                 .Replace("{doors}", doorText.ToString());

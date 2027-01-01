@@ -28,10 +28,13 @@ namespace SS3D.Systems.StationAi
         internal const string NearHoloPad = "near a holopad";
 
         private readonly StationAiSurvey _survey;
+        private readonly AiCore _core;
 
-        public StationAiEyes(StationAiSurvey survey)
+        /// <param name="core">The AI's core, which hears and speaks in its room; null for none.</param>
+        public StationAiEyes(StationAiSurvey survey, AiCore core = null)
         {
             _survey = survey;
+            _core = core;
         }
 
         public IEnumerable<StationAiCameraReading> Cameras
@@ -69,12 +72,13 @@ namespace SS3D.Systems.StationAi
         public string RoomHearing(Entity body, SpeechMode mode)
         {
             if (mode is not (SpeechMode.Speak or SpeechMode.Shout) || body == null || IsOutOfSight(body.gameObject)) return null;
-            return WorkingCamera(body) != null ? _survey.RoomAt(body.transform) : null;
+            return IsByCore(body) || WorkingCamera(body) != null ? _survey.RoomAt(body.transform) : null;
         }
 
         /// <summary>
-        /// Where it speaks from: the holopad by each of <paramref name="accounts"/> or else the camera nearest them, or for a warning, with none, every
-        /// working camera in <paramref name="room"/>. Someone no camera has in view any more is answered in the room.
+        /// Where it speaks from: its core in the core's room, else the holopad by each of <paramref name="accounts"/> or else
+        /// the camera nearest them, or for a warning, with none, every working camera in <paramref name="room"/>. Someone no
+        /// camera has in view any more is answered in the room.
         /// </summary>
         public List<DeviceSpeechSource> Mouths(string room, IReadOnlyList<string> accounts)
         {
@@ -83,14 +87,20 @@ namespace SS3D.Systems.StationAi
             {
                 if (!health.TryGetComponent(out Entity body) || body.IsGhost || body.Ckey == null || !accounts.Contains(body.Ckey)) continue;
                 Vector3 feet = body.FeetPosition;
-                Vector3? point = HoloPadBy(feet, _survey.RoomAt(body.transform)) is { } pad ? pad.Mouth : WorkingCamera(body) is { } near ? near.Mouth : null;
+                Vector3? point = IsByCore(body) ? _core.Mouth : HoloPadBy(feet, _survey.RoomAt(body.transform)) is { } pad ? pad.Mouth : WorkingCamera(body) is { } near ? near.Mouth : null;
                 if (point is { } mouth && !mouths.Exists(known => known.Point == mouth)) mouths.Add(new DeviceSpeechSource(mouth, feet));
             }
 
-            if (mouths.Count == 0)
+            if (mouths.Count == 0 && IsCoreRoom(room)) mouths.Add(new DeviceSpeechSource(_core.Mouth));
+            else if (mouths.Count == 0)
                 mouths.AddRange(KnownCameras().Where(known => known.Room == room && known.Camera.IsWorking).Select(known => new DeviceSpeechSource(known.Camera.Mouth)));
             return mouths;
         }
+
+        /// <summary>In the room of its core, where it needs no camera to hear and be heard.</summary>
+        private bool IsByCore(Entity body) => _core != null && IsCoreRoom(_survey.RoomAt(body.transform));
+
+        private bool IsCoreRoom(string room) => room != null && _core != null && _core.IsRunning && room == _survey.RoomOf(_core.Placed);
 
         /// <summary>The nearest working holopad in the room of someone at <paramref name="feet"/>; null for none near enough.</summary>
         private HoloPad HoloPadBy(Vector3 feet, string room)

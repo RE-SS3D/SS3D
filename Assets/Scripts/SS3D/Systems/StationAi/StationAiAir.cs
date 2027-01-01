@@ -14,6 +14,9 @@ namespace SS3D.Systems.StationAi
         float PressureKpa { get; }
 
         AirAlarmPresetMode Mode { get; set; }
+
+        /// <summary>Its alarms light up and sound for bad air; the same switch as on the alarm's panel.</summary>
+        bool Warns { get; set; }
     }
 
     /// <summary>A room whose air the AI knows how to work.</summary>
@@ -38,6 +41,8 @@ namespace SS3D.Systems.StationAi
     public sealed class StationAiAir : IStationSense, IStationAction
     {
         private const string Normal = "normal";
+        private const string Silence = "silence";
+        private const string Listen = "unsilence";
 
         /// <summary>
         /// A room it refills is full at this pressure. The alarm's own refill goes on to three atmospheres, for a room that
@@ -56,6 +61,7 @@ namespace SS3D.Systems.StationAi
         private readonly IReadOnlyList<StationAiKnownAir> _rooms;
         private readonly Dictionary<StationAiKnownAir, AirAlarmPresetMode> _usual;
         private readonly Dictionary<StationAiKnownAir, AirAlarmPresetMode> _mine = new();
+        private readonly HashSet<StationAiKnownAir> _silenced = new();
 
         public StationAiAir(IReadOnlyList<StationAiKnownAir> rooms)
         {
@@ -74,7 +80,8 @@ namespace SS3D.Systems.StationAi
         }
 
         public string About(string name) =>
-            Find(name) is { Air: { HasPower: true } } room ? $"Its vents and scrubbers: {Described(room)}." : null;
+            Find(name) is { Air: { HasPower: true } } room
+                ? $"Its vents and scrubbers: {Described(room)}." + (room.Air.Warns ? "" : $" Its air alarm's warnings are switched off{(_silenced.Contains(room) ? ", by you" : "")}.") : null;
 
         /// <summary>Ends a refill of its own once the room is full.</summary>
         public IEnumerable<StationAiReport> Sense(double now)
@@ -93,6 +100,7 @@ namespace SS3D.Systems.StationAi
             StationAiKnownAir room = Find(target);
             if (room == null) return new StationAiDeed(false, $"Nothing happened: no air alarm answers to you in {StationAiText.Quote(target, 80)}.");
             string order = deed?.Trim().ToLowerInvariant() ?? string.Empty;
+            if (order is Silence or Listen) return SetWarning(room, order == Listen);
             AirAlarmPresetMode mode = _usual[room];
             if (order != Normal && !Orders.TryGetValue(order, out mode))
                 return new StationAiDeed(false, $"Nothing happened in {room.Room}: you can clean, empty, refill or stop a room's air, or set it back to normal.");
@@ -104,8 +112,22 @@ namespace SS3D.Systems.StationAi
             return new StationAiDeed(true, $"You set the air in {room.Room} to {order}. It takes a while to work.");
         }
 
+        private StationAiDeed SetWarning(StationAiKnownAir room, bool warns)
+        {
+            if (room.IsOffLimits) return new StationAiDeed(false, $"You could not work the air alarm in {room.Room}: it is off limits to you.");
+            if (!room.Air.HasPower) return new StationAiDeed(false, $"You could not work the air alarm in {room.Room}: it has no power.");
+            // One that someone else had silenced isn't its to put back.
+            if (!warns && room.Air.Warns) _silenced.Add(room);
+            if (warns) _silenced.Remove(room);
+            room.Air.Warns = warns;
+            return new StationAiDeed(true, warns ? $"The air alarm in {room.Room} warns again."
+                : $"You switched off the warnings of the air alarm in {room.Room}. It stays green and silent whatever the air does; its panel shows that they are off.");
+        }
+
         public string LetGo()
         {
+            foreach (StationAiKnownAir room in _silenced) room.Air.Warns = true;
+            _silenced.Clear();
             List<StationAiKnownAir> mine = _mine.Where(room => room.Key.Air.Mode == room.Value).Select(room => room.Key).ToList();
             foreach (StationAiKnownAir room in mine) room.Air.Mode = _usual[room];
             _mine.Clear();
@@ -161,6 +183,16 @@ namespace SS3D.Systems.StationAi
             {
                 foreach (AirAlarmController alarm in _survey.AirAlarmsIn(_room))
                     if (alarm.IsReporting) alarm.ServerSetPresetMode(value);
+            }
+        }
+
+        public bool Warns
+        {
+            get => _survey.AirAlarmsIn(_room).Any(alarm => alarm.WarnsOnUnsafeAir);
+            set
+            {
+                foreach (AirAlarmController alarm in _survey.AirAlarmsIn(_room))
+                    if (alarm.IsReporting) alarm.ServerSetWarnsOnUnsafeAir(value);
             }
         }
     }

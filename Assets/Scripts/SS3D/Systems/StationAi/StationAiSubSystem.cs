@@ -12,11 +12,13 @@ using SS3D.Logging;
 using SS3D.Systems.Area;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Comms.Events;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.PlayerControl;
 using SS3D.Systems.Roles;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Rounds.Events;
+using SS3D.Systems.StructuralDamage;
 using UnityEngine;
 
 namespace SS3D.Systems.StationAi
@@ -42,6 +44,7 @@ namespace SS3D.Systems.StationAi
         private readonly List<StationAiCrewMember> _crew = new();
         private StationAiConfig _config;
         private StationAiEyes _eyes;
+        private AiCore _core;
         private StationAiRecord _record;
         private RoundState _round;
         private double _roundStarted;
@@ -147,7 +150,7 @@ namespace SS3D.Systems.StationAi
         {
             List<DeviceSpeechSource> mouths = _eyes.Mouths(room, accounts);
             if (mouths.Count == 0 || !SubSystems.TryGet(out CommsSubSystem comms)) return false;
-            comms.SendDeviceSpeech(mouths, Mind.Character.Name, text, isUrgent);
+            comms.SendDeviceSpeech(mouths, Mind.Character.Name, text, isUrgent, _core != null ? _core.VoiceTempo : 1f);
             return true;
         }
 
@@ -159,6 +162,11 @@ namespace SS3D.Systems.StationAi
         void IStationAiBody.AnnounceAsItself(string text)
         {
             if (SubSystems.TryGet(out CommsSubSystem comms)) Speak(() => comms.SendAnnouncement(text, sender: Mind.Character.Name));
+        }
+
+        void IStationAiBody.ShowFace(string face)
+        {
+            if (_core != null && Enum.TryParse(face, true, out AiCoreFace shown) && shown < AiCoreFace.None) _core.ServerSetFace(shown);
         }
 
         void IStationAiBody.Record(string line) => _record.Write(line);
@@ -229,7 +237,9 @@ namespace SS3D.Systems.StationAi
             StationAiCharacter character = StationAiCharacter.Vesper;
             StationAiSurvey survey = new(areas, roles, character.Name);
             StationAiDoors doors = new(survey.Doors);
-            _eyes = new StationAiEyes(survey);
+            _core = survey.Core;
+            _eyes = new StationAiEyes(survey, _core);
+            StationAiCore core = _core == null ? null : new StationAiCore(survey.RoomOf(_core.Placed), AiCore.BatterySeconds, ReadCore);
             StationAiCameras cameras = new(_eyes, survey.Rooms);
             StationAiApcs apcs = new(survey.Rooms, survey.ReadApc);
             StationAiAlarms alarms = new(survey.ReadAlarms, survey.MeasureAir, apcs.Fault);
@@ -237,16 +247,24 @@ namespace SS3D.Systems.StationAi
             StationAiPower power = new(StationAiSurvey.PowerSupply);
             StationAiAnnouncements announcements = new(alarms, StationAiSurvey.FailingSupermatter,
                 job => roles.StartingAccessOf(job).HasAll(new AccessMask(AccessLevel.Command)));
-            StationAiBrief brief = new(Resources.Load<TextAsset>(BriefResource).text, survey.Rooms, survey.Doors, cameras.Rooms);
+            StationAiBrief brief = new(Resources.Load<TextAsset>(BriefResource).text, survey.Rooms, survey.Doors, cameras.Rooms, core?.Room);
             _record = new StationAiRecord(SubSystems.TryGet(out RoundSubSystem rounds) ? rounds.RoundId : 0);
             _roundStarted = Time.unscaledTimeAsDouble;
+            if (_core != null) _core.ServerSetFace(AiCoreFace.Calm);
             Mind = new StationAiMind(new ChatApiModel(_config), this, brief, new StationAiWords(BlockedWords()), _config.Prices,
                 character, _channelNames.Values.ToArray(), settings.StationAiModel, settings.StationAiCapCents / 100d,
-                new IStationSense[] { alarms, apcs, air, doors, power, new StationAiMachines(survey.MachinesIn), announcements, cameras }, doors, air, cameras, announcements,
-                new StationAiCompany(_eyes));
-            _record.Write($"{Mind.Character.Name} joins, on {settings.StationAiModel} at {_config.Service}, with {survey.Rooms.Count} rooms, {survey.Doors.Count} doors and cameras in {cameras.Rooms.Count} rooms");
+                new IStationSense[] { core, alarms, apcs, air, doors, power, new StationAiMachines(survey.MachinesIn), announcements, cameras }.Where(sense => sense != null).ToArray(),
+                doors, air, cameras, announcements, new StationAiCompany(_eyes), core);
+            _record.Write($"{Mind.Character.Name} joins, on {settings.StationAiModel} at {_config.Service}, with {survey.Rooms.Count} rooms, {survey.Doors.Count} doors and cameras in {cameras.Rooms.Count} rooms; its core: {core?.Room ?? "none on this map"}");
             Log.Information(this, "Station AI {name} joins the round on {model} at {service}", Logs.ServerOnly,
                 Mind.Character.Name, settings.StationAiModel, _config.Service);
+        }
+
+        /// <summary>A core that is gone from the map is as good as smashed.</summary>
+        private StationAiCoreReading ReadCore()
+        {
+            if (_core == null || _core.IsBroken) return new StationAiCoreReading(false, 0f, 0f);
+            return new StationAiCoreReading(_core.HasPower, _core.Charge, _core.TryGetComponent(out BreakableDevice casing) ? casing.Integrity / casing.MaxIntegrity : 1f);
         }
 
         private void EndMind()
@@ -256,6 +274,8 @@ namespace SS3D.Systems.StationAi
             Mind.Dispose();
             _record.Write("leaves. " + Mind.Describe() + " " + Mind.DescribeUsage());
             Mind = null;
+            if (_core != null && _core.IsServerInitialized) _core.ServerSetFace(AiCoreFace.None);
+            _core = null;
         }
 
         private IEnumerable<string> BlockedWords()

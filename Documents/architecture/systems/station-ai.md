@@ -22,7 +22,7 @@ A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-
 
 **"Now", and a look:** the model gets two levels. Every sense's `Standing` lines go into every question, so they hold **only what isn't normal**, in words, and `StationAiText.Some` cuts a long list to ten ("and 14 more"). Everything else waits in `IStationSense.About(room)`: when the model puts a room in `look`, `StationAiMind.Look` logs what the cameras see and then every sense's `About`, and asks again. **A new machine goes into `About`**; give it a `Standing` line only for what is wrong. A calm Firststation is three lines. The brief says that anything unlisted is shut or normal, so **what can't be read must be listed as unknown**: a door with its AI wire cut or without power, a room without power or without a measuring air alarm.
 
-**Air:** `StationAiAir` turns five orders (clean, empty, refill, stop, normal) into air alarm modes, for all alarms of a room. "Normal" is the mode as the round began. A refill of its own ends at 95 kPa, since the alarm's Refill aims for three atmospheres. What it changed is put back when it leaves, unless someone else changed it since. That nobody is suffocated rests on the brief, not on the server.
+**Air:** `StationAiAir` turns five orders (clean, empty, refill, stop, normal) into air alarm modes, and "silence"/"unsilence" into the alarm's own warnings switch (only the malfunctioning brief mentions those; the panel shows it, so the crew can find and undo it), for all alarms of a room. "Normal" is the mode as the round began. A refill of its own ends at 95 kPa, since the alarm's Refill aims for three atmospheres. What it changed is put back when it leaves, unless someone else changed it since. That nobody is suffocated rests on the brief, not on the server.
 
 **Doors:** power, bolts, welds and a cut AI control wire stop it. A firelock doesn't: `Firelock.ServerLiftAround` raises it for 6 s as the door opens. It is in the door's access log under its name. It keeps track of the bolts it dropped and lifts them when it goes offline, runs out of budget, is switched off or the round ends.
 
@@ -36,6 +36,8 @@ A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-
 
 **APCs:** `StationAiApcs` names the rooms that run on their cell, those that go dark first leading, and gives a look the breakers, cell and load. `StationAiAlarms` puts its `Fault` beside a dark room, in "Now" and in the news. A dead panel "doesn't answer". The survey reads an APC through `IApcPanel`, because `ApcController` is in the UI assembly.
 
+**The core:** `AiCore` (`Furniture/`, built by `AiCoreSetup.Run()`) runs on its room's APC, and without that for 180 s on a battery that refills as slowly. `StationAiCore` is the plain-C# sense: power lost, battery low, casing being broken. With the battery empty or the casing smashed the mind `IsDark`: calls dropped, nothing heard or said, no announcement, and its bolts, air orders and silenced alarms let go. Power brings it back; a smashed core stays dead for the round. In its room it hears and answers without a camera, and that room is off limits to its doors and air. Its voice slows and deepens as the battery drains (`DeviceSpeechMessage.Tempo`). The model picks the face on the screens (`"face"`, the brief's `[[core]]` part). A map without a core has an AI as before, which nobody can cut off; the core is found as the round starts, so one placed later doesn't count.
+
 **Power supply:** `StationAiPower` puts what the main grid generates and its SMES charge in "Now", with the time left while it drains (`ElectricitySubSystem.TryReadMainGrid`, the circuit with the most rooms). Below 20 % it is news that wakes the AI.
 
 **Cameras:** `SecurityCamera` (`Furniture/Security/`) is the machine. `StationAiEyes` works out who a working one sees: within 7 tiles, with a clear line at eye height, named as examine names them, and which door they stand by (within 2 tiles). `StationAiCameras` turns that into words: where the speaker is seen, on their own log line; what a `look` finds; and a camera lost or back, which wakes nothing. An answer with `look` in it is not said or done: the sight goes into the log and the model is asked again.
@@ -48,6 +50,8 @@ A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-
 key=…
 # optional: address=https://…  service=Name shown to players  price-cached=0.006  price-input=0.30  price-output=1.20
 ```
+
+**Automated rounds never call the service:** they run on the developer's own settings and key, and did spend money until 2027-01-01. `AutomatedRun.IsActive` (`SS3D.Application`) is true while a test script plays (smoke, load and performance runs, multiplayer clones) or `SS3D_AUTOMATED_RUN` is set, which the PlayMode assembly (`MarkAutomatedRun`) and the editor pilots (`AutomatedPlay.Mark`) do; a new way to start an unattended round has to do the same. `StationAiConfig.Load` then refuses, and announcements make no sound: no chime, recording or spoken voice. `SS3D_STATION_AI=on` allows the service on purpose, and "off" forbids it in any run; `record.py` sets "off", since a film wants the sound but not the bill.
 
 `SS3D_STATION_AI_KEY`, `_ADDRESS` and `_SERVICE` win over the file. It is read again whenever the round returns to the lobby and when the setting is switched on, so a key added while it is on needs the setting off and on again. `LobbyAiNotice` covers the lobby until a player agrees that a model plays the AI and which service gets their chat (`ServerSettingsService.ChatService`), so an AI only joins when a round starts. A round that starts meanwhile leaves it up, as the Escape menu. Each player's `PlayerSettings.AiServices` remembers the services they agreed to, so another server with the same one doesn't ask; `LobbyUiSubSystem.RefreshAiNotice` holds the rule. A player who starts straight into a round (Quickplay) sees it when they open the Escape menu.
 
@@ -63,13 +67,13 @@ key=…
 - `StationAiDoors.cs`, `StationAiAlarms.cs`, `StationAiAnnouncements.cs`, `StationAiCompany.cs` — what it can do and what it senses, plain C#.
 - `StationAiEyes.cs` — what the cameras see, from the game; `StationAiCameras.cs` — the same in words, plain C#.
 - `ChatApiModel.cs` — the OpenAI-style request.
-- `Tests/EditMode/StationAi/` — a scripted model, fake doors and a recorded body; `StationAiDoorScenarios` and `StationAiCameraScenarios` (PlayMode) — a real airlock and a real camera; `SecurityCameraPrefabTests` — the prefab's links.
+- `Tests/EditMode/StationAi/` — a scripted model, fake doors and a recorded body; `StationAiDoorScenarios` and `StationAiCameraScenarios` (PlayMode) — a real airlock, a real camera and a real core; `SecurityCameraPrefabTests`, `AiCorePrefabTests` — the prefabs' links.
 
 ## Extension points
 
 - **Another service or model:** set the address and the model name. A different API: a new `IStationAiModel`.
 - **Something new it should know:** a new `IStationSense` in its own file, added in `StationAiSubSystem.StartMind`: news as it happens, and a line on how things stand.
-- **What it is told:** edit `Brief.txt`, then run the trial in `Testing/station-ai/`, which reads the same file. `[[no doors]]` and `[[no cameras]]` parts are for a map without them.
+- **What it is told:** edit `Brief.txt`, then run the trial in `Testing/station-ai/`, which reads the same file. `[[no doors]]` and `[[no cameras]]` parts are for a map without them, `[[core]]` for one with a core.
 - **Blocked words:** `Resources/StationAi/BlockedWords.txt`; a server owner's own go in `Config/station-ai-blocked-words.txt`.
 
 ## Pitfalls

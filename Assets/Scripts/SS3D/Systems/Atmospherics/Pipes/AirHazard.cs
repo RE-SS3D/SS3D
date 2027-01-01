@@ -40,6 +40,18 @@ namespace SS3D.Systems.Atmospherics.Pipes
             return simulation.TryGetCellDebugInfo(coord, out AtmosCellDebugInfo info) && HasRoomAir(info.Occupancy);
         }
 
+        /// <summary>
+        /// The air in <paramref name="coord"/> as an alarm there reads it. A built tile with no gas at all reads as 0 kPa;
+        /// false for walls, shut doorways and open space, which have no reading.
+        /// </summary>
+        public static bool TryRead(AtmosSimulation simulation, TileCoord coord, out AtmosAreaSample sample)
+        {
+            if (AtmosAreaSampler.TrySampleTile(coord, simulation, out sample)) return true;
+            if (simulation == null || !simulation.TryGetCellDebugInfo(coord, out AtmosCellDebugInfo info) || !HasRoomAir(info.Occupancy)) return false;
+            sample = AtmosAreaSample.Airless;
+            return true;
+        }
+
         /// <summary>Whether a tile holds air a person could be standing in: built, no wall, and no shut door on it.</summary>
         public static bool HasRoomAir(TileOccupancy occupancy) =>
             occupancy.HasPlenum && !occupancy.IsBarrier;

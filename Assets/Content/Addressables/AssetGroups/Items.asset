@@ -3520,6 +3520,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: db3a3c5d590705be9bd8cc6fea1a2658
+    m_Address: AiCore
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: db3cfce179d76313a8e4099a4bb08ede
     m_Address: Assets/Content/WorldObjects/Structures/Doors/MaintenanceAirlockGlass.prefab
     m_ReadOnly: 0

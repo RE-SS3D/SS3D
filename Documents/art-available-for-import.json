@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-29T12:01:20.003801+00:00",
+  "generated_at": "2027-01-01T18:50:18.610757+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1935,
+  "count": 1931,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -8194,15 +8194,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Medical/Pandemic3000.blend"
     },
     {
-      "name": "AICore.blend",
-      "stem": "aicore",
-      "extension": "blend",
-      "category": "Models/Furniture/Machines/Science",
-      "ss3d_art_path": "Assets/Models/Furniture/Machines/Science/AICore.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Machines/Science/AICore.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Science/AICore.blend"
-    },
-    {
       "name": "AICoreRetro.blend",
       "stem": "aicoreretro",
       "extension": "blend",
@@ -8255,15 +8246,6 @@
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Science/Gateway.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Science/Gateway.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Science/Gateway.blend"
-    },
-    {
-      "name": "Holopad.blend",
-      "stem": "holopad",
-      "extension": "blend",
-      "category": "Models/Furniture/Machines/Science",
-      "ss3d_art_path": "Assets/Models/Furniture/Machines/Science/Holopad.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Machines/Science/Holopad.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Science/Holopad.blend"
     },
     {
       "name": "HolopadV2.blend",
@@ -9803,15 +9785,6 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Storage/Objects/LeatherPouch.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Objects/LeatherPouch.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Objects/LeatherPouch.blend"
-    },
-    {
-      "name": "Packages.blend",
-      "stem": "packages",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Storage/Objects",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Storage/Objects/Packages.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Objects/Packages.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Objects/Packages.blend"
     },
     {
       "name": "Beakers.blend",
@@ -11603,15 +11576,6 @@
       "ss3d_art_path": "Assets/Models/Items/Weapons/Throwing/Shuriken.blend",
       "import_target_path": "Assets/Art/Models/Items/Weapons/Throwing/Shuriken.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Weapons/Throwing/Shuriken.blend"
-    },
-    {
-      "name": "Airlocks.blend",
-      "stem": "airlocks",
-      "extension": "blend",
-      "category": "Models/Structures/Doors",
-      "ss3d_art_path": "Assets/Models/Structures/Doors/Airlocks.blend",
-      "import_target_path": "Assets/Art/Models/Structures/Doors/Airlocks.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Doors/Airlocks.blend"
     },
     {
       "name": "CentcomAirlock.blend",

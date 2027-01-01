@@ -23,6 +23,9 @@ namespace SS3D.Systems.Comms
 
         /// <summary>A warning: it cuts off what the same voice was saying.</summary>
         public bool IsUrgent;
+
+        /// <summary>Speed and pitch of the voice, 1 for its own; a station AI on its last battery drags.</summary>
+        public float Tempo;
     }
 
     /// <summary>Server: one device a line comes from, and where the person it speaks to stands; null for everyone in reach.</summary>
@@ -52,7 +55,7 @@ namespace SS3D.Systems.Comms
         /// Server: says <paramref name="text"/> out loud from each of <paramref name="sources"/>. Someone near several hears it
         /// once, from the nearest.
         /// </summary>
-        public void SendDeviceSpeech(IReadOnlyList<DeviceSpeechSource> sources, string sender, string text, bool isUrgent)
+        public void SendDeviceSpeech(IReadOnlyList<DeviceSpeechSource> sources, string sender, string text, bool isUrgent, float tempo = 1f)
         {
             if (!IsServerInitialized || sources.Count == 0 || !TryNormalizeText(text, out text) || !SubSystems.TryGet(out EntitySubSystem entities)) return;
             _serverLog.Append($"[Device] [{sender}] {text}");
@@ -63,7 +66,7 @@ namespace SS3D.Systems.Comms
                 if (!TryNearest(sources, ear, DeviceSpeechReach, out DeviceSpeechSource source)) continue;
                 InstanceFinder.ServerManager.Broadcast(client, new DeviceSpeechMessage
                 {
-                    Point = source.Point, Toward = source.Toward ?? source.Point, Sender = sender, Text = text, IsUrgent = isUrgent,
+                    Point = source.Point, Toward = source.Toward ?? source.Point, Sender = sender, Text = text, IsUrgent = isUrgent, Tempo = tempo,
                 });
             }
         }

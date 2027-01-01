@@ -32,6 +32,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
         }
 
         public static AtmosAreaSample Empty => new(0, 0f, 0f, 0f, 0f, 0f, AtmosConstants.StandardTemperature);
+
+        /// <summary>A tile people could stand in with all its gas gone: a reading, unlike <see cref="Empty"/>.</summary>
+        public static AtmosAreaSample Airless => new(1, 0f, 0f, 0f, 0f, 0f, AtmosConstants.StandardTemperature);
     }
 
     /// <summary>

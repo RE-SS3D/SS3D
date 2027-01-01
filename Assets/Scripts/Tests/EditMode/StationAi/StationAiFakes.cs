@@ -79,6 +79,7 @@ namespace EditorTests.StationAi
         public bool HasPower { get; set; } = true;
         public float PressureKpa { get; set; } = 101f;
         public AirAlarmPresetMode Mode { get; set; }
+        public bool Warns { get; set; } = true;
     }
 
     /// <summary>Cameras a test points where it likes; one in each of Medbay and Storage.</summary>
@@ -134,6 +135,10 @@ namespace EditorTests.StationAi
         public List<string> AnnouncedAsItself { get; } = new();
 
         public void AnnounceAsItself(string text) => AnnouncedAsItself.Add(text);
+
+        public List<string> Faces { get; } = new();
+
+        public void ShowFace(string face) => Faces.Add(face);
 
         public void Record(string line) => Records.Add(line);
 

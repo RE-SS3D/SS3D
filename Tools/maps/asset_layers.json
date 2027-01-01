@@ -312,6 +312,7 @@
     "d97433ed10965a5095283782dc99b07f": {"name": "PosterNanotrasen", "layer": "WallMountLow", "width": 1, "height": 1},
     "da6d71432999756519c8a3635cc844b8": {"name": "LockerWardrobeYellow", "layer": "FurnitureBase", "width": 1, "height": 1},
     "daeaa9e49c660bf4fa8d680a28ec57d2": {"name": "CargoOrderingConsole", "layer": "FurnitureBase", "width": 1, "height": 1},
+    "db3a3c5d590705be9bd8cc6fea1a2658": {"name": "AiCore", "layer": "FurnitureBase", "width": 1, "height": 1},
     "db3cfce179d76313a8e4099a4bb08ede": {"name": "MaintenanceAirlockGlass", "layer": "Turf", "width": 1, "height": 1},
     "db5d6b00f0009514e9fc40fd8c498d1a": {"name": "DualGridSteelWindowFrame", "layer": "Turf", "width": 1, "height": 1},
     "dcc88642be56594528a53c74eb601601": {"name": "AtmosFilterR2", "layer": "PipeSurface", "width": 1, "height": 1},

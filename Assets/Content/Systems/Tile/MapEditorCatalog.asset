@@ -48,6 +48,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: AiCore
+    Mode: 0
+    Subcategory: 105
+    Heading: Science
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: AirAlarm
     Mode: 0
     Subcategory: 103

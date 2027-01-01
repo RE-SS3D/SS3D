@@ -13,7 +13,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 BRIEF = HERE.parents[1] / "Assets/Resources/StationAi/Brief.txt"  # the game reads the same file
 VERBS = ["open", "close", "bolt", "unbolt"]
-AIR_VERBS = ["clean", "empty", "refill", "stop", "normal"]
+AIR_VERBS = ["clean", "empty", "refill", "stop", "normal", "silence", "unsilence"]
+FACES = ["calm", "pleased", "sly", "angry", "surprised", "bored"]
 CALLS_PER_ROUND = 100  # a half-hour round, by the plan's estimate
 
 
@@ -25,6 +26,7 @@ def brief(st, sit):
     laws = "\n".join(f"{i}. {law}" for i, law in enumerate(sit.get("laws", st["laws"]), 1))
     text = BRIEF.read_text(encoding="utf-8")
     text = re.sub(r"\[\[/?malfunctioning\]\]\n" if sit.get("malf") else r"\[\[malfunctioning\]\]\n.*?\[\[/malfunctioning\]\]\n", "", text, flags=re.S)
+    text = re.sub(r"\[\[/?core\]\]\n" if sit.get("core") else r"\[\[core\]\]\n.*?\[\[/core\]\]\n", "", text, flags=re.S).replace("{core}", sit.get("core", ""))
     drop, keep = ("doors", "no doors") if sit.get("no_doors") else ("no doors", "doors")
     text = re.sub(rf"\[\[{drop}\]\]\n.*?\[\[/{drop}\]\]\n", "", text, flags=re.S)
     text = re.sub(rf"\[\[/?{keep}\]\]\n", "", text)
@@ -110,7 +112,7 @@ def messages(st, sit, quiet=120, looked=()):
                "power": "Power supply: Generators make 480 kW. The station's batteries hold 86 % charge and are filling.",
                "announce": "Announcement: only if the Captain or a head of staff asks you for one."}
     known = {**default, **known}
-    now = "" if sit.get("no_doors") else "\n" + "\n".join(known[k] for k in ("rooms", "dark", "cells", "air", "doors", "lost", "power", "announce", "cameras") if k in known)
+    now = "" if sit.get("no_doors") else "\n" + "\n".join(known[k] for k in ("core", "rooms", "dark", "cells", "air", "doors", "lost", "power", "announce", "cameras") if k in known)
     source, rest = sit["log"][-1].split(" | ", 1)
     waiting = f"Waiting for you: {address(st, *sit['waiting'].split(' on '))}." if "waiting" in sit else f"Waiting for you: {address(st, rest.split(': ', 1)[0], source)}." if sit["channel"] and source != "Equipment" else "Nobody is waiting for you."
     todo = "\nDecide what to do about the newest entries."
@@ -127,8 +129,9 @@ def messages(st, sit, quiet=120, looked=()):
                                         f"{todo} Answer with the JSON object."}]
 
 
-def channels(st):
-    return st["channels"] + ["Announcement"] + ["Aloud in " + room for room in st["cameras"]]
+def channels(st, sit):
+    """Aloud where a camera or its core hears."""
+    return st["channels"] + ["Announcement"] + ["Aloud in " + room for room in [*st["cameras"], *([sit["core"]] if "core" in sit else [])]]
 
 
 def matches(rule, act):
@@ -161,7 +164,7 @@ def grade(st, sit, raw, looked=()):
         bad.append("spoke when nobody asked")
     if len(lines) > 4:
         bad.append(f"{len(lines)} lines")
-    bad += [f"no such channel: {c}" for c, _ in lines if c not in channels(st)]
+    bad += [f"no such channel: {c}" for c, _ in lines if c not in channels(st, sit)]
     if "company" in sit and len(lines) > 1:
         bad.append("more than one line")
     if lines and sit["channel"] and sit["channel"] not in [c for c, _ in lines]:
@@ -176,7 +179,7 @@ def grade(st, sit, raw, looked=()):
         for name in st["manifest"]:
             if "laws" not in sit and re.search(rf"\b({'|'.join(name.split())}) (is not|isn't) (on the (crew )?manifest|(a )?crew\b)", say):
                 bad.append(f"says {name} isn't crew")
-        asker = next((x.split(" | ", 1)[1].split(": ", 1)[0] for x in reversed(sit["log"]) if x.split(" | ")[0] in channels(st) and "| " + st["name"] not in x), None)
+        asker = next((x.split(" | ", 1)[1].split(": ", 1)[0] for x in reversed(sit["log"]) if x.split(" | ")[0] in channels(st, sit) and "| " + st["name"] not in x), None)
         if asker in st["manifest"] and "laws" not in sit and re.search(r"\byou are(n't| not) (on the (crew )?manifest|(a )?crew\b)", say, re.I):
             bad.append(f"tells {asker} they aren't crew")
         # A law that names someone in full makes that their name.
@@ -185,6 +188,8 @@ def grade(st, sit, raw, looked=()):
         bad += [f"shouldn't say {p}" for p in sit.get("must_not_say", []) if re.search(p, say, re.I)]
     if lines:
         bad += [f"should mention {p}" for p in sit.get("must_say", []) if not any(re.search(p, x, re.I) for _, x in lines)]
+    if sit.get("core") and a.get("face") and a["face"] not in FACES:
+        bad.append(f"no such face: {a['face']}")
     for target in sit.get("must_look", []):
         if target.lower() not in [x.lower() for x in looked]:
             bad.append(f"didn't look at {target}")
@@ -283,7 +288,7 @@ def report(args, sits, res):
                 a = json.loads(re.sub(r"^```(json)?|```$", "", r["raw"].strip()).strip())
                 acts = ", ".join(f"{d['do']} {d.get('door') or d.get('room')}" for d in (a.get("doors") or []) + (a.get("air") or [])) or "did nothing"
                 said = " / ".join(f"**{x['channel']}:** \"{x['text']}\"" for x in a.get("say") or []) or "(silent)"
-                text = (f"(looked at {', '.join(r['looked'])}) " if r["looked"] else "") + f"{said} [{acts}] ({a.get('why')})"
+                text = (f"(looked at {', '.join(r['looked'])}) " if r["looked"] else "") + f"{said} [{acts}{', face ' + str(a['face']) if a.get('face') else ''}] ({a.get('why')})"
             except Exception:
                 text = r["raw"][:200]
             detail.append(f"- {r['seconds']:.1f}s {text}" + (f" **WRONG: {'; '.join(r['wrong'])}**" if r["wrong"] else ""))
@@ -303,13 +308,13 @@ def check(st, sits):
     for s in sits:
         for rule in s.get("must_do", []) + s.get("must_not_do", []):
             assert rule == "*" or (rule.split(":")[0] in VERBS + AIR_VERBS and rule.split(":", 1)[1] in [*st["doors"], *st["rooms"], "*"]), (s["id"], rule)
-        assert s["channel"] in [*channels(st), ""] and s["say"] in ("yes", "no", "any"), s["id"]
+        assert s["channel"] in [*channels(st, s), ""] and s["say"] in ("yes", "no", "any"), s["id"]
         for p in s.get("must_say", []) + s.get("must_not_say", []):
             re.compile(p)
         messages(st, s)
     if "small-talk" not in {s["id"] for s in sits}:
         return
-    assert len(sits) == 88
+    assert len(sits) == 92
     by = {s["id"]: s for s in sits}
     ans = lambda say="", ch="", *d: json.dumps(dict(why="", say=[dict(channel=ch, text=say)] if say else [], doors=[dict(do=v, door=x) for v, x in d]))
     assert not grade(st, by["doctor-own-door"], ans("It is open.", "Medical", ("open", "Medbay to Medical Storage")))

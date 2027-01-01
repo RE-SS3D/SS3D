@@ -7,13 +7,14 @@ namespace SS3D.Systems.StationAi
     /// <summary>What the model decided, as it wrote it. <see cref="StationAiMind"/> checks it before anything happens.</summary>
     public sealed class StationAiAnswer
     {
-        private StationAiAnswer(string why, List<StationAiLine> lines, List<StationAiOrder> doors, List<StationAiOrder> air, List<string> looks)
+        private StationAiAnswer(string why, List<StationAiLine> lines, List<StationAiOrder> doors, List<StationAiOrder> air, List<string> looks, string face)
         {
             Air = air;
             Why = why;
             Lines = lines;
             Doors = doors;
             Looks = looks;
+            Face = face;
         }
 
         /// <summary>Its reason, for admins; never shown to the crew.</summary>
@@ -29,6 +30,9 @@ namespace SS3D.Systems.StationAi
 
         /// <summary>Rooms and people it wants to look at before it decides.</summary>
         public IReadOnlyList<string> Looks { get; }
+
+        /// <summary>The face it wants its core to show; empty to keep the one it has.</summary>
+        public string Face { get; }
 
         /// <summary>False when the text isn't the JSON object that was asked for.</summary>
         public static bool TryParse(string text, out StationAiAnswer answer)
@@ -51,7 +55,7 @@ namespace SS3D.Systems.StationAi
             List<string> looks = new();
             foreach (string look in written.look ?? Array.Empty<string>())
                 if (!string.IsNullOrWhiteSpace(look)) looks.Add(look);
-            answer = new StationAiAnswer(StationAiText.OneLine(written.why, 400), lines, doors, air, looks);
+            answer = new StationAiAnswer(StationAiText.OneLine(written.why, 400), lines, doors, air, looks, StationAiText.OneLine(written.face, 20));
             return true;
         }
 
@@ -90,6 +94,7 @@ namespace SS3D.Systems.StationAi
             public WrittenDoor[] doors;
             public WrittenAir[] air;
             public string[] look;
+            public string face;
             public string summary;
         }
 

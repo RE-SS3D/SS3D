@@ -8,12 +8,14 @@ using SS3D.Core;
 using SS3D.Systems.Area;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Comms.Events;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Furniture.Security;
 using SS3D.Systems.Roles;
 using SS3D.Systems.StationAi;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
+using SS3D.UI.MachineInterface;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -130,6 +132,57 @@ namespace SS3D.Tests
             SubSystems.Get<CommsSubSystem>().SendDeviceSpeech(mouths, "Vesper", "Hello.", false);
             yield return WaitFor(() => pad.Figure.IsShown, "the figure shows with the line", 10f);
             yield return WaitFor(() => !pad.Figure.gameObject.activeSelf, "and goes with it", 20f);
+        }
+
+        // Guards: in its core's room the AI hears and answers without a camera; it can't work that room's doors or air; with the
+        // room's power cut the core runs on its battery, drags its voice and goes dark at empty, and comes back with the power;
+        // smashed it stays dark (ai-cyborgs.md §2, AiCore, StationAiSurvey, StationAiEyes) · Not cheaper because: needs a
+        // powered machine in a real room, a live body and the broadcast to its client
+        [UnityTest]
+        public IEnumerator TheCore_HearsAndSpeaks_UntilItsPowerIsGone()
+        {
+            ChangesRoom = true;
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            Vector3 feet = Body.transform.position;
+            AiCore core = null;
+            for (int i = 0; i < 25 && core == null; i++)
+            {
+                Vector3 spot = new(Mathf.Round(feet.x) + (i % 5) - 2, 0f, Mathf.Round(feet.z) + (i / 5) - 2);
+                if (Mathf.Abs(spot.x - feet.x) < 1f && Mathf.Abs(spot.z - feet.z) < 1f) continue;
+                PlaceResult placed = tiles.Construction.TryPlaceTile((TileObjectSo)tiles.GetAsset("AiCore"), spot, Direction.North, replaceExisting: false);
+                if (placed.Success) core = placed.Instance.GetComponent<AiCore>();
+            }
+
+            Assert.IsNotNull(core, "a core stands by the player");
+            yield return WaitFor(() => core.HasPower, "the core has power", 10f);
+            StationAiSurvey survey = new(SubSystems.Get<AreaSubSystem>(), SubSystems.Get<RoleSubSystem>(), "Vesper");
+            Assert.AreEqual(core, survey.Core);
+            string room = survey.RoomOf(core.Placed);
+            Assert.IsTrue(survey.Doors.Where(door => door.Room == room || door.Other == room).All(door => door.IsOffLimits), "its own room's doors");
+            Assert.IsTrue(survey.Air.Where(air => air.Room == room).All(air => air.IsOffLimits), "and air");
+            StationAiEyes eyes = new(survey, core);
+            var body = Body.GetComponent<SS3D.Systems.Entities.Entity>();
+            Assert.AreEqual(room, eyes.RoomHearing(body, SpeechMode.Speak));
+            Assert.AreEqual(core.Mouth, eyes.Mouths(room, new[] { body.Ckey }).Single().Point);
+            Assert.AreEqual(1f, core.VoiceTempo);
+
+            BasicPowerConsumer power = core.GetComponent<BasicPowerConsumer>();
+            Assert.IsTrue(SubSystems.Get<AreaSubSystem>().TryGetEffectiveApcForDevice(power, out IApcChannelSource source));
+            var apc = (ApcController)source;
+            apc.ServerSetChannel(ApcControlFlags.Equipment, ApcChannelSetting.Off);
+            yield return WaitFor(() => !core.HasPower, "the breaker cuts it off", 10f);
+            Assert.IsTrue(core.IsRunning, "it runs on its battery");
+            Assert.AreEqual(core.Mouth, eyes.Mouths(room, System.Array.Empty<string>()).Single().Point, "a warning unasked comes from it too");
+            core.ServerSetCharge(0.5f);
+            Assert.That(core.VoiceTempo, Is.EqualTo(0.8f).Within(0.02f), "and drags its voice");
+            core.ServerSetCharge(0.005f);
+            yield return WaitFor(() => !core.IsRunning, "its battery runs out", 5f);
+            Assert.IsNull(eyes.RoomHearing(body, SpeechMode.Speak));
+
+            apc.ServerSetChannel(ApcControlFlags.Equipment, ApcChannelSetting.Auto);
+            yield return WaitFor(() => core.IsRunning, "it comes back with the power", 10f);
+            core.GetComponent<BreakableDevice>().ServerForceBreak();
+            Assert.IsFalse(core.IsRunning, "smashed");
         }
 
         /// <summary>On a wall within the camera's range that faces the player's floor, in the player's room.</summary>
