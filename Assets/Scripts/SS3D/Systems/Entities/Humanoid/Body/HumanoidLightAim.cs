@@ -25,8 +25,8 @@ namespace SS3D.Systems.Entities.Humanoid
     /// <para>
     /// Presentation only, on every client, from the same look point the head and the light read. It runs after the animation
     /// (the Animator, the procedural body at 10, the hold poses at 15, the reach at 20, a dragging hand at 22, a drop's aim at
-    /// 25) and gives way to those, to a pointing hand (<see cref="HumanoidPointGesture"/>) and to an action that has the arms
-    /// (<see cref="IsBlocked"/>). It turns bones toward targets, not by amounts, so a bone nothing poses again settles on the
+    /// 25) and gives way to those, to a point or this arm holding something out (<see cref="HumanoidPointGesture.Takes"/>) and to
+    /// an action that has the arms (<see cref="IsBlocked"/>). It turns bones toward targets, not by amounts, so a bone nothing poses again settles on the
     /// aim and does not build up. <see cref="Hands"/> adds it.
     /// </para>
     /// </summary>
@@ -105,8 +105,8 @@ namespace SS3D.Systems.Entities.Humanoid
         public HandheldLightVisuals Target => _weight > 0f ? _target : null;
 
         /// <summary>
-        /// The arm cannot aim now: the body is down, or something else has it (a reach, a drop's aim, a drag, a pointing
-        /// hand, an action or a held loop of the procedural body).
+        /// The arm cannot aim now: the body is down, or something else has it (a reach, a drop's aim, a drag, a point, holding
+        /// something out, an action or a held loop of the procedural body).
         /// </summary>
         private bool IsBlocked(HandSide side)
         {
@@ -123,7 +123,7 @@ namespace SS3D.Systems.Entities.Humanoid
             return (_reach != null && _reach.IsReaching)
                 || (_drop != null && _drop.Weight > BlockedWeight)
                 || (_drag != null && _drag.Weight > BlockedWeight)
-                || (_point != null && _point.IsPointing && _point.Weight > BlockedWeight)
+                || (_point != null && _point.Takes(side) && _point.Weight > BlockedWeight)
                 || (_procedural != null && _procedural.ArmTaken(side == HandSide.Left) > BlockedWeight);
         }
 

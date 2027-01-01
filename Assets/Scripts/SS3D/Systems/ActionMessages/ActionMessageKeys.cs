@@ -3,6 +3,7 @@ using SS3D.Systems.Botany;
 using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Substances;
 
@@ -367,6 +368,8 @@ namespace SS3D.Systems.ActionMessages
             { PointAtNothing, "{0} is pointing over there." },
             { PointAtSelf, "{0} is pointing at themselves." },
             { Hug, "{0} gives {1} a hug." },
+            { OfferLines.Offers, "{0} offers {1} the {2}." },
+            { OfferLines.Takes, "{0} takes the {2} from {1}." },
             { PatHead, "{0} gives {1} a pat on the head." },
             { Shake, "{0} tries to get {1} back up." },
             { HelpedUp, "{0} helps {1} up." },
@@ -581,7 +584,8 @@ namespace SS3D.Systems.ActionMessages
                 or CuffInteraction.Trying or CuffInteraction.Done or UncuffInteraction.Trying or UncuffInteraction.Done
                 or GrabLines.Held or GrabLines.Tightening or GrabLines.Choked or GrabLines.Eased or GrabLines.Loosened
                 or LockerPutStart or LockerPut or LockerShoved
-                or GrabLines.Thrown or GrabLines.Crashed or GrabLines.Slammed;
+                or GrabLines.Thrown or GrabLines.Crashed or GrabLines.Slammed
+                or OfferLines.Offers or OfferLines.Takes;
 
         /// <summary>
         /// Lines the one they are about should not miss (action-messages.md §5): someone doing something hostile to them, or

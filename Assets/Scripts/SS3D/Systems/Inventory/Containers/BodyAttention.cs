@@ -104,7 +104,7 @@ namespace SS3D.Systems.Inventory.Containers
             return false;
         }
 
-        private static bool IsInHelp(Hands hands)
+        internal static bool IsInHelp(Hands hands)
         {
             IIntentProvider intent = hands.GetComponentInParent<IIntentProvider>();
             if (intent == null)
