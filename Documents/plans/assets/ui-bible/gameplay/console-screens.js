@@ -145,10 +145,141 @@ window.GpScreens = (() => {
     const APC_BOX = [-0.1628, 1.3655, 0.103, 1.5283];
     const APC_CORNERS = [[-0.146, 1.5283], [0.089, 1.5283], [0.102, 1.515], [0.102, 1.379], [0.089, 1.3655], [-0.146, 1.3655], [-0.159, 1.379], [-0.159, 1.515]];
 
+    // The biogenerator: produce drops in, the vat bubbles, and drops of fertiliser fill a bottle.
+    function biogenerator(ctx, f, live) {
+        const panel = (colour, ...at) => { ctx.fillStyle = live ? '#000' : colour; ctx.fillRect(...at); };
+        const dot = (x, y, r, colour) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
+        panel('#1d5a6b', -640, -500, 1920, 1500);
+        panel('#164554', -640, 430, 1920, 1000);
+        word(ctx, [6, 1, 3], 48, 40, 9, '#e6fff4');
+        word(ctx, [7, 0], 452, 40, 9, '#e6fff4');
+
+        // A leaf or a fruit falls into the vat every half loop.
+        const fall = f % 8;
+        if (fall < 4) {
+            if (f < 8) { dot(168, 108 + fall * 34, 20, '#ff7a4d'); ctx.fillStyle = '#7ce05a'; ctx.fillRect(164, 78 + fall * 34, 8, 14); }
+            else shape(ctx, '#7ce05a', [[168, 78 + fall * 34], [192, 108 + fall * 34], [168, 138 + fall * 34], [144, 108 + fall * 34]]);
+        }
+
+        // The vat: what is in it rises a little as each piece lands, and bubbles.
+        panel('#0c2f3a', 64, 222, 208, 190);
+        const top = 292 - (fall >= 4 ? 14 : 0) + (f % 2) * 4;
+        ctx.fillStyle = '#58c451';
+        ctx.fillRect(74, top, 188, 402 - top);
+        for (let i = 0; i < 5; i++) dot(98 + ((i * 67) % 150), 388 - ((f * 12 + i * 41) % 84), 5 + (i % 3) * 3, '#c9ff8f');
+        panel('#7fa9b3', 54, 212, 228, 14);
+
+        // The pipe across, with what runs through it.
+        panel('#7fa9b3', 282, 336, 122, 28);
+        for (let i = 0; i < 4; i++) { ctx.fillStyle = (i + f) % 4 < 2 ? '#c9ff8f' : '#58c451'; ctx.fillRect(284 + i * 30, 343, 30, 14); }
+        panel('#7fa9b3', 404, 200, 28, 164);
+        panel('#7fa9b3', 404, 186, 108, 28);
+
+        // The drop, and the bottle it fills over the loop.
+        const drop = f % 4;
+        dot(498, 226 + drop * 16, 9, '#ffe14d');
+        panel('#0c2f3a', 448, 286, 100, 126);
+        panel('#0c2f3a', 474, 262, 48, 26);
+        const full = 12 + (f >> 2) * 26;
+        ctx.fillStyle = '#ffe14d';
+        ctx.fillRect(456, 404 - full, 84, full);
+        ctx.fillStyle = '#e6fff4';
+        for (let i = 0; i < 4; i++) ctx.fillRect(520, 320 + i * 22, 20, 5);
+    }
+
+    // Its narrow screen: how much biomass it has, and three lamps.
+    function biomass(ctx, f, live) {
+        const panel = (colour, ...at) => { ctx.fillStyle = live ? '#000' : colour; ctx.fillRect(...at); };
+        panel('#1d5a6b', -400, -640, 1200, 1920);
+        word(ctx, [2, 6, 4], 74, 44, 17, '#e6fff4');
+        panel('#0c2f3a', 74, 166, 160, 330);
+        const lit = [3, 3, 4, 4, 5, 5, 6, 5][f % 8];
+        for (let i = 0; i < 7; i++) {
+            ctx.fillStyle = i < lit ? (i > 4 ? '#ffe14d' : '#7ce05a') : live ? '#000' : '#164554';
+            ctx.fillRect(86, 450 - i * 45, 136, 34);
+        }
+        for (let i = 0; i < 3; i++) {
+            const on = (f >> 1) % 4 === i;
+            ctx.fillStyle = on ? ['#ff7a4d', '#ffe14d', '#7ce05a'][i] : live ? '#000' : '#164554';
+            ctx.fillRect(268, 176 + i * 110, 64, 88);
+        }
+        for (let i = 0; i < 5; i++) if (i <= f % 8) { ctx.fillStyle = '#e6fff4'; ctx.fillRect(74 + i * 54, 540, 40, 24); }
+    }
+
+    // The seed extractor's: an ear of wheat drops into the hopper, its seeds fall out below and a packet fills with them.
+    const EAR = [[0, -44], [-15, -26], [15, -26], [-17, -6], [17, -6], [-15, 14], [15, 14]];
+    function seeds(ctx, f, live) {
+        const panel = (colour, ...at) => { ctx.fillStyle = live ? '#000' : colour; ctx.fillRect(...at); };
+        const grain = (x, y, w, h, colour) => {
+            ctx.fillStyle = colour;
+            ctx.beginPath();
+            ctx.ellipse(x, y, w, h, 0, 0, Math.PI * 2);
+            ctx.fill();
+        };
+        ctx.translate(0, 28);
+        panel('#58c451', -640, -500, 1920, 1500);
+        panel('#2f8f3a', 384, -500, 1280, 1500);
+        panel('#1f6b2b', 376, -500, 16, 1500);
+        word(ctx, [2, 5, 0, 7], 48, 48, 8, '#f0ffe6');
+
+        // The hopper: the ear falls in during the first half of the loop.
+        panel('#0f3d1a', 48, 108, 284, 278);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(48, 108, 284, 132);
+        ctx.clip();
+        if (f < 8) {
+            ctx.translate(190, 124 + f * 20);
+            ctx.fillStyle = '#d99a2b';
+            ctx.fillRect(-4, -20, 8, 84);
+            EAR.forEach(([x, y]) => grain(x, y, 11, 16, '#ffd75a'));
+        }
+        ctx.restore();
+        shape(ctx, live ? '#000' : '#8fa398', [[86, 206], [294, 206], [226, 276], [154, 276]]);
+        shape(ctx, live ? '#000' : '#5c7065', [[154, 276], [226, 276], [226, 296], [154, 296]]);
+        // Its lamp is on while it works.
+        ctx.fillStyle = f >= 6 && f < 14 && f % 2 === 0 ? '#ffe96b' : live ? '#000' : '#4b5c52';
+        ctx.fillRect(178, 228, 24, 18);
+
+        // The seeds, one after another.
+        for (let i = 0; i < 4; i++) {
+            const at = f - 7 - i * 2;
+            if (at >= 0 && at < 3) grain(172 + (i % 3) * 18, 312 + at * 26, 8, 11, '#ffd75a');
+        }
+
+        // The packets: three put by, and the one being filled.
+        word(ctx, [6, 3, 1], 424, 48, 8, '#f0ffe6');
+        for (let i = 0; i < 4; i++) {
+            const x = 418 + (i % 2) * 92;
+            const y = 112 + (i >> 1) * 142;
+            const filling = i === 3;
+            if (filling && f < 2) { panel('#1f6b2b', x, y, 76, 124); continue; }
+            ctx.fillStyle = '#fff3cf';
+            ctx.fillRect(x, y, 76, 124);
+            ctx.fillStyle = '#d8433c';
+            ctx.fillRect(x, y, 76, 24);
+            const full = filling ? Math.max(0, Math.min(4, (f - 7) >> 1)) : 4;
+            for (let n = 0; n < full; n++) grain(x + 24 + (n % 2) * 28, y + 98 - (n >> 1) * 34, 9, 13, '#c98718');
+        }
+
+        // How far the loop is, and a lamp that blinks each half second.
+        for (let i = 0; i < 4; i++) {
+            if (i > f >> 2) panel('#2f8f3a', 48 + i * 73, 412, 56, 18);
+            else { ctx.fillStyle = '#ffe14d'; ctx.fillRect(48 + i * 73, 412, 56, 18); }
+        }
+        if (f % 8 < 4) { ctx.fillStyle = '#ff6a5e'; ctx.fillRect(418, 412, 40, 18); } else panel('#8f3a43', 418, 412, 40, 18);
+        panel('#1f6b2b', 476, 412, 110, 18);
+    }
+
     const SCREENS = {
         // The monitor's corners on the picture of the computer, px: front-on, 600 px to the metre (504 × 864).
         'escape-shuttle': { draw: shuttle, frames: 16, fps: 8, canvas: [640, 520], cell: 256, title: 'On the computer', scale: 600, origin: [-0.42, 1.42], picture: 'renders/gameplay/shuttle-computer.png', size: [504, 864], box: [-0.2565, 0.9113, 0.2565, 1.3246],
             corners: [[-0.195, 1.3246], [0.195, 1.3246], [0.238, 1.308], [0.2565, 1.267], [0.2565, 0.969], [0.238, 0.928], [0.195, 0.9113], [-0.195, 0.9113], [-0.238, 0.928], [-0.2565, 0.969], [-0.2565, 1.267], [-0.238, 1.308]] },
+        // No page of its own yet: save its sheet with GpScreens.sheet('seed-extractor').
+        'seed-extractor': { draw: seeds, frames: 16, fps: 8, canvas: [640, 500], cell: 256, title: 'On the seed extractor' },
+        // Two screens side by side on one machine, each with its sheet.
+        'biogenerator': { draw: biogenerator, frames: 16, fps: 8, canvas: [600, 500], cell: 256, title: 'On the biogenerator' },
+        'biogenerator-biomass': { draw: biomass, frames: 16, fps: 8, canvas: [400, 640], cell: 256, title: 'On the biogenerator: the narrow one' },
         'apc-full': apcLoop('full', 'On the wall: the cell is full'),
         'apc-charging': apcLoop('charging', 'On the wall: the cell is charging'),
         'apc-idle': apcLoop('idle', 'On the wall: the cell isn’t charging'),

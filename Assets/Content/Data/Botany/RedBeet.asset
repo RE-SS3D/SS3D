@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e83b77c9362559e8e9533c791ee9272c, type: 3}
+  m_Name: RedBeet
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Botany.PlantSpecies
+  _displayName: Red beet
+  _potency: 10
+  _yield: 5
+  _maturation: 6
+  _production: 6
+  _lifespan: 60
+  _endurance: 50
+  _instability: 15
+  _weedRate: 1
+  _weedChance: 5
+  _traits: 131136
+  _reagents:
+  - ReagentId: vitamin
+    Rate: 0.05
+  - ReagentId: nutriment
+    Rate: 0.05
+  _graftGene: 64
+  _mutations: []
+  _wild: 0
+  _stages:
+  - Mesh: {fileID: -6873894830134587036, guid: 7052135eb3ff88a1889ddd04e3591ee4, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: 4857351115422427759, guid: 7052135eb3ff88a1889ddd04e3591ee4, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: -5579381384897148122, guid: 7052135eb3ff88a1889ddd04e3591ee4, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: -7948223732719067589, guid: 7052135eb3ff88a1889ddd04e3591ee4, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _ripe:
+    Mesh: {fileID: -368187117863569424, guid: 7052135eb3ff88a1889ddd04e3591ee4, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _dead:
+    Mesh: {fileID: 2081595597288790563, guid: 7052135eb3ff88a1889ddd04e3591ee4, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _produce: {fileID: 11400000, guid: 56f214b681f0fa7c5b1c63068e4c4c52, type: 2}
+  _seeds: {fileID: 11400000, guid: 43d6933d30e27d51d88878d5fc0248d2, type: 2}

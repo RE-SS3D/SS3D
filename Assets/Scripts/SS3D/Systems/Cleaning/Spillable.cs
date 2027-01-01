@@ -192,7 +192,7 @@ namespace SS3D.Systems.Cleaning
 
         private void OnCollisionEnter(Collision collision) => Knock(collision.relativeVelocity.magnitude);
 
-        void IThrownHitHandler.ServerOnHitBody(float speed) => Knock(speed);
+        void IThrownHitHandler.ServerOnHitBody(GameObject body, float speed) => Knock(speed);
 
         // Something hit it, or it hit someone, at this speed (m/s).
         private void Knock(float impact)

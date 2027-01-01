@@ -64,9 +64,10 @@ namespace SS3D.Tests.EditMode.Matter
             var byId = new Dictionary<string, ReagentDefinition>();
             foreach (ReagentDefinition reagent in _registry.Definitions)
             {
-                // The bar's drinks are checked by DrinkContentTests, the chemist's reagents by MedicineContentTests.
+                // The bar's drinks are checked by DrinkContentTests, the chemist's reagents by MedicineContentTests, the crops' by BotanyContentTests.
                 if (System.Array.Exists(Reagents, r => r.Id == reagent.Id) || (reagent.Category != ReagentCategory.Drink
-                    && !System.Array.Exists(SS3D.Systems.Substances.Editor.MedicineSeeds.Chemicals, c => c.Id == reagent.Id)))
+                    && !System.Array.Exists(SS3D.Systems.Substances.Editor.MedicineSeeds.Chemicals, c => c.Id == reagent.Id)
+                    && !System.Array.Exists(SS3D.Systems.Substances.Editor.BotanySeeds.Chemicals, c => c.Id == reagent.Id)))
                 {
                     byId[reagent.Id] = reagent;
                 }

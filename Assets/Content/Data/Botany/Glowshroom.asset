@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e83b77c9362559e8e9533c791ee9272c, type: 3}
+  m_Name: Glowshroom
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Botany.PlantSpecies
+  _displayName: Glowshroom
+  _potency: 30
+  _yield: 3
+  _maturation: 15
+  _production: 1
+  _lifespan: 100
+  _endurance: 30
+  _instability: 20
+  _weedRate: 1
+  _weedChance: 5
+  _traits: 32772
+  _reagents:
+  - ReagentId: radium
+    Rate: 0.1
+  - ReagentId: phosphorus
+    Rate: 0.1
+  - ReagentId: nutriment
+    Rate: 0.04
+  _graftGene: 4
+  _mutations:
+  - {fileID: 11400000, guid: def712850c50d33e9902e6c29c04b8fc, type: 2}
+  - {fileID: 11400000, guid: a73ac0edbdd4562c084bca0fbfd6c7f5, type: 2}
+  _wild: 0
+  _stages:
+  - Mesh: {fileID: 7730315304309413776, guid: 0b570418e320a994382037d5b7185c94, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  - Mesh: {fileID: -8924052019099042856, guid: 0b570418e320a994382037d5b7185c94, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  - Mesh: {fileID: -761701284180447621, guid: 0b570418e320a994382037d5b7185c94, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  - Mesh: {fileID: -6334310198090377789, guid: 0b570418e320a994382037d5b7185c94, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  _ripe:
+    Mesh: {fileID: -8552911151799456707, guid: 0b570418e320a994382037d5b7185c94, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
+  _dead:
+    Mesh: {fileID: -7572216129421049200, guid: 0b570418e320a994382037d5b7185c94, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _produce: {fileID: 11400000, guid: c8ccd42ae3a371eb2ba101a2788d759b, type: 2}
+  _seeds: {fileID: 11400000, guid: fcfa5b825ab5ac674b0e582caadeb58b, type: 2}

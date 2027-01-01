@@ -209,6 +209,7 @@ namespace SS3D.Systems.IdAccess
                 "Doctor" => Department.Medical,
                 "Chemist" => Department.Medical,
                 "Bartender" => Department.Service,
+                "Botanist" => Department.Service,
                 "Janitor" => Department.Service,
                 "Captain" => Department.Command,
                 "Head of Personnel" => Department.Command,

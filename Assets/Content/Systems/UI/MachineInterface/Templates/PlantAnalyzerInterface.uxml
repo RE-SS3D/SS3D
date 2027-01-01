@@ -1,0 +1,92 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ui-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tones.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceIdentityBlock.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/GlanceableStatusChip.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/PanelSection.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/ReagentDispenserInterface.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/BotanyInterface.uss" />
+
+    <ss3d:DiegeticDeviceShell name="device-shell"
+        class="device-cat--trade dispenser-interface dispenser-interface--drinks botany-interface plant-analyzer-interface"
+        model-label="PA-1 · plant analyzer"
+        power-ok="true">
+        <ui:VisualElement class="dispenser-titlerow">
+            <ss3d:DeviceIdentityBlock name="identity" title="Plant Analyzer" subtitle="Plant Analyzer" />
+            <ss3d:GlanceableStatusChip name="status-chip" />
+        </ui:VisualElement>
+
+        <ui:VisualElement class="dispenser-columns">
+            <ui:VisualElement class="dispenser-main">
+                <ui:VisualElement class="panel-section" name="numbers-section">
+                    <ui:VisualElement class="panel-section__clip">
+                        <ui:VisualElement class="panel-section__header">
+                            <ui:VisualElement class="dispenser-icon dispenser-icon--list" />
+                            <ui:Label class="panel-section__header-title" text="Plant" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="panel-section__content">
+                            <ui:VisualElement name="number-rows" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="panel-section" name="genes-section">
+                    <ui:VisualElement class="panel-section__clip">
+                        <ui:VisualElement class="panel-section__header">
+                            <ui:VisualElement class="dispenser-icon botany-icon--genes" />
+                            <ui:Label class="panel-section__header-title" text="Genes" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="panel-section__content">
+                            <ui:VisualElement name="gene-rows" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="panel-section" name="mutations-section">
+                    <ui:VisualElement class="panel-section__clip">
+                        <ui:VisualElement class="panel-section__header">
+                            <ui:VisualElement class="dispenser-icon botany-icon--plant" />
+                            <ui:Label class="panel-section__header-title" text="Can turn into" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="panel-section__content">
+                            <ui:VisualElement name="mutation-rows" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="dispenser-side">
+                <ui:VisualElement class="panel-section" name="tray-section">
+                    <ui:VisualElement class="panel-section__clip">
+                        <ui:VisualElement class="panel-section__header">
+                            <ui:VisualElement class="dispenser-icon botany-icon--plant" />
+                            <ui:Label class="panel-section__header-title" text="Tray" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="panel-section__content">
+                            <ui:VisualElement name="tray-rows" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="panel-section" name="reagents-section">
+                    <ui:VisualElement class="panel-section__clip">
+                        <ui:VisualElement class="panel-section__header">
+                            <ui:VisualElement class="dispenser-icon dispenser-icon--beaker" />
+                            <ui:Label class="panel-section__header-title" text="In its produce" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="panel-section__content">
+                            <ui:VisualElement name="reagent-rows" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ss3d:DiegeticDeviceShell>
+</ui:UXML>

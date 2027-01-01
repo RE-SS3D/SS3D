@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
@@ -87,10 +88,10 @@ namespace SS3D.Tests.EditMode.Matter
                 Assert.That(traits.DrySeconds, Is.EqualTo(seconds), id);
             }
 
-            // The bar's drinks and the Chemist's chemicals are untuned, all alike: they dry up as water does.
+            // The bar's drinks, the Chemist's chemicals and botany's are untuned, all alike: they dry up as water does.
             foreach (ReagentDefinition reagent in _registry.Definitions)
             {
-                bool chemical = System.Array.Exists(MedicineSeeds.Chemicals, c => c.Id == reagent.Id) && _kinds.TryGetKind(reagent.Id, out _);
+                bool chemical = MedicineSeeds.Chemicals.Concat(BotanySeeds.Chemicals).Any(c => c.Id == reagent.Id) && _kinds.TryGetKind(reagent.Id, out _);
                 if ((reagent.Category == ReagentCategory.Drink || chemical) && !listed.Contains(reagent.Id))
                 {
                     Assert.That(reagent.Floor.Drying, Is.EqualTo(FloorLiquidDrying.DriesUp), reagent.Id);

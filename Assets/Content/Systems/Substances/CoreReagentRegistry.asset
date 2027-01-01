@@ -192,6 +192,20 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4bda77d030a835a58a23092880047043, type: 2}
   - {fileID: 11400000, guid: 4e1e9706696f499498f0c03281df6a38, type: 2}
   - {fileID: 11400000, guid: 1f948786b26344c694e9fd1689ca6669, type: 2}
+  - {fileID: 11400000, guid: 9a594c9c4601c641db9be6debc49f88f, type: 2}
+  - {fileID: 11400000, guid: 268f21a5aef9ac65c860101bf5ca2953, type: 2}
+  - {fileID: 11400000, guid: a83a53f37d688d5e8bf5f15f1d3fc25c, type: 2}
+  - {fileID: 11400000, guid: 647c644de1fedc9229e98a547fd18fa3, type: 2}
+  - {fileID: 11400000, guid: 58b1493e204ec928983792f83c6f24c7, type: 2}
+  - {fileID: 11400000, guid: 2e6e29ac0a133c967bb8750ccf49172b, type: 2}
+  - {fileID: 11400000, guid: 36f040ee4c67a7759be7ce1f46ee0f60, type: 2}
+  - {fileID: 11400000, guid: 836126d1dcf486703827e9b2e6482ce1, type: 2}
+  - {fileID: 11400000, guid: babe3b3b5a78808f7a19d7dbf9b109c3, type: 2}
+  - {fileID: 11400000, guid: 3cb2c25336c860210b3cdf04f610f867, type: 2}
+  - {fileID: 11400000, guid: 87dfef22af148520ab93a45978645d7f, type: 2}
+  - {fileID: 11400000, guid: 31cd0c4dbb8654425a5fb5386c00ef5b, type: 2}
+  - {fileID: 11400000, guid: 8721de6a24c62023cbdf807983f79a0c, type: 2}
+  - {fileID: 11400000, guid: d5f57a7e05b69825db93e9778e82e2b5, type: 2}
   _recipes:
   - {fileID: 11400000, guid: 4c87f851692e4b1d895af4e855164690, type: 2}
   - {fileID: 11400000, guid: 25c08252d52442beafe3c922a0732301, type: 2}
@@ -279,6 +293,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 74463d2fc018c287d99049a21ea97e0c, type: 2}
   - {fileID: 11400000, guid: 63b6f2f8fe94d02feabf6bf5065f52c5, type: 2}
   - {fileID: 11400000, guid: 3117fc0c330684790bd7de49373e5c5a, type: 2}
+  - {fileID: 11400000, guid: ea20a065938e4a994b356e1eb34fd283, type: 2}
   _incompatiblePairs:
   - ReagentIdA: volatile_x
     ReagentIdB: volatile_y

@@ -183,7 +183,8 @@ namespace SS3D.Systems.Inventory.Items
     /// </summary>
     public interface IThrownHitHandler
     {
+        /// <param name="body">The person or creature it hit: the object at the root of their body.</param>
         /// <param name="speed">How fast it was going, m/s.</param>
-        void ServerOnHitBody(float speed);
+        void ServerOnHitBody(GameObject body, float speed);
     }
 }

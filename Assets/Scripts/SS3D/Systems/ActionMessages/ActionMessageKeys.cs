@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Systems.Botany;
 using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Restraints;
@@ -483,6 +484,24 @@ namespace SS3D.Systems.ActionMessages
             { UncuffInteraction.Done, "{0} takes the handcuffs off {1}." },
             { StruggleInteraction.Trying, "{0} attempts to remove the handcuffs!" },
             { StruggleInteraction.Done, "{0} manages to remove the handcuffs!" },
+            // Hydroponics (botany.md §3).
+            { BotanyLines.Planted, "{0} plants seeds in the {1}." },
+            { BotanyLines.Harvested, "{0} harvests from the {1}." },
+            { BotanyLines.HarvestedNothing, "You fail to harvest anything useful." },
+            { BotanyLines.ClearedDead, "{0} removes the dead plant from the {1}." },
+            { BotanyLines.Weeded, "{0} uproots the weeds in the {1}." },
+            { BotanyLines.DugOut, "{0} digs out the {1}'s plant." },
+            { BotanyLines.Composted, "{0} composts produce in the {1}." },
+            { BotanyLines.TrayFull, "There's no room for that in the {2}." },
+            { BotanyLines.GraftCut, "{0} cuts a graft from the plant in the {1}." },
+            { BotanyLines.GraftJoined, "{0} grafts a cutting onto the plant in the {1}." },
+            { BotanyLines.GeneCut, "{0} trims a gene from the plant in the {1}." },
+            { BotanyLines.SeedsMade, "{0} feeds produce into the {1}, which keeps its seeds." },
+            { BotanyLines.SeedsStored, "{0} puts seeds in the {1}." },
+            { BotanyLines.BagEmptied, "{0} empties a bag into the {1}." },
+            { BotanyLines.BagNothing, "There's nothing in the bag for the {2}." },
+            { BotanyLines.HopperFull, "The {2} is full." },
+            { BotanyLines.Loaded, "{0} puts produce in the {1}." },
             // The hold (main-hud.md §7, /tg/ living_defense.dm and living.dm).
             { GrabLines.Held, "{0} grabs hold of {1}!" },
             { GrabLines.Tightening, "{0} starts to tighten their grip on {1}!" },
@@ -559,7 +578,7 @@ namespace SS3D.Systems.ActionMessages
         public static bool IsRefusal(string key) =>
             key is PourLines.IsFull or PourLines.IsEmpty or PourLines.IsSealed or PourLines.IsFrozen or PourLines.StomachFull
                 or PillLines.StomachFull or PillLines.NoRoom or InjectInteraction.BloodFull or TooFull
-                or SmokingLines.PackEmpty or OtherHandBusy;
+                or SmokingLines.PackEmpty or OtherHandBusy or BotanyLines.TrayFull or BotanyLines.HopperFull;
 
         public static string EnglishFor(string key) => key != null && English.TryGetValue(key, out string text) ? text : null;
 
