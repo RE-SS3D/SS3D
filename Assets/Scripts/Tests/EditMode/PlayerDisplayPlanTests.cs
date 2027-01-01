@@ -21,13 +21,13 @@ namespace EditorTests
         {
             PlayerDisplaySettings display = new();
 
-            PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.Low);
+            PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.Low, weakCard: false);
 
             Assert.That(display.Quality, Is.EqualTo(PlayerQualityTier.Low));
             Assert.That((display.RenderScale, display.Upscaler, display.AntiAliasing),
                 Is.EqualTo((0.67f, PlayerUpscaler.Fsr1, PlayerAntiAliasing.Fxaa)));
 
-            PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.High);
+            PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.High, weakCard: false);
 
             PlayerDisplaySettings firstLaunch = new();
             Assert.That((display.RenderScale, display.Upscaler, display.AntiAliasing),
@@ -53,7 +53,7 @@ namespace EditorTests
             PlayerDisplaySettings display = PlayerDisplayPlan.FirstLaunch(gpu, vramMb);
 
             Assert.That(display.Quality, Is.EqualTo(tier));
-            Assert.That(display.RenderScale, Is.EqualTo(PlayerDisplayPlan.DefaultsFor(tier).RenderScale));
+            Assert.That(display.RenderScale, Is.EqualTo(PlayerDisplayPlan.DefaultsFor(tier, weakCard: false).RenderScale));
         }
 
         [Test]
@@ -61,7 +61,7 @@ namespace EditorTests
         {
             PlayerDisplaySettings display = new() { RenderScale = 0.5f, AntiAliasing = PlayerAntiAliasing.Off };
 
-            PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.Low);
+            PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.Low, weakCard: false);
 
             Assert.That((display.RenderScale, display.Upscaler, display.AntiAliasing),
                 Is.EqualTo((0.5f, PlayerUpscaler.Fsr1, PlayerAntiAliasing.Off)));
@@ -70,7 +70,45 @@ namespace EditorTests
         [Test]
         public void EveryTiersRenderScaleIsOneTheSettingsOffer([Values] PlayerQualityTier tier)
         {
-            Assert.That(PlayerDisplaySettings.RenderScales, Does.Contain(PlayerDisplayPlan.DefaultsFor(tier).RenderScale));
+            Assert.That(PlayerDisplaySettings.RenderScales, Does.Contain(PlayerDisplayPlan.DefaultsFor(tier, weakCard: false).RenderScale));
+        }
+
+        [Test]
+        public void AWeakCardUpscalesWithFsr1OnEveryTier([Values] PlayerQualityTier tier)
+        {
+            Assert.That(PlayerDisplayPlan.DefaultsFor(tier, weakCard: true).Upscaler, Is.EqualTo(PlayerUpscaler.Fsr1));
+        }
+
+        [TestCase(true, PlayerUpscaler.Fsr1)]
+        [TestCase(false, PlayerUpscaler.Stp)]
+        public void LoweringTheScaleReplacesAnUnusedStpOnlyOnAWeakCard(bool weakCard, PlayerUpscaler upscaler)
+        {
+            PlayerDisplaySettings display = new() { RenderScale = 1f, Upscaler = PlayerUpscaler.Stp };
+
+            PlayerDisplayPlan.ChangeRenderScale(display, 0.77f, weakCard);
+
+            Assert.That((display.RenderScale, display.Upscaler), Is.EqualTo((0.77f, upscaler)));
+        }
+
+        [Test]
+        public void StpPickedBelowFullScaleStaysOnAWeakCard()
+        {
+            PlayerDisplaySettings display = new() { RenderScale = 0.77f, Upscaler = PlayerUpscaler.Stp };
+
+            PlayerDisplayPlan.ChangeRenderScale(display, 0.67f, weakCard: true);
+            PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.Medium, weakCard: true);
+
+            Assert.That(display.Upscaler, Is.EqualTo(PlayerUpscaler.Stp));
+        }
+
+        [Test]
+        public void PickingLowOnAWeakCardTakesFsr1FromSettingsSavedWithStp()
+        {
+            PlayerDisplaySettings display = new() { Upscaler = PlayerUpscaler.Stp };
+
+            PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.Low, weakCard: true);
+
+            Assert.That((display.RenderScale, display.Upscaler), Is.EqualTo((0.67f, PlayerUpscaler.Fsr1)));
         }
 
         [Test]

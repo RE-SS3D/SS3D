@@ -229,9 +229,13 @@ namespace SS3D.Systems.Settings
 
         public void SetFrameCap(int cap) => ChangeQuality(d => d.FrameCap = cap);
 
-        public void SetQuality(PlayerQualityTier tier) => ChangeQuality(d => PlayerDisplayPlan.ChangeTier(d, tier));
+        public void SetQuality(PlayerQualityTier tier) => ChangeQuality(d => PlayerDisplayPlan.ChangeTier(d, tier, PlayerDisplayApplier.IsWeakCard));
 
-        public void SetRenderScale(float scale) => ChangeQuality(d => d.RenderScale = scale);
+        public void SetRenderScale(float scale) => ChangeQuality(d =>
+            PlayerDisplayPlan.ChangeRenderScale(d, scale, PlayerDisplayApplier.IsWeakCard));
+
+        /// <summary>What the rows beside the quality preset start at, on this computer and the current tier.</summary>
+        public TierDefaults TierDefaults => PlayerDisplayPlan.DefaultsFor(Settings.Display.Quality, PlayerDisplayApplier.IsWeakCard);
 
         public void SetUpscaler(PlayerUpscaler upscaler) => ChangeQuality(d => d.Upscaler = upscaler);
 

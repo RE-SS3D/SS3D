@@ -24,7 +24,7 @@ The renderer is Forward+, so on every tier each pixel is lit by every fixture in
 | Tier | AO | Fixture shadows (atlas, per light, filter) | AO cost at 2160p |
 |---|---|---|---|
 | Low | off: binds white | off (pipeline) | 0 |
-| Medium | half resolution, 12 samples, 8 px blur | off (pipeline); atlas kept at 2048, 256 px, soft Low | 0.46 ms |
+| Medium | off since 2027-01-01 ([why](#integrated-graphics-2027-01-01)); was 12 samples, 0.46 ms | off (pipeline); atlas kept at 2048, 256 px, soft Low | 0 |
 | High | half resolution, 12 samples, 8 px blur (16 until 2026-12-25) | off (pipeline); atlas kept at 4096, 512 px, soft High | 0.50 ms |
 | Ultra | half resolution, 16 samples, 8 px blur (full until 2026-12-25) | off (pipeline); atlas kept at 4096, 512 px, soft High | 0.45 ms |
 
@@ -50,6 +50,24 @@ quality, so each URP asset decides both: `AdditionalLightsShadowResolutionTierMe
 slices at that tier's size, so the 23–26 shadowed fixtures in view on classic-ministation keep their resolution.
 Before 2026-11-18, High's 2048 atlas held only 16 slices at 512 px, so URP halved every fixture shadow to 256 px
 whenever more than 16 were in view (logged as "Reduced additional punctual light shadows resolution by 2").
+
+### Integrated graphics (2027-01-01)
+
+On integrated graphics AO and upscaling are a large part of the frame. Whole-frame GPU ms, Intel N100, Linux Vulkan release
+build, 1080p, Firststation arrivals hallway, standing still; repeat runs agree within 0.5 ms:
+
+| Setting | GPU ms |
+|---|---|
+| Ultra / High, 100 % | 58.6 / 57.5 |
+| Medium, 100 %: with AO (until 2027-01-01) / without | 57.5 / 45.2 |
+| Low, at 100 % / with its own defaults (67 %, FSR 1, FXAA) | 44 / 30.7 |
+| High at 77 %: STP / FSR 1 | 55.8 / 46.5 |
+| High at 67 %: STP / FSR 1 / Bilinear | 47.6 / 38.7 / 30.7 |
+
+- **Medium runs no AO.** With it, Medium cost the same as High.
+- **A card that starts on Low upscales with FSR 1 by default** (`PlayerDisplayPlan.DefaultsFor`): STP at 77 % gave back
+  almost all it saved. STP saved at 100 %, where it never ran, becomes FSR 1 once the scale or tier changes.
+- Setting a tier without `PlayerDisplayApplier.ApplyQuality` leaves the URP asset's own STP on at 100 %, about 22 ms here.
 
 ### Noise tile and blur (2026-12-23)
 
