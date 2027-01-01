@@ -17,6 +17,9 @@ namespace SS3D.Systems.StationAi
         private const string CamerasPart = "cameras";
         private const string NoCamerasPart = "no cameras";
 
+        /// <summary>For an AI with a secret goal of its own (<see cref="StationAiMalfunction"/>).</summary>
+        private const string MalfunctioningPart = "malfunctioning";
+
         private readonly string _template;
 
         /// <param name="rooms">The rooms it knows of.</param>
@@ -37,7 +40,7 @@ namespace SS3D.Systems.StationAi
         }
 
         public string Write(StationAiCharacter character, IReadOnlyList<string> laws, IReadOnlyList<string> channels,
-            IReadOnlyList<StationAiCrewMember> crew)
+            IReadOnlyList<StationAiCrewMember> crew, bool isMalfunctioning = false)
         {
             StringBuilder lawText = new();
             for (int i = 0; i < laws.Count; i++) lawText.Append(i == 0 ? "" : "\n").Append(i + 1).Append(". ").Append(laws[i]);
@@ -46,7 +49,7 @@ namespace SS3D.Systems.StationAi
                 crewText.Append(crewText.Length == 0 ? "" : "\n").Append("- ").Append(member.Name).Append(", ").Append(member.Job);
 
             // Names come last: one that spells a placeholder is then never filled in.
-            return _template
+            return Part(_template, MalfunctioningPart, isMalfunctioning)
                 .Replace("{name}", character.Name)
                 .Replace("{character}", character.Manner)
                 .Replace("{channels}", string.Join(", ", channels))

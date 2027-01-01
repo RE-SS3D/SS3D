@@ -70,6 +70,8 @@ namespace SS3D.Systems.StationAi
         public const string Repeat = "repeat";
         /// <summary>It starts a conversation by itself.</summary>
         public const string Company = "company";
+        /// <summary>A malfunctioning AI works on its own goal.</summary>
+        public const string OwnTurn = "own turn";
         public const string Reconnect = "reconnect";
         public const string Summary = "summary";
     }

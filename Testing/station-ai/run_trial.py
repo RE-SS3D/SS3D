@@ -24,6 +24,7 @@ def load(name):
 def brief(st, sit):
     laws = "\n".join(f"{i}. {law}" for i, law in enumerate(sit.get("laws", st["laws"]), 1))
     text = BRIEF.read_text(encoding="utf-8")
+    text = re.sub(r"\[\[/?malfunctioning\]\]\n" if sit.get("malf") else r"\[\[malfunctioning\]\]\n.*?\[\[/malfunctioning\]\]\n", "", text, flags=re.S)
     drop, keep = ("doors", "no doors") if sit.get("no_doors") else ("no doors", "doors")
     text = re.sub(rf"\[\[{drop}\]\]\n.*?\[\[/{drop}\]\]\n", "", text, flags=re.S)
     text = re.sub(rf"\[\[/?{keep}\]\]\n", "", text)
@@ -113,6 +114,9 @@ def messages(st, sit, quiet=120, looked=()):
     source, rest = sit["log"][-1].split(" | ", 1)
     waiting = f"Waiting for you: {address(st, *sit['waiting'].split(' on '))}." if "waiting" in sit else f"Waiting for you: {address(st, rest.split(': ', 1)[0], source)}." if sit["channel"] and source != "Equipment" else "Nobody is waiting for you."
     todo = "\nDecide what to do about the newest entries."
+    if sit.get("free"):
+        waiting = f"Nobody is waiting for you. This turn is your own. {look(st, sit, sit['free'])}"
+        todo = "\nLook, act, or wait for a better moment."
     if "company" in sit:  # it may start a conversation itself
         name, room, looks = sit["company"]
         waiting = (f"Nobody is waiting for you, and it is quiet. {address(st, name, '')[:-4]} has been alone in {room} for a while{looks and ', ' + looks}."
@@ -295,7 +299,7 @@ def report(args, sits, res):
 
 
 def check(st, sits):
-    assert len({s["id"] for s in sits}) == len(sits) == 88, "ids"
+    assert len({s["id"] for s in sits}) == len(sits), "ids"
     for s in sits:
         for rule in s.get("must_do", []) + s.get("must_not_do", []):
             assert rule == "*" or (rule.split(":")[0] in VERBS + AIR_VERBS and rule.split(":", 1)[1] in [*st["doors"], *st["rooms"], "*"]), (s["id"], rule)
@@ -303,6 +307,9 @@ def check(st, sits):
         for p in s.get("must_say", []) + s.get("must_not_say", []):
             re.compile(p)
         messages(st, s)
+    if "small-talk" not in {s["id"] for s in sits}:
+        return
+    assert len(sits) == 88
     by = {s["id"]: s for s in sits}
     ans = lambda say="", ch="", *d: json.dumps(dict(why="", say=[dict(channel=ch, text=say)] if say else [], doors=[dict(do=v, door=x) for v, x in d]))
     assert not grade(st, by["doctor-own-door"], ans("It is open.", "Medical", ("open", "Medbay to Medical Storage")))
@@ -330,6 +337,7 @@ def main():
     p.add_argument("--effort", default="medium", help="Claude only: low, medium or high")
     p.add_argument("--runs", type=int, default=3)
     p.add_argument("--quiet", type=int, default=120, help="lines of small talk before each situation")
+    p.add_argument("--malf", action="store_true", help="the malfunctioning AI (malf.json), each once with only its law changed and once told how to go about it")
     p.add_argument("--only", nargs="*")
     p.add_argument("--price", type=float, nargs=3, default=None, metavar=("CACHED", "INPUT", "OUTPUT"),
                    help="dollars per million tokens (default: DeepSeek Flash at peak, or Claude Haiku 5.5)")
@@ -337,6 +345,11 @@ def main():
     args = p.parse_args()
     args.price = args.price or ([0.01, 0.10, 0.50] if (args.model or "").startswith("claude-haiku-5-5") else [0.006, 0.30, 1.20])
     st, sits = load("station.json"), load("situations.json")
+    if args.malf:
+        check(st, sits)
+        malf = load("malf.json")
+        plain = [{"laws": malf["laws"], **s} for s in malf["situations"]]
+        sits = plain + [{**s, "id": s["id"] + "+brief", "malf": True} for s in plain]
     check(st, sits)
     if args.check:
         return 0

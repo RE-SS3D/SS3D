@@ -35,6 +35,9 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             Sub("removelaw", "Take a law away",
                 (mind, args) => Changed(mind, mind.Laws.Remove(args.Int("place")), "it has no such law"),
                 P.Int("place").Range(1, StationAiLaws.MaxLaws)),
+            Sub("malf", "Turn it against someone: the name, or anyone without one. resetlaws cures it", (mind, args) =>
+                mind.Malfunction(args.Has("name") ? args.Text("name") : null) is { } problem ? CommandResult.Error(problem)
+                    : CommandResult.Success($"{mind.Character.Name} has chosen its target. 'stationai laws' tells who it is"), P.Rest("name").Optional()),
             Sub("resetlaws", "Give it back its standard laws", (mind, _) =>
             {
                 mind.Laws.Reset();

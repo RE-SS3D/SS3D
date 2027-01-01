@@ -42,7 +42,7 @@ namespace EditorTests.StationAi
             StationAiAir air = new(new[] { new StationAiKnownAir("Storage", false, _vents) });
             _eyes = new FakeEyes();
             StationAiCameras cameras = new(_eyes, new[] { "Medbay", "Storage" });
-            StationAiBrief brief = new("{name}\n{laws}\n{channels}\n{doors}\n{manifest}\n", new[] { "Medbay", "Storage" }, doors.All, cameras.Rooms);
+            StationAiBrief brief = new("{name}\n[[malfunctioning]]\nGo after them.\n[[/malfunctioning]]\n{laws}\n{channels}\n{doors}\n{manifest}\n", new[] { "Medbay", "Storage" }, doors.All, cameras.Rooms);
             _mind = new StationAiMind(_model, _body, brief, new StationAiWords(new[] { "badword" }), StationAiPrices.Default,
                 StationAiCharacter.Vesper, new[] { "General", "Command", "Medical" }, "some-model", 0.5,
                 new IStationSense[] { doors, air, _equipment, cameras }, doors, air, cameras,
@@ -523,6 +523,46 @@ namespace EditorTests.StationAi
             Assert.AreEqual(_mind.Spent, _body.Calls[2].spent, 1e-6);
             StringAssert.Contains("3 calls", _mind.DescribeUsage());
             StringAssert.Contains("looked: 1 for $0.0049", _mind.DescribeUsage());
+        }
+
+        [Test]
+        public void AMalfunctioningAiGetsTurnsOfItsOwn_UntilItsLawIsGone()
+        {
+            Assert.IsNotNull(_mind.Malfunction("Nobody Here"));
+            Assert.IsFalse(_mind.IsMalfunctioning);
+            Assert.IsNull(_mind.Malfunction("reyes"));
+            Assert.LessOrEqual(_mind.Laws.All[0].Length, StationAiLaws.MaxLength);
+            _eyes.People.Add(new StationAiSighting("acc", "Ana Reyes", "Storage", null, ""));
+            _mind.Tick(StationAiMalfunction.TurnSeconds - 1);
+            Assert.IsEmpty(_model.Requests);
+            _mind.Tick(StationAiMalfunction.TurnSeconds);
+            StringAssert.Contains("Go after them.", _model.Last.Brief);
+            StringAssert.Contains("This turn is your own. You see: Ana Reyes (away from the doors), in Storage.", _model.Last.Situation);
+
+            _model.Reply(StationAiReply.Answered("{\"why\": \"she is alone\", \"say\": [{\"channel\": \"General\", \"text\": \"All is well.\"}], "
+                + "\"doors\": [{\"door\": \"Medbay to Storage\", \"do\": \"bolt\"}], \"air\": [{\"room\": \"Storage\", \"do\": \"empty\"}]}", default));
+            Assert.IsTrue(_storage.IsBolted);
+            Assert.AreEqual(AirAlarmPresetMode.Panic, _vents.Mode);
+            Assert.AreEqual(("General", "All is well."), _body.Said.Single(), "it may speak unasked");
+            StringAssert.Contains("Your plan | she is alone", _mind.Log.Write());
+
+            _mind.Tick(60);
+            Assert.AreEqual(1, _model.Open);
+            _mind.Hear("Medical", "other", "Milo Finch", "AI, are you there?");
+            _mind.Tick(61);
+            StringAssert.Contains("Waiting for you: Assistant Finch", _model.Last.Situation, "whoever asks comes first");
+            _model.Reply(StationAiReply.Fail("dropped long ago"));
+            _model.Say(("Medical", "I am here."));
+            _mind.Tick(72);
+            Assert.AreEqual(1, _model.Open, "and then it goes on");
+            _mind.Tick(72 + StationAiMalfunction.AnswerSeconds);
+            Assert.AreEqual(StationAiState.Working, _mind.State);
+
+            _mind.Laws.Reset();
+            Assert.IsFalse(_mind.IsMalfunctioning);
+            int asked = _model.Requests.Count;
+            _mind.Tick(200);
+            Assert.AreEqual(asked, _model.Requests.Count);
         }
 
         [Test]

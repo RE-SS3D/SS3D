@@ -143,6 +143,9 @@ namespace SS3D.Systems.StationAi
             return RoomNamed(target) is { } room ? LookInto(room) : LookFor(StationAiText.OneLine(target, 80));
         }
 
+        /// <summary>Whether a camera sees someone who goes by this name now.</summary>
+        public bool Sees(string name) => _eyes.Seen.Any(person => person.Name.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0);
+
         /// <summary>The room it means, as the brief names it; null for anything else.</summary>
         public string RoomNamed(string target)
         {
