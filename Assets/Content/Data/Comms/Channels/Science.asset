@@ -18,5 +18,6 @@ MonoBehaviour:
   Kind: 0
   CodeOnlyChannel: 0
   AvailableInCompose: 1
+  ComposeKey: ':n'
   RoleRequiredToUse: 0
   RequiredTraitInHeadset: {fileID: 11400000, guid: 25ee21b230b143c3b6ad6dad559a27ba, type: 2}

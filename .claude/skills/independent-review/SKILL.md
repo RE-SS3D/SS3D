@@ -10,7 +10,7 @@ Three leading words:
 - **Stand:** the review is the repo's main keeper of standards next to CI, so it judges. Every choice gets a verdict, and every finding lands in a bucket. Its job is to stop bugs and poor architecture: its strictest calls are on correctness, architecture and new tech debt. Gameplay fit points out inconsistencies and never blocks.
 - **Lean:** it runs on every PR, so each step reads only what its dimension needs, and small PRs use no sub-agents.
 
-Arguments: a PR number on `RE-SS3D/SS3D` (required); `--out <dir>` (default `review-out/`, git-ignored); `--allow-self` to override the self-review guard; `--as-of <sha>` and `--head <sha>` for the [regression set](../../../Documents/architecture/2026-11_independent-review.md#regression-set) (see step 1).
+Arguments: a PR number on `SpaceStation3D/SS3D` (required); `--out <dir>` (default `review-out/`, git-ignored); `--allow-self` to override the self-review guard; `--as-of <sha>` and `--head <sha>` for the [regression set](../../../Documents/architecture/2026-11_independent-review.md#regression-set) (see step 1).
 
 ## The four dimensions
 
@@ -93,8 +93,8 @@ An answer in the PR's comments settles a noted item, not a blocker.
 
 ## 1. Pin the PR
 
-1. Find the remote that points at `RE-SS3D/SS3D` (`git remote -v`), or use the URL directly. Fetch `develop` and `pull/<n>/head` into local refs (`refs/review/…`). Work with `git diff` and `git show <ref>:<path>`, and leave the working tree and the current branch as they are.
-2. Read the PR's metadata **without its body**: title, head and base branch, files, CI check conclusions. Use `gh pr view <n> --repo RE-SS3D/SS3D --json title,headRefName,baseRefName,files,statusCheckRollup`, or the GitHub MCP `pull_request_read` tool. Without API access, carry on and mark the claims and CI sections "not available".
+1. Find the remote that points at `SpaceStation3D/SS3D` (`git remote -v`), or use the URL directly. Fetch `develop` and `pull/<n>/head` into local refs (`refs/review/…`). Work with `git diff` and `git show <ref>:<path>`, and leave the working tree and the current branch as they are.
+2. Read the PR's metadata **without its body**: title, head and base branch, files, CI check conclusions. Use `gh pr view <n> --repo SpaceStation3D/SS3D --json title,headRefName,baseRefName,files,statusCheckRollup`, or the GitHub MCP `pull_request_read` tool. Without API access, carry on and mark the claims and CI sections "not available".
 3. **Self-review guard:** stop and ask for a fresh session when this conversation wrote or edited any of the PR's commits, or the current branch is the PR's head branch. `--allow-self` overrides; say so in the header.
 
    Run with auto-memory off, since the author's session notes would load into a fresh session and break the blind pass. If memory notes about this PR or its branch are in your context, say so in the header.

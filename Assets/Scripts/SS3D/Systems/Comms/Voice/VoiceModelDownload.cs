@@ -23,7 +23,7 @@ namespace SS3D.Systems.Comms.Voice
         }
 
         public const int Megabytes = 100;
-        public const string DefaultUrl = "https://github.com/RE-SS3D/SS3D/releases/download/speech-model-1/ss3d-speech-model-en-1.zip";
+        public const string DefaultUrl = "https://github.com/SpaceStation3D/SS3D/releases/download/speech-model-1/ss3d-speech-model-en-1.zip";
         public const string DefaultSha256 = "9c5963adf7062d35f7da74ac2ddb0bc1ce08c147bbbd17e6193bfc496e47af76";
 
         private readonly string _folder;

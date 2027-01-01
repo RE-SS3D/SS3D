@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SS3D.Permissions;
 using SS3D.Systems.Comms;
+using SS3D.Systems.Comms.UI;
 using SS3D.Systems.Inputs;
 using SS3D.UI.Shell;
 using UnityEngine;
@@ -12,7 +13,7 @@ namespace SS3D.UI.Lobby
 {
     /// <summary>
     /// The lobby's and the Escape menu's Chat tab (comms.md §7): one log of every out-of-character channel the player can
-    /// read and, in a round, the action lines they saw, channel buttons that pick where a line goes, and a one-line composer. Admin chat is shown only to admins; the server
+    /// read and, in a round, what they heard and saw done, channel buttons that pick where a line goes, and a one-line composer. Admin chat is shown only to admins; the server
     /// accepts it only from them. Compact (owner, 2026-12-04): no channel column (OOC is unlabelled; LOOC and Admin
     /// lines carry a tag and a 2 px edge in their colour), no help line, an icon Send. The log follows new lines while
     /// the reader is at its end (<see cref="LobbyChatFollow"/>); further up it stays put and a pill counts what came in.
@@ -386,6 +387,7 @@ namespace SS3D.UI.Lobby
                 {
                     Label channel = LobbyUi.Text(OocChatFormat.Tag(message), "lobby-chat__channel");
                     channel.AddToClassList("lobby-chat__channel--" + OocChatFormat.ClassSuffix(message.Channel));
+                    if (message.Channel == OocChannel.Radio) CommsFeedView.TintText(channel, CommsFeedView.AsText(message.RadioColour));
                     body.Add(channel);
                 }
 

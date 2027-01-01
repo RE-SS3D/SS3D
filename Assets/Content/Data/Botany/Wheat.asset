@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e83b77c9362559e8e9533c791ee9272c, type: 3}
+  m_Name: Wheat
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Botany.PlantSpecies
+  _displayName: Wheat
+  _potency: 15
+  _yield: 4
+  _maturation: 6
+  _production: 1
+  _lifespan: 25
+  _endurance: 15
+  _instability: 20
+  _weedRate: 1
+  _weedChance: 5
+  _traits: 0
+  _reagents:
+  - ReagentId: nutriment
+    Rate: 0.12
+  _graftGene: 1
+  _mutations:
+  - {fileID: 11400000, guid: 3ae1f13c3d09f4a929b05113114c4450, type: 2}
+  _wild: 0
+  _stages:
+  - Mesh: {fileID: -4720992625204851571, guid: 8eac439c2b0bbd2b9aa02b6ae0fddd34, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: -2320796269969889015, guid: 8eac439c2b0bbd2b9aa02b6ae0fddd34, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: 7806742147544316304, guid: 8eac439c2b0bbd2b9aa02b6ae0fddd34, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: -7066048411600822901, guid: 8eac439c2b0bbd2b9aa02b6ae0fddd34, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _ripe:
+    Mesh: {fileID: -788144526760199267, guid: 8eac439c2b0bbd2b9aa02b6ae0fddd34, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _dead:
+    Mesh: {fileID: 7762113656792636760, guid: 8eac439c2b0bbd2b9aa02b6ae0fddd34, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _produce: {fileID: 11400000, guid: c2ecef77424aae7f79d3be2b36b7a61b, type: 2}
+  _seeds: {fileID: 11400000, guid: 9dfb7d2a04d31b36092a8b040ec66ea6, type: 2}

@@ -7,7 +7,7 @@ using FishNet.Managing;
 
 namespace SS3D.Networking
 {
-    /// <summary>Why the server ended a connection. The client renders the text, except a kick's message.</summary>
+    /// <summary>Why the server ended a connection. The client renders the text, except a kick's message and a ban's.</summary>
     public enum DisconnectCode : byte
     {
         None = 0,
@@ -16,6 +16,7 @@ namespace SS3D.Networking
         VersionMismatch = 3,
         ServerRestarting = 4,
         Kicked = 5,
+        Banned = 6,
     }
 
     /// <summary>Server → client, just before the server closes the connection.</summary>
@@ -72,6 +73,8 @@ namespace SS3D.Networking
                     return "The server is restarting.";
                 case DisconnectCode.Kicked:
                     return string.IsNullOrEmpty(text) ? "You were kicked from the server." : $"You were kicked: {text}";
+                case DisconnectCode.Banned:
+                    return string.IsNullOrEmpty(text) ? "You are banned from this server." : text;
                 default:
                     return Lost;
             }

@@ -14,8 +14,8 @@ namespace SS3D.Systems.Substances
 
         /// <summary>
         /// Server: drinks up to <paramref name="volumeMl"/> of what pours from <paramref name="vessel"/>, no more than the stomach
-        /// has room for. Returns the mL drunk.
+        /// has room for. Returns the mL drunk. <paramref name="silent"/> leaves out the gulp, for what is eaten and not drunk.
         /// </summary>
-        float ServerIngestFrom(SubstanceContainer vessel, float volumeMl);
+        float ServerIngestFrom(SubstanceContainer vessel, float volumeMl, bool silent = false);
     }
 }

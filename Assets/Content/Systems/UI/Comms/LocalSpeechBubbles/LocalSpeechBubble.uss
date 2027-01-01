@@ -70,10 +70,14 @@
     justify-content: center;
 }
 
+/* One line: the look of someone with no ID ("Unknown crew member in …") can be longer than the chip is wide. */
 .comms-subtitle__name {
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
     margin: 0;
     padding: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
     -unity-text-align: middle-center;
     font-size: 11.2px;
@@ -367,6 +371,11 @@
     -unity-font-style: normal;
 }
 
+/* An emote's draft slants like its line will. */
+.comms-draft--emote .comms-draft__measure {
+    -unity-font-style: italic;
+}
+
 /* Visible TextField — real UITK caret; wrap budget matches finished chips.
  * Size/color also forced in C# (ApplyDraftTypeStyles): the theme's field text wins over USS here. */
 .comms-draft__field {
@@ -426,6 +435,11 @@
     letter-spacing: 1px;
     -unity-font-style: normal;
     color: rgb(255, 255, 255);
+}
+
+.comms-draft--emote .comms-draft__field .unity-base-text-field__input > TextElement,
+.comms-draft--emote .comms-draft__field Label {
+    -unity-font-style: italic;
 }
 
 /* A radio's or an announcement's draft keeps the near-black field; the 3 px edge says which. */

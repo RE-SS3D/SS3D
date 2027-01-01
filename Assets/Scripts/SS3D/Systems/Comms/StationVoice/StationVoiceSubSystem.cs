@@ -23,7 +23,7 @@ namespace SS3D.Systems.Comms.StationVoice
     public sealed class StationVoiceSubSystem : SubSystem
     {
         public const int ModelMegabytes = 126;
-        private const string ModelUrl = "https://github.com/RE-SS3D/SS3D/releases/download/station-voice-1/ss3d-station-voice-1.zip";
+        private const string ModelUrl = "https://github.com/SpaceStation3D/SS3D/releases/download/station-voice-1/ss3d-station-voice-1.zip";
         private const string ModelSha256 = "938645f173f7a792d1d99253992d0154bea799436378330ee3469930939b3a0b";
 
         private StationVoiceSynthesizer _synthesizer;

@@ -5,6 +5,7 @@ using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Audio;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -110,7 +111,7 @@ namespace SS3D.Systems.Health
             if (sample == null)
                 return;
 
-            clicks.PlayOneShot(sample);
+            clicks.PlayOneShot(sample, LocalHearing.Factor); // The prefab's own source: nothing else puts the ears on it.
             nextSample = Time.time + sample.length;
         }
 

@@ -74,8 +74,8 @@ namespace SS3D.Systems.Entities.Humanoid
         private bool RootIsRagdolls => (BodyRagdoll != null && BodyRagdoll.IsRagdollPhase) || HeldDownByServer
             || StowRegistry.IsStowed(gameObject);
 
-        /// <summary>The step moves the root this tick: the walk is on and no ragdoll holds the root.</summary>
-        private bool StepMovesRoot => !RootIsRagdolls && enabled;
+        /// <summary>The step moves the root this tick: the walk is on, or a drag takes the body along as it gets up, and no ragdoll holds the root.</summary>
+        private bool StepMovesRoot => !RootIsRagdolls && (enabled || BodyDraggable.IsPulledUp(BodyRagdoll));
 
         public override void OnStartNetwork()
         {
@@ -138,10 +138,10 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>Server (<see cref="BodyMover"/>): the body stands here at rest; the count makes the owner snap to it.</summary>
-        internal void ServerTeleport(Vector3 position, Quaternion rotation)
+        internal void ServerTeleport(Vector3 position, Quaternion rotation, float hold = 0f)
         {
             BodyMover.Place(transform, position, rotation);
-            BodyMoveStep.Teleport(ref _move, position, rotation);
+            BodyMoveStep.Teleport(ref _move, position, rotation, hold);
             _teleports++;
             _rootSmoother.Stop(transform);
             RememberStepped();
@@ -316,10 +316,7 @@ namespace SS3D.Systems.Entities.Humanoid
         [Replicate]
         private void Move(BodyMoveReplicate input, ReplicateState state = ReplicateState.Invalid, Channel channel = Channel.Unreliable)
         {
-            if (!StepsHere)
-            {
-                return;
-            }
+            if (!StepsHere) return;
 
             bool server = !IsOwner;
             uint doorSeenTick = input.SeenTick;
@@ -357,12 +354,13 @@ namespace SS3D.Systems.Entities.Humanoid
                     VehicleStep.Take(this, vehicle, _characterController, input, ref _move, deltaTime);
                     if (sideEffects) ShowStanding();
                 }
-                else if (input.Has(BodyMoveFlags.Walks) && (!server || ServerMayWalk()) && (server || _characterController.enabled))
+                else if (!ClimbStep.Holds(ref _move, deltaTime) && input.Has(BodyMoveFlags.Walks) && (!server || ServerMayWalk()) && (server || _characterController.enabled))
                 {
                     sprint = _move.Floating ? FloatStep(input, sideEffects, deltaTime) : WalkStep(input, server, sideEffects, deltaTime);
                 }
                 else
                 {
+                    ClimbStep.Fall(transform, _characterController, _move.Floating, deltaTime);
                     RestStep(input, sideEffects, deltaTime);
                 }
 
@@ -613,7 +611,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// Owner: the server's step at a past tick; FishNet replays the owner's inputs since from here. Not while a ragdoll or
-        /// a get-up has the root: the first reconcile after it brings the server's. One with the body down on the server holds
+        /// a get-up nobody drags has the root: the first reconcile after it brings the server's. One with the body down on the server holds
         /// it where it stands, until one finds it up again (<see cref="HeldDownByServer"/>); the collapse eases it over (BodyTimeline).
         /// </summary>
         [Reconcile]

@@ -132,7 +132,7 @@ The T-ray scanner shows the pipes, cable and disposal runs under an intact floor
 
 - Remembering explored areas or last-seen states.
 - A facing cone, peripheral vision or looking over your shoulder.
-- Eyes and eyewear other than mesons (§6a): blindness, eye damage, night vision, x-ray, welding masks. Health's blurred vision (`health.md` §2) is a screen effect, not a change to what's in sight.
+- Eyes and eyewear other than mesons (§6a): eye damage, night vision, x-ray, a welding mask narrowing the view. A flash (`health.md` §5a) and blurred vision (`health.md` §2) are drawn over the view and don't change what's in sight.
 - Smoke, gas or fire blocking sight.
 - Seeing through station cameras, an AI's view, or any remote viewpoint.
 - Camera framing and tilt limits.

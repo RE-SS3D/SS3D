@@ -120,6 +120,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>A ridden vehicle's driving (<see cref="BodyMoveState.Drive"/>).</summary>
         public DriveState Drive;
 
+        /// <summary>How long the body still stands where a climb put it (<see cref="BodyMoveState.Hold"/>).</summary>
+        public float Hold;
+
         /// <summary>The float and the outside pushes at the tick (P4.4): the owner never decides floating itself.</summary>
         public bool Floating;
 
@@ -156,6 +159,7 @@ namespace SS3D.Systems.Entities.Humanoid
             MovedShare = move.MovedShare,
             SeatSpin = move.SeatSpin,
             Drive = move.Drive,
+            Hold = move.Hold,
             Floating = move.Floating,
             CoastVelocity = move.CoastVelocity,
             Wind = move.Wind,
@@ -172,6 +176,7 @@ namespace SS3D.Systems.Entities.Humanoid
             move.MovedShare = MovedShare;
             move.SeatSpin = SeatSpin;
             move.Drive = Drive;
+            move.Hold = Hold;
             move.Floating = Floating;
             move.CoastVelocity = CoastVelocity;
             move.Wind = Wind;

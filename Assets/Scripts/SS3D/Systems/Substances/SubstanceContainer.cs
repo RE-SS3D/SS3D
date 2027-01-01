@@ -21,7 +21,7 @@ namespace SS3D.Systems.Substances
     /// with its cell's air on atmos's tick while it is more than a kelvin off, and sleeps otherwise.
     /// </summary>
     [MatterReservoir]
-    public class SubstanceContainer : InteractionTargetNetworkBehaviour
+    public class SubstanceContainer : InteractionTargetNetworkBehaviour, IInteractionSourceExtension
     {
         /// <summary>Server: a bad mix's consequence happened here (<see cref="ContainerHazards"/>).</summary>
         public static event Action<SubstanceContainer, HazardKind, Vector3> HazardOccurred;
@@ -580,6 +580,10 @@ namespace SS3D.Systems.Substances
 
         /// <summary>Its hand verbs (<see cref="VesselVerbs"/>).</summary>
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => VesselVerbs.For(this, interactionEvent);
+
+        /// <summary>Held, on somebody else: a gulp from it.</summary>
+        public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context) =>
+            GiveDrinkInteraction.AddFor(this, targets, interactions, context);
 
         private void MaybeIgniteFromFlash()
         {

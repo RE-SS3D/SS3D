@@ -145,6 +145,10 @@ namespace SS3D.Systems.StationAi
             return VisionLineOfSight.HasSight(new Vector3(lens.x, height, lens.z), new Vector3(feet.x, height, feet.z));
         }
 
+        /// <summary>Who someone goes by, as the cameras show them: never the name a disguise hides.</summary>
+        public static string NameOf(Entity body) =>
+            body.TryGetComponent(out HumanInventory inventory) ? NameOf(inventory, body.Ckey) : body.Mind.DisplayName;
+
         private static string NameOf(HumanInventory inventory, string account)
         {
             string face = PresentedIdentity.FaceName(inventory);

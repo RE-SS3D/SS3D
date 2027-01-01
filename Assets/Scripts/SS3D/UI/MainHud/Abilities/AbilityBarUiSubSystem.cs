@@ -41,6 +41,11 @@ namespace SS3D.UI.MainHud.Abilities
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (StandaloneSceneMarker.IsLoaded)
+            {
+                return;
+            }
+
             if (UnityEngine.Application.isBatchMode || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
                 return;
             if (SubSystems.TryGet(out AbilityBarUiSubSystem _))

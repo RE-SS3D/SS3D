@@ -30,8 +30,8 @@ namespace SS3D.Systems.Comms
         private readonly ClientChatLog _clientOocLog = new(OocHistoryCapacity);
 
         /// <summary>
-        /// Client: what the chat window lists: the received chat lines (all channels) in server order, with the action lines
-        /// this player saw among them.
+        /// Client: what the chat window lists: the received chat lines (all channels) in server order, with what this player
+        /// heard and saw done among them.
         /// </summary>
         public IEnumerable<OocChatMessage> OocLog => _clientOocLog.Messages;
 
@@ -91,8 +91,8 @@ namespace SS3D.Systems.Comms
             InstanceFinder.ClientManager.Broadcast(new OocChatHistoryRequest { AfterId = _clientOocLog.LastChatId });
         }
 
-        /// <summary>Client: an action line this player saw goes in the chat window's log, and nowhere else.</summary>
-        public void LogAction(string text) => _clientOocLog.AddAction(text);
+        /// <summary>Client: where the lines this client adds itself go (what the player heard, or saw done); they stay here.</summary>
+        public ClientChatLog ClientLog => _clientOocLog;
 
         /// <summary>Server: a system line (round state, notices) on a history-keeping channel.</summary>
         public void PostOocSystem(OocChannel channel, string text)
@@ -142,6 +142,7 @@ namespace SS3D.Systems.Comms
             if (string.IsNullOrEmpty(ckey)) return;
 
             ServerRoleTypes role = GetRole(ckey);
+            if (ChatCommands.TryRun(text, ckey, role, answer => SendOocNotice(conn, OocChannel.Ooc, answer))) return;
             OocRefusal refusal = OocChatRules.CanPost(request.Channel, role, OocMuted, IsDead(conn, players), ReadsDeadChat(conn, players));
             if (refusal != OocRefusal.None)
             {
@@ -206,6 +207,8 @@ namespace SS3D.Systems.Comms
                 copy.Replay = true;
                 InstanceFinder.ServerManager.Broadcast(conn, copy);
             }
+
+            if (GetRole(ckey) >= ServerRoleTypes.Administrator && players.Bans?.Problem is { } problem) SendOocNotice(conn, OocChannel.Admin, problem);
         }
 
         private void SendLooc(NetworkConnection conn, string ckey, ServerRoleTypes role, string text)

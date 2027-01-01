@@ -60,6 +60,11 @@ namespace SS3D.UI.Lobby
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (StandaloneSceneMarker.IsLoaded)
+            {
+                return;
+            }
+
             if (Application.isBatchMode || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
 
             if (SubSystems.TryGet(out LobbyUiSubSystem _))
@@ -312,9 +317,9 @@ namespace SS3D.UI.Lobby
             SubSystems.TryGet(out ServerSettingsService serverSettings);
             if (connected && serverSettings != null)
                 _shellView.SetServerInfo(serverSettings.ServerName, serverSettings.Motd, serverSettings.PublicMode,
-                    serverSettings.ServerBuild, serverSettings.ServerStarted);
+                    serverSettings.PublicStoryteller, serverSettings.ServerBuild, serverSettings.ServerStarted);
             else
-                _shellView.SetServerInfo(null, "", null, "", null);
+                _shellView.SetServerInfo(null, "", null, null, "", null);
             RefreshAiNotice(connected && serverSettings != null ? serverSettings.ChatService : "");
             RefreshLastRound(connected ? rounds : null, visible);
             _shellView.SetStationLoadState(rounds != null ? rounds.CurrentStationLoadState : StationLoadState.NotLoaded,

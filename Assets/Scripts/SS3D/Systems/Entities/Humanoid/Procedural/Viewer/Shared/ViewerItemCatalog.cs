@@ -8,16 +8,12 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
     /// <summary>
-    /// Every item prefab the Item holds mode can set up: all the game's (the Editor reads them from the project, as the
-    /// Item Pose Editor does), or the viewer's own item list outside the Editor. Each is filed under the map editor's item
+    /// Every item prefab in the game, for the modes that set one up at a time. Each is filed under the map editor's item
     /// categories (Tools, Clothing, Weapons...), as the same folders under <c>Items/</c> file it there, and filtered by a
     /// search of the name and by category.
     /// </summary>
     internal sealed class ViewerItemCatalog
     {
-        /// <summary>Where the game's item prefabs live (the Item Pose Editor's root).</summary>
-        internal const string ContentRoot = "Assets/Content";
-
         private readonly List<Entry> _all = new();
         private readonly List<Entry> _shown = new();
         private readonly List<MapEditorSubcategory> _categories = new();
@@ -76,6 +72,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
+        /// <summary>The item a mode last worked on, so another opens on the same one.</summary>
+        internal GameObject LastPicked { get; set; }
+
+        /// <summary>The item <paramref name="step"/> places from <paramref name="prefab"/> among those the list shows, wrapping at the ends; null when it shows none.</summary>
+        internal GameObject Next(GameObject prefab, int step)
+        {
+            if (_shown.Count == 0)
+            {
+                return null;
+            }
+
+            int current = IndexOfShown(prefab);
+            return _shown[current < 0 ? 0 : (current + step + _shown.Count) % _shown.Count].Prefab;
+        }
+
         /// <summary>How the map editor labels a category ("Food &amp; Drink").</summary>
         internal static string LabelOf(MapEditorSubcategory category) => MapEditorSubTabs.LabelOf(category);
 
@@ -98,30 +109,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return count;
         }
 
-        /// <summary>Reads the items again. <paramref name="fallback"/> is the list to use where the project cannot be searched.</summary>
-        internal void Reload(IEnumerable<GameObject> fallback)
+        /// <summary>Files the item prefabs of <paramref name="content"/>.</summary>
+        internal void Load(ViewerContent content)
         {
             _all.Clear();
-#if UNITY_EDITOR
             Dictionary<string, string> mapEditorPaths = ReadMapEditorPaths();
-            foreach (string guid in UnityEditor.AssetDatabase.FindAssets("t:Prefab", new[] { ContentRoot }))
+            foreach (ViewerContent.Asset item in content.Items)
             {
-                string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
-                GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                if (prefab != null && prefab.TryGetComponent(out Item _))
-                {
-                    _all.Add(Make(prefab, FolderOf(path), path, mapEditorPaths.TryGetValue(prefab.name, out string filed) ? filed : null));
-                }
+                string filed = mapEditorPaths.TryGetValue(item.Prefab.name, out string path) ? path : null;
+                _all.Add(Make(item.Prefab, FolderOf(item.Path), item.Path, filed));
             }
-#else
-            foreach (GameObject prefab in fallback)
-            {
-                if (prefab != null && prefab.TryGetComponent(out Item _))
-                {
-                    _all.Add(Make(prefab, string.Empty, string.Empty, null));
-                }
-            }
-#endif
+
             _all.Sort(Compare);
             _categories.Clear();
             foreach (Entry entry in _all)
@@ -239,12 +237,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
-#if UNITY_EDITOR
         /// <summary>"Assets/Content/WorldObjects/Items/Weapons/Baton.prefab" as "Items/Weapons".</summary>
         private static string FolderOf(string path)
         {
             string folder = path.Substring(0, path.LastIndexOf('/'));
-            const string root = ContentRoot + "/WorldObjects/";
+            const string root = ViewerContent.Root + "/WorldObjects/";
             return folder.StartsWith(root, StringComparison.Ordinal) ? folder.Substring(root.Length) : folder;
         }
 
@@ -266,6 +263,5 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             return paths;
         }
-#endif
     }
 }

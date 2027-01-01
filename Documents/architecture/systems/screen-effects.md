@@ -19,11 +19,15 @@ Bootstraps itself with `RuntimeInitializeOnLoadMethod` (not in Boot.unity) so it
 
 **Heavy gravity ([gravity](gravity.md) §4):** `HeavyGravity` is the one sustained effect no mapper drives. `ProbeGravity` sets it every frame from `StationGravity.InHeavyField` at the local living body (a `HumanoidLivingController` on the player object, so ghosts get nothing). It rises at 4/s and falls at 1.2/s. Its onset slam is the gap to `_gravitySettled`, as for heat. It drives the volume's `LensDistortion` (`ApplyLensDistortion`): a bulge that throbs on a 0.85 s heartbeat, x and y multipliers that squeeze in turn, and a centre pulled down. It also adds a dark green vignette, colour fringing and −35 saturation.
 
-**Shock (health.md §7):** `Shock` (grey vignette + desaturation, staged by `ShockSimulation.FeelIntensity`) and `ShockBuildUp` (a dark heartbeat pulse while pending pain will put a standing body down) come from `HealthScreenEffectMapper`; the hearing muffle is `AmbienceHandler.HealthMuffle`, set by `HealthPersonalAudioMapper` and combined with the air muffle by the lower cutoff.
+**Shock (health.md §7):** `Shock` (grey vignette + desaturation, staged by `ShockSimulation.FeelIntensity`) and `ShockBuildUp` (a dark heartbeat pulse while pending pain will put a standing body down) come from `HealthScreenEffectMapper`; `SensesView` takes the hearing down with it (`HealthPersonalAudioMapper.ComputeMuffle` into [audio](audio.md)'s `LocalHearing`).
+
+**Flash (health.md §5a):** [health](health.md)'s `SensesView`, a component it puts on this subsystem's object while there is something to show, lays a white sheet over the whole screen and writes `Concussion`, each frame from the snapshot. The sheet is not a `ScreenEffectType`: it is an element of the [UI shell](ui-shell.md)'s `Diegetic` layer, so it covers the HUD, storage and machine panels but not the Escape menu, and lets clicks through. It thins as an unconscious player's blackout comes up. White, or near-black with the player's Dark flashes setting (`.screen-flash` in `ss3d-tokens.uss`).
 
 **Drunk (chemistry.md §8a):** `Drunk` rolls the camera slowly from side to side (`CameraFollow.Sway`, at most 3.5°); it also drives the strong Kawase blur and colour fringing, by its square, with `Concussion`'s softer blur added from level 71.
 
 **Trip (chemistry.md §8b):** `HealthScreenEffectMapper` drives `Trip` from `HealthSnapshot.Trip`. No URP override can draw it, so the subsystem sets the strength on its own `TripVolume` (less while dying, short of oxygen or blood, or in shock, whose cues show through), and [rendering](rendering.md)'s `TripRendererFeature` draws it.
+
+**A medipen's rush (chemistry.md §9):** `Medipen` tells the injected body's owner (`TargetRush`), whose client calls `InjectionRushView.Play()`. The view is a component on this subsystem's object with a volume of its own, at priority 101 over the subsystem's 100: vignette, colour fringing and [rendering](rendering.md)'s `EdgeBlurVolume`, all at full, and the volume's **weight** follows `InjectionRush.Strength`. So it mixes with whatever the subsystem shows and needs no `ScreenEffectType`. Do the same for another short, one-off look.
 
 ## Start here
 
@@ -47,6 +51,7 @@ Bootstraps itself with `RuntimeInitializeOnLoadMethod` (not in Boot.unity) so it
 
 - **Unconsciousness must black out the world, not menus:** `ScreenEffectsSubSystem` writes `UiBackdropBlurContext.BlackoutIntensity`; the URP backdrop pass blends black after post-processing and before overlay UI. Do not restore the old sorting-order-999 blackout Canvas.
 - **Other players wipe your overlays:** `ScreenEffectsSubSystem` is global. Only clear health-driven intensities from a controller that was driving them (`_drivingLocalScreenEffects`); never `Clear` on every non-owner mind change.
+- **A flash never flickers:** `SensesView` rises over 0.2 s and falls with the level; a second flash merges into the first. Don't trigger it from anything that repeats, and don't add a pulse to it.
 - **Do not fold UI blur into `ScreenEffectType`:** `HealthScreenEffectMapper.Clear` zeros health types; UI backdrop blur must stay on the separate `SetUiBackdropBlur` path.
 - **Critical washed out by LowOxy + Unconscious:** mapper attenuates LowOxygen under dying; compositor scales oxy vignette. Dying is a hard heartbeat blink (vignette + Dual Kawase), not a soft continuous red. Unconscious blackout stays flat opaque black — do not pulse/tint it with dying (that looked worse than the old ending).
 - **Kawase is shared:** `SetUiBackdropBlur` (the lobby menu) and health dying both write channels; `UiBackdropBlurContext.Intensity = max(ui, health)`. Do not have health call `SetUiBackdropBlur` directly or it will fight the menu's open/close.

@@ -58,7 +58,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private bool _touchLeftHanded;
         private bool _touchLeftFree;
         private bool _touchRightFree;
-        /// <summary>The bone a hug or a pat goes to, followed while it plays: whoever it is may walk, or step in to hug back.</summary>
+        /// <summary>The bone a hug, a pat or a meal goes to, followed while it plays: whoever it is may walk, or step in to hug back.</summary>
         private Transform _touchedBone;
         private ProceduralGameBody _touchedBody;
 
@@ -77,9 +77,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _interactions.OnInteractionAnimationPlayed += OnInteractionPlayed;
             }
 
-            if (TryGetComponent(out HumanoidReachIk reach))
+            if (TryGetComponent(out _reach))
             {
-                reach.PlaysClipInstead = PlayReachClip;
+                _reach.PlaysClipInstead = PlayReachClip;
+                _reach.Posed += PointReachedNeedle;
+                _onFloor ??= new FloorHoldOut(_reach, transform);
             }
 
             if (_ik != null)
@@ -100,9 +102,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _interactions.OnInteractionAnimationPlayed -= OnInteractionPlayed;
             }
 
-            if (TryGetComponent(out HumanoidReachIk reach))
+            if (_reach != null)
             {
-                reach.PlaysClipInstead = null;
+                _reach.PlaysClipInstead = null;
+                _reach.Posed -= PointReachedNeedle;
             }
 
             if (_ik != null)
@@ -148,6 +151,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     _flinchSequence++;
                     _flinchStrength = (byte)(variant & 0x3);
                     _flinchHolds = windup == MeleeSwingAnimation.StruckFlinchCode;
+                    ThrownHit.ShowInView(_state, windup, _flinchStrength);
                     _hitDirection = _state != null ? _state.HitDirection : HitDirectionCode.Unknown;
                     break;
                 case AnimationTriggerId.Emote:
@@ -182,6 +186,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 _actionClip = HeldItemClip(clip);
             }
+            else
+            {
+                BeginHeldOut(clip, point);
+            }
         }
 
         private string HeldItemClip(int clip)
@@ -197,6 +205,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         private bool PlayReachClip(int clip, Vector3 point)
         {
+            if (BeginOnFloor(clip, point))
+            {
+                return false;
+            }
+
             HumanoidActionLibrary library = _procedural != null && _procedural.isActiveAndEnabled ? _procedural.ActionLibrary : null;
             // The server lands what was asked for, whichever take shows it.
             float contact = InteractionAnimation.ContactSeconds(clip);
@@ -220,7 +233,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private void OnShot() => _shotSequence++;
 
-        /// <summary>The chest or head of the person nearest to <paramref name="point"/>, where a hug or a pat was sent; null without one.</summary>
+        /// <summary>The chest, or for a pat or a meal the head, of the person nearest to <paramref name="point"/>, where it was sent; null without one.</summary>
         private Transform TouchedBone(int clip, Vector3 point)
         {
             Transform nearest = null;
@@ -228,7 +241,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             foreach (Collider other in Physics.OverlapSphere(point, TouchedRadius, LayerMask.GetMask("Characters", "BodyParts"), QueryTriggerInteraction.Collide))
             {
                 HumanoidRigReferences rig = other.GetComponentInParent<HumanoidRigReferences>();
-                Transform bone = rig == null || rig.transform == transform ? null : clip == InteractionAnimation.PatHead ? rig.Head : rig.Chest;
+                Transform bone = rig == null || rig.transform == transform ? null : clip is InteractionAnimation.PatHead or InteractionAnimation.ToMouth ? rig.Head : rig.Chest;
                 if (bone != null && (bone.position - point).sqrMagnitude < least)
                 {
                     least = (bone.position - point).sqrMagnitude;
@@ -242,9 +255,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Where they are shown: a body on its feet as it was last posed, a ragdoll by its bone.</summary>
         private Vector3 TouchedPoint()
         {
-            return _touchedBody != null && _touchedBody.HidesAnimatorPose && _touchedBody._procedural.BodyState.Presentation == ProceduralPresentation.Standing
-                ? _touchedBody._procedural.ShownPoint(_actionVariant == InteractionAnimation.PatHead)
+            Vector3 bone = _touchedBody != null && _touchedBody.HidesAnimatorPose && _touchedBody._procedural.BodyState.Presentation == ProceduralPresentation.Standing
+                ? _touchedBody._procedural.ShownPoint(_fed != null || _actionVariant == InteractionAnimation.PatHead)
                 : _touchedBone.position;
+            return _fed != null ? FedMouth(bone) : bone;
         }
 
         private Hand SwingingHand() =>
@@ -269,6 +283,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _touchedBone = null;
             _touchedBody = null;
             _throwTargetsYaw = false;
+            EndHeldOut();
             _actionSequence++;
         }
 
@@ -280,6 +295,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             state.ActionSequence = _actionSequence;
             state.ActionClip = _actionClip;
             state.ActionWindup = _actionWindup;
+            FillHeldOut(ref state);
             state.ShotSequence = _shotSequence;
             state.FlinchSequence = _flinchSequence;
             state.FlinchStrength = _flinchStrength;

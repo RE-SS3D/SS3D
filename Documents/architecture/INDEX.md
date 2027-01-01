@@ -15,20 +15,21 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | Domain | Design | Architecture | System map |
 |---|---|---|---|
 | action-messages | [action-messages](../design/action-messages.md) | [examine-and-action-feedback](2026-11_examine-and-action-feedback.md) — in-progress | [action-messages](systems/action-messages.md) — partial |
-| admin-tools | [admin-tools](../design/admin-tools.md) | [admin-inspector](2026-12_admin-inspector.md) — in-progress | [admin-inspector](systems/admin-inspector.md) — partial, [ingame-console](systems/ingame-console.md) — partial |
+| admin-tools | [admin-tools](../design/admin-tools.md) | [admin-inspector](2026-12_admin-inspector.md) — in-progress; [server-moderation plan](../plans/server-moderation.plan.md) — in-progress | [admin-inspector](systems/admin-inspector.md) — partial, [ingame-console](systems/ingame-console.md) — partial |
 | ai-cyborgs | [ai-cyborgs](../design/ai-cyborgs.md) | [station-ai](2026-12_station-ai.md) — in-progress | [station-ai](systems/station-ai.md) — partial |
 | antagonist-content | [antagonist-content](../design/antagonist-content.md) | [round-end-loop](../archive/architecture/2026-11_round-end-loop.md) — shipped | [gamemodes-roles-traits](systems/gamemodes-roles-traits.md) — partial |
 | area | [area](../design/area.md) | [area-foundation](../archive/architecture/2026-07_area-foundation.md) — shipped | [area](systems/area.md) — partial |
 | armor | [armor](../design/armor.md) | [combat plan](../plans/combat_implementation_plan.md) Phase 5 — in-progress; [EVA gear plan](../archive/plans/eva-gear.plan.md) — shipped; [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (zero-g movement, §8 deviation) — shipped | [combat](systems/combat.md) — partial; [entities](systems/entities.md) (zero-g movement) — partial |
 | atmospherics | [atmospherics](../design/atmospherics.md) | [atmos-ecs-foundation](../archive/architecture/2026-07_atmos-ecs-foundation.md) — shipped; [atmos-client-visualization-sync](2026-07_atmos-client-visualization-sync.md) — in-progress; [atmos-edge-flow](2026-11_atmos-edge-flow.md) — in-progress; [matter-model](2026-12_matter-model.md) — in-progress; [pipe-wrenching](../plans/pipe-wrenching.plan.md) — in-progress; [firelocks](../archive/plans/firelocks.plan.md), [atmos-machinery](../archive/plans/atmos-machinery.plan.md), [gas-canisters](../archive/plans/gas-canisters.plan.md), [overpressure](../archive/plans/overpressure.plan.md), [plasma-ignition](../archive/plans/plasma-ignition.plan.md), [fire-extinguisher](../archive/plans/fire-extinguisher.plan.md) — shipped; [metastation-scale-perf](../archive/architecture/2026-07_metastation-scale-perf.md) — shipped | [atmospherics](systems/atmospherics.md) — partial |
 | audio | [audio](../design/audio.md) | [audio-foundation](2026-07_audio-foundation.md) — in-progress; [ambience-and-impact-audio](../archive/architecture/2026-11_ambience-and-impact-audio.md) — shipped | [audio](systems/audio.md) — partial |
+| botany | [botany](../design/botany.md) | [botany plan](../archive/plans/botany.plan.md) — shipped | [botany](systems/botany.md) — partial |
 | bots | [bots](../design/bots.md) | [cleanbot plan](../plans/cleanbot.plan.md) — in-progress | [bots](systems/bots.md) — partial |
 | cargo | [cargo](../design/cargo.md) | [cargo-first-pass](2026-11_cargo-first-pass.md) — in-progress | [cargo](systems/cargo.md) — partial |
 | chemistry | [chemistry](../design/chemistry.md) | [substances-foundation](../archive/architecture/2026-07_substances-foundation.md) — shipped; [liquid-transfer-foundation](../archive/plans/liquid-transfer-foundation.plan.md) — shipped; [matter-model](2026-12_matter-model.md) — in-progress; [chemist-medicines](../plans/chemist-medicines.plan.md) — planned | [substances](systems/substances.md) — partial; [chemistry](systems/chemistry.md) — partial |
 | paper | [paper](../design/paper.md) | [paper plan](../plans/paper.plan.md) — in-progress | [paper](systems/paper.md) — partial |
 | cleaning | [cleaning](../design/cleaning.md) | [floor-liquid-looks plan](../plans/floor-liquid-looks.plan.md) — in-progress; [janicart plan](../plans/janicart.plan.md) — in-progress | [cleaning](systems/cleaning.md) — partial; [vehicles](systems/vehicles.md) — partial |
-| combat | [combat](../design/combat.md) | [combat plan](../plans/combat_implementation_plan.md) — in-progress; [grab plan](../plans/grab.plan.md) — in-progress; [player-body-animation](../archive/architecture/2026-07_player-body-animation.md), [animation-polish](../archive/architecture/2026-07_animation-polish.md) — shipped; [humanoid-animation-pass](2026-11_humanoid-animation-pass.md) — shipped (reference); [procedural-humanoid-animation](2026-11_procedural-humanoid-animation.md) — in-progress | [combat](systems/combat.md) — partial |
-| comms | [comms](../design/comms.md) | [comms-non-diegetic-feed](../archive/architecture/2026-07_comms-non-diegetic-feed.md) — shipped; [OOC column plan](../archive/plans/ooc-column.plan.md) — shipped | [chat-audio-screens](systems/chat-audio-screens.md) — partial |
+| combat | [combat](../design/combat.md) | [combat plan](../plans/combat_implementation_plan.md) — in-progress; [grab plan](../plans/grab.plan.md) — in-progress; [thrown-hits plan](../plans/thrown-hits.plan.md) — in-progress; [flashbang-senses plan](../plans/flashbang-senses.plan.md) — in-progress; [player-body-animation](../archive/architecture/2026-07_player-body-animation.md), [animation-polish](../archive/architecture/2026-07_animation-polish.md) — shipped; [humanoid-animation-pass](2026-11_humanoid-animation-pass.md) — shipped (reference); [procedural-humanoid-animation](2026-11_procedural-humanoid-animation.md) — in-progress | [combat](systems/combat.md) — partial |
+| comms | [comms](../design/comms.md) | [comms-non-diegetic-feed](../archive/architecture/2026-07_comms-non-diegetic-feed.md) — shipped; [OOC column plan](../archive/plans/ooc-column.plan.md) — shipped; [emotes plan](../plans/emotes.plan.md) — in-progress | [chat-audio-screens](systems/chat-audio-screens.md) — partial |
 | construction | [construction](../design/construction.md) | [construction-mvp1](2026-11_construction-mvp1.md) — in-progress; [assembly-crafting plan](../plans/assembly-crafting.plan.md) — shipped (reference); [poster-hanging](../archive/plans/poster-hanging.plan.md) — shipped | [construction](systems/construction.md) — partial; [assembly](systems/assembly.md) — partial |
 | crafting | [crafting](../design/crafting.md) | [assembly-crafting plan](../plans/assembly-crafting.plan.md) — shipped (reference) | [crafting](systems/crafting.md) — stub; [assembly](systems/assembly.md) — partial |
 | creative-mode | [creative-mode](../design/creative-mode.md) | [map-editor-replacement](../archive/architecture/2026-07_map-editor-replacement.md), [spawn-point-authoring](../archive/architecture/2026-07_spawn-point-authoring.md), [ss13-map-import](../archive/architecture/2026-07_ss13-map-import.md), [ss13-map-import-infrastructure](../archive/architecture/2026-07_ss13-map-import-infrastructure.md) — shipped; [map-editor-palette-layout](../archive/architecture/2026-11_map-editor-palette-layout.md) — shipped; [map-editor-systems-views](../archive/architecture/2026-11_map-editor-systems-views.md) — shipped; [map-lifecycle](2026-12_map-lifecycle.md) — in-progress | [tile](systems/tile.md) — partial; [map-editor-creative-hooks](systems/map-editor-creative-hooks.md) — partial; [map-editor-systems-views](systems/map-editor-systems-views.md) — shipped; [map-editor-substances](systems/map-editor-substances.md) — partial |
@@ -37,6 +38,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | disposal | [disposal](../design/disposal.md) | [disposal-item-network](../archive/architecture/2026-07_disposal-item-network.md) — shipped; [disposal-unit](../plans/disposal-unit.plan.md), [disposal-parity](../plans/disposal-parity.plan.md) — in-progress | [disposal](systems/disposal.md) — partial |
 | economy | [economy](../design/economy.md) | none yet | [economy](systems/economy.md) — partial |
 | electricity | [electricity](../design/electricity.md) | [solar-generation](../archive/architecture/2026-07_solar-generation.md), [mi-area-electricity-debt](../archive/architecture/2026-07_mi-area-electricity-debt.md) — shipped; [engineering-tools](../plans/engineering-tools.plan.md), [power-cells](../plans/power-cells.plan.md), [meson-vision](../plans/meson-vision.plan.md) — in-progress; [power-tg-parity](../plans/power-tg-parity.plan.md) — planned; [supermatter engine plan](../archive/plans/supermatter-engine.plan.md) — shipped | [electricity](systems/electricity.md) — partial; [supermatter](systems/supermatter.md) — shipped |
+| event-director | [event-director](../design/event-director.md) | [event-director](2026-12_event-director.md) — in-progress | [director](systems/director.md) — partial |
 | examine | [examine](../design/examine.md) | [examine-and-action-feedback](2026-11_examine-and-action-feedback.md) — in-progress | [examine](systems/examine.md) — partial |
 | explosives-destruction | [explosives-destruction](../design/explosives-destruction.md) | [structural-destruction](2026-07_structural-destruction.md) — in-progress | [structural-destruction](systems/structural-destruction.md) — partial |
 | fov | [fov](../design/fov.md) | [fov-rework](../archive/architecture/2026-11_fov-rework.md) — shipped | [fov](systems/fov.md) — partial |
@@ -45,7 +47,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | health | [health](../design/health.md) | [health plan](../plans/health_implementation_plan.md) — in-progress; [matter-model](2026-12_matter-model.md) — in-progress; [shock-and-downed](../plans/shock-and-downed.plan.md) — shipped (reference); [health-gitbook-parity](../archive/plans/health-gitbook-parity.plan.md) — shipped; [body-presentation-authority](../archive/architecture/2026-07_body-presentation-authority.md), [health-env-feel](../archive/architecture/2026-07_health-env-feel.md), [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (dragging) — shipped | [health](systems/health.md) — partial; [health-gib](systems/health-gib.md) — partial; [liquids](systems/liquids.md) — partial; [dragging](systems/dragging.md) — partial |
 | hunger | [hunger](../design/hunger.md) | [hunger plan](../plans/hunger.plan.md) — in progress: remote-client check and hand test left | [hunger](systems/hunger.md) |
 | id-access | [id-access](../design/id-access.md) | none yet | [id-access](systems/id-access.md) — partial |
-| inventory-storage | [inventory-storage](../design/inventory-storage.md) | [inventory-storage-redesign](../archive/architecture/2026-07_inventory-storage-redesign.md) — shipped | [inventory](systems/inventory.md) — partial |
+| inventory-storage | [inventory-storage](../design/inventory-storage.md) | [inventory-storage-redesign](../archive/architecture/2026-07_inventory-storage-redesign.md) — shipped; [locker-hiding plan](../plans/locker-hiding.plan.md) — in-progress | [inventory](systems/inventory.md) — partial |
 | lobby | [lobby](../design/lobby.md) | [lobby-restyle](../plans/lobby-restyle.plan.md) — in-progress; [lobby-character-window](../archive/architecture/2026-11_lobby-character-window.md) — shipped; [lobby-uitk-redesign](../archive/architecture/2026-08_lobby-uitk-redesign.md) — shipped | [rounds-lobby](systems/rounds-lobby.md) — partial |
 | main-menu | [main-menu](../design/main-menu.md) | [main-menu-restyle](../plans/main-menu-restyle.plan.md) — in-progress | [ui-shell-main-menu](systems/ui-shell-main-menu.md) — partial |
 | main-hud | [main-hud](../design/main-hud.md) | [machine-interface phase 1](../archive/architecture/2026-07_machine-interface-phase1-foundation.md), [2](../archive/architecture/2026-07_machine-interface-phase2-apc-networking.md), [3](../archive/architecture/2026-07_machine-interface-phase3-smes-generalization.md), [diegetic-screen-ui-framework](../archive/architecture/2026-07_diegetic-screen-ui-framework.md), [mi-path-catalog](../archive/architecture/2026-07_mi-path-catalog.md), [screen-space-effects](../archive/architecture/2026-07_screen-space-effects.md) — shipped; [ui-shell-consolidation](2026-07_ui-shell-consolidation.md) — shipped (reference); [gameplay-ui-restyle](../plans/gameplay-ui-restyle.plan.md) — in-progress | [inventory](systems/inventory.md), [machine-interface](systems/machine-interface.md), [screen-effects](systems/screen-effects.md), [ui-shell](systems/ui-shell.md), [abilities](systems/abilities.md) |
@@ -59,7 +61,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | player-accounts | [player-accounts](../design/player-accounts.md) | none yet | none yet |
 | rd-material-economy | none yet | none yet | none yet |
 | rendering-lighting | [rendering-lighting](../design/rendering-lighting.md) | [srp-batcher-gpu-instancing](2026-07_srp-batcher-gpu-instancing.md) — shipped; [urp-lighting-look-polish](2026-07_urp-lighting-look-polish.md) — in-progress | [rendering](systems/rendering.md) — partial |
-| round-config | [round-config](../design/round-config.md) | [lobby-uitk-redesign](../archive/architecture/2026-08_lobby-uitk-redesign.md) — shipped | [rounds-lobby](systems/rounds-lobby.md) — partial |
+| round-config | [round-config](../design/round-config.md) | [lobby-uitk-redesign](../archive/architecture/2026-08_lobby-uitk-redesign.md) — shipped; [server-moderation plan](../plans/server-moderation.plan.md) (player votes) — in-progress | [rounds-lobby](systems/rounds-lobby.md) — partial |
 | round-end | [round-end](../design/round-end.md) | [round-end-loop](../archive/architecture/2026-11_round-end-loop.md) — shipped | [rounds-lobby](systems/rounds-lobby.md) — partial; [evacuation](systems/evacuation.md) — shipped |
 | sandbox-server | [sandbox-server](../design/sandbox-server.md) | [sandbox-server](2026-11_sandbox-server.md) — in-progress | [rounds-lobby](systems/rounds-lobby.md), [map-editor-creative-hooks](systems/map-editor-creative-hooks.md), [entities](systems/entities.md) — partial |
 | shuttles | [shuttles](../design/shuttles.md) | [shuttle-grids plan](../plans/shuttle-grids.plan.md) — shipped; [shuttle-templates plan](../plans/shuttle-templates.plan.md) (hull art and templates) — planned; [evacuation-shuttle plan](../archive/plans/evacuation-shuttle.plan.md) — shipped | [shuttles](systems/shuttles.md) — partial; [evacuation](systems/evacuation.md) — shipped |
@@ -82,6 +84,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [assembly](systems/assembly.md) | partial | Tile-independent assembly graph and hosts: machine frames (cell charger, microwave), machine teardown, item-on-item hand recipes (makeshift spear) |
 | [asset-organization](systems/asset-organization.md) | partial | Art/Content/Data folder taxonomy, icon placement |
 | [atmospherics](systems/atmospherics.md) | partial | ECS turf gas sim, pressure-driven wind/knockdown, loose items in wind, client VFX sync, host AOI |
+| [botany](systems/botany.md) | partial | Hydroponics trays, crops and their genes, produce, seed extractor, biogenerator, plant analyzer |
 | [bots](systems/bots.md) | partial | The Cleanbot: finding and mopping mess, patrol beacons and the Patrol view, its controls and welder repair, doors for bots, building one |
 | [audio](systems/audio.md) | partial | SFX pool, occlusion, room tone, wind and sound needs air, personal audio cues, footfalls by floor and footwear; child map [audio-content](systems/audio-content.md) for clips |
 | [chemistry](systems/chemistry.md) | partial | Reagent dispensers (chem, drinks), the chemical heater and the ChemMaster: one vessel slot each, on the room's power |
@@ -94,6 +97,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [crafting](systems/crafting.md) | stub | No system of its own; hand recipes live in [assembly](systems/assembly.md) |
 | [data-codegen](systems/data-codegen.md) | partial | Asset databases, generated refs, Addressables |
 | [cargo](systems/cargo.md) | partial | Supply ordering console, Cargo budget ledger, approval gating, supply crates, cargo pad |
+| [director](systems/director.md) | partial | The event director: reads the station once a second, paces waves by tension and starts station events (meteors, electrical storm, grid check, gravity, carp, rats, and rarely a tripped breaker or an old pipe) |
 | [disposal](systems/disposal.md) | partial | Disposal units, delivery chutes, pipes and their building, outlets, parcels, and the trash room (conveyors, recycler, stacker, mass driver) |
 | [economy](systems/economy.md) | partial | Accounts, department budgets, salaries, vendor prices |
 | [dragging](systems/dragging.md) | partial | Dragging anyone or furniture on a rope, breaking free, reserved hand, the grip on a dragged body, holding, choking, throwing and slamming someone on a table; furniture has no drag pose |
@@ -105,7 +109,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [admin-inspector](systems/admin-inspector.md) | partial | Ctrl+Shift+click panel to see and edit any character, container, door, tile, item or other spawned thing: server-described snapshots, All fields by reflection, the round's admin log with undo; also the `inspect` command |
 | [action-messages](systems/action-messages.md) | partial | Narrated action lines: server recipient split, top-centre feed and chat window, examine cue |
 | [examine](systems/examine.md) | partial | Hover/detailed examine, Search paperdoll |
-| [furniture](systems/furniture.md) | partial | Airlocks, lockers, seats, vendors, jukebox; material-specific table, locker, machine and airlock damage |
+| [furniture](systems/furniture.md) | partial | Airlocks, lockers, seats, climbable tables, vendors, jukebox; material-specific table, locker, machine and airlock damage |
 | [gamemodes-roles-traits](systems/gamemodes-roles-traits.md) | partial | Gamemodes, objectives, jobs, traits |
 | [health](systems/health.md) | partial | Body parts, damage, vitals, collapse; child maps [health-anatomy-map](systems/health-anatomy-map.md) and [health-gib](systems/health-gib.md) (gibbing: organ and limb items, server blood pools, client splats and rope guts) |
 | [hunger](systems/hunger.md) | partial | Hunger on the health tick, the slower walk, food eaten in bites with crumbs and sounds, the HUD alert |
@@ -126,11 +130,11 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [station-ai](systems/station-ai.md) | partial | The station AI played by a language model: hears and answers the radio, works doors, hears alarms, sees through cameras, room marks, spending cap, key file, lobby notice, trial |
 | [npcs](systems/npcs.md) | partial | Server-run creatures (space carp, Ian and the corgi): brain with hostile and pet temperaments, tile-grid A* navigation, flying and walking mover, walker footprints, petting, bad-air damage, creature health, bite, fleeing and healing, breaking through doors and windows, a player in one (`CreatureBody`), gib and dust (`CreatureGibbing`), the engineering borg, `spawnnpc`, map markers |
 | [paper](systems/paper.md) | partial | Two-sided writable paper on a networked canvas (edits, not pixels), handwriting by role, pens with Palette05 ink, page window; server rate and size limits, client draw budget |
-| [permissions](systems/permissions.md) | partial | Admin permission checks |
+| [permissions](systems/permissions.md) | partial | Admin permission checks, the ban list |
 | [persistence](systems/persistence.md) | partial | Station templates, server meta |
 | [player-control](systems/player-control.md) | partial | Connect/authorize/disconnect, reconnect-to-body |
 | [fov](systems/fov.md) | partial | Client fog of war: tile shadowcasting with rooms shown behind open doors, walls cut down the middle, rounded fading edge, whole-or-nothing people, items and wall mounts, `HasSight`; the occluder raycast view is kept as `fovmode sight` |
-| [rendering](systems/rendering.md) | partial | URP features, selection pick, decals, world-only health blackout (FOV: [fov](systems/fov.md)); [quality tiers](systems/rendering-quality-tiers.md) (AO and fixture-shadow cost per tier); [space sky](systems/rendering-space-sky.md) (the round's procedural sky, starlight on what is open to space) |
+| [rendering](systems/rendering.md) | partial | URP features, selection pick, hover silhouettes, decals, world-only health blackout (FOV: [fov](systems/fov.md)); [quality tiers](systems/rendering-quality-tiers.md) (AO and fixture-shadow cost per tier); [space sky](systems/rendering-space-sky.md) (the round's procedural sky, starlight on what is open to space) |
 | [rounds-lobby](systems/rounds-lobby.md) | partial | Round state machine, UITK lobby, character window and Join picker, Server Settings, pre-countdown map validation |
 | [scene-management](systems/scene-management.md) | partial | `SceneSubSystem`, scene transitions |
 | [screen-effects](systems/screen-effects.md) | partial | URP Volume overlays driven by health/atmos |
@@ -184,6 +188,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-12_map-lifecycle](2026-12_map-lifecycle.md) | in-progress |
 | [2026-12_pda-and-apps](2026-12_pda-and-apps.md) | in-progress |
 | [2026-12_station-ai](2026-12_station-ai.md) | in-progress |
+| [2026-12_event-director](2026-12_event-director.md) | in-progress |
 | [2026-11_project-infrastructure](2026-11_project-infrastructure.md) | shipped (reference) |
 | [2026-11_autonomous-dev-loop](2026-11_autonomous-dev-loop.md) | in-progress |
 | [2026-11_independent-review](2026-11_independent-review.md) | in-progress |
@@ -194,8 +199,10 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [examine-feedback-visual-brief](../plans/examine-feedback-visual-brief.md) | Claude Design brief |
 | [combat_implementation_plan](../plans/combat_implementation_plan.md) | in-progress |
 | [grab.plan](../plans/grab.plan.md) | in-progress |
+| [thrown-hits.plan](../plans/thrown-hits.plan.md) | in-progress |
 | [health_implementation_plan](../plans/health_implementation_plan.md) | in-progress |
 | [persistence_architecture_design_2fe61864.plan](../plans/persistence_architecture_design_2fe61864.plan.md) | in-progress |
+| [server-moderation.plan](../plans/server-moderation.plan.md) | in-progress |
 | [shock-and-downed.plan](../plans/shock-and-downed.plan.md) | shipped (reference) |
 | [engineering-tools.plan](../plans/engineering-tools.plan.md) | in-progress |
 | [shuttle-grids.plan](../plans/shuttle-grids.plan.md) | shipped (reference) |
@@ -205,6 +212,9 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [action-clip-editor.plan](../plans/action-clip-editor.plan.md) | in-progress |
 | [disposal-parity.plan](../plans/disposal-parity.plan.md) | in-progress |
 | [disposal-unit.plan](../plans/disposal-unit.plan.md) | in-progress |
+| [emotes.plan](../plans/emotes.plan.md) | in-progress |
+| [flashbang-senses.plan](../plans/flashbang-senses.plan.md) | in-progress |
+| [locker-hiding.plan](../plans/locker-hiding.plan.md) | in-progress |
 | [floor-liquid-looks.plan](../plans/floor-liquid-looks.plan.md) | in-progress |
 | [gameplay-ui-restyle.plan](../plans/gameplay-ui-restyle.plan.md) | in-progress |
 | [ghost-jump-ability-bar.plan](../plans/ghost-jump-ability-bar.plan.md) | in-progress |

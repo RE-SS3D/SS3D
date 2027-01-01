@@ -45,6 +45,7 @@ Shader "SS3D/Station Port Light"
         // StationFlat.hlsl's passes with this shader's own inputs (its custom-input contract).
         #define STATION_CUSTOM_INPUT
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "StationEmission.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
             half4 _RestColor;
@@ -156,7 +157,7 @@ Shader "SS3D/Station Port Light"
                     color = lerp(color, _SideColor.rgb, saturate((_SideHalfLength - abs(p.y)) / max(fwidth(p.y), 1e-4)));
                 }
 
-                return half4(color, 1.0);
+                return half4(Station_Emission(color), 1.0);
             }
             ENDHLSL
         }

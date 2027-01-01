@@ -24,7 +24,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 716931857196434506}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0.5, y: -0.5, z: -0.5, w: -0.5}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -50,6 +50,9 @@ GameObject:
   - component: {fileID: 4409328410246831102}
   - component: {fileID: 6925593044296698637}
   - component: {fileID: 1033964971919544939}
+  - component: {fileID: 3189944526179991131}
+  - component: {fileID: 1398243862987691749}
+  - component: {fileID: 1234674341308768156}
   m_Layer: 10
   m_Name: Banana
   m_TagString: Untagged
@@ -202,7 +205,13 @@ MonoBehaviour:
   <ComponentIndex>k__BackingField: 0
   <PredictedSpawn>k__BackingField: {fileID: 0}
   <PredictedOwner>k__BackingField: {fileID: 0}
-  NetworkBehaviours: []
+  NetworkBehaviours:
+  - {fileID: 982355326213879995}
+  - {fileID: 3938643034119177363}
+  - {fileID: 1033964971919544939}
+  - {fileID: 3189944526179991131}
+  - {fileID: 1398243862987691749}
+  - {fileID: 1234674341308768156}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -251,6 +260,7 @@ MonoBehaviour:
     Y: 0
     Z: 0
   _synchronizeRotation: 1
+  _rotationSensitivity: 0.5
   _rotationSnapping:
     X: 0
     Y: 0
@@ -350,9 +360,72 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ab15c31ba2ebdfe4191464dab2b569b0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Hunger.EdibleItemExtension
-  _componentIndexCache: 255
+  _componentIndexCache: 2
   _addedNetworkObject: {fileID: 6810177589324280848}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: 6810177589324280848}
   _nutritionPerBite: 3
   _bites: 2
   _leftover: {fileID: 3938643034119177363, guid: 5f42939a572362841b8336638c4e3484, type: 3}
+  _foodColours: []
+  _bittenLooks: []
+--- !u!114 &3189944526179991131
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3969530706517246485}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a85f26fb7523bc4fadefb445dc09f8c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Substances.SubstanceContainer
+  _componentIndexCache: 3
+  _addedNetworkObject: {fileID: 6810177589324280848}
+  _networkObjectCache: {fileID: 6810177589324280848}
+  _initialMixture: []
+  _defaultVolumeMl: 200
+  _poursByHand: 0
+  _refillable: 0
+  _drainable: 1
+  _startsOpen: 0
+  _drinkGulpMl: 0
+  _transferStepsMl: 19000000
+  _defaultStepIndex: 0
+--- !u!114 &1398243862987691749
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3969530706517246485}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 064a1aa69f38ba58ea4638a0ca843718, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Botany.Produce
+  _componentIndexCache: 4
+  _addedNetworkObject: {fileID: 6810177589324280848}
+  _networkObjectCache: {fileID: 6810177589324280848}
+  _species: {fileID: 11400000, guid: 3673fbc766fbf1f41ad0f5112c9bd10a, type: 2}
+--- !u!114 &1234674341308768156
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3969530706517246485}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6208187bdd9737442a45df722af5244b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cleaning.Slippery
+  _componentIndexCache: 5
+  _addedNetworkObject: {fileID: 6810177589324280848}
+  _networkObjectCache: {fileID: 6810177589324280848}
+  _reach: 0.3
+  _minSlipSpeed: 0.6
+  _kickSpeed: 4.5
+  _slideDamping: 1.4
+  _slideSpin: 16
+  _squish: {fileID: 0}

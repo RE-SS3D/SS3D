@@ -83,6 +83,16 @@ namespace SS3D.Tests.EditMode
             Assert.GreaterOrEqual(found.Count(id => MapEditorSubTabs.Get(id).IsItem), 2, string.Join(", ", found));
         }
 
+        [Test]
+        public void Search_Janitor_FindsTheCartsAndAllThatGoesOnThem()
+        {
+            string[] found = Committed().Search("janitor", restrictedPalette: false)
+                .SelectMany(group => group.Entries).Select(entry => entry.AssetName).ToArray();
+
+            Assert.That(found, Is.SupersetOf(new[] { "Janicart", "JanitorialCart", "JanicartKey", "JanicartBuffer", "JanicartVacuum",
+                "Mop", "PushBroom", "Bucket", "TrashBag", "SpaceCleaner", "LightReplacer", "WetFloorSign" }));
+        }
+
         /// <summary>A pick switches mode and sub-tab in one step (the subsystem calls this before selecting).</summary>
         [Test]
         public void OpenSubTab_SwitchesModeAndSubTab()

@@ -21,10 +21,6 @@ namespace SS3D.Systems.Entities.Humanoid
         private const int CrumbsABurst = 6;
         private const int MostCrumbs = 96;
 
-        // The mouth from the head bone, metres, where the drinking gesture brings the item (ViewerDrinkClip).
-        private const float MouthUp = 0.05f;
-        private const float MouthAhead = 0.13f;
-
         /// <summary>Seconds into the gesture of each burst, while the food is at the mouth. A held key starts it over after the third.</summary>
         private static readonly float[] Bursts = { 0.6f, 0.85f, 1.1f, 1.4f, 1.7f };
 
@@ -44,7 +40,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private InteractionController _interactions;
         private HungerController _hunger;
         private Hands _hands;
-        private Transform _head;
+        private HumanoidRigReferences _rig;
         private ParticleSystem _emitter;
         private Material _material;
         private Color32[] _colours;
@@ -67,8 +63,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             _hunger = GetComponent<HungerController>();
             _hands = GetComponent<Hands>();
-            Animator animator = GetComponent<Animator>();
-            _head = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
+            _rig = GetComponent<HumanoidRigReferences>();
             _interactions = GetComponent<InteractionController>();
             if (_interactions != null)
             {
@@ -96,7 +91,7 @@ namespace SS3D.Systems.Entities.Humanoid
             Hand hand = _hands != null ? _hands.SelectedHand : null;
             Item held = hand != null ? hand.ItemInHand : null;
             if (clip != InteractionAnimation.Drink || held == null || !held.TryGetComponent(out EdibleItemExtension food)
-                || _hunger == null || _hunger.IsFull || _head == null || !EnsureEmitter())
+                || _hunger == null || _hunger.IsFull || _rig == null || !EnsureEmitter())
             {
                 return;
             }
@@ -116,7 +111,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void Burst()
         {
-            Vector3 mouth = _head.position + (transform.up * MouthUp) + (transform.forward * MouthAhead);
+            Vector3 mouth = Mouth.Of(_rig);
             ParticleSystem.MainModule main = _emitter.main;
             main.gravityModifier = StationGravity.IsOn ? 1f : 0f;
             for (int i = 0; i < CrumbsABurst; i++)

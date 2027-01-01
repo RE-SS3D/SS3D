@@ -13,6 +13,8 @@ Short narrated lines for what an animation alone doesn't explain ([action-messag
 - **Close** — filtered on the server to `CloseRange` (2.5 m).
 - **TargetOnly** — the target's owner only. The actor never gets their own line, so a line for the one who did it goes out with no actor (`TellActor`, Extension points).
 
+A line whose actor is behind a locker's door or in a disposal pipe (`StowRegistry`, [disposal](disposal.md)) goes out as TargetOnly whatever its level (`ActionMessageRecipients.LevelFor`): a client could not drop it by sight, since the locker itself is in view.
+
 `CommsFeedController` binds both client events, `ClientLineReceived` (an `ActionLine`) and `ClientWarningReceived`, and does two things with each line ([chat-audio-screens](chat-audio-screens.md)):
 
 - **The action feed**, top centre of `UiLayer.Hud`: `ActionFeedModel` (pure; five lines, 5 s and a 0.4 s fade, a repeat counted, the oldest of the lowest `ActionFeedKind` dropped when full) drawn by `ActionFeedView` inside `CommsFeedView`. While the announcement banner is up, `CommsFeedView.Tick` moves the stack down by the banner's height (`MoveDown`, eased by the USS transition).
@@ -24,11 +26,11 @@ Every line's names are coloured, the actor in amber and the target in cyan (`Act
 
 Consumers: the examine cue (holding examine on someone within `CueRange`, one per pair per 5 s), the take-from-character warning (target-only), the light switch (public), slipping on a banana peel or a wet floor, a dry mop or an empty bucket, and throwing up, peeing and pooping (public, or target-only for "You don't need to go."; [cleaning](cleaning.md)), planting a breaching charge (close), the nuclear device (loading the disk and unscrewing the panel close; arming and cutting the wires public, each said as the step starts), pointing (public; `Hands.CmdPoint` names the target, see [inventory](inventory.md)), petting a creature (public, `NpcPetInteraction`) and an unarmed hit on a creature (public, "hits", or "kicks" on a pet; `MeleeHitInteraction`, see [npcs](npcs.md)). A creature with a proper name (Ian) keeps its capital mid-sentence; other examine names are lower-cased. Not built: sound lines, failure reasons (`IExplainsFailure`). Status per phase: [2026-11_examine-and-action-feedback](../2026-11_examine-and-action-feedback.md).
 
-**Warnings.** A refusal the player has to notice goes through `Warn`, not `Narrate`: an amber row in the same feed, and in the chat window. Client-side refusals (the hardsuit helmet's "Remove your headgear first.", a denied map editor) reach it through `CommsFeedController.ShowNotice`; the main HUD's go by way of `HudNotices.Show`.
+**Warnings.** A refusal the player has to notice goes through `Warn`, not `Narrate`: an amber row in the same feed, and in the chat window. Client-side refusals (the hardsuit helmet's "Remove your headgear first.", a denied map editor) reach it through `CommsFeedController.ShowNotice`; the main HUD's go by way of `HudNotices.Show`. `WarnLocal` is `Warn` raised on the player's own client, with the same keys and templates: a click on a stack that can't join the one in hand (`StackRefusalNotice`, `Systems/Interactions`).
 
 ## Start here
 
-- `Systems/ActionMessages/ActionMessageSubSystem.cs` — `Narrate` (server), `RequestExamineCue` / `CmdExamineCue`, `TargetLine` → `ClientLineReceived`, `Warn` → `ClientWarningReceived`
+- `Systems/ActionMessages/ActionMessageSubSystem.cs` — `Narrate` (server), `RequestExamineCue` / `CmdExamineCue`, `TargetLine` → `ClientLineReceived`, `Warn` and `WarnLocal` (client) → `ClientWarningReceived`
 - `Systems/ActionMessages/ActionMessageRecipients.cs` — the recipient split (pure, EditMode-tested)
 - `Systems/ActionMessages/ActionMessageKeys.cs` — keys and English templates (`{0}` actor, `{1}` target, `{2}` item)
 - `Systems/ActionMessages/SmokingLines.cs` — smoking's keys, here so that this folder doesn't use `Smoking`
@@ -46,6 +48,7 @@ Consumers: the examine cue (holding examine on someone within `CueRange`, one pe
 - **Narrate a non-interaction event:** `SubSystems.Get<ActionMessageSubSystem>().Narrate(key, actor, target, item, level)` on the server.
 - **What came of the player's own action** ("You refill the welder."): `TellActor(key, actor, target, item, amountMl)`, or `PourLines.ToActor` from an interaction's `TryGetNarration`; `Tell(key, actor, word)` when the line says a word no object carries. `Narrate` with the player as actor, at target-only, reaches nobody. Design §3 says which of these a player should get.
 - **Why something didn't work:** `Warn(key, actor, word, item)`, never a target-only `Narrate`, which the feed shows as an ordinary line. An interaction that narrates its refusal lists the key in `ActionMessageKeys.IsRefusal`, and `ActionMessageSubSystem` warns with it; such a template may only name the item ({2}).
+- **Why a click did nothing, when the player's own client already knows:** `WarnLocal(key, word, item)`, with the word as {0} and the item as {2}. Only for a refusal that decides nothing and reads state every client has; when the server refuses, it calls `Warn`.
 - **New line:** add the key and English template to `ActionMessageKeys`, then run `ExamineIdentificationKeySetup.AddExamineFeedbackKeys` to write it into the Examine table.
 
 ## Pitfalls

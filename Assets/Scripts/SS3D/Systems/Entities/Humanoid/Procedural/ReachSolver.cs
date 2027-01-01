@@ -37,6 +37,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 : 1f - ProceduralMath.SmoothStep(contact, contact + recovery, time);
         }
 
+        /// <summary>How far the hand is on its way to the target now, 0 (as captured) to 1 (on it).</summary>
+        internal float WeightNow(ProceduralFrame frame, ActionPlayer actions)
+        {
+            PreparedAction action = actions.Current;
+            return action == null || !_hasReachHand || !frame.Combat.HasActionTarget ? 0f
+                : Mathf.Max(ReachWeight(actions.Clock, action.Mark, frame.Body.ReachRecoverySeconds), actions.HeldReach) * actions.Ownership;
+        }
+
         /// <summary>The playing action reaches for nothing.</summary>
         internal void Forget()
         {
@@ -123,7 +131,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return;
             }
 
-            float weight = ReachWeight(actions.Clock, action.Mark, body.ReachRecoverySeconds) * actions.Ownership;
+            float weight = WeightNow(frame, actions);
             if (weight <= 0.001f)
             {
                 return;
@@ -155,7 +163,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector3 leanGoal = action.WholeBody ? goal : goal - offset + whole;
             Quaternion upright = rig.Spine.rotation;
             float leanLeft = body.MaxReachLean;
-            leanLeft -= LeanBy(rig, arm.Upper.position, rest * body.ReachLeanShare, leanLeft);
+            // Stepped in to someone, the arm gets there by itself: sharing it, the torso would tip aside to lift the shoulder.
+            leanLeft -= LeanBy(rig, arm.Upper.position, rest * (frame.Combat.StepsIn ? 0f : body.ReachLeanShare), leanLeft);
             float armReach = arm.Length * ReachArmExtension;
             LeanUntilReachable(rig, arm, leanGoal, armReach, leanLeft);
             if (action.WholeBody)
@@ -183,11 +192,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
         }
 
-        /// <summary>Where the hand goes this frame: the target, and from contact on the same place on the body.</summary>
+        /// <summary>Where the hand goes this frame: the target, and from contact on the same place on the body, unless it is kept on the target.</summary>
         private Vector3 Aim(ProceduralFrame frame, ActionPlayer actions, TwoBoneChain arm)
         {
-            if (actions.Clock < actions.Current.Mark)
+            if (actions.Clock < actions.Current.Mark || frame.Combat.HoldsReach)
             {
+                _landed = false;
                 return Target(frame, arm);
             }
 
@@ -200,17 +210,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return frame.Root.position + (frame.Root.rotation * _landedRoot);
         }
 
-        /// <summary>Where the hand goes: the interaction's point, or for a shove <see cref="ProceduralBodySettings.ShoveStandoff"/> short of it.</summary>
+        /// <summary>
+        /// Where the hand goes: the interaction's point, or short of it for a shove (<see cref="ProceduralBodySettings.ShoveStandoff"/>)
+        /// and for what the hand holds (<see cref="ProceduralCombatState.Standoff"/>).
+        /// </summary>
         private static Vector3 Target(ProceduralFrame frame, TwoBoneChain arm)
         {
             Vector3 target = frame.Combat.ActionTarget;
-            if (frame.Combat.Action != ProceduralAction.Interact || frame.Combat.ActionVariant != InteractionAnimation.Shove)
-            {
-                return target;
-            }
-
+            bool shoves = frame.Combat.ActionVariant == InteractionAnimation.Shove;
+            float standoff = frame.Combat.Action != ProceduralAction.Interact ? 0f : shoves ? frame.Body.ShoveStandoff : frame.Combat.Standoff;
             Vector3 back = arm.Upper.position - target;
-            return back.sqrMagnitude > 1e-6f ? target + (back.normalized * frame.Body.ShoveStandoff) : target;
+            return standoff > 0f && back.sqrMagnitude > 1e-6f ? target + (back.normalized * standoff) : target;
         }
 
         /// <summary>Where the chest would be with the spine and chest at these local turns over the hips as they are now.</summary>

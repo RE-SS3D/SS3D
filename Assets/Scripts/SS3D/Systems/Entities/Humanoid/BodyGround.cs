@@ -31,6 +31,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public static void Step(CharacterController controller, Transform root, float deltaTime)
         {
+            ClimbStep.LimitStepUp(controller);
             if (HasFloorUnder(controller, root.position))
             {
                 // A snap, not a fall: the controller stops on the floor, so the distance needs no scaling by the tick.

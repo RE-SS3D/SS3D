@@ -28,7 +28,7 @@ namespace SS3D.Systems.Rounds
     /// An admin asks once (<see cref="CmdReadServerSettings"/>); after that the server pushes every change to every
     /// admin (P6.6), including saved maps that appear on disk.
     /// </summary>
-    public sealed class ServerSettingsService : NetworkSubSystem
+    public sealed partial class ServerSettingsService : NetworkSubSystem
     {
         /// <summary>How often the server looks for a changed saved-map list while an admin is online.</summary>
         private const float MapScanSeconds = 2f;
@@ -53,6 +53,7 @@ namespace SS3D.Systems.Rounds
         private readonly SyncVar<string> _chatService = new("");
         private readonly SyncVar<int> _publicPlayerCap = new(ServerSettings.Default.PlayerCap);
         private readonly SyncVar<int> _publicMinimumConnected = new(ServerSettings.Default.MinimumConnected);
+        private readonly SyncVar<string> _publicStoryteller = new("");
 
         /// <summary>
         /// Server: an admin save replaced the round configuration (previous, current). Name/MOTD and auto start
@@ -78,6 +79,8 @@ namespace SS3D.Systems.Rounds
         public string Motd => _motd.Value;
         /// <summary>The configured mode (Secret stays secret: it only resolves at round start).</summary>
         public string PublicMode => _publicMode.Value;
+        /// <summary>The station events' storyteller; empty while no events can happen (<see cref="EventDirectorSettings.PublicStoryteller"/>).</summary>
+        public string PublicStoryteller => _publicStoryteller.Value;
         public string ServerBuild => _serverBuild.Value;
         /// <summary>Public: whether an antagonist category a character never set counts as opted in (<see cref="ServerSettings.AntagonistOptInDefault"/>).</summary>
         public bool AntagonistOptInDefault => _antagonistOptInDefault.Value;
@@ -134,6 +137,7 @@ namespace SS3D.Systems.Rounds
             {
                 StationAi = saved != null && saved.stationAi, StationAiCapCents = saved?.stationAiCapCents ?? 0,
             });
+            _settings.EventDirector = saved?.EventDirector ?? EventDirectorSettings.Default;
             if (ScriptableSettings.GetOrFind<NetworkSettings>().NetworkType == NetworkType.DedicatedServer)
                 _settings = ServerSettings.ForDedicatedServer(_settings);
             if (SandboxProfile.RequestedOnCommandLine)
@@ -302,6 +306,12 @@ namespace SS3D.Systems.Rounds
                     : value.StationAi ? "The station AI is on from the next round." : "The station AI is off.");
                 return;
             }
+            if (_settings.EventDirector.TryMerge(field, value.EventDirector, out EventDirectorSettings events))
+            {
+                ServerSetEventDirector(events);
+                SendServerSettings(sender, "Station events saved.");
+                return;
+            }
             // Merge only the edited field with current authoritative data, never an old UI snapshot.
             ServerSettings updated = _settings;
             switch (field)
@@ -318,6 +328,16 @@ namespace SS3D.Systems.Rounds
                 default: SendServerSettings(sender, "Unknown setting rejected."); return;
             }
             SaveServerSettings(updated, sender);
+        }
+
+        /// <summary>Server: new station event settings, in any round state; saved, and pushed to every admin.</summary>
+        public void ServerSetEventDirector(EventDirectorSettings eventDirector)
+        {
+            if (this.RefuseOnClient()) return;
+            _settings.EventDirector = eventDirector.Sanitized();
+            PublishPublicSettings();
+            _pushPending = true;
+            WriteServerInfo();
         }
 
         private void SaveServerSettings(ServerSettings settings, NetworkConnection sender)
@@ -338,6 +358,7 @@ namespace SS3D.Systems.Rounds
             // Name/MOTD have their own path and the server rules have no form fields;
             // a whole-form save must not roll them back.
             _settings = settings.WithRulesOf(_settings);
+            _voted.Forget();
             PublishPublicSettings();
             _pushPending = true;
             ServerChanged?.Invoke(previous, _settings);
@@ -362,6 +383,7 @@ namespace SS3D.Systems.Rounds
                 {
                     serverName = _settings.ServerName, motd = _settings.Motd, oocMuted = _settings.OocMuted,
                     stationAi = _settings.StationAi, stationAiCapCents = _settings.StationAiCapCents,
+                    hasEventDirector = true, eventDirector = _settings.EventDirector,
                 },
                 overwrite: true);
             if (!saved) Debug.LogWarning("[Rounds] Could not save server info; the change applies to this session only.");
@@ -378,6 +400,7 @@ namespace SS3D.Systems.Rounds
             _publicMinimumConnected.Value = _settings.MinimumConnected;
             _serverName.Value = _settings.ServerName;
             _motd.Value = _settings.Motd;
+            _publicStoryteller.Value = _settings.EventDirector.PublicStoryteller;
         }
 
         /// <summary>Pushes the server rules other systems enforce outside the round subsystem.</summary>
@@ -421,6 +444,7 @@ namespace SS3D.Systems.Rounds
         {
             if (this.RefuseOnClient()) return;
             _settings = settings;
+            _voted.Forget();
             PublishPublicSettings();
             ApplyServerRules();
             _pushPending = true;

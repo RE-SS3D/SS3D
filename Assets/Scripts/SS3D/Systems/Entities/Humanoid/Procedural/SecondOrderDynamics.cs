@@ -61,6 +61,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _initialized = true;
         }
 
+        /// <summary>What it follows was moved by <paramref name="offset"/>, and it with it: no move to follow.</summary>
+        public void Carry(float offset)
+        {
+            Value += offset;
+            _previousInput += offset;
+        }
+
         public float Update(float input, float dt, SpringShape shape)
         {
             if (!_initialized)

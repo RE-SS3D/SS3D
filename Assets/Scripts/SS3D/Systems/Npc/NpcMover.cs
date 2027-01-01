@@ -109,6 +109,9 @@ namespace SS3D.Systems.Npc
         private bool _lowHover;
         private float _spinLeft;
 
+        private Vector3 _movedTo;
+        private float _movedAt = float.NegativeInfinity;
+
         private Vector3 _stuckFrom;
         private float _stuckSince;
         private int _stucks;
@@ -117,6 +120,12 @@ namespace SS3D.Systems.Npc
         public bool PathFailed { get; private set; }
 
         public Vector3 Velocity { get; private set; }
+
+        /// <summary>
+        /// Server: where its last step put it. The body only gets there at the next physics step, and on a slow frame several
+        /// ticks run before one: going by the body, each of them would start from the same spot and undo the one before.
+        /// </summary>
+        public Vector3 Position => _movedAt == Time.fixedTime ? _movedTo : _body.position;
 
         /// <summary>Server: a mass driver threw it and it hasn't come to rest yet.</summary>
         public bool IsFlung => _fling != Vector3.zero;
@@ -207,7 +216,7 @@ namespace SS3D.Systems.Npc
         /// <summary>Server, every network tick, or every few with a longer <paramref name="deltaTime"/> (an unwatched bot).</summary>
         public void Step(float now, float deltaTime, NpcNavigator navigator, bool stunned, bool dead)
         {
-            Vector3 position = _body.position;
+            Vector3 position = Position;
             if (dead)
             {
                 _fling = Vector3.zero;
@@ -263,14 +272,14 @@ namespace SS3D.Systems.Npc
 
             next.y = Mathf.MoveTowards(position.y, hover, HeightSpeed * deltaTime);
             Velocity = (next - position) / Mathf.Max(deltaTime, 0.0001f);
-            _body.MovePosition(next);
+            MoveTo(next);
             TrackStuck(now, next);
         }
 
         /// <summary>Thrown by a mass driver: flies on into space past open doorways, stopping at walls, shut doors and glass panes.</summary>
         private void StepFlung(float deltaTime, NpcNavigator navigator, bool stunned)
         {
-            Vector3 position = _body.position;
+            Vector3 position = Position;
             float decay = navigator.HasFloor(position) ? _flingDecay : SpaceDecay;
             Vector3 total = _fling * deltaTime;
             _fling *= Mathf.Exp(-decay * deltaTime);
@@ -309,7 +318,7 @@ namespace SS3D.Systems.Npc
             float hover = IsWalker ? FloorAt(current) : (_lowHover ? _profile.LowHoverHeight : _profile.HoverHeight) - (stunned ? StunDrop : 0f);
             current.y = Mathf.MoveTowards(position.y, hover, HeightSpeed * deltaTime);
             Velocity = (current - position) / Mathf.Max(deltaTime, 0.0001f);
-            _body.MovePosition(current);
+            MoveTo(current);
         }
 
         private Vector3 Steer(float now, float deltaTime, Vector3 position, NpcNavigator navigator)
@@ -364,7 +373,9 @@ namespace SS3D.Systems.Npc
             else
             {
                 aim = navigator.ToWorld(_path[_pathIndex]);
-                if (Flat(aim - position).magnitude <= NodeReached)
+
+                // Another may be on the tile, itself held off by the rest: whoever is that near has passed it, or they all jam.
+                if (Flat(aim - position).magnitude <= (_crowded ? SeparationDistance : NodeReached))
                 {
                     _pathIndex++;
                 }
@@ -484,7 +495,7 @@ namespace SS3D.Systems.Npc
                 return; // A rat runs between feet and shares tiles (npcs.md §8).
             }
 
-            Vector3 here = transform.position;
+            Vector3 here = Position;
             IReadOnlyList<NpcActor> others = SceneRegistry<NpcActor>.All;
             for (int i = 0; i < others.Count; i++)
             {
@@ -494,7 +505,7 @@ namespace SS3D.Systems.Npc
                     continue;
                 }
 
-                Vector3 there = other.transform.position;
+                Vector3 there = other.SteppedPosition;
                 float dx = there.x - here.x;
                 float dz = there.z - here.z;
                 if ((dx * dx) + (dz * dz) < CrowdReach * CrowdReach && !other.IsDead && other.Profile != null && other.Profile.Solid)
@@ -524,6 +535,13 @@ namespace SS3D.Systems.Npc
             }
 
             return _isOpen;
+        }
+
+        private void MoveTo(Vector3 position)
+        {
+            _movedTo = position;
+            _movedAt = Time.fixedTime;
+            _body.MovePosition(position);
         }
 
         private void TrackStuck(float now, Vector3 position)
@@ -588,14 +606,14 @@ namespace SS3D.Systems.Npc
         private void Face(Vector3 velocity, float deltaTime)
         {
             Vector3 look = Flat(velocity);
-            Vector3 toGoal = Flat(_intent.Goal - _body.position);
+            Vector3 toGoal = Flat(_intent.Goal - Position);
             if (_drive.HasValue)
             {
                 look = look.sqrMagnitude < 0.0001f ? _driveLook : look;
             }
             else if (_hasObstacle)
             {
-                look = Flat(new Vector3(_obstacle.x, 0f, _obstacle.y) - _body.position);
+                look = Flat(new Vector3(_obstacle.x, 0f, _obstacle.y) - Position);
             }
             else if (_intent.TargetId >= 0 && _intent.HasGoal && (toGoal.magnitude <= WatchDistance || look.sqrMagnitude < 0.0001f))
             {
@@ -603,7 +621,7 @@ namespace SS3D.Systems.Npc
             }
             else if (_intent.State == NpcBrainState.Scurry && look.sqrMagnitude < 0.0001f)
             {
-                look = Flat(_intent.Danger - _body.position); // Cornered: it faces what it runs from.
+                look = Flat(_intent.Danger - Position); // Cornered: it faces what it runs from.
             }
 
             float yaw = _body.rotation.eulerAngles.y;

@@ -26,7 +26,7 @@ namespace SS3D.UI.MachineInterface
     /// </summary>
     [RequireComponent(typeof(ElectricDeviceAdjacencyConnector))]
     [RequireComponent(typeof(AuthLogDeviceBehaviour))]
-    public sealed class ApcController : AccessGatedMachineInterfaceBehaviour, IApcPanel, IApcLoadShedder, IAreaApcOrigin, IAmbientLoopState
+    public sealed class ApcController : AccessGatedMachineInterfaceBehaviour, IApcPanel, IApcLoadShedder, IApcMainBreaker, IAreaApcOrigin, IAmbientLoopState
     {
         private const float ChargePerSecond = 0.01f;
 
@@ -57,6 +57,11 @@ namespace SS3D.UI.MachineInterface
 
         // For the screen on the wall, on every peer: only the server knows what the grid gives. Missing while the panel is dead.
         private readonly SyncVar<ApcBatteryState> _cellState = new(ApcBatteryState.NotCharging);
+
+        // Server: electricity seconds until the breaker fails, and until it comes back by itself; 0 for no failure. That clock
+        // stops while the round is paused.
+        private float _powerFailsIn;
+        private float _powerReturnsIn;
 
         private bool _cellTookCharge;
 
@@ -101,6 +106,58 @@ namespace SS3D.UI.MachineInterface
             ? ApcControlFlags.None
             : _breakers.Value.Feeding(_shed.Value);
 
+        public void ServerTripMainBreaker()
+        {
+            if (!IsServerInitialized || !MainBreakerOn)
+            {
+                return;
+            }
+
+            _powerReturnsIn = 0f; // This one stays off until someone resets it.
+            _mainBreaker.Value = false;
+            Sparks.ServerEmit(transform.position, this);
+        }
+
+        public bool PowerFails => _powerReturnsIn > 0f;
+
+        public void ServerFailPower(float seconds, float delay = 0f)
+        {
+            if (!IsServerInitialized || !MainBreakerOn)
+            {
+                return;
+            }
+
+            _powerFailsIn = delay;
+            _powerReturnsIn = delay + seconds;
+        }
+
+        /// <summary>Server: the switch on the panel. Whoever moves it ends a power failure.</summary>
+        public void ServerSetMainBreaker(bool on)
+        {
+            _powerReturnsIn = 0f;
+            _mainBreaker.Value = on;
+        }
+
+        // Once an electricity tick.
+        private void ServerStepPowerFailure()
+        {
+            if (!PowerFails || !SubSystems.TryGet(out ElectricitySubSystem electricity))
+            {
+                return;
+            }
+
+            _powerFailsIn -= electricity.TickSeconds;
+            _powerReturnsIn -= electricity.TickSeconds;
+            if (_powerReturnsIn <= 0f)
+            {
+                ServerSetMainBreaker(true);
+            }
+            else if (MainBreakerOn && _powerFailsIn <= 0f)
+            {
+                _mainBreaker.Value = false;
+            }
+        }
+
         public ApcChannelSetting SettingOf(ApcControlFlags channel) => _breakers.Value.SettingOf(channel);
 
         public void ServerSetChannel(ApcControlFlags channel, ApcChannelSetting setting) =>
@@ -108,6 +165,7 @@ namespace SS3D.UI.MachineInterface
 
         public void ServerShedForCellCharge()
         {
+            ServerStepPowerFailure();
             PowerCellItem cell = Cell;
             bool hasCell = cell != null && cell.MaxCapacityKwh > 0f;
             float charge = hasCell ? cell.StoredEnergyKwh / cell.MaxCapacityKwh : 0f;
@@ -320,7 +378,7 @@ namespace SS3D.UI.MachineInterface
             {
                 case MachineInterfaceControlIds.Apc.MainBreaker:
                 {
-                    _mainBreaker.Value = value;
+                    ServerSetMainBreaker(value);
                     break;
                 }
 

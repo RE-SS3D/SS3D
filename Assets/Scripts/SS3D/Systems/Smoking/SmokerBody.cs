@@ -68,14 +68,8 @@ namespace SS3D.Systems.Smoking
         /// Whether the body acting can get at <paramref name="thing"/>'s <paramref name="item"/> where it is: lying in reach, also
         /// in an open locker, or carried by that body in a hand, a slot or a bag. Never on another body, nor in something shut.
         /// </summary>
-        public static bool CanGetAt(InteractionEvent interactionEvent, IInteractionTarget thing, Item item)
-        {
-            InteractionEvent at = interactionEvent.WithTarget(thing);
-            Hand hand = HeldItems.GetActingHand(at);
-            return hand != null
-                && (HeldBy.CanReach(at, item)
-                    || (OpenStorage.TryGet(item, out _) && OpenStorage.IsFreeToTake(item, hand) && InteractionExtensions.RangeCheck(at)));
-        }
+        public static bool CanGetAt(InteractionEvent interactionEvent, IInteractionTarget thing, Item item) =>
+            HeldBy.CanGetAt(interactionEvent.WithTarget(thing), item);
 
         /// <summary>The unlit smoke a body acting with <paramref name="hand"/> has: that hand's, the other's, then the mouth's, or null.</summary>
         public static Smokable UnlitSmokeFor(Hand hand)

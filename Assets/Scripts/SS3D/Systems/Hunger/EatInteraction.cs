@@ -42,14 +42,9 @@ namespace SS3D.Systems.Hunger
                 return false;
             }
 
-            if (!body.ServerTryEat(_food.NutritionPerBite))
-            {
-                _line = ActionMessageKeys.TooFull;
-                return false;
-            }
-
             Hand hand = interactionEvent.Source.GetRootSource() as Hand;
-            _line = _food.ServerTakeBite(hand != null ? hand.Container : null) ? ActionMessageKeys.EatLastBite : ActionMessageKeys.EatBite;
+            _line = !_food.ServerTryBite(body, hand != null ? hand.Container : null, out bool last) ? ActionMessageKeys.TooFull
+                : last ? ActionMessageKeys.EatLastBite : ActionMessageKeys.EatBite;
             return false;
         }
 

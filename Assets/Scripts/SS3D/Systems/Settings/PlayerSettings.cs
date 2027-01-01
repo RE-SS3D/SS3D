@@ -12,7 +12,7 @@ namespace SS3D.Systems.Settings
     [Serializable]
     public sealed class PlayerSettings
     {
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
         private const int MaxAiServices = 20;
 
@@ -120,7 +120,7 @@ namespace SS3D.Systems.Settings
 
     /// <summary>The chat window's channels as flags: bit <c>1 &lt;&lt; (int)OocChannel</c>, so the two stay in step.</summary>
     [System.Flags]
-    public enum OocColumnFilter { None = 0, Ooc = 1 << 0, Looc = 1 << 1, Admin = 1 << 2, Dead = 1 << 3, Action = 1 << 5 }
+    public enum OocColumnFilter { None = 0, Ooc = 1 << 0, Looc = 1 << 1, Admin = 1 << 2, Dead = 1 << 3, Action = 1 << 5, Local = 1 << 6, Radio = 1 << 7 }
 
     /// <summary>Display tab values (Decisions 5–8). 0×0 resolution means the display's native size.</summary>
     [Serializable]
@@ -165,7 +165,7 @@ namespace SS3D.Systems.Settings
         /// <summary>The key hints under the chat box (comms.md §5); on by default.</summary>
         public bool ShowChatHints = true;
         /// <summary>
-        /// Out-of-character channels this player has filtered out of the column (comms.md §7); none by default.
+        /// The channels this player has filtered out of the column (comms.md §7); none by default.
         /// Server notices and an admin's message to the player always show.
         /// </summary>
         public OocColumnFilter OocColumnHidden;
@@ -196,6 +196,11 @@ namespace SS3D.Systems.Settings
         /// Holding examine still shows the detailed read.
         /// </summary>
         public bool ShowHoverHints;
+        /// <summary>
+        /// A flash darkens the view instead of whiting it out (/tg/ <c>darkened_flash</c>), for players whom sudden light
+        /// harms or bothers; off by default. It costs them as much sight.
+        /// </summary>
+        public bool DarkFlashes;
         /// <summary>
         /// Alternative camera controls: 1 and 3 snap the camera, a middle-mouse hold is a pure smooth rotate, and zooming in
         /// looks a little past the head. On by default (owner's call 2026-12-05).

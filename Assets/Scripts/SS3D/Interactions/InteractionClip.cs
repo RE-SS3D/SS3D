@@ -69,5 +69,14 @@ namespace SS3D.Interactions
 
         /// <summary>Hold what is in the hand out to someone, upright and level (a light); down to them on the floor.</summary>
         HoldOut = 21,
+
+        /// <summary>Bring the held food or drink to someone's mouth and keep it there while the interaction lasts; down to them on the floor.</summary>
+        ToMouth = 22,
+
+        /// <summary>Drive the held injector into your own thigh.</summary>
+        IntoThigh = 23,
+
+        /// <summary>Press the held injector to someone else: its needle to the spot; down to them on the floor.</summary>
+        Jab = 24,
     }
 }

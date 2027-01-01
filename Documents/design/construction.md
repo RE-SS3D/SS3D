@@ -115,6 +115,8 @@ Without this, patching a hull hole would save nobody without a suit for the rest
 
 A window blocks movement and air and lets light and sight through. Plain glass only; reinforced windows are out of scope (§14).
 
+**You can knock on glass** (/tg/ `window.dm` `attack_hand`): an empty hand in help raps on any window or pane where you click. Those near, on both sides, hear it and read who knocked; the glass takes no harm. In harm the same click is a punch, which does break it. You knock only where your hand reaches. There is no drumming: the hand needs 0.8 s before the next knock, the same as after a shove or a hug (/tg/ `CLICK_CD_MELEE`).
+
 **A broken dual-grid window leaves its frame** (owner, 2026-12-05; on the dual-grid walls, which every map uses since 2026-12-24). Its glass and its frame take damage separately, by where a hit lands (`explosives-destruction.md` §3). When the glass breaks, the empty frame stays: it still blocks movement, but air passes, so the room vents through it. This is SS13's broken window that leaves its grille behind. Glass sheets on a plain frame glaze it again, the girder's step at the girder's cost. A reinforced frame can't be glazed, since nothing builds a reinforced window; it is cut away instead (§9). On classic maps a window still breaks whole.
 
 **A glass pane is a thin window on one side of a tile** (owner, 2026-12-24: "a glass panel that sits in an empty tile, in any of 4 directions"), like /tg/'s directional window. The tile stays open floor: people stand on it, furniture and machines fit beside the glass, and it takes up to four panes, one a side. A pane stops people, creatures, reach, shots, liquid and air on its own side only, and sight passes. It never shares a tile with a wall, window or airlock; a firelock on open floor may have panes beside it. Hits crack it, and a cracked pane lets air through; the next stage shatters it and leaves a glass shard. One glass sheet used on open floor puts a pane up on the side of the tile that was clicked, in two seconds; a crowbar lifts it out again and hands the sheet back, nothing if it was cracked. Moving one is taking it out and putting it up elsewhere.
@@ -257,7 +259,7 @@ Freestanding furniture reuses the same physical assembly graph and tile placemen
 | Lockers with a lock: secure, departmental, reinforced and syndicate (taken apart only) | Not craftable (see exclusions below) | — | Welder (4 s → 2 steel sheets; 6 s → 2 reinforced steel sheets for the reinforced ones; requires open, unlocked, empty, unbolted) | `closets.dm` / `secure_closets.dm` |
 
 **Intentional deviations & exclusions:**
-- **Surface clutter guard (3D safety):** tables refuse tabletop removal and wrench dismantling while loose items or a machine rest on their surface so items do not fall unexpectedly or clip through a replaced tile.
+- **Surface clutter guard (3D safety):** tables refuse tabletop removal and wrench dismantling while loose items, a machine or a person rest on their surface so nothing falls unexpectedly or clips through a replaced tile. A table destroyed under someone drops them to the floor, unhurt.
 - **Empty-locker welder gate (3D safety):** SS3D requires lockers to be emptied before welding them apart (rather than `/tg/`'s spill-on-deconstruct) so players cannot accidentally weld apart a stocked locker and scatter dozens of items into walls or floor seams.
 - **No free stock or privileged access:** only lockers with no lock and no stock can be built from steel sheets. Those with a lock can only be **taken apart** until locks and access can be assembled.
 - **Carpet tile reuse:** a crowbar pries a red carpet up into stackable carpet tiles, so a poker table uses real carpet, as in /tg/.
@@ -357,7 +359,7 @@ A paper engineering quick reference in the engineering closet is a possible late
 - **Fabricators**: nothing prints boards or parts
 - **Making light floor tiles**, for later. They only come from prying up a light floor the map already has. /tg/ makes one from a glass sheet, five lengths of cable and an iron sheet (`code/datums/components/crafting/tiles.dm`)
 - **Repairing broken machines and furniture**: a broken one is built again (§9a, §9b)
-- **Eye damage from welding.** /tg/ hurts the eyes of anyone welding without protection (`tool_flash`). SS3D has no eye damage or blindness, so it waits for those, along with the welding mask and goggles that prevent it
+- **Eye damage from welding.** /tg/ hurts the eyes of anyone welding without protection (`tool_flash`). SS3D has no eye damage, so it waits for that. The welding mask already shields the eyes from a flash (`health.md` §5a)
 - **People doused in fuel**, whom /tg/'s lit welder sets alight. SS3D doesn't put fuel on people
 - **Posters:** the glass-shard booby-trap, mood and beauty, holiday and random posters, contraband as a trait, printing them and burning them (§9c)
 - **Computer consoles**, which need /tg/'s computer frame

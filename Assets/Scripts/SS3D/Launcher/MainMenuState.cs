@@ -31,6 +31,10 @@ namespace SS3D.Launcher
         public string Name { get; }
         public string Token { get; private set; }
 
+        /// <summary>Why this join was refused or lost, or empty. An official server with no saved row shows it from here.</summary>
+        public string Refusal { get; private set; } = "";
+        public string RefusalTime { get; private set; } = "";
+
         public string Id => $"{Host}:{Port}";
 
         public MainMenuJoinAttempt(string host, ushort port, string name, string token)
@@ -41,9 +45,11 @@ namespace SS3D.Launcher
             Token = token ?? "";
         }
 
-        /// <summary>Saves the reason on the server's row. False when the server has no row yet.</summary>
+        /// <summary>Keeps the reason, and saves it on the server's row. False when the server has no row yet.</summary>
         public bool RecordRefusal(MainMenuState state, string reason, string time)
         {
+            Refusal = reason;
+            RefusalTime = time;
             RecentServer server = state.Find(Id);
             if (server == null)
             {
@@ -72,6 +78,8 @@ namespace SS3D.Launcher
         /// <summary>The login was accepted: remember the server, with the token that got in.</summary>
         public RecentServer Complete(MainMenuState state, string reportedName)
         {
+            Refusal = "";
+            RefusalTime = "";
             RecentServer server = state.Remember(Host, Port, reportedName);
             if (Token.Length > 0)
             {

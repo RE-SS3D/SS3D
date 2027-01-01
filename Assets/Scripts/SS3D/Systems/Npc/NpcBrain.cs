@@ -47,6 +47,10 @@ namespace SS3D.Systems.Npc
         private Vector2Int _stepGoal;
         private float _scurryUntil;
 
+        private Vector3 _migrationGoal;
+        private float _migrateUntil = float.NegativeInfinity;
+        private int _migrationFailures;
+
         public NpcBrain(NpcBrainSettings settings, int seed)
         {
             _settings = settings;
@@ -57,9 +61,28 @@ namespace SS3D.Systems.Npc
 
         public int TargetId => _targetId;
 
+        /// <summary>It is on its way somewhere, and stays awake with nobody near until it gets there.</summary>
+        public bool IsMigrating => !float.IsNegativeInfinity(_migrateUntil);
+
+        /// <summary>
+        /// A hostile creature makes for <paramref name="goal"/> instead of wandering, until it is there, sees someone, finds no
+        /// way several times (one in a school gets stuck behind another for a moment) or <paramref name="until"/> comes. Then it lives as any other.
+        /// </summary>
+        public void Migrate(Vector3 goal, float until)
+        {
+            _migrationGoal = goal;
+            _migrateUntil = until;
+            _migrationFailures = 0;
+        }
+
         public NpcIntent Tick(in NpcSenses senses)
         {
             ForgetExpired(senses.Now);
+            if (senses.IsDead || senses.Now >= _migrateUntil)
+            {
+                EndMigration();
+            }
+
             if (senses.IsDead)
             {
                 _state = NpcBrainState.Dead;
@@ -105,6 +128,7 @@ namespace SS3D.Systems.Npc
 
             if (TryPickTarget(senses, out NpcSeenTarget picked))
             {
+                EndMigration();
                 _targetId = picked.Id;
                 _lastSeen = picked.Position;
                 NpcIntent intent = Chase(senses, picked.Position, seen: true);
@@ -117,8 +141,32 @@ namespace SS3D.Systems.Npc
                 StartSearch(senses.HitFrom, senses.Now);
             }
 
-            return _state == NpcBrainState.Search ? Search(senses) : Wander(senses);
+            if (_state == NpcBrainState.Search)
+            {
+                return Search(senses);
+            }
+
+            return IsMigrating ? KeepMigrating(senses) : Wander(senses);
         }
+
+        private NpcIntent KeepMigrating(in NpcSenses senses)
+        {
+            if (senses.PathFailed)
+            {
+                _migrationFailures++;
+            }
+
+            if (_migrationFailures >= NpcBrainSettings.MigrationTries || Horizontal(senses.Position, _migrationGoal) <= NpcBrainSettings.MigrationArriveDistance)
+            {
+                EndMigration();
+                return Wander(senses);
+            }
+
+            _state = NpcBrainState.Migrate;
+            return new NpcIntent { State = _state, HasGoal = true, Goal = _migrationGoal, TargetId = -1 };
+        }
+
+        private void EndMigration() => _migrateUntil = float.NegativeInfinity;
 
         private NpcIntent KeepTarget(in NpcSenses senses)
         {

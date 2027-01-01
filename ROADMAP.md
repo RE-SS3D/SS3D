@@ -15,12 +15,12 @@ runs side by side, and regular public playtests try out whatever is new.
 
 | Goal | What you'll be able to do | Progress |
 |------|---------------------------|----------|
-| [A working station](#a-working-station) | Keep air, power, fire and structure in check, and take apart, rebuild or sabotage any of it | 5 of 12 done, 7 partial |
+| [A working station](#a-working-station) | Keep air, power, fire and structure in check, and take apart, rebuild or sabotage any of it | 6 of 12 done, 6 partial |
 | [Bodies and senses](#bodies-and-senses) | Move, fight, carry and get hurt as a physical body, and know only what you can see and hear | 3 of 10 done, 7 partial |
 | [Crew life](#crew-life) | Hold a job other people rely on, get paid, eat, drink, trade and keep the place running | 2 of 11 done, 9 partial |
-| [The story of a round](#the-story-of-a-round) | Traitors and operatives, arrests, disasters, and an evacuation that ends it | 3 of 9 done, 4 partial |
+| [The story of a round](#the-story-of-a-round) | Traitors and operatives, arrests, disasters, and an evacuation that ends it | 3 of 9 done, 5 partial |
 | [The station AI](#the-station-ai) | A voice that hears the radio, works the doors and answers to its laws | 0 of 5 done, 3 partial |
-| [Playing together](#playing-together) | Download a release, join a server that's always up, and build your own station | 3 of 8 done, 4 partial |
+| [Playing together](#playing-together) | Download a release, join a server that's always up, and build your own station | 3 of 8 done, 5 partial |
 
 What already works, system by system, is in the
 [coverage table](Documents/architecture/INDEX.md#coverage-table).
@@ -37,12 +37,12 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Gas network** | Run pumps, valves, filters and canisters, and re-route the pipes (all but laying new pipe works) | ✅✅🟡🟡🟡 |
 | 🟡 | **Power and light** | Start the generators, keep rooms lit, swap power cells and bulbs; a cut cable darkens a department until someone lays a new length | ✅✅✅✅✅✅✅🟡⬜⬜ |
 | ✅ | **Supermatter engine** | Start a supermatter engine and keep it from blowing up | ✅✅ |
-| 🟡 | **Fire** | Plasma burns, people catch fire, firelocks close and extinguishers put it out (rolling on the floor doesn't yet) | ✅✅🟡 |
+| ✅ | **Fire** | Plasma burns, people catch fire, firelocks close, and an extinguisher or a roll on the floor puts it out | ✅✅✅ |
 | 🟡 | **Building and repair** | Build and take apart walls, floors, windows, furniture and machines, and craft from what you find | ✅✅✅🟡 |
 | ✅ | **Seeing the works** | See pipes and cables under the floor, and walls through walls | ✅✅ |
 | ✅ | **Doors and hacking** | Open doors with your ID, pry them when the power is out, or open the panel and cut wires | ✅✅✅✅ |
 | 🟡 | **Liquids on the floor** | Blood, drinks and water pool on the floor, people slip in them and track them around, and a mop cleans them up | ✅✅✅✅✅✅🟡🟡 |
-| 🟡 | **Chemistry** | Join as a Chemist, mix and heat eight medicines, pack them in pills and bottles, and heal people with them (the machines aren't on the maps yet) | ✅✅🟡🟡⬜⬜ |
+| 🟡 | **Chemistry** | Join as a Chemist, mix and heat eight medicines, pack them in pills and bottles, and heal people with them (the machines aren't on the maps yet) | ✅✅✅🟡🟡🟡 |
 | ✅ | **Disposals** | Flush trash, or yourself, through the pipes | ✅✅ |
 | 🟡 | **Damage and explosions** | Bullets, bombs and pressure break walls, windows and furniture | — |
 
@@ -73,7 +73,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Power and light | Pry an APC's cover, swap its power cell, and refill a drained cell in a cell charger |
 | ✅ | Supermatter engine | Start the supermatter: fill the loop with nitrogen, set its pump, filter and freezer, switch on the emitters |
 | ✅ | Supermatter engine | Start and keep a main engine running (the station's long-term power) |
-| 🟡 | Fire | Catch fire; stop, drop and roll |
+| ✅ | Fire | Catch fire; stop, drop and roll |
 | ✅ | Fire | Fire extinguisher |
 | ✅ | Fire | Contain a plasma fire: firelocks seal the room, then siphon or extinguish |
 | ✅ | Building and repair | Rebuild walls, windows and floors from sheets and tiles |
@@ -98,8 +98,8 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | Chemistry | Mix and heat reagents to make a medicine |
 | 🟡 | Chemistry | Package medicine into pills, bottles and syringes |
 | ✅ | Chemistry | Medicine acts in the patient's bloodstream (metabolism, overdose) |
-| ⬜ | Chemistry | Anyone: emergency medipen on a critical body |
-| ⬜ | Chemistry | Emergency medipen; painkiller and stimulant |
+| ✅ | Chemistry | Anyone: emergency medipen on a critical body |
+| 🟡 | Chemistry | Emergency medipen; painkiller and stimulant |
 | ✅ | Disposals | Disposal unit: put things in, pull the handle, flush them into the pipes |
 | ✅ | Disposals | Climb into a disposal unit, or put someone in, and ride the pipes |
 
@@ -115,13 +115,13 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 
 | | Part | What it means for a player | |
 |---|---|---|---|
-| 🟡 | **Moving** | Walk, run, crawl, sit, and push off and drift in zero-g | ✅✅✅✅🟡 |
-| ✅ | **Hands and storage** | Pick up, use, throw, wear and stow things in bags, lockers and crates | ✅✅✅✅✅✅✅✅ |
-| 🟡 | **Dragging and shoving** | Pull bodies, crates and furniture, and shove people into walls (breaking free is by walking off) | ✅✅✅✅🟡🟡🟡 |
+| 🟡 | **Moving** | Walk, run, crawl, sit, climb onto tables, and push off and drift in zero-g | ✅✅✅✅🟡🟡 |
+| ✅ | **Hands and storage** | Pick up, use, throw, wear and stow things in bags, lockers and crates | ✅✅✅✅✅✅✅✅✅✅✅ |
+| 🟡 | **Dragging and shoving** | Pull bodies, crates and furniture, and shove people into walls (breaking free is by walking off) | ✅✅✅✅✅🟡🟡🟡 |
 | 🟡 | **Fighting** | Shoot, swing and stun, with armor and limbs that matter (no spare magazines yet) | ✅✅✅🟡🟡🟡⬜⬜⬜⬜⬜ |
 | ✅ | **Wounds and dying** | Bleed, break bones, go into shock and die, unless someone treats you in time | ✅✅✅✅✅✅✅✅✅✅ |
 | ✅ | **Searching someone** | Take things off a body, or put them on it | ✅✅✅ |
-| 🟡 | **Talking and signs** | Whisper, shout, talk on the radio, point at things, and read who someone is from their ID | ✅✅✅✅✅✅🟡 |
+| 🟡 | **Talking and signs** | Whisper, shout, talk on the radio, wave, salute or cough, point at things, and read who someone is from their ID | ✅✅✅✅✅✅✅✅ |
 | 🟡 | **Suits and vacuum** | Seal a suit, breathe from a tank and walk the hull in magboots | ✅✅🟡🟡🟡 |
 | 🟡 | **Fog of war** | You see only what your character sees; the rest is black | — |
 | 🟡 | **Animation and hit feedback** | Bodies hold, aim, drag and fall believably (rough up close) | — |
@@ -135,6 +135,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Moving | Lie down or rest by choice |
 | 🟡 | Moving | Buckle to a chair or bed |
 | ✅ | Moving | Move in zero-g: push off structures, drift, throw to propel |
+| 🟡 | Moving | Climb onto a table or crate, walk along it, step off |
 | ✅ | Hands and storage | Pick up, drop, swap hands, use in hand |
 | ✅ | Hands and storage | Use a held item on a target |
 | ✅ | Hands and storage | Throw an item |
@@ -143,10 +144,14 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Hands and storage | Open backpack and belt |
 | ✅ | Hands and storage | Crates: open, close, drag |
 | ✅ | Hands and storage | Radial verb menu for extra actions |
+| ✅ | Hands and storage | Catch a thrown item: throw mode on, active hand empty |
+| ✅ | Hands and storage | Quick equip key; belt and backpack keys |
+| ✅ | Hands and storage | Split a stack |
 | ✅ | Dragging and shoving | Pull and drag a body or object |
 | 🟡 | Dragging and shoving | Shove: right-click in combat mode to push, knock down against a wall, make someone drop a held item |
 | 🟡 | Dragging and shoving | Grab: tighten a drag into a hold, then a choke; throw the person or slam them on a table |
 | 🟡 | Dragging and shoving | Resist: break a pull or grab, unbuckle, slip out of cuffs, stop-drop-roll |
+| ✅ | Dragging and shoving | Hide in a locker, or put or shove someone in; break out of a locked one |
 | ✅ | Dragging and shoving | Drag a patient or body back to medbay |
 | ✅ | Dragging and shoving | Deliver: drag the crate through the station to the department |
 | ✅ | Dragging and shoving | Carry the wounded to medbay, drag crates where they're needed |
@@ -177,9 +182,10 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Talking and signs | Examine, including a body's wounds |
 | ✅ | Talking and signs | Local speech, whisper, shout |
 | ✅ | Talking and signs | Radio over a headset, channels by key |
-| 🟡 | Talking and signs | Emote by text or menu |
+| ✅ | Talking and signs | Emote by text or menu |
 | ✅ | Talking and signs | Point at something; those nearby see the arm and read what it points at |
 | ✅ | Talking and signs | See that someone is typing before their line appears |
+| ✅ | Talking and signs | Knock on a window |
 | ✅ | Talking and signs | Identify a suspect: examine reads the name on their ID |
 | ✅ | Suits and vacuum | Toggle internals |
 | 🟡 | Suits and vacuum | Jetpack through vacuum |
@@ -204,7 +210,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Medbay** | A medbay that knows who is hurt, fetches them and operates (treating the patients who reach it works) | 🟡⬜⬜⬜⬜⬜⬜⬜ |
 | 🟡 | **Cargo** | Order supplies, get them delivered and stamped, and sell goods to pay for more (no selling yet) | ✅✅✅✅🟡🟡🟡🟡⬜⬜⬜⬜⬜ |
 | 🟡 | **Cleaning and upkeep** | Join as the Janitor: mop, bag the trash, push the cart and replace the lights | ✅✅✅✅🟡 |
-| 🟡 | **Food and drink** | Grow it, cook it, pour it, and get drunk (only the drinks and getting drunk work) | ✅✅✅🟡🟡🟡⬜⬜⬜⬜⬜⬜⬜ |
+| 🟡 | **Food and drink** | Grow it, cook it, pour it, and get drunk (growing, the drinks and getting drunk work) | ✅✅✅✅✅✅✅✅🟡🟡🟡🟡⬜⬜⬜ |
 | ✅ | **Pay and vending** | Get a paycheck on your ID and spend it at vending machines | ✅✅ |
 | 🟡 | **Maintenance tunnels** | Scavenge the tunnels for odd gear (only posters so far) | 🟡⬜ |
 | 🟡 | **Animals and bots** | Pet Ian, chase rats, fight space carp and let a Cleanbot do the mopping | ✅🟡🟡 |
@@ -269,10 +275,12 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | Food and drink | Eat food; hunger builds over the shift and food relieves it |
 | ⬜ | Food and drink | Cook: put ingredients in the microwave or oven, get a meal from a recipe |
 | ⬜ | Food and drink | Prepare ingredients: slice with a knife |
-| ⬜ | Food and drink | Join as Botanist; hydroponics on the map |
-| ⬜ | Food and drink | Plant a seed in a tray |
-| ⬜ | Food and drink | Tend it: water and nutrients; it grows in stages and dies if neglected |
-| ⬜ | Food and drink | Harvest produce and hand it to the kitchen or bar |
+| 🟡 | Food and drink | Join as Botanist; hydroponics on the map |
+| ✅ | Food and drink | Plant a seed in a tray |
+| ✅ | Food and drink | Tend it: water and nutrients; it grows in stages and dies if neglected |
+| ✅ | Food and drink | Harvest produce and hand it to the kitchen or bar |
+| ✅ | Food and drink | Get seeds from the seed vendor and turn spare produce into nutrients at the biogenerator |
+| ✅ | Food and drink | Feed someone else, or give them a drink |
 | ✅ | Pay and vending | Get paid: an account that starts with five paychecks and takes another from the department budget every five minutes; the ID shows the balance |
 | ✅ | Pay and vending | Buy from a vending machine with your ID, cheaper at your own department's |
 | ⬜ | Maintenance tunnels | Scavenge maintenance for tools, insulated gloves and odd gear |
@@ -307,7 +315,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Arrest and the brig** | Cuff a suspect, search them and lock them up (no cells yet) | ✅✅✅🟡🟡⬜⬜⬜⬜⬜⬜ |
 | ✅ | **Evacuation** | Call the shuttle, get to it in time, and the round ends when it reaches CentCom | ✅✅ |
 | 🟡 | **Alerts and announcements** | The whole station hears when something is wrong, and the Captain can address the crew (only the nuke does so far) | 🟡🟡⬜⬜ |
-| ⬜ | **Station events** | Power failures, meteors and stranger things break up a quiet shift | ⬜ |
+| 🟡 | **Station events** | Leaks, power failures, carp and orders from Central Command break up a quiet shift, paced to how the round is going (everything but the orders works) | 🟡 |
 | ✅ | **Ghosts** | Watch the rest of the round after you die, and jump to any player | ✅✅ |
 | 🟡 | **Round end** | A summary of who won and who was who, then the next round starts by itself | — |
 
@@ -352,7 +360,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ⬜ | Alerts and announcements | Captain: station announcement from a console |
 | 🟡 | Alerts and announcements | Make a station announcement from the communications console |
 | ⬜ | Alerts and announcements | Set the station alert level (green / blue / red) |
-| ⬜ | Station events | Station events that make work during a quiet shift (grid check, space dust, scrubber overflow) |
+| 🟡 | Station events | Station events that make work during a quiet shift (breaker trip, gas leak, space dust, carp, an order from Central Command) |
 | ✅ | Ghosts | Observe as a ghost after death |
 | ✅ | Ghosts | Ghost: jump to a player, from the ability bar |
 
@@ -387,7 +395,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Admin tools** | Admins can see what's going on and unstick a round |
 | 🟡 | **Map editor** | Build your own station inside the game and play on it right away |
 | 🟡 | **Maps from testers** | Hand in your station, and it can become one of the maps everyone plays |
-| ⬜ | **Server list** | Find a server in the game instead of on Discord |
+| 🟡 | **Server list** | Find a server in the game instead of on Discord |
 
 ## Jobs
 
@@ -399,8 +407,8 @@ job worth playing, **full shift** what an SS13 player expects of it.
 |---|---|---|
 | Captain | ✅✅✅ | ✅✅🟡🟡⬜⬜⬜ |
 | Security Officer | ✅✅✅✅✅✅🟡 | ✅🟡🟡⬜⬜ |
-| Station Engineer | ✅✅✅✅✅✅ | ✅✅✅✅✅✅🟡🟡🟡⬜⬜⬜ |
-| Medical Doctor | ✅✅✅✅✅ | ✅✅⬜⬜⬜⬜⬜ |
+| Station Engineer | ✅✅✅✅✅✅ | ✅✅✅✅✅✅🟡🟡🟡🟡⬜⬜ |
+| Medical Doctor | ✅✅✅✅✅ | ✅✅🟡⬜⬜⬜⬜ |
 | Cargo Technician | ✅✅✅🟡🟡⬜ | ✅🟡⬜⬜⬜ |
 | Janitor | ✅✅🟡 | ✅✅✅✅✅✅✅✅🟡🟡 |
 | Assistant | ✅✅✅ | ✅✅✅✅✅🟡🟡⬜ |
@@ -417,7 +425,7 @@ job worth playing, **full shift** what an SS13 player expects of it.
 | Scientist | 🟡⬜⬜ | — |
 | Bartender | ✅✅✅🟡 | 🟡 |
 | Cook | 🟡⬜⬜⬜ | — |
-| Botanist | ⬜⬜⬜⬜ | — |
+| Botanist | ✅✅✅🟡 | ✅ |
 
 ## Not on the roadmap yet
 

@@ -7,6 +7,7 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Observing;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Health;
@@ -68,6 +69,7 @@ namespace SS3D.Systems.ActionMessages
         {
             base.OnStartClient();
             PointAim.OwnerPointed += HandleOwnerPointed;
+            QuickEquip.Refused += HandleQuickEquipRefused;
             if (SubSystems.TryGet(out _clientGhostEvents))
             {
                 _clientGhostEvents.OwnerGhostPointed += HandleOwnerPointed;
@@ -79,6 +81,7 @@ namespace SS3D.Systems.ActionMessages
         public override void OnStopClient()
         {
             PointAim.OwnerPointed -= HandleOwnerPointed;
+            QuickEquip.Refused -= HandleQuickEquipRefused;
             if (_clientGhostEvents != null)
             {
                 _clientGhostEvents.OwnerGhostPointed -= HandleOwnerPointed;
@@ -154,6 +157,7 @@ namespace SS3D.Systems.ActionMessages
         private void NarrateToCollected(string key, NetworkObject actor, NetworkObject target, NetworkObject item, ActionVisibility level,
             float amountMl)
         {
+            level = ActionMessageRecipients.LevelFor(level, actor != null && IsShutAway(actor.gameObject));
             Vector3 origin = actor != null ? actor.transform.position : target != null ? target.transform.position : Vector3.zero;
             ActionMessageRecipients.Select(level, origin, actor != null ? actor.Owner : null,
                 target != null ? target.Owner : null, _listeners, _recipients);
@@ -166,6 +170,9 @@ namespace SS3D.Systems.ActionMessages
                 }
             }
         }
+
+        /// <summary>A disposal unit's mouth is open to the room, so there it takes the pipe.</summary>
+        private static bool IsShutAway(GameObject body) => StowRegistry.IsBehindDoor(body) || StowRegistry.IsInPipe(body);
 
         /// <summary>
         /// Server: a line to <paramref name="actor"/> alone with a word no networked object carries (the filter a tagger
@@ -210,6 +217,19 @@ namespace SS3D.Systems.ActionMessages
         [TargetRpc]
         private void TargetWarning(NetworkConnection connection, string key, string word, NetworkObject item) =>
             ClientWarningReceived?.Invoke(Format(key, word, string.Empty, Name(item)));
+
+        /// <summary>
+        /// Client: <see cref="Warn"/> for the local player, when their own client already knows why what they tried didn't work and
+        /// nothing goes to the server.
+        /// </summary>
+        public void WarnLocal(string key, string word = null, NetworkObject item = null)
+        {
+            if (this.RefuseOffClient()) return;
+            ClientWarningReceived?.Invoke(Format(key, word, string.Empty, Name(item)));
+        }
+
+        /// <summary>Owner: a quick equip key did nothing, which their own client already knows.</summary>
+        private void HandleQuickEquipRefused(string key, NetworkObject item) => WarnLocal(key, null, item);
 
         // The actor isn't read; taking it out would change the message older clients know.
         [TargetRpc]

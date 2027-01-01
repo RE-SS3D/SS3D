@@ -199,6 +199,8 @@ namespace EditorTests.StationAi
             StringAssert.Contains("(not on the manifest; not seen by any camera): ", _mind.Log.Last);
             _mind.Hear("Medical", null, "Cargo console", "An order waits");
             StringAssert.Contains("Cargo console (a machine): ", _mind.Log.Last, "a machine isn't looked for");
+            _mind.Hear("Medical", "acc", "Unknown", "Hello");
+            StringAssert.DoesNotContain("Medbay", _mind.Log.Last, "a voice with no ID on isn't placed");
             StringAssert.DoesNotContain("acc", _mind.Log.Write().ToLowerInvariant(), "an account's name stays here");
         }
 

@@ -34,6 +34,7 @@ namespace SS3D.Systems.Health
         /// <summary>Hearing muffle at full shock feel.</summary>
         public const float ShockMuffleScale = 0.8f;
 
+        /// <summary>0 to 1: how far shock dulls the hearing of the world (<see cref="SensesView"/> applies it).</summary>
         public static float ComputeMuffle(HealthSnapshot snapshot)
         {
             if (snapshot.State == HealthState.Dead || !snapshot.IsConscious || snapshot.PainDulled)
@@ -122,12 +123,10 @@ namespace SS3D.Systems.Health
             personalAudio.SetHeartbeatIntensity(ComputeHeartbeatIntensity(snapshot), snapshot.State == HealthState.Critical);
             personalAudio.SetHealthBreathingIntensity(ComputeBreathingIntensity(snapshot));
             personalAudio.SetOnInternals(IsBreathingInternals(snapshot));
-            AmbienceHandler.HealthMuffle = ComputeMuffle(snapshot);
         }
 
         public static void Clear(PersonalAudioSubSystem personalAudio)
         {
-            AmbienceHandler.HealthMuffle = 0f;
             if (personalAudio == null)
             {
                 return;

@@ -107,6 +107,14 @@ namespace SS3D.Systems.Inputs
         /// <summary>Default key of <see cref="Resist"/>. /tg/'s is B, which opens the build menu here.</summary>
         public const string ResistKey = "<Keyboard>/c";
 
+        /// <summary>Default key of <see cref="Emotes"/>: free here, and by WASD.</summary>
+        public const string EmotesKey = "<Keyboard>/z";
+
+        /// <summary>Default keys of <see cref="QuickEquip"/>, <see cref="QuickEquipBelt"/> and <see cref="QuickEquipBag"/>: /tg/'s are E, Shift+E and Shift+B, which use, examine and build here.</summary>
+        public const string QuickEquipKey = "<Keyboard>/y";
+        public const string QuickEquipBeltKey = "<Keyboard>/u";
+        public const string QuickEquipBagKey = "<Keyboard>/i";
+
         /// <summary>
         /// Middle click: points the selected hand at the spot under the cursor. Bound in code and live in the Gameplay
         /// context only; it says whether pointing is allowed, and <c>PointAim</c> reads its button through <see cref="HeldKey"/>, because the
@@ -152,6 +160,20 @@ namespace SS3D.Systems.Inputs
         public InputAction Resist => _resist;
 
         /// <summary>
+        /// Z: opens the emote wheel, and closes it again (comms.md §5a). Bound in code, live in the Gameplay context only.
+        /// <c>LocalSpeechBubbleController</c> opens it.
+        /// </summary>
+        public InputAction Emotes => _emotes;
+
+        /// <summary>
+        /// Y: puts on or stows the held item; U and I put it in the belt or the bag, or with an empty hand take the last thing out.
+        /// Bound in code, live in Gameplay only. <c>QuickEquip</c> on the owner's inventory runs them.
+        /// </summary>
+        public InputAction QuickEquip => _quickEquip;
+        public InputAction QuickEquipBelt => _quickEquipBelt;
+        public InputAction QuickEquipBag => _quickEquipBag;
+
+        /// <summary>
         /// Steps the pour amount of the vessel in the selected hand one up or one down (chemistry §11). Unbound by default and
         /// rebindable; live in the Gameplay context only. <c>InteractionController</c> runs them.
         /// </summary>
@@ -182,6 +204,10 @@ namespace SS3D.Systems.Inputs
         private InputAction _metabolism;
         private InputAction _fallDown;
         private InputAction _resist;
+        private InputAction _emotes;
+        private InputAction _quickEquip;
+        private InputAction _quickEquipBelt;
+        private InputAction _quickEquipBag;
         private InputAction _pourAmountUp;
         private InputAction _pourAmountDown;
 
@@ -320,6 +346,10 @@ namespace SS3D.Systems.Inputs
             _metabolism = _systemMap.AddAction("Metabolism", InputActionType.Button, MetabolismKey);
             _fallDown = _systemMap.AddAction("FallDown", InputActionType.Button, FallDownKey);
             _resist = _systemMap.AddAction("Resist", InputActionType.Button, ResistKey);
+            _emotes = _systemMap.AddAction("Emotes", InputActionType.Button, EmotesKey);
+            _quickEquip = _systemMap.AddAction("QuickEquip", InputActionType.Button, QuickEquipKey);
+            _quickEquipBelt = _systemMap.AddAction("QuickEquipBelt", InputActionType.Button, QuickEquipBeltKey);
+            _quickEquipBag = _systemMap.AddAction("QuickEquipBag", InputActionType.Button, QuickEquipBagKey);
             // No default key: the menu over the hand slot lists the amounts (owner, 2026-12-16).
             _pourAmountUp = _systemMap.AddAction("PourAmountUp", InputActionType.Button);
             _pourAmountUp.AddBinding("");
@@ -374,7 +404,8 @@ namespace SS3D.Systems.Inputs
                         consoleOpen, tileToggle, _detailedExamine, _dragModifier, _openModifier, _cameraStick, _toggleIntent, _shove,
                         _openLocalSpeechCompose, _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
                         _showOocChat, _point, _toggleHoverHints, _run, _voiceType,
-                        _alternativeSnapLeft, _alternativeSnapRight, _metabolism, _fallDown, _resist, _pourAmountUp, _pourAmountDown,
+                        _alternativeSnapLeft, _alternativeSnapRight, _metabolism, _fallDown, _resist, _emotes, _pourAmountUp, _pourAmountDown,
+                        _quickEquip, _quickEquipBelt, _quickEquipBag,
                     }),
 
                 // Build menu: keep looking around and placing; drop world interactions/hotkeys.

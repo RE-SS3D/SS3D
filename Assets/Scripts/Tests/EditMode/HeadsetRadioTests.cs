@@ -2,8 +2,10 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Systems;
 using SS3D.Systems.Comms;
+using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Tests;
 using UnityEngine;
 
 namespace EditorTests
@@ -128,6 +130,38 @@ namespace EditorTests
 
             Assert.IsTrue(CommsAudience.Hears(false, inventory.gameObject, _generalChannel));
             Assert.IsFalse(CommsAudience.Hears(false, inventory.gameObject, _securityChannel));
+        }
+
+        [Test]
+        public void Deafened_HearNoRadio_ThroughTheirHeadset()
+        {
+            HumanInventory inventory = InventoryWith(ContainerType.EarLeft, CreateHeadset(_general));
+            HumanHealthController health = inventory.gameObject.AddComponent<HumanHealthController>();
+            Assert.IsTrue(CommsAudience.Hears(false, inventory.gameObject, _generalChannel), "with ears that work");
+
+            HealthSnapshot deaf = HealthSnapshot.Default;
+            deaf.Deafness = new SenseLoss(uint.MaxValue, 1f);
+            PrivateFields.Set(health, "_snapshot", deaf);
+
+            Assert.IsFalse(CommsAudience.Hears(false, inventory.gameObject, _generalChannel), "deafened");
+        }
+
+        // Guards: who hears no speech hears no radio either, and keeps none of it to read later (comms.md §3, §6, §9) · Not cheaper because: already pure
+        [TestCase(HealthState.Critical, true, false, true, TestName = "Radio_InCriticalButAwake_IsHeard")]
+        [TestCase(HealthState.Healthy, false, false, false, TestName = "Radio_PassedOut_IsNotHeard")]
+        [TestCase(HealthState.Critical, true, true, false, TestName = "Radio_InCardiacArrest_IsNotHeard")]
+        [TestCase(HealthState.Dead, true, false, false, TestName = "Radio_Dead_IsNotHeard")]
+        public void Radio_NeedsAListenerWhoHears(HealthState state, bool conscious, bool arrest, bool hears)
+        {
+            HumanInventory inventory = InventoryWith(ContainerType.EarLeft, CreateHeadset(_general));
+            HealthSnapshot snapshot = HealthSnapshot.Default;
+            snapshot.State = state;
+            snapshot.IsConscious = conscious;
+            snapshot.IsCardiacArrest = arrest;
+            PrivateFields.Set(inventory.gameObject.AddComponent<HumanHealthController>(), "_snapshot", snapshot);
+
+            Assert.AreEqual(hears, CommsAudience.Hears(false, inventory.gameObject, _generalChannel));
+            Assert.IsTrue(CommsAudience.Hears(true, inventory.gameObject, _generalChannel), "its ghost hears everything");
         }
 
         [Test]

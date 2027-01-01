@@ -82,7 +82,7 @@ namespace SS3D.Systems.Settings
             if (IsHeadless) return;
 
             _active = true;
-            _store = new PlayerSettingsStore(PlayerSettingsStore.DefaultPath, PlayerDisplayApplier.MachineDefaults);
+            _store = new PlayerSettingsStore(PlayerSettingsStore.DefaultPath, PlayerDisplayApplier.MachineDefaults, PlayerDisplayApplier.IsWeakCard);
             Settings = _store.Load();
             _focused = UnityEngine.Application.isFocused;
             UnityEngine.Application.focusChanged += HandleFocusChanged;
@@ -241,9 +241,12 @@ namespace SS3D.Systems.Settings
 
         public void SetFrameCap(int cap) => ChangeQuality(d => d.FrameCap = cap);
 
-        public void SetQuality(PlayerQualityTier tier) => ChangeQuality(d => PlayerDisplayPlan.ChangeTier(d, tier));
+        public void SetQuality(PlayerQualityTier tier) => ChangeQuality(d => PlayerDisplayPlan.ChangeTier(d, tier, PlayerDisplayApplier.IsWeakCard));
 
         public void SetRenderScale(float scale) => ChangeQuality(d => d.RenderScale = scale);
+
+        /// <summary>What the rows beside the quality preset start at, on this computer and the current tier.</summary>
+        public TierDefaults TierDefaults => PlayerDisplayPlan.DefaultsFor(Settings.Display.Quality, PlayerDisplayApplier.IsWeakCard);
 
         public void SetUpscaler(PlayerUpscaler upscaler) => ChangeQuality(d => d.Upscaler = upscaler);
 
@@ -336,6 +339,14 @@ namespace SS3D.Systems.Settings
         {
             Settings.Display.ShowHoverHints = on;
             ApplyWorld();
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
+        /// <summary>Flashes that darken the view instead of whiting it out; the next flash reads it.</summary>
+        public void SetDarkFlashes(bool on)
+        {
+            Settings.Display.DarkFlashes = on;
             ScheduleSave();
             Changed?.Invoke();
         }

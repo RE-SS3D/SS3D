@@ -50,6 +50,32 @@ namespace EditorTests
             Assert.AreEqual(string.Empty, body);
         }
 
+        // /tg/ players type these with and without a space after the key.
+        [TestCase(";plasma leak", ";", "plasma leak")]
+        [TestCase("; plasma leak", ";", "plasma leak")]
+        [TestCase(":e plasma leak", ":e", "plasma leak")]
+        [TestCase(":Eplasma leak", ":e", "plasma leak")]
+        [TestCase(":s", ":s", "")]
+        public void TrySplitKey_ReadsTheKey(string raw, string key, string body)
+        {
+            Assert.IsTrue(CommsComposePrefix.TrySplitKey(raw, out string readKey, out string readBody));
+            Assert.AreEqual(key, readKey);
+            Assert.AreEqual(body, readBody);
+        }
+
+        [TestCase("")]
+        [TestCase(null)]
+        [TestCase(":")]
+        [TestCase(":)")]
+        [TestCase(": e")]
+        [TestCase("hello ;e")]
+        [TestCase("/eng hello")]
+        public void TrySplitKey_LeavesTheRestAlone(string raw)
+        {
+            Assert.IsFalse(CommsComposePrefix.TrySplitKey(raw, out _, out string body));
+            Assert.AreEqual(raw ?? string.Empty, body);
+        }
+
         [Test]
         public void Radio_ResolveComposePrefix_FallsBackToAbbreviation()
         {

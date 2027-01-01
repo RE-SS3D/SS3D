@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using SS3D.Systems.IdAccess;
+using SS3D.Systems.Inputs;
 using SS3D.Systems.Roles;
 using SS3D.Systems.Rounds;
 using SS3D.UI.Lobby;
@@ -29,6 +30,19 @@ namespace SS3D.Tests.EditMode
             FirstName = "Rory",
         };
 
+        private static bool Shown(VisualElement element) => element.style.display != DisplayStyle.None;
+
+        private static VisualElement RowOf(LobbyServerSettingsView view, string field)
+        {
+            VisualElement element = view.Root.Q(field);
+            while (!element.ClassListContains("settings-panel__row"))
+            {
+                element = element.parent;
+            }
+
+            return element;
+        }
+
         [SetUp]
         public void SetUp()
         {
@@ -53,6 +67,95 @@ namespace SS3D.Tests.EditMode
             Assert.IsNotNull(_view.Root.Q("tab-players"), "The Players tab sits between Chat and Settings (UI bible, 2026-12-04)");
             Assert.AreEqual(LobbyView.TabServerInfo, _view.ActiveTab, "A player lands on Server Info");
             Assert.IsNotNull(_view.Root.Q("server-info"), "Server Info is mounted");
+        }
+
+        [Test]
+        public void TheStoryteller_IsShownOnlyWhenThereIsOne()
+        {
+            _view.SetServerInfo("Server", "", "Secret", "Ian", "", null);
+            Label storyteller = _view.Root.Q<Label>("server-info-storyteller");
+            Assert.AreEqual("Ian", storyteller.text);
+            Assert.AreEqual(DisplayStyle.Flex, storyteller.parent.style.display.value);
+            _view.SetServerInfo("Server", "", "Secret", "", "", null);
+            Assert.AreEqual(DisplayStyle.None, storyteller.parent.style.display.value);
+        }
+
+        [Test]
+        public void StationEvents_ShowTheSettings_AndHideWhatOffLeavesUnused()
+        {
+            LobbyEventSettings view = new();
+            EventDirectorSettings settings = EventDirectorSettings.Default.With("meteor-shower", enabled: false);
+            settings.Storyteller = Storyteller.Random;
+            view.Show(settings, true);
+            Assert.IsFalse(view.Root.Q<Toggle>("server-event-meteor-shower").value);
+            Assert.IsTrue(view.Root.Q<Toggle>("server-event-carp-migration").value);
+            Assert.AreEqual("EVENTS · 7 OF 8 ON", view.Root.Q<Label>("server-events-count").text);
+            Assert.AreEqual("server-storyteller-random", view.Root.Q(className: "lobby-admin__teller--on").name);
+            Assert.AreEqual(System.Enum.GetValues(typeof(Storyteller)).Length, view.Root.Query(className: "lobby-admin__teller").ToList().Count);
+            Assert.IsTrue(Shown(view.Root.Q("server-events-used")));
+
+            view.Root.Q<LobbySegments>("server-events-mode").Pick("Off");
+            Assert.IsFalse(Shown(view.Root.Q("server-events-used")), "nothing to tune while it is off");
+        }
+
+        [Test]
+        public void ServerSettings_HideWhatDoesNothing_AndLockTheRoundsOwnDuringOne()
+        {
+            LobbyServerSettingsView view = new(new InputTextEntryScope());
+            ServerSetting changed = default;
+            ServerSettings sent = default;
+            view.Changed += (field, settings) => (changed, sent) = (field, settings);
+            ServerSettings settings = ServerSettings.Default;
+            settings.AutoStart = true;
+            view.SetServerSettings(settings, null, "");
+            view.SetSession(PreRound(), 0, 1);
+            Assert.IsTrue(Shown(view.Root.Q("server-start")));
+            Assert.IsFalse(Shown(view.Root.Q("server-stop")));
+            StringAssert.EndsWith("0/1 ready", view.Root.Q<Label>("server-round-detail").text);
+
+            view.Root.Q<LobbySegments>("server-mode").Pick("Extended");
+            Assert.AreEqual((ServerSetting.Mode, "Extended"), (changed, sent.Mode));
+            Assert.IsFalse(Shown(RowOf(view, "server-minimum-operatives")), "Extended has no operatives");
+            Assert.IsTrue(Shown(RowOf(view, "server-countdown")));
+            view.Root.Q<LobbySegments>("server-auto-start").Pick("Off");
+            Assert.IsFalse(Shown(RowOf(view, "server-countdown")), "no countdown without auto start");
+            Assert.AreEqual("Extended", sent.Mode, "the earlier pick is kept");
+
+            LobbySessionInfo ongoing = PreRound();
+            ongoing.State = RoundState.Ongoing;
+            view.SetSession(ongoing, 0, 1);
+            Assert.IsTrue(Shown(view.Root.Q("server-locked-notice")));
+            Assert.IsFalse(view.Root.Q<LobbySegments>("server-mode").enabledSelf);
+            Assert.IsTrue(view.Root.Q<LobbySegments>("server-auto-start").enabledSelf, "a server rule");
+            view.Root.Q<LobbySegments>("server-station-ai").Pick("On");
+            Assert.AreEqual((ServerSetting.StationAi, true), (changed, sent.StationAi), "a server rule too");
+            Assert.IsTrue(Shown(view.Root.Q("server-stop")));
+            Assert.IsFalse(Shown(view.Root.Q("server-start")));
+        }
+
+        [Test]
+        public void ServerSettings_KeepEverySubTabBuilt()
+        {
+            LobbyServerSettingsView view = new(new InputTextEntryScope());
+            view.SelectTab("server");
+            Assert.IsTrue(Shown(view.Root.Q("server-general-settings")));
+            Assert.IsFalse(Shown(view.Root.Q("server-round-settings")));
+            Assert.IsNotNull(view.Root.Q<IntegerField>("server-round-length"));
+        }
+
+        [Test]
+        public void AStepper_GoesToWholeSteps_WithinItsLimits()
+        {
+            LobbyStepper stepper = new("length", 1, 60, 5, "min", new InputTextEntryScope());
+            int sent = 0;
+            stepper.Changed += value => sent = value;
+            stepper.Show(1, true);
+            stepper.Step(1);
+            Assert.AreEqual(5, sent);
+            stepper.Step(-1);
+            Assert.AreEqual(1, sent, "not below the least");
+            stepper.Show(30, true);
+            Assert.AreEqual(1, stepper.Value, "a snapshot from before the server knew doesn't undo it");
         }
 
         [Test]

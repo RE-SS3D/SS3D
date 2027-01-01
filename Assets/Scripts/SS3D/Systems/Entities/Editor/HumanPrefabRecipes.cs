@@ -60,6 +60,7 @@ namespace SS3D.Systems.Entities.Editor
             bool fallDownWired = FallDownActionPrefabSetup.Wire();
             bool restraintWired = BodyRestraintPrefabSetup.Wire();
             bool mouthAdded = MouthPresenterPrefabSetup.Wire();
+            bool hairShapesCleared = BuiltInHairPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
             EditorUtility.DisplayDialog(
@@ -92,6 +93,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"Fall down by choice (FallDownAction): {(fallDownWired ? "wired" : "already wired")}.\n" +
                 $"Handcuffs (BodyRestraint): {(restraintWired ? "wired" : "already wired")}.\n" +
                 $"Smokes between the lips (MouthPresenter): {(mouthAdded ? "added" : "already present")}.\n" +
+                $"Built-in hair's shapes: {(hairShapesCleared ? "turned off" : "already off")}.\n" +
                 "Resynced Human.prefab against its body-part prefabs.",
                 "OK");
         }
@@ -130,6 +132,7 @@ namespace SS3D.Systems.Entities.Editor
             bool fallDownWired = FallDownActionPrefabSetup.Wire();
             bool restraintWired = BodyRestraintPrefabSetup.Wire();
             bool mouthAdded = MouthPresenterPrefabSetup.Wire();
+            bool hairShapesCleared = BuiltInHairPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
             UnityEngine.Debug.Log(
@@ -160,6 +163,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"ID slot swing {(idHoldWired ? "added" : "already present")}; " +
                 $"fall down by choice {(fallDownWired ? "wired" : "already wired")}; " +
                 $"smokes between the lips {(mouthAdded ? "added" : "already present")}; " +
+                $"built-in hair's shapes {(hairShapesCleared ? "turned off" : "already off")}; " +
                 "resynced Human.prefab against its body-part prefabs.");
 
             if (UnityEngine.Application.isBatchMode)

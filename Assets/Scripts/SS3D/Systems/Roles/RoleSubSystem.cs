@@ -64,6 +64,9 @@ namespace SS3D.Systems.Roles
         /// </summary>
         public IReadOnlyList<CrewManifestEntry> Manifest => _manifest;
 
+        /// <summary>Server: the job <paramref name="player"/> has on <see cref="Manifest"/>, whatever they are called now.</summary>
+        public bool TryGetCrewJob(Player player, out string job) => _manifestBook.TryGetJob(player != null ? player.Ckey : null, out job);
+
         /// <summary>Server: someone was added to <see cref="Manifest"/>, or their line changed.</summary>
         public event Action ManifestChanged;
 

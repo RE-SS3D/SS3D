@@ -406,6 +406,42 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
         }
 
+        /// <summary>Metres from the fist to the held item's tip (<see cref="IHeldTip"/>); 0 for an item without one.</summary>
+        internal float TipLength() => _gripItem != null && _gripItem.TryGetComponent(out IHeldTip held)
+            ? Vector3.Distance(Fist.position, _gripItem.transform.TransformPoint(held.TipLocal)) : 0f;
+
+        /// <summary>Half of the held item's size, metres: how far it sticks out of the fist sideways, up and ahead. Zero for no item.</summary>
+        internal Vector3 HalfSize()
+        {
+            MeshFilter model = _gripItem != null ? _gripItem.GetComponentInChildren<MeshFilter>() : null;
+            return model != null && model.sharedMesh != null ? Vector3.Scale(model.sharedMesh.bounds.extents, model.transform.lossyScale) : Vector3.zero;
+        }
+
+        /// <summary>The hand and the held item turn so the item's tip points at <paramref name="target"/>; false without one.</summary>
+        internal bool PointTip(Vector3 target, float weight)
+        {
+            if (weight <= 0f || _gripItem == null || _gripItem.transform.parent == null || !_gripItem.TryGetComponent(out IHeldTip held))
+            {
+                return false;
+            }
+
+            Transform item = _gripItem.transform;
+            if (!_heldMoved)
+            {
+                _heldParent = item.parent;
+                item.GetLocalPositionAndRotation(out _heldLocalPosition, out _heldLocalRotation);
+                _heldMoved = true;
+            }
+
+            HeldTip.Point(_gripLeft ? _procedural.Rig.ArmLeft : _procedural.Rig.ArmRight, Fist, item, held.TipLocal, target, weight);
+            return true;
+        }
+
+        /// <summary>Where the active hand holds things.</summary>
+        internal Transform Fist => _gripLeft
+            ? _procedural.Rig.HoldLeft != null ? _procedural.Rig.HoldLeft : _procedural.Rig.ArmLeft.End
+            : _procedural.Rig.HoldRight != null ? _procedural.Rig.HoldRight : _procedural.Rig.ArmRight.End;
+
         /// <summary>The held item back where the inventory placed it, if it is still there.</summary>
         internal void Restore()
         {

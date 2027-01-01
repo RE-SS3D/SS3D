@@ -4,6 +4,7 @@ using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Data;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.Screens;
 using UnityEngine;
 
@@ -92,10 +93,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _gameAnimator.WriteDefaultValues();
             _procedural = gameObject.AddComponent<ProceduralHumanoidAnimator>();
             _procedural.RunOverAnimator();
-            _procedural.UseSettings(_settings.Gait, _settings.Body);
-            _procedural.Configure(_settings.KeyPoses, _settings.Actions);
+            _settings.SetUp(_procedural);
             _procedural.DebugDraw = false;
-            _procedural.GroundMask = GroundMask;
             GridRider.Of(gameObject, _procedural.Carry);
             _held = new GameBodyHeldItem(gameObject, _procedural, _hands, _settings);
             _offHand = new GameBodyOffHandGun(_procedural, _hands, _settings);
@@ -196,7 +195,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 state.SeatPose = _settings.SeatPoses != null && _settings.SeatPoses.TryGet(seat.PoseId, out HumanoidKeyPose pose) ? pose : null;
             }
 
+            ReadClimb(ref state);
             _procedural.BodyState = state;
+        }
+
+        /// <summary>What this body climbs onto, as this peer sees it (<see cref="ClimbRegistry"/>), and which hands take hold of it.</summary>
+        private void ReadClimb(ref ProceduralBodyState state)
+        {
+            if (ClimbRegistry.TryGetTopOf(gameObject, out IClimbTop top) && top.Phase != ClimbPhase.None)
+            {
+                (state.Climb, state.ClimbElapsed, state.ClimbSeconds, state.ClimbTop) = (top.Phase, top.PhaseElapsed, top.PhaseSeconds, top.Surface);
+                bool cuffed = BodyRestraint.Holds(this);
+                state.ClimbsWithLeft = !cuffed && IsFree(HandSide.Left);
+                state.ClimbsWithRight = !cuffed && IsFree(HandSide.Right);
+            }
         }
 
         /// <summary>How often this body poses and whether its fingers do, from how large it shows on this screen.</summary>
@@ -238,7 +250,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             if (_controller != null && _controller.IsOwner)
             {
-                bool driven = _controller.enabled;
+                bool driven = _controller.enabled && !StowRegistry.IsStowed(gameObject); // whatever holds it moves it, and its feet follow
                 intended = driven ? _controller.IntendedVelocity : Vector3.zero;
                 if (_state != null)
                 {
@@ -322,6 +334,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             posed |= _held.PoseHands(GameBodyHandPoses.HandsPosed.Other);
             posed |= _procedural != null && _procedural.PoseReloadHand(_hands);
+            posed |= PointNeedle();
             // Last: a change of which gun is aimed, or a second one, eases in from the pose shown before it.
             posed |= _gunSwitch.Blend();
             if (posed && _procedural != null)

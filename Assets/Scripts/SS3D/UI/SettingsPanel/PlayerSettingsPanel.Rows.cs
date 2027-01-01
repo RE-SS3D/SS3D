@@ -22,7 +22,7 @@ namespace SS3D.UI.SettingsPanel
 
         private PlayerDisplaySettings Display => _settings.Settings.Display;
         /// <summary>The render scale, upscaler and anti-aliasing the picked preset starts with.</summary>
-        private TierDefaults TierDefaults => PlayerDisplayPlan.DefaultsFor(Display.Quality);
+        private TierDefaults TierDefaults => _settings.TierDefaults;
         private PlayerAudioSettings Audio => _settings.Settings.Audio;
 
         internal enum NoteTone { Secondary = 0, Warning = 1, Steel = 2 }
@@ -99,6 +99,10 @@ namespace SS3D.UI.SettingsPanel
             Segmented(world, "classicWalls", "Classic walls", OffOn, () => Display.ClassicWalls ? 1 : 0,
                 DisplayDefaults.ClassicWalls ? 1 : 0, i => _settings.SetClassicWalls(i == 1),
                 () => new RowState("Lower walls, as in classic SS3D. Only changes what you see."));
+
+            Segmented(world, "darkFlashes", "Dark flashes", OffOn, () => Display.DarkFlashes ? 1 : 0,
+                DisplayDefaults.DarkFlashes ? 1 : 0, i => _settings.SetDarkFlashes(i == 1),
+                () => new RowState("A flashbang darkens your view instead of whiting it out. You are blinded for as long."));
 
             VisualElement camera = Group("Camera");
             Segmented(camera, "alternativeCamera", "Alternative controls", OffOn, () => Display.AlternativeCamera ? 1 : 0,

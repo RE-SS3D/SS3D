@@ -39,7 +39,7 @@ namespace SS3D.Launcher
     {
         public const ushort DefaultPort = 1151;
         private const string DiscordUrl = "https://discord.gg/3ny9tdH";
-        private const string ArtCreditsUrl = "https://github.com/RE-SS3D/SS3D-Art";
+        private const string ArtCreditsUrl = "https://github.com/SpaceStation3D/SS3D-Art";
         private const string RebuildMenuPath = "SS3D → Data → Rebuild All UI Catalogs";
         private const int MaxNameLength = 32;
 
@@ -413,7 +413,7 @@ namespace SS3D.Launcher
                     CancelOperation();
                     break;
                 case MainMenuCommand.ServerJoin:
-                    if (_state.Find(id) is { } server)
+                    if (MainMenuServers.Find(_state, id) is { } server)
                     {
                         StartJoin(server.Host, (ushort)server.Port, server.AdminToken, DisplayName(server));
                     }
@@ -435,7 +435,7 @@ namespace SS3D.Launcher
                 case MainMenuCommand.ServerRemove:
                     _state.Recent.RemoveAll(s => s.Id == id);
                     _expanded.Remove(id);
-                    _results.Remove(id);
+                    if (MainMenuServers.Find(_state, id) == null) _results.Remove(id);
                     Save();
                     break;
             }
@@ -725,8 +725,8 @@ namespace SS3D.Launcher
 
         private void BackToServers()
         {
-            // A first-time address has no row to carry the reason.
-            if (_state.Find(_join.Id) == null)
+            // A first-time address has no row to carry the reason; an official server's Public row takes it from _join.
+            if (MainMenuServers.Find(_state, _join.Id) == null)
             {
                 _addressError = _model.OperationReason;
             }
@@ -852,7 +852,7 @@ namespace SS3D.Launcher
                 return;
             }
 
-            foreach (RecentServer server in _state.Recent)
+            foreach (RecentServer server in MainMenuServers.Listed(_state))
             {
                 _query.Query(server.Id, server.Host, (ushort)server.Port);
             }
@@ -861,7 +861,7 @@ namespace SS3D.Launcher
         private void HandleStatus(string id, ServerStatusResult result)
         {
             _results[id] = result;
-            if (!_state.Recent.Exists(s => _query.IsPending(s.Id)))
+            if (!MainMenuServers.Listed(_state).Exists(s => _query.IsPending(s.Id)))
             {
                 _checkedAt = DateTime.Now;
             }
@@ -917,10 +917,10 @@ namespace SS3D.Launcher
             _model.Address = _address;
             _model.AddressError = _addressError;
             _model.LocalError = _localError;
-            _model.PublicList = MainMenuPublicListState.Empty;
-            _model.Public = Array.Empty<MainMenuServerPresentation>();
+            _model.PublicList = MainMenuPublicListState.Populated;
+            _model.Public = MainMenuServers.PresentOfficial(_results, ProtocolVersion.Current, _join);
 
-            bool checking = _query != null && _state.Recent.Exists(s => _query.IsPending(s.Id));
+            bool checking = _query != null && MainMenuServers.Listed(_state).Exists(s => _query.IsPending(s.Id));
             _model.CheckedText = checking ? "Checking…" : _checkedAt is { } at ? $"Checked {at:HH:mm}" : "";
 
             List<MainMenuServerPresentation> recent = new();

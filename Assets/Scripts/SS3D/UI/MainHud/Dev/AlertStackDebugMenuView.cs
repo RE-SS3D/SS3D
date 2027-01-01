@@ -40,6 +40,11 @@ namespace SS3D.UI.MainHud.Dev
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (StandaloneSceneMarker.IsLoaded)
+            {
+                return;
+            }
+
             if (Bootstrapped)
             {
                 return;
@@ -338,6 +343,7 @@ namespace SS3D.UI.MainHud.Dev
                 case AlertHazard.Shock: _state.Shock = severity; break;
                 case AlertHazard.Held: _state.Held = severity; break;
                 case AlertHazard.Choked: _state.Choked = severity; break;
+                case AlertHazard.Alight: _state.Alight = severity; break;
             }
         }
 

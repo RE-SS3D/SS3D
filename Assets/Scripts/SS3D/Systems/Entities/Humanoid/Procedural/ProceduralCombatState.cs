@@ -94,6 +94,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// interaction touches. The game's bridge fills what it knows (<c>ProceduralGameBody.Actions</c>).
         /// </summary>
         public Vector3 ActionTarget;
+        /// <summary>How far short of <see cref="ActionTarget"/> an interaction's hand stops, metres: what it holds gets there, not the hand.</summary>
+        public float Standoff;
+        /// <summary>The interaction is done to someone at arm's length with what the hand holds: the body steps in to them (<see cref="TouchStep"/>).</summary>
+        public bool StepsIn;
+        /// <summary>The interaction's hand stays on the target once it is there, until this ends (food at someone's mouth).</summary>
+        public bool HoldsReach;
+        /// <summary>
+        /// The body bends down (<see cref="HumanoidReachIk"/>'s reach, not an action here) to someone on the floor at
+        /// <see cref="BendPoint"/>, so it steps in to them, by at most <see cref="BendRoom"/> metres.
+        /// </summary>
+        public bool BendsTo;
+        public Vector3 BendPoint;
+        public float BendRoom;
         /// <summary>
         /// The body readies a throw (throw mode) until it throws: toward <see cref="ThrowAimYaw"/> and
         /// <see cref="ThrowAimPitch"/>, as the throw <see cref="ThrowReadyVariant"/>, wound back by <see cref="ThrowReach"/>.

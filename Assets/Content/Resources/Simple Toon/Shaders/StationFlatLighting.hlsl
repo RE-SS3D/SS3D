@@ -24,8 +24,7 @@ TEXTURE2D(_SS3DOcclusionTexture);
 float4 _SS3DStationAmbient;
 // x = light strength, y = wrap past the terminator, z = rolloff (0 = linear), w = contrast exponent (>= 1).
 float4 _SS3DStationLights;
-// x = falloff blend: 0 = URP inverse-square, 1 = range-relative (Built-in pipeline style), y = AO bounce. zw unused.
-float4 _SS3DStationFalloff;
+#include "StationEmission.hlsl"
 // Map editor / authoring views (Shader.SetGlobalFloat from MapEditorLighting).
 float _SS3DAuthoringFullbright;
 // Eyewear that lifts the dark for its wearer only (rendering-lighting.md §4, fov.md §6a): meson goggles' faint

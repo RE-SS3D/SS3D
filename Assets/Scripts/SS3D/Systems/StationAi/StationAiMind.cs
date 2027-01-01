@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using SS3D.Systems.Comms;
 
 namespace SS3D.Systems.StationAi
 {
@@ -184,7 +185,8 @@ namespace SS3D.Systems.StationAi
             if (_disposed || IsDark) return;
             bool isMachine = string.IsNullOrEmpty(account);
             string shown = isMachine ? StationAiText.OneLine(name, 64) : StationAiText.PublicName(name, account);
-            string place = isMachine ? null : _cameras.Whereabouts(account, shown);
+            // A radio voice without an ID on has no name: where its owner stands would give them away.
+            string place = isMachine || name == HeadsetRadio.UnknownSender ? null : _cameras.Whereabouts(account, shown);
             _log.Heard(_now, channel, $"{shown} ({(isMachine ? "a machine" : JobOf(shown))}{(place == null ? "" : "; " + place)})", text);
             _body.Record("heard " + _log.Last);
             if (isMachine || IsMuted || State != StationAiState.Working) return;

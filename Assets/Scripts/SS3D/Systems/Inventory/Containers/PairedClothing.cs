@@ -42,11 +42,12 @@ namespace SS3D.Systems.Inventory.Containers
             return !TryGetPreferredSide(part, out ClothType preferred) || !cloth.TryGetClothMesh(preferred, out _);
         }
 
-        /// <summary>The left side of a paired right container, or None.</summary>
+        /// <summary>The left side of a right container, a pair's or the ears', or None: while the left is on the body, the right takes nothing.</summary>
         public static ContainerType FirstSideOf(ContainerType type) => type switch
         {
             ContainerType.ShoeRight => ContainerType.ShoeLeft,
             ContainerType.GloveRight => ContainerType.GloveLeft,
+            ContainerType.EarRight => ContainerType.EarLeft,
             _ => ContainerType.None,
         };
     }

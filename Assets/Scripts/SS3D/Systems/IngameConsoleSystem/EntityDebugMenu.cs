@@ -39,6 +39,11 @@ namespace SS3D.Systems.IngameConsoleSystem
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
         {
+            if (StandaloneSceneMarker.IsLoaded)
+            {
+                return;
+            }
+
             if (!UnityEngine.Debug.isDebugBuild || UnityEngine.Application.isBatchMode)
             {
                 return;

@@ -25,7 +25,7 @@ namespace SS3D.Systems.Comms
     /// e.g. welcome.ogg) starts in parallel. With the station voice on (<see cref="StationVoiceSubSystem"/>) it reads the
     /// line out instead of a recorded announcer, and the next announcement waits until it is done.
     /// The action feed shows what is done around the player and why something they tried didn't work
-    /// (action-messages.md §5); each line also goes in the chat window's log (§6).
+    /// (action-messages.md §5); each line also goes in the chat window's log (§6), as each radio line does (comms.md §9).
     /// </summary>
     public sealed class CommsFeedController : SubSystem
     {
@@ -145,7 +145,7 @@ namespace SS3D.Systems.Comms
         {
             if (_comms != null)
             {
-                _comms.LogAction(text);
+                _comms.ClientLog.AddAction(text);
             }
         }
 
@@ -184,6 +184,7 @@ namespace SS3D.Systems.Comms
                 : message.ChannelId ?? "Radio";
             Color accent = channel != null ? channel.Color : new Color(0.37f, 0.53f, 0.7f);
             _view.PushRadio(header, message.Sender, message.Text, accent);
+            _comms?.ClientLog.AddOwn(HeardLines.Radio(message, header, accent));
             PlayAnnounceCue(message.SoundId);
         }
 

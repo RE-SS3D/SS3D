@@ -217,7 +217,7 @@ namespace SS3D.Systems.StationAi
         {
             if (Mind == null || e.Speaker == null || !e.Speaker.HasMind) return;
             string room = _eyes.RoomHearing(e.Speaker, e.Mode);
-            if (room != null) Mind.HearAloud(e.Speaker.Ckey, e.Speaker.Mind.DisplayName, room, e.Text);
+            if (room != null) Mind.HearAloud(e.Speaker.Ckey, StationAiEyes.NameOf(e.Speaker), room, e.Text);
         }
 
         private void StartMind()

@@ -112,6 +112,15 @@ namespace EditorTests
         }
 
         [Test]
+        public void AStackThatWontJoinSaysWhichIsInHand()
+        {
+            Assert.AreEqual("The white floor tile doesn't stack with the grey floor tile in your hand.",
+                ActionMessageSubSystem.Format(ActionMessageKeys.StackDifferent, "grey floor tile", string.Empty, "white floor tile"));
+            Assert.AreEqual("That's too many: one stack holds 20.",
+                ActionMessageSubSystem.Format(ActionMessageKeys.StackTooMany, "20", string.Empty, "white floor tile"));
+        }
+
+        [Test]
         public void AFullFeedDropsRoutineLinesBeforeWhatWasDoneToYou()
         {
             ActionFeedModel feed = new();
@@ -269,7 +278,7 @@ namespace EditorTests
             OocColumnModel column = new();
             List<OocColumnModel.Shown> shown = new();
 
-            column.Collect(0f, recalled: true, log.Messages, shown, withActions: false);
+            column.Collect(0f, recalled: true, log.Messages, shown, withInWorld: false);
             CollectionAssert.AreEqual(new[] { "hello", "bye" }, shown.Select(line => line.Message.Text).ToArray());
         }
 

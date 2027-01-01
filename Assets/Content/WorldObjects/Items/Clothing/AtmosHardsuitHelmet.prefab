@@ -54,6 +54,7 @@ GameObject:
   - component: {fileID: 492894749522051802}
   - component: {fileID: 2885660588441460500}
   - component: {fileID: 8453591884339517127}
+  - component: {fileID: 357622119016497773}
   m_Layer: 10
   m_Name: AtmosHardsuitHelmet
   m_TagString: Untagged
@@ -408,6 +409,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.2656998, y: 0.29959762, z: 0.2857629}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &357622119016497773
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2601952054522247362}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e874dd48d3c044cc9d0d6bbff008659f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.SenseProtectionItemExtension
+  _eyes: 2
+  _ears: 0
 --- !u!1 &4145759379292583610
 GameObject:
   m_ObjectHideFlags: 0

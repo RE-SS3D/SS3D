@@ -21,7 +21,7 @@ A PDA with /tg/'s modular apps: each app is a definition plus a small server hal
 - **A battery-run item exists too:** `StunBaton` is an `IPowerCellSocket` with a hidden slot, a starting cell and a screwdriver to take it out. Our standard cell holds /tg/'s 10 kJ, and `PowerCellCharger` charges it.
 - **For the pen slot:** black, blue and red pens and the epinephrine medipen exist, all Tiny. Crayons, lipstick, penlights and cigarettes don't.
 - **Data that exists:** the crew manifest (`RoleSubSystem.Manifest`, name and job, already on every client), crew records and access, accounts, objectives, areas, `HandheldLight`, `IEmaggable`, `RequestLimiter`.
-- **Missing:** data disks, a sequencer to use `IEmaggable`, a wall recharger, private messages, any station network, the feed's scrollback, medical and security records.
+- **Missing:** data disks, a sequencer to use `IEmaggable`, a wall recharger, private messages, any station network, medical and security records.
 - **One item per PDA model** (32), all but `PDA` and `SecurityPDA` variants of `PDA.prefab`, so a change to the base reaches 31 of them. Several jobs can share one (Doctor and Paramedic), so a job's apps go on the role, not on the prefab as /tg/'s do.
 
 ## /tg/, in short

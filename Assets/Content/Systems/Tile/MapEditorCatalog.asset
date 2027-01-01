@@ -96,6 +96,33 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: AmbrosiaDeus
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: AmbrosiaGaia
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: AmbrosiaVulgaris
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: Apple
     Mode: 2
     Subcategory: 304
@@ -505,22 +532,22 @@ MonoBehaviour:
     - devices
   - AssetName: Beaker
     Mode: 2
-    Subcategory: 307
+    Subcategory: 309
     Heading: 
     Family: 
     VariantLabel: 
     SearchTags:
     - item
-    - misc
+    - containers
   - AssetName: BeakerLarge
     Mode: 2
-    Subcategory: 307
+    Subcategory: 309
     Heading: 
     Family: 
     VariantLabel: 
     SearchTags:
     - item
-    - misc
+    - containers
   - AssetName: BikeHorn
     Mode: 2
     Subcategory: 307
@@ -530,6 +557,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: Biogenerator
+    Mode: 0
+    Subcategory: 105
+    Heading: Botany
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: BiosuitJanitor
     Mode: 2
     Subcategory: 302
@@ -618,10 +653,55 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: BottleEZNutriment
+    Mode: 2
+    Subcategory: 308
+    Heading: Bottles
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: BottleLeft4Zed
+    Mode: 2
+    Subcategory: 308
+    Heading: Bottles
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: BottlePestKiller
+    Mode: 2
+    Subcategory: 308
+    Heading: Bottles
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: BottleRobustHarvest
+    Mode: 2
+    Subcategory: 308
+    Heading: Bottles
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: BottleWeedKiller
+    Mode: 2
+    Subcategory: 308
+    Heading: Bottles
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
   - AssetName: BoxCutter
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -656,13 +736,13 @@ MonoBehaviour:
     - medical
   - AssetName: Bucket
     Mode: 2
-    Subcategory: 307
-    Heading: 
+    Subcategory: 300
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
     - item
-    - misc
+    - tools
   - AssetName: BurgerPattyCooked
     Mode: 2
     Subcategory: 304
@@ -708,6 +788,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: Cabbage
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: Cables
     Mode: 1
     Subcategory: 201
@@ -773,6 +862,15 @@ MonoBehaviour:
     VariantLabel: Plasma
     SearchTags:
     - machines
+  - AssetName: Cannabis
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: CapCaptain
     Mode: 2
     Subcategory: 302
@@ -821,7 +919,7 @@ MonoBehaviour:
   - AssetName: CardboardTube
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -852,6 +950,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: Carrot
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: Catwalk
     Mode: 1
     Subcategory: 200
@@ -1257,7 +1364,7 @@ MonoBehaviour:
   - AssetName: CleanerGrenade
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -1283,13 +1390,22 @@ MonoBehaviour:
     - devices
   - AssetName: CocktailShaker
     Mode: 2
-    Subcategory: 307
+    Subcategory: 309
     Heading: 
     Family: 
     VariantLabel: 
     SearchTags:
     - item
-    - misc
+    - containers
+  - AssetName: CoffeeBean
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: CommandAirlock
     Mode: 0
     Subcategory: 102
@@ -1349,7 +1465,7 @@ MonoBehaviour:
   - AssetName: Crowbar
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Engineering
     Family: 
     VariantLabel: 
     SearchTags:
@@ -1363,6 +1479,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: Cultivator
+    Mode: 2
+    Subcategory: 308
+    Heading: Tools
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
   - AssetName: DataDisk
     Mode: 2
     Subcategory: 305
@@ -1408,6 +1533,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - food & drink
+  - AssetName: Deathweed
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: DeliveryChute
     Mode: 0
     Subcategory: 105
@@ -1419,7 +1553,7 @@ MonoBehaviour:
   - AssetName: DestinationTagger
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -1442,6 +1576,14 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - furniture
+  - AssetName: DirtMound
+    Mode: 0
+    Subcategory: 105
+    Heading: Botany
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: DisposalBin
     Mode: 0
     Subcategory: 105
@@ -1453,7 +1595,7 @@ MonoBehaviour:
   - AssetName: DisposalConstruct
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -1611,17 +1753,17 @@ MonoBehaviour:
     - food & drink
   - AssetName: DrinkingGlass
     Mode: 2
-    Subcategory: 307
+    Subcategory: 309
     Heading: 
     Family: 
     VariantLabel: 
     SearchTags:
     - item
-    - misc
+    - containers
   - AssetName: Dropper
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Medical
     Family: 
     VariantLabel: 
     SearchTags:
@@ -1981,6 +2123,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: Flashbang
+    Mode: 2
+    Subcategory: 306
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - weapons
   - AssetName: FlashlightBlue
     Mode: 2
     Subcategory: 305
@@ -2177,10 +2328,19 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: Garlic
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: GasAnalyzer
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -2214,12 +2374,21 @@ MonoBehaviour:
   - AssetName: GeigerCounter
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
     - item
     - tools
+  - AssetName: GeneShears
+    Mode: 2
+    Subcategory: 308
+    Heading: Tools
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
   - AssetName: GeneticistPDA
     Mode: 2
     Subcategory: 305
@@ -2376,6 +2545,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: Glowcap
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: Glowshroom
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: GogglesMeson
     Mode: 2
     Subcategory: 302
@@ -2404,7 +2591,7 @@ MonoBehaviour:
   - AssetName: Handcuffs
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -2421,13 +2608,13 @@ MonoBehaviour:
     - clothing
   - AssetName: Hatchet
     Mode: 2
-    Subcategory: 300
-    Heading: 
+    Subcategory: 308
+    Heading: Tools
     Family: 
     VariantLabel: 
     SearchTags:
     - item
-    - tools
+    - botany
   - AssetName: HeadOfPersonnelPDA
     Mode: 2
     Subcategory: 305
@@ -2661,6 +2848,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: Holymelon
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: HotCocoa
     Mode: 2
     Subcategory: 304
@@ -2670,6 +2866,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - food & drink
+  - AssetName: HydroponicsTray
+    Mode: 0
+    Subcategory: 105
+    Heading: Botany
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: IDCard
     Mode: 2
     Subcategory: 305
@@ -2700,7 +2904,7 @@ MonoBehaviour:
   - AssetName: Janicart
     Mode: 0
     Subcategory: 104
-    Heading: General
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -2708,7 +2912,7 @@ MonoBehaviour:
   - AssetName: JanicartBuffer
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -2717,7 +2921,7 @@ MonoBehaviour:
   - AssetName: JanicartKey
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -2726,7 +2930,7 @@ MonoBehaviour:
   - AssetName: JanicartVacuum
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -2744,7 +2948,7 @@ MonoBehaviour:
   - AssetName: JanitorialCart
     Mode: 0
     Subcategory: 104
-    Heading: General
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -3093,7 +3297,7 @@ MonoBehaviour:
   - AssetName: KitchenKnife
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Kitchen
     Family: 
     VariantLabel: 
     SearchTags:
@@ -3184,33 +3388,42 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: Lifeweed
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: LightBoxBulbs
     Mode: 2
-    Subcategory: 307
+    Subcategory: 309
     Heading: 
     Family: 
     VariantLabel: 
     SearchTags:
     - item
-    - misc
+    - containers
   - AssetName: LightBoxMixed
     Mode: 2
-    Subcategory: 307
+    Subcategory: 309
     Heading: 
     Family: 
     VariantLabel: 
     SearchTags:
     - item
-    - misc
+    - containers
   - AssetName: LightBoxTubes
     Mode: 2
-    Subcategory: 307
+    Subcategory: 309
     Heading: 
     Family: 
     VariantLabel: 
     SearchTags:
     - item
-    - misc
+    - containers
   - AssetName: LightBulb
     Mode: 2
     Subcategory: 301
@@ -3240,7 +3453,7 @@ MonoBehaviour:
   - AssetName: LightReplacer
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -3783,6 +3996,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: Meatwheat
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: MedicalAirlock
     Mode: 0
     Subcategory: 102
@@ -3940,6 +4162,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: Mimana
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: MimePDA
     Mode: 2
     Subcategory: 305
@@ -3969,7 +4200,7 @@ MonoBehaviour:
   - AssetName: Mop
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -3987,7 +4218,7 @@ MonoBehaviour:
   - AssetName: Multitool
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Engineering
     Family: 
     VariantLabel: 
     SearchTags:
@@ -4043,6 +4274,24 @@ MonoBehaviour:
     VariantLabel: Grey
     SearchTags:
     - furniture
+  - AssetName: OmegaWeed
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: Onion
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: OperativeUplink
     Mode: 2
     Subcategory: 306
@@ -4099,7 +4348,7 @@ MonoBehaviour:
   - AssetName: PackageWrapper
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -4135,7 +4384,7 @@ MonoBehaviour:
   - AssetName: Parcel
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -4144,7 +4393,7 @@ MonoBehaviour:
   - AssetName: ParcelBulky
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -4153,7 +4402,7 @@ MonoBehaviour:
   - AssetName: ParcelHuge
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -4162,12 +4411,21 @@ MonoBehaviour:
   - AssetName: ParcelSmall
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
     - item
     - tools
+  - AssetName: Parsnip
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: PenBlack
     Mode: 2
     Subcategory: 307
@@ -4234,7 +4492,7 @@ MonoBehaviour:
   - AssetName: Pinpointer
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -4348,6 +4606,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: PlantAnalyzer
+    Mode: 2
+    Subcategory: 308
+    Heading: Tools
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: PlantBag
+    Mode: 2
+    Subcategory: 308
+    Heading: Tools
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
   - AssetName: PlantEarth
     Mode: 0
     Subcategory: 104
@@ -4364,6 +4640,15 @@ MonoBehaviour:
     VariantLabel: Exotic
     SearchTags:
     - furniture
+  - AssetName: PlantGraft
+    Mode: 2
+    Subcategory: 308
+    Heading: Tools
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
   - AssetName: PlasmaSheet
     Mode: 2
     Subcategory: 301
@@ -4414,6 +4699,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - subfloor
+  - AssetName: PlumpHelmet
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: Popcorn
     Mode: 2
     Subcategory: 304
@@ -5062,7 +5356,7 @@ MonoBehaviour:
   - AssetName: PushBroom
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -5116,7 +5410,7 @@ MonoBehaviour:
   - AssetName: RapidPartExchangeDevice
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Science
     Family: 
     VariantLabel: 
     SearchTags:
@@ -5125,7 +5419,7 @@ MonoBehaviour:
   - AssetName: RapidPipeDispenser
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -5133,13 +5427,13 @@ MonoBehaviour:
     - tools
   - AssetName: ReagentBottle
     Mode: 2
-    Subcategory: 307
+    Subcategory: 309
     Heading: 
     Family: 
     VariantLabel: 
     SearchTags:
     - item
-    - misc
+    - containers
   - AssetName: Recycler
     Mode: 0
     Subcategory: 105
@@ -5148,6 +5442,33 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: RedBeet
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: RedOnion
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: Reishi
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: ResearchDirectorPDA
     Mode: 2
     Subcategory: 305
@@ -5254,7 +5575,7 @@ MonoBehaviour:
   - AssetName: ScrewdriverBlue
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Engineering
     Family: 
     VariantLabel: 
     SearchTags:
@@ -5276,6 +5597,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: Secateurs
+    Mode: 2
+    Subcategory: 308
+    Heading: Tools
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
   - AssetName: SecureAirlock
     Mode: 0
     Subcategory: 102
@@ -5367,6 +5697,275 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: SeedExtractor
+    Mode: 0
+    Subcategory: 105
+    Heading: Botany
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
+  - AssetName: SeedsAmbrosiaDeus
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsAmbrosiaGaia
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsAmbrosiaVulgaris
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsBanana
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsCabbage
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsCannabis
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsCarrot
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsCoffeeBean
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsDeathweed
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsGarlic
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsGlowcap
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsGlowshroom
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsHolymelon
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsLifeweed
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsMeatwheat
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsMimana
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsOmegaWeed
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsOnion
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsParsnip
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsPlumpHelmet
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsPotato
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsRedBeet
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsRedOnion
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsReishi
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsShadowshroom
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsWatermelon
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsWheat
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: SeedsWhiteBeet
+    Mode: 2
+    Subcategory: 308
+    Heading: Seeds
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
+  - AssetName: Shadowshroom
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: ShoeBoots
     Mode: 2
     Subcategory: 302
@@ -5645,7 +6244,7 @@ MonoBehaviour:
   - AssetName: SpaceCleaner
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -5678,6 +6277,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - food & drink
+  - AssetName: Spade
+    Mode: 2
+    Subcategory: 308
+    Heading: Tools
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - botany
   - AssetName: StackingConsole
     Mode: 0
     Subcategory: 103
@@ -6092,13 +6700,13 @@ MonoBehaviour:
     - doors
   - AssetName: SurvivalBox
     Mode: 2
-    Subcategory: 307
+    Subcategory: 309
     Heading: 
     Family: 
     VariantLabel: 
     SearchTags:
     - item
-    - misc
+    - containers
   - AssetName: SyndicateBomb
     Mode: 2
     Subcategory: 306
@@ -6174,7 +6782,7 @@ MonoBehaviour:
   - AssetName: Syringe
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Medical
     Family: 
     VariantLabel: 
     SearchTags:
@@ -6183,7 +6791,7 @@ MonoBehaviour:
   - AssetName: TRayScanner
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -6460,7 +7068,7 @@ MonoBehaviour:
   - AssetName: ToolboxBlue
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: General
     Family: 
     VariantLabel: 
     SearchTags:
@@ -6478,7 +7086,7 @@ MonoBehaviour:
   - AssetName: TrashBag
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
@@ -6536,6 +7144,14 @@ MonoBehaviour:
     SearchTags:
     - machines
   - AssetName: VendorJaniDrobe
+    Mode: 0
+    Subcategory: 105
+    Heading: Vendors
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
+  - AssetName: VendorMegaSeed
     Mode: 0
     Subcategory: 105
     Heading: Vendors
@@ -6635,13 +7251,13 @@ MonoBehaviour:
     - furniture
   - AssetName: WaterJug
     Mode: 2
-    Subcategory: 307
+    Subcategory: 309
     Heading: 
     Family: 
     VariantLabel: 
     SearchTags:
     - item
-    - misc
+    - containers
   - AssetName: WaterTank
     Mode: 0
     Subcategory: 105
@@ -6650,10 +7266,19 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: Watermelon
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: Welder
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Engineering
     Family: 
     VariantLabel: 
     SearchTags:
@@ -6671,16 +7296,34 @@ MonoBehaviour:
   - AssetName: WetFloorSign
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Janitorial
     Family: 
     VariantLabel: 
     SearchTags:
     - item
     - tools
+  - AssetName: Wheat
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
+  - AssetName: WhiteBeet
+    Mode: 2
+    Subcategory: 304
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - food & drink
   - AssetName: Wirecutters
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Engineering
     Family: 
     VariantLabel: 
     SearchTags:
@@ -6716,7 +7359,7 @@ MonoBehaviour:
   - AssetName: Wrench
     Mode: 2
     Subcategory: 300
-    Heading: 
+    Heading: Engineering
     Family: 
     VariantLabel: 
     SearchTags:

@@ -18,6 +18,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>Held in sight (a bed): the body keeps its renderers, lights and colliders.</summary>
         bool InTheOpen { get; }
 
+        /// <summary>Shut away and out of reach already, but not out of sight yet: the door is only now shutting on them.</summary>
+        bool StillDrawn => false;
+
         /// <summary>The holder has stopped the body's functions: the server's health tick passes it by.</summary>
         bool Stasis { get; }
 
@@ -30,6 +33,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         /// <summary>Where the holder has the body now: the root a standing body's step takes.</summary>
         Vector3 Position { get; }
+
+        /// <summary>Which way a standing body faces while it is held; as it did (<paramref name="now"/>) if the holder doesn't say.</summary>
+        Quaternion Turned(Quaternion now) => now;
 
         /// <summary>The owner, stowed: whether it is trying to move, and whether it holds the run key, this frame.</summary>
         void OwnerInput(bool moving, bool runHeld, float deltaTime);

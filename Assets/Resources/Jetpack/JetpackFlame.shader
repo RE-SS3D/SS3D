@@ -25,6 +25,7 @@ Shader "SS3D/Jetpack/Flame"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Assets/Content/Resources/Simple Toon/Shaders/StationEmission.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
             half4 _CoreColor;
@@ -60,7 +61,8 @@ Shader "SS3D/Jetpack/Flame"
                 float flicker = 0.9 + 0.1 * sin(along * 14 - _Time.y * 40 + input.uv.x * 6.283);
                 float fade = pow(saturate(1 - along), 1.4) * smoothstep(0, 0.03 + soft * 0.3, along);
                 half3 color = lerp(_EdgeColor.rgb, _CoreColor.rgb, core);
-                return half4(color * body * fade * flicker * _Intensity, 0);
+                half intensity = _Intensity + min(_Intensity, 1.0h) * _Core * Station_EmissionBoost() * 1.6h;
+                return half4(color * body * fade * flicker * intensity, 0);
             }
             ENDHLSL
         }

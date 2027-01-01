@@ -49,6 +49,8 @@ Each action's own design doc decides whether it's narrated, by this test, and at
 | Close | Only those within a tile or two | Slipping something into a drink, planting a charge, quiet tool work |
 | Target-only | Only the person it's done to | Being looked over up close (`examine.md` §4), a blind reach into your pocket (`examine.md` §5) |
 
+**Behind a shut door every action is target-only.** Nobody sees what someone does inside a locker (`inventory-storage.md` §8) or in a disposal pipe, and the line would name them and give a hiding place away.
+
 **There is no fully silent level.** Someone standing right beside you always has a chance to notice. That's SS13's balance: stealth comes from choosing where and when, not from a mechanic that hides you outright.
 
 **Sounds reach past sight.** A loud or distinctive action — something breaking, a gunshot, a door bolting, a struggle — also gives a **sound line** to those who can hear it but can't see it: "You hear glass shatter." It uses the same hearing range as speech (`comms.md` §3), and it shows toward the sound's rough direction, not on the hidden source. What you can see you can examine; what you can hear you know about.
@@ -109,6 +111,6 @@ A sound line sits at the edge of the view toward the sound.
 
 - The exact narrated line, and visibility level, for each action — each action's own design doc assigns those by §2's test
 - Exact fade timing and distances for the close level and sound lines (balancing, not design)
-- Emotes as a player verb (*waves*, *nods*) — a comms question, not designed here
-- Sense loss changing what you perceive: blindness turning sight lines into sound lines, deafness removing sound lines
+- Emotes as a player verb (*waves*, *nods*) — bubbles over the head, not action lines: `comms.md` §5a
+- Sense loss changing what you perceive: a flash (`health.md` §5a) turning sight lines into sound lines, deafness removing sound lines. Both last seconds, and the lines stay as they are
 - Admin or observer views that see every action regardless of visibility (`observer.md`'s territory)

@@ -14,6 +14,13 @@ namespace SS3D.Systems.Rounds
         /// <summary><see cref="ServerSettings.StationAi"/> and its model and cap; off, empty and 0 in older files.</summary>
         public bool stationAi;
         public int stationAiCapCents;
+
+        /// <summary>False in files from before the event director, whose <see cref="eventDirector"/> then means nothing.</summary>
+        public bool hasEventDirector;
+        public EventDirectorSettings eventDirector;
+
+        /// <summary>The saved station event settings, or the defaults.</summary>
+        public EventDirectorSettings EventDirector => hasEventDirector ? eventDirector.Sanitized() : EventDirectorSettings.Default;
     }
 
     /// <summary>Pure validation for server name / MOTD text (EditMode-tested).</summary>

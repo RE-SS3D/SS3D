@@ -154,13 +154,13 @@ namespace SS3D.Systems.Health
         /// Server: drinks up to <paramref name="volumeMl"/> of what pours from <paramref name="vessel"/>, capped by the stomach's
         /// room, through the ledger. It arrives at body heat; the heat it took to warm or cool it is metabolism's, as a dose's is.
         /// </summary>
-        public float ServerIngestFrom(SubstanceContainer vessel, float volumeMl)
+        public float ServerIngestFrom(SubstanceContainer vessel, float volumeMl, bool silent = false)
         {
             MatterSite stomach = StomachSite;
             float drunk = vessel != null && !stomach.IsNone
                 ? vessel.TransferToSite(stomach, volumeMl, StomachRoomMl, BodyKelvin, MatterAccount.Metabolism)
                 : 0f;
-            if (drunk > SubstanceConstants.VolumeEpsilonMl)
+            if (!silent && drunk > SubstanceConstants.VolumeEpsilonMl)
             {
                 MouthAudio.PlayDrink(this);
             }

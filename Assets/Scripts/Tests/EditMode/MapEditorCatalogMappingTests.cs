@@ -60,6 +60,8 @@ namespace SS3D.Tests.EditMode
         [TestCase("Items/Functional/Parts/PowerCells/PowerCell.asset", MapEditorSubcategory.MaterialsAndParts)]
         [TestCase("Items/Functional/Devices/PDA.asset", MapEditorSubcategory.Devices)]
         [TestCase("Items/Weapons/M4.asset", MapEditorSubcategory.Weapons)]
+        [TestCase("Items/Functional/Botany/Seeds/SeedsWheat.asset", MapEditorSubcategory.Botany)]
+        [TestCase("Items/Functional/Storage/Substances/Beaker.asset", MapEditorSubcategory.Containers)]
         [TestCase("Items/Cosmetic/BikeHorn.asset", MapEditorSubcategory.Misc)]
         [TestCase("Items/Functional/Generic/Tanks/OxygenTank.asset", MapEditorSubcategory.Misc)]
         [TestCase("Items/Functional/Generic/SecurityToolkit.asset", MapEditorSubcategory.Misc)]
@@ -137,6 +139,8 @@ namespace SS3D.Tests.EditMode
         [TestCase(MapEditorSubcategory.Furniture, "Furniture/Generic/Sink.asset", "General")]
         [TestCase(MapEditorSubcategory.Furniture, "Furniture/Flora/Plants/PlantVariants/PlantEarth.asset", "Plants")]
         [TestCase(MapEditorSubcategory.Furniture, "Furniture/Storage/Lockers/Locker.asset", "Lockers")]
+        [TestCase(MapEditorSubcategory.Furniture, "Furniture/Generic/Janitorial/Janicart.asset", "Janitorial")]
+        [TestCase(MapEditorSubcategory.Tools, "Items/Functional/Tools/Janitorial/JanicartKey.asset", "Janitorial")]
         [TestCase(MapEditorSubcategory.GasPipes, "Structures/Pipes/Atmospherics/AtmosPipe.asset", "")]
         public void HeadingOf_IsTheFolderBelowTheRoot(MapEditorSubcategory subTab, string path, string expected)
         {
@@ -312,7 +316,7 @@ namespace SS3D.Tests.EditMode
 
             string[] headings = MapEditorCatalog.GroupByHeading(machines, entries).Select(group => group.Heading).ToArray();
 
-            CollectionAssert.AreEqual(new[] { "Atmos", "Disposal", "Engineering", "Kitchen", "Medical", "Power", "Science", "Supply", "Vendors", "General" }, headings);
+            CollectionAssert.AreEqual(new[] { "Atmos", "Botany", "Disposal", "Engineering", "Kitchen", "Medical", "Power", "Science", "Supply", "Vendors", "General" }, headings);
         }
 
         [Test]
@@ -391,7 +395,7 @@ namespace SS3D.Tests.EditMode
                 Labels(MapEditorMode.Upper));
             CollectionAssert.AreEqual(new[] { "Subfloor", "Cables", "Gas Pipes", "Disposal Pipes" }, Labels(MapEditorMode.Lower));
             CollectionAssert.AreEqual(
-                new[] { "Tools", "Materials & Parts", "Clothing", "Medical", "Food & Drink", "Devices", "Weapons", "Misc" },
+                new[] { "Tools", "Materials & Parts", "Clothing", "Medical", "Food & Drink", "Devices", "Weapons", "Botany", "Containers", "Misc" },
                 Labels(MapEditorMode.Items));
             CollectionAssert.AreEqual(new[] { "Liquids", "Gases", "Starting Air" }, Labels(MapEditorMode.Substances));
             CollectionAssert.AreEqual(new[] { "Spawn Points", "Rooms", "Creatures", "Patrol" }, Labels(MapEditorMode.Scripting));

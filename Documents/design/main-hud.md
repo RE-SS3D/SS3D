@@ -34,7 +34,7 @@ Visual language matches the diagnostic interface and radial menu work already do
 | Top-right | Alert icon stack (§9) | Only active alerts |
 | Top-center | Station announcements (`comms.md` §8) and the action feed: what people around you just did, and why something you tried didn't work (`action-messages.md` §5) | Only while there are lines; the feed moves down while an announcement shows |
 | Center | Aim reticle + zone label (§6) | Only while a valid target is under the cursor |
-| Right edge, middle | Chat column — OOC, LOOC, dead chat, admin, and the action lines' history (`comms.md` §7) | Empty when idle; lines appear and fade |
+| Right edge, middle | Chat column — OOC, LOOC, dead chat, admin, and the history of what you heard and saw done (`comms.md` §7, §9) | Empty when idle; lines appear and fade |
 | Bottom-left | Comms feed, in-character only — see `comms.md` | Collapsed strip, expands on activity |
 | Bottom-center | Hands + gear strip (§8) | Yes |
 | Just above the hands | The disk pinpointer's arrow and distance | Only while you hold or wear one (owner, 2026-11-30 and 2026-12-20) |
@@ -62,6 +62,7 @@ This replaces the earlier plan here, a top-left card of four damage bars that av
 | High brute/burn pain | Red screen-edge pulse, intensity scales with damage |
 | On fire | Heat-shimmer distortion at screen edges |
 | Critical / dying | Slow heartbeat audio (personal tier, `audio.md` §4) + a visual pulse synced to it |
+| Injected with a medipen | A second and a half of split colours and blurred, dark edges (`chemistry.md` §9) |
 
 This is diegetic in the same sense the hacking interface is diegetic — the player learns their own state the way they'd learn it in real life, by how things *feel*, with the panel as backup, not primary.
 
@@ -97,6 +98,8 @@ SS13's four-way intent selector (help / harm / disarm / grab) collapses to a two
 | Click the floor next to you while dragging, in help | Put what you drag on that tile, round you if it's on your other side; the drag goes on |
 | Middle click | Point at the spot under the cursor, in help or harm |
 | Tap R, then click | Throw the active hand's item at the clicked point, or, in harm with that hand empty, the person you hold |
+| Tap R with an empty hand | Ready to catch: the next item that flies at you from ahead lands in that hand (`combat.md` §3) |
+| Y / U / I | Put on what you hold / belt: stow it or take the last thing out / the same for the backpack (`inventory-storage.md` §9) |
 | Hold right mouse, with a gun wielded | Aim: the gun is raised and fires, in harm, for as long as it's held; letting go lowers it and returns to help, unless harm was already on |
 | Hold right mouse, in help with no gun wielded | Look at the spot under the cursor for as long as it's held; let go on a verb of the interaction menu to run it |
 
@@ -110,11 +113,20 @@ A plain click never starts a drag, on a body, furniture or an item; only Ctrl + 
 
 **Shove is F, in help or harm** (owner request 2026-12-12). /tg/station folded its disarm intent into the shove, a right click in combat mode; here F always shoves, so a shove never waits on the toggle (owner, 2026-12-12). The hand pushes open, not as a fist. F shoves whatever is under the cursor within arm's reach, and costs the same short recovery as a swing (`combat.md` §2), which keeps it from being spammed. The toggle moved from F to 2 to make room, and holding the shove on a key rather than a chorded click keeps the mouse free for aiming. What a shove does follows /tg/'s `disarm`:
 
-- **A person** is pushed about a tile away. Pushed into a wall, a closed door, a locker or another person within that tile, they fall instead, for about two seconds (`combat.md` §5). Someone already on the floor is pushed along and drops what is in their active hand. You can't shove from the floor, someone seated, or someone being dragged.
+- **A person** is pushed about a tile away. Pushed into a wall, a closed door, a locker or another person within that tile, they fall instead, for about two seconds (`combat.md` §5). Pushed into an open locker, they go in it and the door shuts (`inventory-storage.md` §8). Someone already on the floor is pushed along and drops what is in their active hand. You can't shove from the floor, someone seated, or someone being dragged.
 - **A loose item** is knocked away, lighter ones further. None is exempt: one too heavy just barely moves (owner, 2026-12-25). Only one fixed in place, such as an armed charge on a wall, stays put.
 - **Unbolted furniture** (a locker, a crate) slides about a tile and stops at a wall. Bolted furniture doesn't move.
 
-/tg/ only shoves mobs: an object is pushed there by walking into it. Shoving items and furniture is the owner's addition, so one key means "push that" whatever it is. Shoving someone into an open locker, and a staggered target dropping its gun to a shove (both in /tg/), are not in this pass.
+/tg/ only shoves mobs: an object is pushed there by walking into it. Shoving items and furniture is the owner's addition, so one key means "push that" whatever it is. A staggered target dropping its gun to a shove, as in /tg/, is not in this pass.
+
+**Climbing furniture is in the right-click menu** (owner, 2026-12-29). **Climb onto**, on a table next to you, puts you on top of it, as dragging yourself onto one does on /tg/ (`code/datums/elements/climbable.dm`). It has no key and never answers a plain click, so nobody ends up on a table by accident.
+
+- **It takes 2 seconds, and 2 more to get your balance** on top, when you can't walk or use your hands. Both are /tg/'s. Everyone nearby sees you do it and reads a line. Walking off, getting hurt, being knocked down or letting go of what you hold stops it.
+- **One person at a time climbs a table.** The next can start once the first has their balance, so a crowd goes up one by one or by the next table. /tg/ lets several climb at once.
+- **You have to be on your feet,** not floating, and neither dragging, dragged nor carrying a machine. Full hands don't matter. In handcuffs it takes twice as long.
+- **Up there you move as on the floor:** walk, run, fight, cross to the next table, and step off any edge unhurt. A machine on the table leaves no room to climb it; loose items do. A glass pane along an edge is in the way: you climb by a side that is open.
+- **A shove halfway up always floors you** (`combat.md` §5). A glass table breaks under you.
+- **Tables only so far:** steel, wood, poker and glass. Never gas canisters, though /tg/ allows them (owner, 2026-12-29).
 
 **A grab is a drag that tightens; handcuffs are what lasts** (owner, 2026-12-29; it replaces "no grab verb"). As on /tg/station, where the pull is the grab's first stage (`grabbedby`, `grippedby`), Ctrl + click on the person you already drag takes a firmer grip. This doc used to leave the grab out because SS13 stacks hidden states on one input. In 3D no stage is hidden: each is its own pose of both bodies, and everyone near reads a line when it changes.
 
@@ -133,6 +145,8 @@ A plain click never starts a drag, on a body, furniture or an item; only Ctrl + 
 - **Throwing them.** With a hold or a choke, in harm and with the active hand empty, R and a click throw them about three metres, a little further out of a choke, and they land knocked down (`combat.md` §5).
 - **Slamming them on a table.** With a hold or a choke, in harm and with the active hand empty, a click on a table next to you puts them on it hard (`combat.md` §5).
 - The held player sees a **Held** or **Choked** alert (§9) that names the resist key.
+
+**One resist key** (C; /tg/'s B opens the build menu here). It does whichever of these is most urgent: rolls out a fire you are burning with (`combat.md` §3), works at your cuffs, gets you out of a hold, opens or forces the door of a locker you are shut in (`inventory-storage.md` §8), or gets you up from a seat, which holding run does too. Like the run key it leaves you on a vehicle until that has stopped (`cleaning.md` §4a).
 
 The other two ways to move and stop someone are unchanged:
 
@@ -185,7 +199,7 @@ An ability is a verb the thing you control grants you: a ghost's jump to a playe
 
 ## 9. Alerts
 
-Top-right icon stack, 20 px from the top like the HUD's other edges (owner, 2026-12-16; it was 48). Restyled only — same underlying set as SS13 (pressure, temperature, fire, radiation, hunger/thirst, pulling, restrained, held or choked (§7)), plus the acute health alerts **Bleeding**, **Shock** and **Cardiac arrest** (`health.md` §7), **Knocked down** (`combat.md` §5), and two for a suited player: a **seal breach** and a **low tank** (`armor.md` §3). Icons are hidden, not grayed out, when inactive, so the stack is empty on a healthy, unencumbered character and only fills in with what's actually true.
+Top-right icon stack, 20 px from the top like the HUD's other edges (owner, 2026-12-16; it was 48). Restyled only — same underlying set as SS13 (pressure, temperature, fire, radiation, hunger/thirst, pulling, restrained, held or choked (§7), and on fire yourself, which names the resist key while it would roll the fire out), plus the acute health alerts **Bleeding**, **Shock** and **Cardiac arrest** (`health.md` §7), **Knocked down** (`combat.md` §5), and two for a suited player: a **seal breach** and a **low tank** (`armor.md` §3). Icons are hidden, not grayed out, when inactive, so the stack is empty on a healthy, unencumbered character and only fills in with what's actually true.
 
 **Two severities.** An alert can be a **warning** (act soon — light bleeding, pressure dropping) or **critical** (act now — heavy bleeding, a stopped heart, vacuum). The colour says which, so the stack reads at a glance without opening anything. Hunger alone has an orange step between them, and a green one that is no danger and makes no sound: too full to eat (`hunger.md` §5).
 

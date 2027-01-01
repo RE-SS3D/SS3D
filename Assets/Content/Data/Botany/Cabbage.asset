@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e83b77c9362559e8e9533c791ee9272c, type: 3}
+  m_Name: Cabbage
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Botany.PlantSpecies
+  _displayName: Cabbage
+  _potency: 10
+  _yield: 4
+  _maturation: 3
+  _production: 5
+  _lifespan: 50
+  _endurance: 25
+  _instability: 10
+  _weedRate: 1
+  _weedChance: 5
+  _traits: 1
+  _reagents:
+  - ReagentId: vitamin
+    Rate: 0.04
+  - ReagentId: nutriment
+    Rate: 0.1
+  _graftGene: 1
+  _mutations: []
+  _wild: 0
+  _stages:
+  - Mesh: {fileID: 7921576007224967906, guid: 8f8949226bac8bf709d4701db2a7d039, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: 429832594133228444, guid: 8f8949226bac8bf709d4701db2a7d039, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: -4421101268232239125, guid: 8f8949226bac8bf709d4701db2a7d039, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - Mesh: {fileID: 8432597841190863787, guid: 8f8949226bac8bf709d4701db2a7d039, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _ripe:
+    Mesh: {fileID: -6422935313985490811, guid: 8f8949226bac8bf709d4701db2a7d039, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _dead:
+    Mesh: {fileID: -5506453258526811785, guid: 8f8949226bac8bf709d4701db2a7d039, type: 3}
+    Materials:
+    - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  _produce: {fileID: 11400000, guid: 7f9c9b4c172997756a0557e14328d0ed, type: 2}
+  _seeds: {fileID: 11400000, guid: 5f514468fdbb8c066b7da769de5fb753, type: 2}

@@ -96,7 +96,10 @@ namespace SS3D.Systems.Inputs
             Plain("Hotkeys", hotkeys.ThrowMode, "Throw Mode");
             Plain("Hotkeys", _metabolism, "Metabolism", hint: "Pee or poop on what's under the cursor");
             Plain("Hotkeys", _fallDown, "Fall Down", hint: "Again to get up");
-            Plain("Hotkeys", _resist, "Resist", hint: "Struggle out of a hold or handcuffs");
+            Plain("Hotkeys", _resist, "Resist", hint: "Struggle out of a hold or handcuffs, roll out a fire, or get up from a seat");
+            Plain("Hotkeys", _quickEquip, "Quick Equip", hint: "Puts on or stows what you hold");
+            Plain("Hotkeys", _quickEquipBelt, "Belt", hint: "Puts what you hold in it, or takes the last thing out");
+            Plain("Hotkeys", _quickEquipBag, "Bag", hint: "Puts what you hold in it, or takes the last thing out");
             Plain("Hotkeys", _pourAmountUp, "Pour amount up", hint: "The vessel in your hand pours more");
             Plain("Hotkeys", _pourAmountDown, "Pour amount down", hint: "The vessel in your hand pours less");
 
@@ -112,6 +115,7 @@ namespace SS3D.Systems.Inputs
 
             Plain("Chat", _openLocalSpeechCompose, "Local Chat");
             Plain("Chat", _voiceType, "Voice Typing", hint: "Hold");
+            Plain("Chat", _emotes, "Emotes", hint: "Or type *wave in chat");
             Plain("Chat", _showOocChat, "Show OOC Chat", hint: "Hold");
             // The compose box reads Tab itself, while no other action is live: no context, so these rows reserve nothing.
             AddFixedRow(rows, "Chat", "Toggle IC Channels", "<Keyboard>/tab", 0, "Tab", "While chat is active");
@@ -154,14 +158,19 @@ namespace SS3D.Systems.Inputs
         public KeybindResult Rebind(string rowId, string path)
         {
             KeybindResult result = KeybindRules.Rebind(BuildKeybindRows(), rowId, path);
-            foreach (KeybindChange change in result.Changes)
+            Apply(result.Changes);
+            return result;
+        }
+
+        private void Apply(KeybindChange[] changes)
+        {
+            foreach (KeybindChange change in changes)
             {
                 if (!_rowTargets.TryGetValue(change.RowId, out RowTarget target) || target.Action == null) continue;
                 target.Action.ApplyBindingOverride(target.KeyIndex, change.Path);
                 // One key per action (Decision 11): extra plain bindings (Square Drag's right Shift beside its left) go unbound.
                 foreach (int extra in target.ExtraIndices) target.Action.ApplyBindingOverride(extra, string.Empty);
             }
-            return result;
         }
 
         public string SaveBindingOverrides() => Inputs.asset.SaveBindingOverridesAsJson();
@@ -196,13 +205,17 @@ namespace SS3D.Systems.Inputs
             public string path;
         }
 
-        /// <summary>Restores saved overrides; overrides for actions that no longer exist are dropped (Decision 16).</summary>
+        /// <summary>
+        /// Restores saved overrides; overrides for actions that no longer exist are dropped (Decision 16), and a default newer than
+        /// them gives way to the key the player chose.
+        /// </summary>
         public void LoadBindingOverrides(string assetJson, string systemJson)
         {
             Inputs.asset.RemoveAllBindingOverrides();
             _systemMap.RemoveAllBindingOverrides();
             if (!string.IsNullOrEmpty(assetJson)) Inputs.asset.LoadBindingOverridesFromJson(assetJson);
             if (!string.IsNullOrEmpty(systemJson)) RestoreOverridesByName(_systemMap, systemJson);
+            Apply(KeybindRules.YieldToRebinds(BuildKeybindRows()));
         }
 
         public void ResetBindingOverrides() => LoadBindingOverrides(null, null);

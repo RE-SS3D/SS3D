@@ -167,6 +167,9 @@ as the air leaves, which tells you the air has gone before any alert does. Anyth
 tile stays faintly audible, like a sound felt through a suit. Personal audio (§4) is unaffected,
 because it was never carried by air.
 
+**A shut locker's door halves the world outside** for whoever is in it (`inventory-storage.md` §8): world
+sounds and ambience are dulled as by thin air, and your own body's sounds are not.
+
 ## 4. Personal audio — heartbeat, breathing, and internal cues
 
 Formalizes what `main-hud.md` §5 and `stamina.md` §4 already assume piecemeal: heartbeat audio for
@@ -186,7 +189,14 @@ warns without nagging. An unconscious or dead body hears no breathing.
 too. While the tank gives you air, your calm breathing is silent (owner, 2026-11-14).
 
 **Shock dulls hearing.** The world muffles as shock builds, so a badly hurt player hears that they are
-fading.
+fading. It takes the highs and leaves words clear.
+
+**A bang deafens** (`health.md` §5a). The world drops within a quarter of a second to a dull tenth, so the
+bang that did it is still heard, and a thin ringing takes its place. The ringing fades as the hearing
+comes back, over the last four seconds. Someone unconscious hears no ringing.
+
+**Both reach every sound of the world and none of the body's own.** The heartbeat, the breathing and the
+ringing stay as loud as they were, and so do alerts (§6) and the lobby's music (§5).
 
 **Heard only by the affected player, no position, no occlusion.** These represent an internal
 sensation, not a world event — the same distinction that keeps this tier deliberately separate from

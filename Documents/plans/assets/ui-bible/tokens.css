@@ -121,6 +121,12 @@
     --ui-vitals-orange: rgb(249, 138, 69); /* and between --ui-warn and --ui-danger (its fifth) */
     /* Departments as UI text, glyphs, edges and soft fills (lobby, character window): brighter than the shipped
        pastels, so eight read apart. Floor paint has its own colours (TilePaintColorsSettings), named by colour. */
+    /* The event director's storytellers: coloured by how the shift feels (blue is quiet). Only the picked one shows its colour. */
+    --ui-teller-command: rgb(240, 158, 90);
+    --ui-teller-ian: rgb(112, 160, 255);
+    --ui-teller-honk: rgb(240, 92, 84);
+    --ui-teller-random: rgb(188, 140, 240);
+
     --ui-dept-command: rgb(112, 160, 255);
     --ui-dept-security: rgb(255, 104, 136);
     --ui-dept-engineering: rgb(255, 204, 60);

@@ -147,7 +147,8 @@
     --ui-cat-atmos: rgb(96, 204, 236);
     --ui-cat-atmos-soft: rgba(96, 204, 236, 0.035); /* the same for an atmos panel */
     --ui-cat-atmos-line: rgba(96, 204, 236, 0.16);
-    --ui-cat-medical: rgb(70, 220, 190);
+    --ui-cat-medical: rgb(70, 220, 190); /* also what people say around you, in the chat window, */
+    --ui-cat-medical-wash: rgba(70, 220, 190, 0.24); /* and behind its chat filter while it is on */
     --ui-cat-trade: rgb(240, 158, 90);
     --ui-cat-sweet: rgb(240, 132, 196); /* also what people do: action lines, */
     --ui-cat-sweet-wash: rgba(240, 132, 196, 0.24); /* and behind their chat filter while it is on */
@@ -156,6 +157,7 @@
     --ui-danger-soft: rgba(242, 88, 74, 0.06);
     --ui-warn-soft: rgba(255, 188, 64, 0.05);
     --ui-ok-soft: rgba(92, 214, 122, 0.05);
+    --ui-ok-wash: rgba(92, 214, 122, 0.24); /* behind the radio's chat filter while it is on */
     --ui-info-soft: rgba(86, 178, 255, 0.05);
     --ui-vitals-lime: rgb(174, 201, 93); /* the health trace between --ui-ok and --ui-warn (vitals, /tg/'s third band) */
     --ui-vitals-orange: rgb(249, 138, 69); /* and between --ui-warn and --ui-danger (its fifth) */
@@ -169,6 +171,12 @@
     --ui-dept-cargo: rgb(222, 156, 96);
     --ui-dept-service: rgb(104, 224, 136);
     --ui-dept-civilian: rgb(226, 218, 198);
+
+    /* The event director's storytellers: coloured by how the shift feels (blue is quiet). Only the picked one shows its colour. */
+    --ui-teller-command: rgb(240, 158, 90);
+    --ui-teller-ian: rgb(112, 160, 255);
+    --ui-teller-honk: rgb(240, 92, 84);
+    --ui-teller-random: rgb(188, 140, 240);
 
     /* Type sizes; fonts are set per rule with -unity-font-definition (Disket Mono Bold labels, Kode Mono text) */
     --ui-type-label: 11px;

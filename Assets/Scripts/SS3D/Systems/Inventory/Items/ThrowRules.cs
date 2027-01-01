@@ -58,6 +58,20 @@ namespace SS3D.Systems.Inventory.Items
             return Mathf.Lerp(LightRange, HeavyRange, t);
         }
 
+        /// <summary>Whether <paramref name="item"/> is a grenade or a charge: lobbed, and it does its own thing where it lands.</summary>
+        public static bool IsGrenade(Component item)
+        {
+            foreach (IThrowReleaseHandler handler in item.GetComponents<IThrowReleaseHandler>())
+            {
+                if (handler.UsesGrenadeThrow)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>The item's own weight (times its stack) plus everything stored inside it.</summary>
         public static float ThrownWeight(Item item) => ItemWeight.WithContents(item);
 
@@ -175,5 +189,16 @@ namespace SS3D.Systems.Inventory.Items
         bool UsesGrenadeThrow { get; }
 
         void ServerOnThrown(string throwerCkey);
+    }
+
+    /// <summary>
+    /// On an item's components: told on the server when it hits someone in flight. Loose items and bodies don't collide in
+    /// physics, so there is no <c>OnCollisionEnter</c> for that hit. The item has bounced off already, and may delete itself.
+    /// </summary>
+    public interface IThrownHitHandler
+    {
+        /// <param name="body">The person or creature it hit: the object at the root of their body.</param>
+        /// <param name="speed">How fast it was going, m/s.</param>
+        void ServerOnHitBody(GameObject body, float speed);
     }
 }

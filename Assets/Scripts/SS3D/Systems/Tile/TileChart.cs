@@ -267,7 +267,8 @@ namespace SS3D.Systems.Tile
             }
         }
 
-        private static bool TryGetBounds(TileMap map, out RectInt bounds)
+        /// <summary>The tiles the map's chunks cover. False for a map with none.</summary>
+        public static bool TryGetBounds(TileMap map, out RectInt bounds)
         {
             Vector2Int min = new(int.MaxValue, int.MaxValue);
             Vector2Int max = new(int.MinValue, int.MinValue);

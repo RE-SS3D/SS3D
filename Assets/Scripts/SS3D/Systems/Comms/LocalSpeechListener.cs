@@ -1,4 +1,5 @@
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Utils;
 using UnityEngine;
@@ -8,10 +9,14 @@ namespace SS3D.Systems.Comms
     /// <summary>
     /// Computes a viewer's audibility tier for a speaker's local speech, per comms.md §3 and §8: each way of speaking has
     /// its own <see cref="SpeechRange"/>, and a grace distance lets something blocking at close range garble a line
-    /// instead of cutting it. Only <see cref="SpeechBlockers"/> block.
+    /// instead of cutting it. Only <see cref="SpeechBlockers"/> block. The door of a locker one of them is shut in makes
+    /// everything sound further off.
     /// </summary>
     public class LocalSpeechListener
     {
+        /// <summary>Through a locker's door a voice sounds this many times as far away: in full to 5 m when spoken, garbled to 7.5 m.</summary>
+        private const float ThroughDoor = 2f;
+
         private readonly LocalSpeechConfig _config;
 
         public LocalSpeechListener(LocalSpeechConfig config)
@@ -40,9 +45,9 @@ namespace SS3D.Systems.Comms
         }
 
         /// <summary>
-        /// Eye-to-eye distance from <paramref name="viewer"/> to <paramref name="speaker"/>, and whether something blocks
-        /// the sound between them. False when either has no eyes or they are further apart than <paramref name="reach"/>,
-        /// which skips the ray.
+        /// How far off <paramref name="speaker"/> sounds to <paramref name="viewer"/> (eye to eye, <see cref="DistanceHeard"/>),
+        /// and whether something blocks the sound between them. False when either has no eyes or that is further than
+        /// <paramref name="reach"/>, which skips the ray.
         /// </summary>
         public bool TryMeasure(Entity viewer, Entity speaker, float reach, out float distance, out bool blocked)
         {
@@ -55,7 +60,7 @@ namespace SS3D.Systems.Comms
 
             Vector3 origin = viewer.ViewPoint.transform.position;
             Vector3 target = speaker.ViewPoint.transform.position;
-            distance = Vector3.Distance(origin, target);
+            distance = DistanceHeard(Vector3.Distance(origin, target), StowRegistry.IsDoorBetween(viewer.gameObject, speaker.gameObject));
             if (distance > reach)
             {
                 return false;
@@ -64,6 +69,9 @@ namespace SS3D.Systems.Comms
             blocked = IsBlocked(origin, target, viewer, speaker);
             return true;
         }
+
+        /// <summary>How far off a voice sounds, <paramref name="throughDoor"/> of a locker or not.</summary>
+        public static float DistanceHeard(float distance, bool throughDoor) => throughDoor ? distance * ThroughDoor : distance;
 
         /// <summary>The tier of a line said <paramref name="distance"/> away, <paramref name="blocked"/> or not.</summary>
         public static AudibilityTier Classify(float distance, bool blocked, SpeechRange range)
@@ -82,11 +90,11 @@ namespace SS3D.Systems.Comms
         }
 
         /// <summary>
-        /// The best tier a listener in this health can hear: nothing while unconscious or dying, garbled while critical.
+        /// The best tier a listener in this health can hear: nothing while unconscious, dying or deafened, garbled while critical.
         /// </summary>
         public static AudibilityTier HearingCap(HealthSnapshot health)
         {
-            if (health.State == HealthState.Dead || health.IsCardiacArrest || !health.IsConscious)
+            if (health.State == HealthState.Dead || health.IsCardiacArrest || !health.IsConscious || Senses.IsDeaf(health))
             {
                 return AudibilityTier.Inaudible;
             }

@@ -21,13 +21,13 @@ namespace EditorTests
         {
             PlayerDisplaySettings display = new();
 
-            PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.Low);
+            PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.Low, weakCard: false);
 
             Assert.That(display.Quality, Is.EqualTo(PlayerQualityTier.Low));
             Assert.That((display.RenderScale, display.Upscaler, display.AntiAliasing),
                 Is.EqualTo((0.67f, PlayerUpscaler.Fsr1, PlayerAntiAliasing.Fxaa)));
 
-            PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.High);
+            PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.High, weakCard: false);
 
             PlayerDisplaySettings firstLaunch = new();
             Assert.That((display.RenderScale, display.Upscaler, display.AntiAliasing),
@@ -37,6 +37,13 @@ namespace EditorTests
         [TestCase("AMD Radeon HD 8570D", 754, PlayerQualityTier.Low)]
         [TestCase("Intel(R) HD Graphics 4000 (IVB GT2)", 1536, PlayerQualityTier.Low)]
         [TestCase("Intel(R) UHD Graphics 620", 8100, PlayerQualityTier.Low)]
+        [TestCase("Intel(R) Graphics", 8078, PlayerQualityTier.Low)]
+        [TestCase("Intel(R) Graphics (ADL-N)", 23800, PlayerQualityTier.Low)]
+        [TestCase("AMD Radeon(TM) Graphics", 3757, PlayerQualityTier.Low)]
+        [TestCase("AMD Radeon(TM) Vega 8 Graphics", 4096, PlayerQualityTier.Low)]
+        [TestCase("AMD Radeon RX Vega 56", 8176, PlayerQualityTier.High)]
+        [TestCase("AMD Radeon 780M Graphics", 8192, PlayerQualityTier.High)]
+        [TestCase("Intel(R) Arc(TM) A770 Graphics", 16256, PlayerQualityTier.High)]
         [TestCase("NVIDIA GeForce GTX 1650 Ti", 3935, PlayerQualityTier.High)]
         [TestCase("AMD Custom GPU 0405 (RADV VANGOGH)", 6144, PlayerQualityTier.High)]
         [TestCase("AMD Radeon RX 6950 XT", 16384, PlayerQualityTier.High)]
@@ -46,7 +53,7 @@ namespace EditorTests
             PlayerDisplaySettings display = PlayerDisplayPlan.FirstLaunch(gpu, vramMb);
 
             Assert.That(display.Quality, Is.EqualTo(tier));
-            Assert.That(display.RenderScale, Is.EqualTo(PlayerDisplayPlan.DefaultsFor(tier).RenderScale));
+            Assert.That(display.RenderScale, Is.EqualTo(PlayerDisplayPlan.DefaultsFor(tier, weakCard: false).RenderScale));
         }
 
         [Test]
@@ -54,7 +61,7 @@ namespace EditorTests
         {
             PlayerDisplaySettings display = new() { RenderScale = 0.5f, AntiAliasing = PlayerAntiAliasing.Off };
 
-            PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.Low);
+            PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.Low, weakCard: false);
 
             Assert.That((display.RenderScale, display.Upscaler, display.AntiAliasing),
                 Is.EqualTo((0.5f, PlayerUpscaler.Fsr1, PlayerAntiAliasing.Off)));
@@ -63,7 +70,40 @@ namespace EditorTests
         [Test]
         public void EveryTiersRenderScaleIsOneTheSettingsOffer([Values] PlayerQualityTier tier)
         {
-            Assert.That(PlayerDisplaySettings.RenderScales, Does.Contain(PlayerDisplayPlan.DefaultsFor(tier).RenderScale));
+            Assert.That(PlayerDisplaySettings.RenderScales, Does.Contain(PlayerDisplayPlan.DefaultsFor(tier, weakCard: false).RenderScale));
+        }
+
+        [Test]
+        public void AWeakCardUpscalesWithFsr1OnEveryTier([Values] PlayerQualityTier tier)
+        {
+            Assert.That(PlayerDisplayPlan.DefaultsFor(tier, weakCard: true).Upscaler, Is.EqualTo(PlayerUpscaler.Fsr1));
+        }
+
+        [Test]
+        public void StpPickedOnAWeakCardSurvivesFullScaleAndATierChange()
+        {
+            PlayerDisplaySettings display = PlayerDisplayPlan.FirstLaunch("Intel(R) Graphics", 8078);
+            display.Upscaler = PlayerUpscaler.Stp;
+            display.RenderScale = 1f;
+
+            PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.Medium, weakCard: true);
+            display.RenderScale = 0.77f;
+            PlayerDisplayPlan.ChangeTier(display, PlayerQualityTier.Low, weakCard: true);
+
+            Assert.That((display.RenderScale, display.Upscaler), Is.EqualTo((0.77f, PlayerUpscaler.Stp)));
+        }
+
+        [TestCase(1, true, 1f, PlayerUpscaler.Fsr1, TestName = "An old file's unused STP on a weak card")]
+        [TestCase(1, true, 0.77f, PlayerUpscaler.Stp, TestName = "An old file's STP that ran")]
+        [TestCase(1, false, 1f, PlayerUpscaler.Stp, TestName = "An old file on a strong card")]
+        [TestCase(2, true, 1f, PlayerUpscaler.Stp, TestName = "STP picked at full scale since")]
+        public void OnlyAnUnusedStpFromAnOldFileIsReplaced(int version, bool weakCard, float scale, PlayerUpscaler upscaler)
+        {
+            PlayerDisplaySettings display = new() { RenderScale = scale, Upscaler = PlayerUpscaler.Stp };
+
+            PlayerDisplayPlan.Migrate(display, version, weakCard);
+
+            Assert.That((display.RenderScale, display.Upscaler), Is.EqualTo((scale, upscaler)));
         }
 
         [Test]

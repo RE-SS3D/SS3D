@@ -308,8 +308,8 @@ namespace SS3D.Editor.Automation
                     Require(!Shell().Q<SS3D.UI.Shell.UiSelect>("server-map").Choices.Contains("Current station")
                         && Shell().Q<SS3D.UI.Shell.UiSelect>("server-map").Choices.Contains(Shell().Q<SS3D.UI.Shell.UiSelect>("server-map").value), "Map selector contains actual saved templates only");
                     Require(Shell().Q<SS3D.UI.Shell.UiSelect>("server-map").enabledInHierarchy, "Map can be changed before the first start");
-                    Require(Shell().Q<SS3D.UI.Shell.UiSelect>("server-mode").Choices.SequenceEqual(new string[] { "Secret", "Extended", "Nuclear Emergency" }), "Only implemented modes are offered");
-                    Require(Shell().Q<Label>("server-ready-ratio").text == "0/1", "Admin ready ratio is live");
+                    Require(Shell().Q<SS3D.UI.Lobby.LobbySegments>("server-mode").Choices.SequenceEqual(new string[] { "Secret", "Extended", "Nuclear Emergency" }), "Only implemented modes are offered");
+                    Require(Shell().Q<Label>("server-round-detail").text.EndsWith("0/1 ready"), "Admin ready ratio is live");
                     Require(!Shell().Q<Button>("server-force").enabledInHierarchy && !Shell().Q<Button>("server-extend").enabledInHierarchy
                         && !Shell().Q<Button>("server-cancel").enabledInHierarchy, "Countdown actions disabled while waiting");
                     foreach (string name in new string[] { "server-random-events", "server-friendly-fire", "server-respawn" })
@@ -351,13 +351,13 @@ namespace SS3D.Editor.Automation
             new Step
             {
                 Name = "Select Extended mode",
-                Enter = () => Shell().Q<SS3D.UI.Shell.UiSelect>("server-mode").value = "Extended",
+                Enter = () => Shell().Q<SS3D.UI.Lobby.LobbySegments>("server-mode").Pick("Extended"),
                 Until = () => Settings().Current.Mode == "Extended",
             },
             new Step
             {
                 Name = "Disable late join through Server Settings",
-                Enter = () => Shell().Q<Toggle>("server-late-join").value = false,
+                Enter = () => Shell().Q<SS3D.UI.Lobby.LobbySegments>("server-late-join").Pick("Off"),
                 Until = () => !Settings().AllowLateJoin && !Settings().Current.AllowLateJoin,
                 Verify = () => Require(true, "Late-join policy reaches authoritative server"),
             },
@@ -551,11 +551,11 @@ namespace SS3D.Editor.Automation
                 {
                     OriginalServerName = Settings().ServerName;
                     OriginalMotd = Settings().Motd;
+                    Click(Shell().Q<Button>("server-tab-server")); // A field on a hidden sub-tab can't take focus.
                     TextField motd = Shell().Q<TextField>("server-motd");
                     motd.Focus();
                     motd.value = PilotMotd;
-                    // The lobby re-reads admin settings every second; stay focused across several refreshes.
-                    TypingUntil = EditorApplication.timeSinceStartup + 2.5;
+                    TypingUntil = EditorApplication.timeSinceStartup + 2.5; // Stay focused over several of the lobby's one-second re-reads.
                 },
                 Until = () => EditorApplication.timeSinceStartup >= TypingUntil,
                 Verify = () =>
@@ -612,7 +612,7 @@ namespace SS3D.Editor.Automation
                     Settings().CmdSaveServerSettings(settings);
                 },
                 Until = () => Settings().Current.PlayerCap == 32 && Settings().AllowLateJoin
-                    && Shell().Q<Toggle>("server-late-join").value && Shell().Q<IntegerField>("server-round-length").value == ServerSettings.Default.RoundLengthMinutes,
+                    && Shell().Q<SS3D.UI.Lobby.LobbySegments>("server-late-join").Value == "On" && Shell().Q<IntegerField>("server-round-length").value == ServerSettings.Default.RoundLengthMinutes,
             },
             new Step { Name = "Leave admin before lifecycle", Enter = () => Click(AdminButton()), Until = () => Shell().Q("server-settings-form") == null },
             new Step { Name = "Ready", Enter = () => Click(ReadyButton()), Until = () => IsReady() && ReadyText() == "READY" && CountLabel() == "1/1 ready",

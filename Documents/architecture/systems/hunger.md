@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Hunger/
 > Entry points: HungerController, EdibleItemExtension, EatInteraction
 > Status: partial
-> Verified: dbd2fc433 — 2026-12-26
+> Verified: d4c5dd89b — 2027-01-01
 
 # Hunger
 
@@ -16,6 +16,7 @@ Humans get hungrier by a point a minute and walk slower for it in three steps; f
 - `Systems/Hunger/HungerPace.cs` — the synced stage with the one before it and the server tick it sets the pace from; a movement step reads `HungerController.SpeedFactorAt(seenTick)`
 - `Systems/Hunger/EdibleItemExtension.cs` — makes an item food: nutrition a bite, bites, the mesh it shows after each bite (`_bittenLooks`, off the synced count), what it leaves in the hand
 - `Systems/Hunger/EatInteraction.cs` — the Eat verb, a repeating use-key verb like `DrinkInteraction`
+- `Systems/Hunger/FeedInteraction.cs` — a bite for someone else, on `FeedOtherInteraction` ([substances](substances.md)); offered by the held food (`EdibleItemExtension`). Both verbs take their bite through `EdibleItemExtension.ServerTryBite`, which also gives the eater what is in the food (`IBiteListener`, a plant's reagents)
 - `Systems/Entities/Humanoid/EatingCrumbs.cs` — crumbs from the mouth on every peer, off the gesture's `OnInteractionAnimationPlayed`; they land on a plane at the body's feet, not on colliders; coloured by the food's `_foodColours`, or by `Systems/Hunger/CrumbColours.cs` from its icon when it has none
 - `Systems/Health/MouthAudio.cs` — the sounds of a bite, a gulp (`BodyReagents.ServerIngestFrom`, so the water cooler too) and the burp on getting full, sent by the server once each really happened
 - `Systems/Entities/Humanoid/HumanoidLivingController.cs` — `HungerSpeedFactor` in `LocomotionPlaybackRate`, and the step's own factor by its seen tick

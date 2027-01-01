@@ -8,7 +8,7 @@ The screen the game opens to: where a player says who they are, finds a server, 
 
 **The game has a front door.** Every route into or out of a session passes through one screen. Starting the game lands here. Leaving a server lands here (`networking.md` §6, "quit to the main menu"), and so does a refused connection. Nothing about joining lives in launch scripts or text files.
 
-**Paste once, then one click.** Server addresses travel through the project's Discord (`sandbox-server.md` §2), so the menu can't know them in advance. A player gives an address once and the menu remembers it from then on. Servers the project chooses to list publicly appear with no setup at all.
+**Paste once, then one click.** Server addresses travel through the project's Discord (`sandbox-server.md` §2), so the menu can't know most of them in advance. A player gives an address once and the menu remembers it from then on. Servers the project chooses to list publicly appear with no setup at all.
 
 **Tell the player before they try.** Whether a server is up, full or on another version is shown next to it, before the player clicks. A refusal never fails silently; it comes back to the menu with the reason (`networking.md` §5).
 
@@ -34,10 +34,12 @@ One **name** field, filled with the computer's user name the first time and reme
 **Three sources, one list.**
 
 - **Recent servers**: the last five joined, newest first. Each can be renamed or removed. The most recent one sits at the top, so coming back is one click.
-- **Public servers**: a list the project maintains outside the game, so adding or removing a server needs no new release. It starts empty. A server joins it when the project decides it is public; the sandbox does once it has proven itself (`sandbox-server.md` §2).
+- **Public servers**: the project's own round servers, built into the game for now: two servers that rarely change don't need a list service yet. Each is listed by a host name, so a server can move without a new release. Later the list is kept outside the game, so adding or removing a server needs no release either. A server joins it when the project decides it is public. The sandbox isn't on it; it joins once it has proven itself (`sandbox-server.md` §2).
 - **Direct connect**: paste `address` or `address:port`. A successful join adds it to recent servers.
 
-**What each entry shows:** name, players and cap, whether it runs a compatible version, and ping. An incompatible server stays visible but can't be joined, and says which version it needs. An unreachable server is marked offline. If the public list can't be fetched, recent servers and direct connect still work.
+**On a first launch, public servers come first**, and the first one that can be joined has the highlighted Join button, so a new player needs no address. Once there are recent servers, those come before the public ones. A public server the player has joined appears in both places.
+
+**What each entry shows:** name, players and cap, whether it runs a compatible version, and ping. An incompatible server stays visible but can't be joined, and says which version it needs. An unreachable server is marked offline. Once the public list is fetched, recent servers and direct connect still work without it.
 
 Round state and gamemode are not shown. The lobby shows them after joining (`lobby.md`), and showing them here would tie the menu to round rules.
 
@@ -77,7 +79,7 @@ When a newer release than the one running exists, the menu shows a **"new versio
 | Step | What happens | State |
 |---|---|---|
 | 1 | They download the release and start the game | The main menu, name filled in from their computer |
-| 2 | They paste the server address from Discord and join | Connecting, then the server's lobby |
+| 2 | They open Join a server and click Join on the official server at the top | Connecting, then the server's lobby |
 | 3 | Next day they start the game again | That server is at the top of recent servers; one click joins |
 
 **B — Out of date:**
