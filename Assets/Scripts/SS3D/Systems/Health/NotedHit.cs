@@ -13,6 +13,7 @@ namespace SS3D.Systems.Health
         private Vector3 _from;
         private int _fromFrame = -1;
         private Vector3? _point;
+        private bool _thrown;
         private BodyZone _zone;
         private int _zoneFrame = -1;
 
@@ -22,16 +23,23 @@ namespace SS3D.Systems.Health
         /// <summary>The hit landing this frame is a melee blow, whose spot on the body its attacker gave.</summary>
         public bool Struck => From.HasValue && _point.HasValue;
 
+        /// <summary>
+        /// The hit landing this frame is a thrown item's: it hurts, but it neither trips nor staggers anyone (combat.md §3), and
+        /// <c>ThrownHit</c> shows its jolt.
+        /// </summary>
+        public bool Thrown => From.HasValue && _thrown;
+
         /// <summary>Where on the body a blow lands this frame, from <paramref name="body"/>'s own position; zero when not known.</summary>
         public Vector3 OffsetFrom(Vector3 body) => Struck ? _point.Value - body : Vector3.zero;
 
         /// <summary>The ragdoll bone of the zone a hit landed on this frame, if one did.</summary>
         public HumanBodyBones? Bone => _zoneFrame == Time.frameCount ? BoneOf(_zone) : null;
 
-        public void NoteFrom(Vector3 origin, Vector3? point)
+        public void NoteFrom(Vector3 origin, Vector3? point, bool thrown)
         {
             _from = origin;
             _point = point;
+            _thrown = thrown;
             _fromFrame = Time.frameCount;
         }
 

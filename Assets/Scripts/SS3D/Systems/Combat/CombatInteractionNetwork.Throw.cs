@@ -487,15 +487,9 @@ namespace SS3D.Systems.Combat
         /// <summary>The throw for an item landing at <paramref name="landing"/>: from below when it is close.</summary>
         private int ChooseThrowVariant(Item item, Vector3 landing)
         {
-            bool grenade = false;
-            foreach (IThrowReleaseHandler handler in item.GetComponents<IThrowReleaseHandler>())
-            {
-                grenade |= handler.UsesGrenadeThrow;
-            }
-
             Vector3 flat = landing - transform.position;
             flat.y = 0f;
-            return ThrowAnimation.For(grenade, flat.magnitude);
+            return ThrowAnimation.For(ThrowRules.IsGrenade(item), flat.magnitude);
         }
     }
 }

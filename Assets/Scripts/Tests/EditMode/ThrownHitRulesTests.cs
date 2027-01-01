@@ -20,6 +20,36 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(expected, ThrownHitRules.FlinchStrength(weight));
         }
 
+        [TestCase(0.1f, 0f)]
+        [TestCase(0.5f, 2f)]
+        [TestCase(2f, 5f)]
+        [TestCase(5f, 8f)]
+        [TestCase(20f, 8f)]
+        public void Brute_GrowsWithWeight_AndAPenDoesNone(float weight, float expected)
+        {
+            Assert.AreEqual(expected, ThrownHitRules.Brute(weight));
+        }
+
+        [Test]
+        public void Brute_AtItsMost_IsNoMoreThanAPunch_AndNeitherBruisesNorStaggers()
+        {
+            Assert.LessOrEqual(ThrownHitRules.MostBrute, MeleeWeaponProfile.Fists.BruteDamage);
+            Assert.Less(ThrownHitRules.MostBrute, HealthConstants.BruisedThreshold);
+            Assert.IsFalse(HitReaction.IsStagger(ThrownHitRules.MostBrute));
+        }
+
+        // A body skips its own reaction to a thrown item's hit; a blow in the same frame must still get one.
+        [Test]
+        public void ANotedThrow_IsForgottenByTheNextHit()
+        {
+            NotedHit noted = new();
+            Assert.IsFalse(noted.Thrown);
+            noted.NoteFrom(Vector3.right, null, thrown: true);
+            Assert.IsTrue(noted.Thrown);
+            noted.NoteFrom(Vector3.right, Vector3.up, thrown: false);
+            Assert.IsFalse(noted.Thrown);
+        }
+
         [Test]
         public void Push_IsNothingForAPen_AndLessThanABlowAtItsMost()
         {
