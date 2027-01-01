@@ -3,6 +3,7 @@ using System.Linq;
 using System.Reflection;
 using FishNet.Object.Synchronizing;
 using NUnit.Framework;
+using SS3D.Core;
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Cargo;
 using SS3D.Systems.Economy;
@@ -50,13 +51,23 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void ANewSession_StartsAFreshMarket_ThoughItsRoundHasTheSameId()
         {
-            ExportMarket market = new();
+            ExportMarket market = ExportMarket.Shared;
             ExportRow vests = Row("vests", 100f, 0.05f);
-            market.Sync(1, 900);
-            market.Sold(vests, 10);
-            market.Reset();
-            market.Sync(1, 0);
-            Assert.AreEqual(1f, market.ShareOf(vests));
+            try
+            {
+                market.Reset();
+                market.Sync(1, 900);
+                market.Sold(vests, 10);
+                Assert.AreEqual(0.5f, market.ShareOf(vests), 0.001f);
+
+                SessionScope.EndSession();
+                market.Sync(1, 0);
+                Assert.AreEqual(1f, market.ShareOf(vests));
+            }
+            finally
+            {
+                market.Reset();
+            }
         }
 
         [Test]

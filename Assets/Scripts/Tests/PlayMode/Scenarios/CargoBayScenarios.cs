@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Systems.Area;
+using SS3D.Systems.Bots;
 using SS3D.Systems.Cargo;
 using SS3D.Systems.Computers;
 using SS3D.Systems.Economy;
@@ -10,6 +11,7 @@ using SS3D.Systems.Furniture;
 using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Npc;
 using SS3D.Systems.Roles;
 using SS3D.Systems.Tile;
 using SS3D.UI.MachineInterface;
@@ -130,6 +132,30 @@ namespace SS3D.Tests
                 yield return Hold(1f);
                 Assert.AreEqual(room, RoomAt(crate.transform.position), $"tagged {tag}, at {crate.transform.position}");
             }
+        }
+
+        // Guards: a MULEbot deleted with a crate on it used to leave the crate lifted for good: on no tile, in no save, and no MULEbot would take it
+        [UnityTest]
+        public IEnumerator ADeletedMulebot_LeavesItsCrateStandingOnATile()
+        {
+            SupplyCrate crate = Object.FindObjectsByType<SupplyCrate>(FindObjectsSortMode.None)
+                .First(each => MuleLoad.Takes(each.gameObject, false) && !each.GetComponent<FurnitureParcel>().Stowed && RoomAt(each.transform.position) != null);
+            PlacedTileObject placed = crate.GetComponent<PlacedTileObject>();
+            Assert.IsTrue(SupplyCrateSpawner.ServerSpawnBeside("mulebot", crate));
+            MuleLoad mule = Object.FindObjectsByType<MuleLoad>(FindObjectsSortMode.None)
+                .OrderBy(each => (each.transform.position - crate.transform.position).sqrMagnitude).First();
+            yield return Hold(0.3f);
+            Assert.IsTrue(mule.ServerTake(crate.gameObject));
+            yield return Hold(0.3f);
+            Assert.IsTrue(placed.IsLifted, "It is off its tile while it is carried");
+
+            NpcSubSystem.ServerDespawn(mule.GetComponent<NpcActor>());
+            yield return Hold(0.3f);
+            Assert.IsTrue(mule == null && crate != null, "Only the bot is gone");
+            Assert.IsFalse(placed.IsLifted);
+            Vector3 at = TileMaps.FrameOf(placed.MapId).ToMap(crate.transform.position);
+            Assert.Less(Vector2.Distance(new Vector2(at.x, at.z), placed.WorldOrigin), 0.3f, "It stands where the map has it");
+            Assert.IsTrue(MuleLoad.Takes(crate.gameObject, false), "and another MULEbot can take it");
         }
 
         private static void Ask(ComputerDevice computer, byte action, int value, string text)
