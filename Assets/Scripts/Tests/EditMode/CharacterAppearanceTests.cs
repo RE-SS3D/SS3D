@@ -229,6 +229,54 @@ namespace EditorTests
             }
         }
 
+        [TestCase("HumanHairFry")]
+        [TestCase("HumanHairAnime")]
+        [TestCase("HumanHairAfro2")]
+        public void SpawnedHair_IsNotSquashedForAHat(string style)
+        {
+            // Regression: spawned hair copied Hat and Mask from the hair built into Human.prefab, which had them on.
+            GameObject human = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Content/WorldObjects/Entities/Humanoids/Human/Human.prefab");
+            GameObject hair = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanHair/Head/" + style + ".prefab");
+            GameObject host = new("Booth");
+            CharacterPreviewBooth booth = host.AddComponent<CharacterPreviewBooth>();
+            try
+            {
+                booth.Initialize(human);
+                SkinnedMeshRenderer builtIn = null;
+                foreach (SkinnedMeshRenderer candidate in booth.Dummy.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    if (candidate.name == "Hair") builtIn = candidate;
+                }
+
+                Assert.That(builtIn, Is.Not.Null, "the dummy has the built-in hair");
+                builtIn.SetBlendShapeWeight(builtIn.sharedMesh.GetBlendShapeIndex("Hat"), 100f);
+                builtIn.SetBlendShapeWeight(builtIn.sharedMesh.GetBlendShapeIndex("Mask"), 100f);
+                booth.ApplyBodyMorphs(0f, 0f, 0f, 0f, jaw: 0.5f, height: 0.5f);
+                booth.ApplyStyle(hair, null, Color.red, Color.blue);
+
+                SkinnedMeshRenderer renderer = null;
+                foreach (SkinnedMeshRenderer candidate in booth.Dummy.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    if (HumanoidStyleApplier.IsHeadHair(candidate.transform)) renderer = candidate;
+                }
+
+                Assert.That(renderer, Is.Not.Null, "the hair is on the dummy");
+                Assert.That(renderer.sharedMesh.GetBlendShapeIndex("Mask"), Is.GreaterThanOrEqualTo(0), "the style has the shape");
+                for (int i = 0; i < renderer.sharedMesh.blendShapeCount; i++)
+                {
+                    Assert.That(renderer.GetBlendShapeWeight(i), Is.EqualTo(0f), renderer.sharedMesh.GetBlendShapeName(i));
+                }
+            }
+            finally
+            {
+                RenderTexture texture = booth.PreviewTexture;
+                Object.DestroyImmediate(host);
+                if (texture != null) Object.DestroyImmediate(texture);
+            }
+        }
+
         [TestCase("  Jane Doe  ", "Jane Doe")]
         [TestCase("<b>Bold</b>", "bBold/b")]
         [TestCase("Line\nBreak", "LineBreak")]

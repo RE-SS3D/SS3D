@@ -391,6 +391,37 @@ namespace SS3D.Tests
             Assert.AreEqual(1, _storage.ItemCount, "but it is still stored");
         }
 
+        // Guards: a dedicated server's locker finds people too: the list a client keeps of the bodies it sees is empty there, so whoever
+        // isn't on it is still shut in and still pushes the door shut · Not cheaper because: the synced door, the stow and the server's
+        // own list of bodies only meet on spawned bodies and lockers
+        [UnityTest]
+        public IEnumerator SomeoneNotOnTheClientsList_IsShutInToo_AndPushesTheDoorShut()
+        {
+            yield return PlaceLocker();
+            yield return Open();
+            Vector3 right = _locker.transform.right;
+            Teleport(Body, OnDeck(_locker.transform.position + (Front * 2f) - right));
+            Entity other = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(OnDeck(_locker.transform.TransformPoint(LockerHideRules.Stand)),
+                Quaternion.LookRotation(Front));
+            yield return Hold(0.5f);
+            SceneRegistry<Entity>.Unregister(other);
+            _locker.ServerSetOpen(false);
+            Assert.IsTrue(_locker.People.Holds(other.gameObject), "The shutting door takes in whoever stands in it");
+            yield return WaitFor(() => _door.IsShut, "the door falls on its frame");
+
+            _locker.ServerSetOpen(true);
+            yield return WaitFor(() => !StowRegistry.IsStowed(other.gameObject), "opening it lets them go");
+            Vector3 hinge = _locker.transform.TransformPoint(new Vector3(0.256f, 0f, 0.251f));
+            Teleport(other, OnDeck(hinge + (Front * 1.4f)));
+            yield return Hold(1f);
+            Teleport(other, OnDeck(hinge + (right * 0.75f) + (Front * 0.2f)));
+            yield return Hold(0.2f);
+            Assert.IsTrue(_locker.IsOpen.Value, "Standing beside the door leaves it be");
+            yield return WalkTo(hinge + (right * 0.45f) + (Front * 0.55f), who: other);
+            yield return WalkTo(hinge - (right * 0.4f) + (Front * 0.6f), who: other);
+            yield return WaitFor(() => !_locker.IsOpen.Value, "and walking into it they push it shut");
+        }
+
         [UnityTest]
         public IEnumerator DraggedShut_KeepsItsItems_DraggedOpen_LosesThem()
         {
@@ -630,19 +661,21 @@ namespace SS3D.Tests
             Body.transform.rotation = Quaternion.LookRotation(-Front);
         }
 
-        private IEnumerator WalkTo(Vector3 to, System.Action eachStep = null)
+        /// <summary>Walks the player's body there, or <paramref name="who"/>.</summary>
+        private IEnumerator WalkTo(Vector3 to, System.Action eachStep = null, Entity who = null)
         {
-            Vector3 from = Body.transform.position;
+            Entity walker = who != null ? who : Body;
+            Vector3 from = walker.transform.position;
             to.y = from.y;
             float length = Vector3.Distance(from, to);
             for (float walked = 0f; walked < length; walked += 1.4f * Time.deltaTime)
             {
-                Teleport(Body, Vector3.Lerp(from, to, walked / length));
+                Teleport(walker, Vector3.Lerp(from, to, walked / length));
                 yield return null;
                 eachStep?.Invoke();
             }
 
-            Teleport(Body, to);
+            Teleport(walker, to);
             yield return null;
         }
 

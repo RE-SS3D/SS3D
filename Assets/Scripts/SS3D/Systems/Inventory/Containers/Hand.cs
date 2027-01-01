@@ -30,7 +30,7 @@ namespace SS3D.Systems.Inventory.Containers
     /// <summary>
     /// A hand is what an entity uses to grab and hold items, to interact with things in range.
     /// </summary>
-    public class Hand : InteractionSource, IInteractionRangeLimit, IInteractionOriginProvider, IInteractionReachLead
+    public partial class Hand : InteractionSource, IInteractionRangeLimit, IInteractionOriginProvider, IInteractionReachLead
     {
         /// <summary>
         /// Container linked to this hand, necessary to hold stuff.

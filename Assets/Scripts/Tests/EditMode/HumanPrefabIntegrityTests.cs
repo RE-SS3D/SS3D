@@ -64,6 +64,25 @@ namespace EditorTests
                 $"{prefabPath} root must not expose a world ContainerInteractive (combat/examine targeting clarity).");
         }
 
+        /// <summary>Hair saved with its Hat and Mask shapes on sits squashed on a bare head. BuiltInHairPrefabSetup turns them off.</summary>
+        [TestCase(HumanPrefabPath)]
+        [TestCase(TestHumanPrefabPath)]
+        public void Prefab_BuiltInHairHasEveryShapeOff(string prefabPath)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            SkinnedMeshRenderer[] styles = prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                .Where(renderer => renderer.transform.parent != null && renderer.transform.parent.name == "03 Hair").ToArray();
+            Assert.That(styles.Select(style => style.name), Does.Contain("Hair"));
+
+            foreach (SkinnedMeshRenderer style in styles)
+            {
+                for (int i = 0; i < style.sharedMesh.blendShapeCount; i++)
+                {
+                    Assert.AreEqual(0f, style.GetBlendShapeWeight(i), $"{style.name}: {style.sharedMesh.GetBlendShapeName(i)}");
+                }
+            }
+        }
+
         [Test]
         public void HumanPrefab_HandsAreWiredLeftThenRight()
         {

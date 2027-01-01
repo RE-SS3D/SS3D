@@ -146,6 +146,13 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Where the body is: its hips while ragdolled (the root lags there), else its root.</summary>
         public Vector3 BodyPosition => Cache() && _ragdoll.IsKnockedDown && _hips != null ? _hips.position : transform.position;
 
+        /// <summary>
+        /// Server: as <see cref="BodyPosition"/>, but where its last step left a standing body. The server draws another player's
+        /// body where it was a moment before (<c>BodyTimeline</c>), so a rule about where someone is now asks this.
+        /// </summary>
+        internal Vector3 ServerBodyPosition =>
+            Cache() && _ragdoll.IsKnockedDown && _hips != null ? _hips.position : ClimbSpace.RootOf(gameObject);
+
         public Vector3 FootprintPosition
         {
             get

@@ -3614,9 +3614,19 @@ action-hug = { $arg0 } gives { $arg1 } a hug.
 
 action-pat_head = { $arg0 } gives { $arg1 } a pat on the head.
 
+action-medipen_self = { $arg0 } injects themselves with the { $arg2 }.
+
+action-medipen_other = { $arg0 } injects { $arg1 } with the { $arg2 }.
+
+examine-medipen-loaded = It's loaded.
+
+examine-medipen-spent = It's spent.
+
 action-shake = { $arg0 } tries to get { $arg1 } back up.
 
 action-helped_up = { $arg0 } helps { $arg1 } up.
+
+action-caught_item = { $arg0 } catches the { $arg2 }!
 
 action-climb_start = { $arg0 } starts climbing onto the { $arg1 }.
 
@@ -4095,7 +4105,6 @@ examine-cargo-labeler_text = It is on, set to write "{ $arg0 }".
 examine-cargo-copier_tray = There is something inside the scanner tray.
 examine-cargo-copier_paper = Put blank paper in it to print a form on, or to copy something onto.
 examine-cargo-toner_level = The ink level gauge on the side reads { $arg0 }%.
-examine-item-labelled = It has a label with some words written on it. Use a hand labeler to remove it.
 examine-character-held = Someone has hold of them.
 examine-self-held = Someone has hold of you.
 examine-character-choked = Is being strangled!
@@ -4104,11 +4113,7 @@ furniture-machines-bounty_pad-name = Civilian bounty pad
 furniture-machines-bounty_pad-desc = A machine designed to send civilian bounty targets to CentCom.
 items-tools-bounty_cube-name = Bounty Cube
 items-tools-bounty_cube-desc = A bundle of compressed hardlight data, containing a completed bounty. Sell this on the cargo shuttle to claim it!
-furniture-machines-bounty_pad-name = Civilian bounty pad
-furniture-machines-bounty_pad-desc = A machine designed to send civilian bounty targets to CentCom.
 items-parts-circuit_boards-bounty_pad-name = Civilian bounty pad circuit board
 items-parts-circuit_boards-bounty_pad-desc = A machine circuit board for building a civilian bounty pad.
-items-tools-bounty_cube-name = Bounty Cube
-items-tools-bounty_cube-desc = A bundle of compressed hardlight data, containing a completed bounty. Sell this on the cargo shuttle to claim it!
 entities-fauna-mulebot-name = MULEbot
 entities-fauna-mulebot-desc = A Multiple Utility Load Effector bot.

@@ -23,6 +23,26 @@ namespace EditorTests
         }
 
         [Test]
+        public void Publish_DisablingBloomClearsTheGameplayEmissionBoost()
+        {
+            StationShading shading = ScriptableObject.CreateInstance<StationShading>();
+            try
+            {
+                shading.EmissionBoost.value = 1.5f;
+                StationShadingFeature.Publish(shading, true);
+                Assert.That(Shader.GetGlobalVector("_SS3DStationFalloff").z, Is.EqualTo(1.5f));
+
+                StationShadingFeature.Publish(shading, false);
+                Assert.That(Shader.GetGlobalVector("_SS3DStationFalloff"), Is.EqualTo(shading.ToFalloffParams()));
+            }
+            finally
+            {
+                StationShadingFeature.Publish(null);
+                Object.DestroyImmediate(shading);
+            }
+        }
+
+        [Test]
         public void PublishWithoutAVolume_SetsTheStationShadingDefaults()
         {
             StationShadingFeature.Publish(null);

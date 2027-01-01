@@ -29,6 +29,7 @@ Shader "SS3D/Station Unlit"
         // StationFlat.hlsl's passes with this shader's own inputs (its custom-input contract).
         #define STATION_CUSTOM_INPUT
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "StationEmission.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor;
@@ -67,7 +68,7 @@ Shader "SS3D/Station Unlit"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 Station_DoorwayClip(input.positionWS);
-                return half4(_BaseColor.rgb, 1.0);
+                return half4(Station_Emission(_BaseColor.rgb), 1.0);
             }
             ENDHLSL
         }

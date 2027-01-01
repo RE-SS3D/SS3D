@@ -24,13 +24,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2283926212237889908}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1660963557818230072}
-  m_LocalEulerAnglesHint: {x: 90, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!1 &2402587210622244651
 GameObject:
   m_ObjectHideFlags: 0
@@ -50,6 +50,8 @@ GameObject:
   - component: {fileID: 6130269106930415733}
   - component: {fileID: 4136357771420003184}
   - component: {fileID: 6507098747130717484}
+  - component: {fileID: 8385310344199459705}
+  - component: {fileID: 1775027620589322566}
   m_Layer: 10
   m_Name: EpinephrineMedipen
   m_TagString: Untagged
@@ -353,3 +355,45 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.062452912, y: 0.051991463, z: 0.2757065}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &8385310344199459705
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2402587210622244651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a85f26fb7523bc4fadefb445dc09f8c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Substances.SubstanceContainer
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 1602098408367427586}
+  _networkObjectCache: {fileID: 0}
+  _initialMixture:
+  - ReagentId: epinephrine
+    VolumeMl: 10
+  _defaultVolumeMl: 10
+  _poursByHand: 0
+  _refillable: 0
+  _drainable: 0
+  _startsOpen: 0
+  _drinkGulpMl: 0
+  _transferStepsMl: 0a000000
+  _defaultStepIndex: 0
+--- !u!114 &1775027620589322566
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2402587210622244651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8accba22e05f4c49bb6cade2393f017c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Chemistry.Medipen
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 1602098408367427586}
+  _networkObjectCache: {fileID: 0}
+  _spent: {fileID: 4300000, guid: b7e16427fd188384aa0f6eced6f2a8b5, type: 2}

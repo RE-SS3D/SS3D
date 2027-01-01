@@ -263,7 +263,7 @@ half4 StationForwardFragment(StationVaryings input) : SV_Target
 
     StationSurface surface;
     surface.albedo = albedo;
-    surface.emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, uv).rgb * _EmissionColor.rgb;
+    surface.emission = Station_MappedEmission(TEXTURE2D_ARGS(_EmissionMap, sampler_EmissionMap), uv, _EmissionColor.rgb);
 #if defined(_SWEEP_REVEAL)
     // The sweeping edge burns blue-white, brightest right at the edge.
     surface.emission += _SweepGlow.rgb * (sweepEdge * sweepEdge);

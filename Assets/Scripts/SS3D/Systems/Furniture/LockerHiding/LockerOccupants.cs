@@ -2,12 +2,14 @@ using FishNet;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Logging;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Furniture.Disposal;
+using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Restraints;
 using SS3D.Systems.ScreenEffects;
 using System.Collections.Generic;
@@ -30,6 +32,9 @@ namespace SS3D.Systems.Furniture.LockerHiding
 
         /// <summary>A bang with every so many kicks at the door.</summary>
         private const int KicksPerBang = 4;
+
+        /// <summary>A shutting door logs what becomes of whoever is this near, metres.</summary>
+        private const float LoggedMetres = 1.5f;
 
         /// <summary>A lying body is moved along once the locker has gone this far, metres.</summary>
         private const float CarryStep = 0.01f;
@@ -200,7 +205,9 @@ namespace SS3D.Systems.Furniture.LockerHiding
 
         /// <summary>
         /// Server, as the door shuts: takes in whoever is in the locker's tile, on their feet or lying there (/tg/
-        /// <c>take_contents</c>). One there is no room for is put before it, as the shut locker is solid where they are.
+        /// <c>take_contents</c>). One there is no room for is put before it, as the shut locker is solid where they are. Where they
+        /// are is where their last step left them: the server draws them a moment behind that, outside the locker they have just
+        /// walked into.
         /// </summary>
         internal void ServerTakeIn()
         {
@@ -209,21 +216,43 @@ namespace SS3D.Systems.Furniture.LockerHiding
                 return;
             }
 
-            IReadOnlyList<Entity> bodies = SceneRegistry<Entity>.All;
-            for (int i = 0; i < bodies.Count; i++)
+            // Not SceneRegistry<Entity>, which lists the bodies a client sees: on a dedicated server it is empty.
+            foreach (HumanHealthController health in HumanHealthController.ServerInstances)
             {
-                if (bodies[i] == null || !bodies[i].TryGetComponent(out BodyDraggable body) || StowRegistry.IsStowed(body.gameObject)
-                    || !LockerHideRules.IsInTile(transform.InverseTransformPoint(body.BodyPosition)))
+                if (health == null || !health.TryGetComponent(out Entity person) || !health.TryGetComponent(out BodyDraggable body)
+                    || StowRegistry.IsStowed(body.gameObject))
                 {
                     continue;
                 }
 
-                if (!ServerTryTake(body.gameObject))
+                Vector3 stands = transform.InverseTransformPoint(body.ServerBodyPosition);
+                Vector3 drawn = transform.InverseTransformPoint(body.BodyPosition);
+                if (!LockerHideRules.IsInTile(stands))
+                {
+                    if (stands.sqrMagnitude < LoggedMetres * LoggedMetres)
+                    {
+                        LogShut("passed over", person, stands, drawn);
+                    }
+
+                    continue;
+                }
+
+                bool taken = ServerTryTake(body.gameObject);
+                LogShut(taken ? "taken in" : "put out, no room", person, stands, drawn);
+                if (!taken)
                 {
                     BodyExit.Put(body.gameObject, transform, Before);
                 }
             }
         }
+
+        /// <summary>
+        /// Who a shutting door took in or passed over, and why: both positions are in the locker's space, its tile half a metre each
+        /// way. A player goes by their ckey, as every human body has the same name.
+        /// </summary>
+        private void LogShut(string outcome, Entity body, Vector3 stands, Vector3 drawn) =>
+            Log.Information(this, "{locker} shut: {body} {outcome}, standing at {stands}, drawn at {drawn}", Logs.ServerOnly,
+                name, body.Ckey ?? body.name, outcome, stands, drawn);
 
         /// <summary>Every peer: whoever stands in the locker keeps their arms within it.</summary>
         private void DrawInArms()

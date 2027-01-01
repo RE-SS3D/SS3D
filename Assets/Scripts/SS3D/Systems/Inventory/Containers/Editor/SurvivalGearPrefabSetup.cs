@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using SS3D.Data.AssetDatabases;
+using SS3D.Systems.Chemistry;
 using SS3D.Systems.Health.Interactions;
 using SS3D.Systems.Inventory.Items;
 using System.Linq;
@@ -11,8 +12,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 {
     /// <summary>
     /// Repeatable import of the crew's survival kit: the epinephrine medipen (SS3D-Art AutoinjectorPen) and the survival
-    /// box (SS3D-Art CardboardBoxes), both exported by Tools/export_item_meshes.py. The medipen is a plain item until
-    /// autoinjecting exists. The box copies the medkit without its lid or its medicine behaviour and comes packed with a
+    /// box (SS3D-Art CardboardBoxes), both exported by Tools/export_item_meshes.py. The medipen's dose and use
+    /// (<see cref="Medipen"/>) are set on the prefab, which a rerun keeps. The box copies the medkit without its lid or its medicine behaviour and comes packed with a
     /// gas mask, an emergency oxygen tank and a medipen, as /tg/'s <c>box/survival</c> does. Runs from
     /// <see cref="InventoryContentPrefabRecipes"/>, after the gas tank recipe and before the size/weight recipe.
     /// </summary>
@@ -47,6 +48,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             const string name = "EpinephrineMedipen";
             Mesh mesh = ImportedItemPrefab.BakeMesh(MedipenArt + name + ".fbx", name, MedipenArt + name + "Mesh.asset", true,
                 out _, out Material[] sourceMaterials);
+            // Exported about the loaded one's middle, so it isn't centred again.
+            Mesh spent = ImportedItemPrefab.BakeMesh(MedipenArt + name + "Spent.fbx", name + "Spent", MedipenArt + name + "SpentMesh.asset", false,
+                out _, out _);
             bool existed = DB.LoadAssetAtPath<GameObject>(MedipenPath) != null;
             ObjectAssetReference reference = ImportedItemPrefab.EnsurePrefab(MedipenTemplate, MedipenPath, name);
             GameObject root = PrefabUtility.LoadPrefabContents(MedipenPath);
@@ -57,9 +61,16 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 Transform grip = ImportedItemPrefab.EnsureChild(root, "Attachment");
                 if (!existed)
                 {
-                    // The model's long axis is the hold's forward, so it needs no turn in the hand or on the floor.
+                    // The needle's end is the back of the model; in the hand it is in front.
                     grip.localPosition = Vector3.zero;
-                    grip.localRotation = Quaternion.identity;
+                    grip.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                }
+
+                if (root.TryGetComponent(out Medipen pen))
+                {
+                    SerializedObject use = new(pen);
+                    use.FindProperty("_spent").objectReferenceValue = spent;
+                    use.ApplyModifiedPropertiesWithoutUndo();
                 }
 
                 SetItem(root, existed, reference, "Epinephrine Medipen",

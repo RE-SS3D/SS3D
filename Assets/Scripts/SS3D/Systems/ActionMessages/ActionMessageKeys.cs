@@ -194,6 +194,7 @@ namespace SS3D.Systems.ActionMessages
         public const string PosterNoRoom = "action.poster_no_room";
         public const string BatonStun = "action.baton_stun";
         public const string ThrownItemHit = "action.thrown_hit";
+        public const string CaughtItem = "action.caught_item";
         public const string FireRoll = "action.fire_roll";
         public const string FireRolledOut = "action.fire_rolled_out";
         public const string LockerPushedOpen = "action.locker_pushed_open";
@@ -330,6 +331,8 @@ namespace SS3D.Systems.ActionMessages
             { PourLines.IsSealed, "The {2} is sealed." },
             { PourLines.IsFrozen, "It's frozen solid." },
             { PourLines.StomachFull, "You can't drink any more." },
+            { MedipenLines.IntoYourself, "{0} injects themselves with the {2}." },
+            { MedipenLines.IntoOther, "{0} injects {1} with the {2}." },
             { PillLines.Trying, "{0} is trying to give you a pill." },
             { PillLines.Swallowed, "You swallow the pill." },
             { PillLines.Given, "{0} gives {1} a pill." },
@@ -510,6 +513,7 @@ namespace SS3D.Systems.ActionMessages
             { GrabLines.BrokeFree, "{0} breaks free of {1}'s grip!" },
             // A thrown item landing on someone (combat.md §3, /tg/ living_defense.dm hitby).
             { ThrownItemHit, "{0} is hit by the {2}!" },
+            { CaughtItem, "{0} catches the {2}!" },
             // People in lockers (inventory-storage.md §8, /tg/ closets.dm).
             { LockerPushedOpen, "{0} opens the {1} from inside." },
             { LockerPutStart, "{0} starts putting {1} into the {2}!" },

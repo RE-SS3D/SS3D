@@ -29,6 +29,9 @@ namespace SS3D.Rendering.URP
         public const float DefaultLightFalloff = 1f;
         public const float DefaultOcclusionBounce = 0.4f;
 
+        [Tooltip("Extra HDR brightness for emissive materials when bloom is active. Dim pixels retain their authored colour.")]
+        public ClampedFloatParameter EmissionBoost = new(0f, 0f, 4f);
+
         [Tooltip("Flat, direction-free albedo level every surface gets. 1 = the authored colour.")]
         public ClampedFloatParameter Ambient = new(DefaultAmbient, 0f, 2f);
 
