@@ -45,7 +45,10 @@ This is SS13's rule: an AI whose room loses power lives on an internal battery, 
 | The station's rooms | Their names, departments and which doors lead into them |
 | Doors | Open, closed or bolted, who bolted it if it was the AI itself, and whether they have power |
 | Power, air and fire alarms | What the room's own alarms and APC report, with the readings of a room that isn't normal |
+| The power supply | How much the station generates, what its batteries hold, and how long that lasts if it drains |
 | Cameras | Who is where, and what a person looking from the camera would notice |
+
+**It is told what is wrong, and looks up the rest** (owner, 2027-01-01). All the time it knows only what isn't normal: a door left open, a burning room, a failing power supply. Looking into a room gives it everything there: the people, the exact air, the alarms, the vents, the doors and a machine such as the supermatter. So it can know the whole station without being buried in it, and every new machine belongs in the look, not in the standing report.
 
 **Dead equipment reports nothing.** A room without power, or a door without power or with its AI wire cut, is one the AI knows nothing about, except that it stopped hearing from it. It says so when asked, and never calls it normal. Whatever people tell it is a report, not a fact, and the AI keeps the two apart.
 
@@ -62,15 +65,18 @@ This is SS13's rule: an AI whose room loses power lives on an internal battery, 
 
 ### What it does
 
-- **Opens and closes doors.**
+- **Opens and closes doors**, and with them the firelock across the doorway: it lifts for a few seconds and drops again while there is danger (owner, 2027-01-01). The crew has one thing to ask for, "open this door", so there is no separate control for fire alarms or emergency access.
 - **Bolts and unbolts doors** (§4 says when).
+- **Works the air of a room** through its air alarm: take bad gas out, empty the room, refill it, stop the vents, or back to normal. Emptying a room puts out a fire and suffocates whoever is inside, so it looks first and refuses where anyone may be.
 - **Talks**, aloud from a camera or the core, or in text on the radio channels above (§10).
 
 **It works every door except those of the armory, the Captain's office and its own room.** Those are the places where one persuasive liar would cost the station most. This departs from SS13, where the AI can work nearly any door and only its judgement keeps the armory shut.
 
+**It can't switch a breaker.** Power comes back when somebody walks to the room's APC (*proposed*, 2027-01-01): the AI says that this is where to look, and the crew keeps the job.
+
 **A door the AI works obeys the door's own rules.** One that is bolted, welded or without power doesn't open for the AI either. A door that keeps an auth log records the AI in it, as it does anyone (`id-access.md` §6).
 
-**Later pass: more devices.** Lights, APCs, air alarms and firelocks, under the same rules as doors.
+**Later pass: more devices.** Lights and the evacuation shuttle, under the same rules as doors.
 
 ## 4. Laws
 
@@ -215,7 +221,7 @@ The AI is there from the start of every round, however many are playing, on a se
 
 | You | It answers |
 |---|---|
-| Speak to it where a working camera sees you | Aloud, from the camera nearest you. People within earshot hear it too |
+| Speak to it where a working camera sees you | Aloud, from the holopad by you, or else from the camera nearest you. People within earshot hear it too |
 | Ask over the radio | In text on that channel, without a voice |
 | Whisper | Not at all: the camera doesn't pick it up |
 
@@ -224,7 +230,7 @@ The AI is there from the start of every round, however many are playing, on a se
 - **Its words appear as its voice begins** (owner, 2026-12-31). Without the voice they appear at once.
 - **Later pass: a private call,** heard only by you, for places without a camera and for matters that aren't for others.
 - **An announcement to the whole station** (`comms.md` §8), signed with its name and in its voice, is for two cases (owner, 2026-12-31): fire or lost air in three or more rooms at once or a supermatter about to go, and when the Captain or a head of staff asks for one. The game allows one in three minutes for each reason, so nobody can talk it into more. One room on fire is never announced: anyone can pull a fire alarm, and people would stop listening.
-- **Later pass: a hologram** of it in the room.
+- **On a holopad it shows itself** (owner, 2027-01-01): a pad in the floor that works while it has power and is whole. When the AI speaks to someone within 6 metres in that room, a hooded figure of blue light rises from the pad, turns to them, and folds away after the line. It looks like nobody in the crew. The camera still does the hearing.
 
 ### When it speaks
 

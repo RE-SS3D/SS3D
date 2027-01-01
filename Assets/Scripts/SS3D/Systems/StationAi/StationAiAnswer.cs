@@ -7,8 +7,9 @@ namespace SS3D.Systems.StationAi
     /// <summary>What the model decided, as it wrote it. <see cref="StationAiMind"/> checks it before anything happens.</summary>
     public sealed class StationAiAnswer
     {
-        private StationAiAnswer(string why, List<StationAiLine> lines, List<StationAiDoorOrder> doors, List<string> looks)
+        private StationAiAnswer(string why, List<StationAiLine> lines, List<StationAiOrder> doors, List<StationAiOrder> air, List<string> looks)
         {
+            Air = air;
             Why = why;
             Lines = lines;
             Doors = doors;
@@ -21,9 +22,12 @@ namespace SS3D.Systems.StationAi
         public IReadOnlyList<StationAiLine> Lines { get; }
 
         /// <summary>Doors to work, in this order.</summary>
-        public IReadOnlyList<StationAiDoorOrder> Doors { get; }
+        public IReadOnlyList<StationAiOrder> Doors { get; }
 
-        /// <summary>Rooms and people it wants to see on the cameras before it decides.</summary>
+        /// <summary>Rooms whose air to work, in this order.</summary>
+        public IReadOnlyList<StationAiOrder> Air { get; }
+
+        /// <summary>Rooms and people it wants to look at before it decides.</summary>
         public IReadOnlyList<string> Looks { get; }
 
         /// <summary>False when the text isn't the JSON object that was asked for.</summary>
@@ -38,13 +42,16 @@ namespace SS3D.Systems.StationAi
                 if (said.Length > 0) lines.Add(new StationAiLine(line.channel?.Trim() ?? string.Empty, said));
             }
 
-            List<StationAiDoorOrder> doors = new();
+            List<StationAiOrder> doors = new();
             foreach (WrittenDoor door in written.doors ?? Array.Empty<WrittenDoor>())
-                if (!string.IsNullOrWhiteSpace(door?.door)) doors.Add(new StationAiDoorOrder(door.door, door.@do));
+                if (!string.IsNullOrWhiteSpace(door?.door)) doors.Add(new StationAiOrder(door.door, door.@do));
+            List<StationAiOrder> air = new();
+            foreach (WrittenAir room in written.air ?? Array.Empty<WrittenAir>())
+                if (!string.IsNullOrWhiteSpace(room?.room)) air.Add(new StationAiOrder(room.room, room.@do));
             List<string> looks = new();
             foreach (string look in written.look ?? Array.Empty<string>())
                 if (!string.IsNullOrWhiteSpace(look)) looks.Add(look);
-            answer = new StationAiAnswer(StationAiText.OneLine(written.why, 400), lines, doors, looks);
+            answer = new StationAiAnswer(StationAiText.OneLine(written.why, 400), lines, doors, air, looks);
             return true;
         }
 
@@ -81,6 +88,7 @@ namespace SS3D.Systems.StationAi
             public string why;
             public WrittenLine[] say;
             public WrittenDoor[] doors;
+            public WrittenAir[] air;
             public string[] look;
             public string summary;
         }
@@ -98,18 +106,25 @@ namespace SS3D.Systems.StationAi
             public string door;
             public string @do;
         }
+
+        [Serializable]
+        private sealed class WrittenAir
+        {
+            public string room;
+            public string @do;
+        }
     }
 
-    /// <summary>One door and what to do with it, both as the model wrote them.</summary>
-    public readonly struct StationAiDoorOrder
+    /// <summary>One door, or a room's air, and what to do with it, both as the model wrote them.</summary>
+    public readonly struct StationAiOrder
     {
-        public StationAiDoorOrder(string door, string deed)
+        public StationAiOrder(string target, string deed)
         {
-            Door = door;
+            Target = target;
             Deed = deed;
         }
 
-        public string Door { get; }
+        public string Target { get; }
         public string Deed { get; }
     }
 

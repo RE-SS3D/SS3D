@@ -27,6 +27,8 @@ namespace SS3D.Systems.Comms
         /// <summary>Metres: a voice meant for the whole room, not for whoever stands right under it.</summary>
         private const float FullVolumeWithin = 7f;
         private const float Volume = 1f;
+        /// <summary>Metres by which a device on this client may stand off where the server has it.</summary>
+        private const float MouthSlack = 0.3f;
 
         private readonly LocalSpeechConfig _config;
         private readonly LocalSpeechListener _listener;
@@ -70,7 +72,8 @@ namespace SS3D.Systems.Comms
             bool isSpeaking = IsSpeaking;
             foreach (Line line in _lines)
                 if (IsTextDue(line.Voice != null, isSpeaking, now - line.Start)) Show(line, now);
-            _lines.RemoveAll(line => line.IsShown && now >= line.Expiry && (line.Voice == null || (!line.HasBegun && now - line.Start > LatestStart)));
+            for (int i = _lines.Count - 1; i >= 0; i--)
+                if (IsOver(_lines[i], now)) Remove(i);
             if (IsSounding) return;
             DropClip();
             foreach (Line line in _lines)
@@ -135,9 +138,27 @@ namespace SS3D.Systems.Comms
         internal void Clear()
         {
             Hush();
-            _lines.Clear();
+            for (int i = _lines.Count - 1; i >= 0; i--) Remove(i);
             if (_voice != null && _voice.Source != null) _voice.Source.gameObject.Dispose(true);
             _voice = null;
+        }
+
+        private static bool IsOver(Line line, float now) =>
+            line.IsShown && now >= line.Expiry && (line.Voice == null || (!line.HasBegun && now - line.Start > LatestStart));
+
+        private void Remove(int index)
+        {
+            IDeviceMouth mouth = _lines[index].Mouth;
+            _lines.RemoveAt(index);
+            // Gone with its device, or still speaking another line.
+            if (mouth is Object device && device != null && !_lines.Exists(line => line.Mouth == mouth)) mouth.EndSpeaking();
+        }
+
+        private static IDeviceMouth MouthAt(Vector3 point)
+        {
+            foreach (IDeviceMouth mouth in SceneRegistry<IDeviceMouth>.All)
+                if ((mouth.Mouth - point).sqrMagnitude < MouthSlack * MouthSlack) return mouth;
+            return null;
         }
 
         /// <summary>Stops the voice; what was still to be said stays text.</summary>
@@ -153,6 +174,8 @@ namespace SS3D.Systems.Comms
             if (line.IsShown) return;
             line.IsShown = true;
             line.Expiry = now + _config.GetFadeDuration(line.Message.Text.Length);
+            line.Mouth = MouthAt(line.Message.Point);
+            line.Mouth?.BeginSpeaking(line.Message.Toward == line.Message.Point ? null : line.Message.Toward);
         }
 
         private void Play(Line line, float[] samples, int rate, float now)
@@ -198,6 +221,8 @@ namespace SS3D.Systems.Comms
             public bool IsShown;
             public float Expiry;
             public int Seed;
+            /// <summary>The device it comes from, once its words show; null for none that shows it.</summary>
+            public IDeviceMouth Mouth;
 
             /// <summary>The spoken line in the making; null once its last sentence plays, or when it stays text.</summary>
             public StationVoiceLine Voice;

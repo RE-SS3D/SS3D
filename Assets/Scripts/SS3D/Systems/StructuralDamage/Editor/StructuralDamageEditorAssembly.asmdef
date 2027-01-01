@@ -15,7 +15,8 @@
         "Coimbra",
         "ContainerEditorAssembly",
         "CombatEditorAssembly",
-        "SS3D.Localization"
+        "SS3D.Localization",
+        "CargoEditorAssembly"
     ],
     "includePlatforms": [
         "Editor"

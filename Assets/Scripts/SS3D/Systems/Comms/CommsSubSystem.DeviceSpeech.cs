@@ -16,11 +16,27 @@ namespace SS3D.Systems.Comms
     {
         /// <summary>Where it comes from.</summary>
         public Vector3 Point;
+        /// <summary>Where the person it speaks to stands; the same as <see cref="Point"/> when it speaks to nobody in particular.</summary>
+        public Vector3 Toward;
         public string Sender;
         public string Text;
 
         /// <summary>A warning: it cuts off what the same voice was saying.</summary>
         public bool IsUrgent;
+    }
+
+    /// <summary>Server: one device a line comes from, and where the person it speaks to stands; null for everyone in reach.</summary>
+    public readonly struct DeviceSpeechSource
+    {
+        public DeviceSpeechSource(Vector3 point, Vector3? toward = null)
+        {
+            Point = point;
+            Toward = toward;
+        }
+
+        public Vector3 Point { get; }
+
+        public Vector3? Toward { get; }
     }
 
     /// <summary>Speech from a device (comms.md §3). It carries as a voice does and needs no headset.</summary>
@@ -33,33 +49,36 @@ namespace SS3D.Systems.Comms
         public event Action<DeviceSpeechMessage> DeviceSpeechReceived;
 
         /// <summary>
-        /// Server: says <paramref name="text"/> out loud at each of <paramref name="points"/>. Someone near several hears it
+        /// Server: says <paramref name="text"/> out loud from each of <paramref name="sources"/>. Someone near several hears it
         /// once, from the nearest.
         /// </summary>
-        public void SendDeviceSpeech(IReadOnlyList<Vector3> points, string sender, string text, bool isUrgent)
+        public void SendDeviceSpeech(IReadOnlyList<DeviceSpeechSource> sources, string sender, string text, bool isUrgent)
         {
-            if (!IsServerInitialized || points.Count == 0 || !TryNormalizeText(text, out text) || !SubSystems.TryGet(out EntitySubSystem entities)) return;
+            if (!IsServerInitialized || sources.Count == 0 || !TryNormalizeText(text, out text) || !SubSystems.TryGet(out EntitySubSystem entities)) return;
             _serverLog.Append($"[Device] [{sender}] {text}");
             foreach (NetworkConnection client in InstanceFinder.ServerManager.Clients.Values)
             {
                 if (!entities.TryGetSpawnedEntity(client, out Entity listener)) continue;
                 Vector3 ear = listener.ViewPoint != null ? listener.ViewPoint.transform.position : listener.Position;
-                if (!TryNearest(points, ear, DeviceSpeechReach, out Vector3 point)) continue;
-                InstanceFinder.ServerManager.Broadcast(client, new DeviceSpeechMessage { Point = point, Sender = sender, Text = text, IsUrgent = isUrgent });
+                if (!TryNearest(sources, ear, DeviceSpeechReach, out DeviceSpeechSource source)) continue;
+                InstanceFinder.ServerManager.Broadcast(client, new DeviceSpeechMessage
+                {
+                    Point = source.Point, Toward = source.Toward ?? source.Point, Sender = sender, Text = text, IsUrgent = isUrgent,
+                });
             }
         }
 
-        internal static bool TryNearest(IReadOnlyList<Vector3> points, Vector3 ear, float reach, out Vector3 nearest)
+        internal static bool TryNearest(IReadOnlyList<DeviceSpeechSource> sources, Vector3 ear, float reach, out DeviceSpeechSource nearest)
         {
             nearest = default;
             float best = reach * reach;
             bool found = false;
-            foreach (Vector3 point in points)
+            foreach (DeviceSpeechSource source in sources)
             {
-                float distance = (point - ear).sqrMagnitude;
+                float distance = (source.Point - ear).sqrMagnitude;
                 if (distance > best) continue;
                 best = distance;
-                nearest = point;
+                nearest = source;
                 found = true;
             }
 

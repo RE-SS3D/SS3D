@@ -46,8 +46,8 @@ namespace EditorTests
         [Test]
         public void SomeoneNearSeveral_HearsTheNearest_AndNobodyOutOfReach()
         {
-            Vector3[] points = { new(10f, 0f, 0f), new(4f, 0f, 0f) };
-            Assert.IsTrue(CommsSubSystem.TryNearest(points, Vector3.zero, 15f, out Vector3 nearest));
+            DeviceSpeechSource[] points = { new(new Vector3(10f, 0f, 0f)), new(new Vector3(4f, 0f, 0f), Vector3.one) };
+            Assert.IsTrue(CommsSubSystem.TryNearest(points, Vector3.zero, 15f, out DeviceSpeechSource nearest));
             Assert.AreEqual(points[1], nearest);
             Assert.IsFalse(CommsSubSystem.TryNearest(points, new Vector3(-20f, 0f, 0f), 15f, out _));
         }

@@ -29,7 +29,7 @@ namespace EditorTests.StationAi
             StationAiCameras cameras = new(_eyes, new[] { "Medbay", "Storage" });
             _mind = new StationAiMind(_model, _body, new StationAiBrief("{name}", new[] { "Medbay", "Storage" }, doors.All, cameras.Rooms),
                 new StationAiWords(new[] { "badword" }), StationAiPrices.Default, StationAiCharacter.Vesper, new[] { "General", "Medical" },
-                "some-model", 0.5, new IStationSense[] { doors, _equipment, cameras }, doors, cameras,
+                "some-model", 0.5, new IStationSense[] { doors, _equipment, cameras }, doors, new StationAiAir(new StationAiKnownAir[0]), cameras,
                 new StationAiAnnouncements(new StationAiAlarms(() => new StationAiRoomReading[0]), () => null, _ => true), new StationAiCompany(_eyes));
         }
 

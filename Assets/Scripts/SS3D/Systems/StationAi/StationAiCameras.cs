@@ -140,9 +140,14 @@ namespace SS3D.Systems.StationAi
         /// <summary>What the cameras show of a room, or of a person by the name they go by.</summary>
         public string Look(string target)
         {
+            return RoomNamed(target) is { } room ? LookInto(room) : LookFor(StationAiText.OneLine(target, 80));
+        }
+
+        /// <summary>The room it means, as the brief names it; null for anything else.</summary>
+        public string RoomNamed(string target)
+        {
             string wanted = StationAiText.OneLine(target, 80);
-            string room = _rooms.FirstOrDefault(known => string.Equals(known, wanted, StringComparison.OrdinalIgnoreCase));
-            return room != null ? LookInto(room) : LookFor(wanted);
+            return _rooms.FirstOrDefault(known => string.Equals(known, wanted, StringComparison.OrdinalIgnoreCase));
         }
 
         private string LookInto(string room)

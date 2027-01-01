@@ -80,7 +80,7 @@ namespace SS3D.Systems.Furniture.FireSafety
         private int _ticks;
         private float _lastDanger = float.NegativeInfinity;
 
-        /// <summary>Server: when the last holder let go (<see cref="ReleaseGraceSeconds"/>).</summary>
+        /// <summary>Server: when the last holder let go (<see cref="ReleaseGraceSeconds"/>); in the future while the station AI holds it up.</summary>
         private float _releasedAt = float.NegativeInfinity;
 
         /// <summary>Out of the way: the doorway is open as far as this shutter goes.</summary>
@@ -153,6 +153,28 @@ namespace SS3D.Systems.Furniture.FireSafety
             _holder = holder;
             SetShut(false, forced: true);
             return true;
+        }
+
+        /// <summary>
+        /// Server: the station AI lifts every shut firelock on <paramref name="airlock"/>'s doorway for
+        /// <paramref name="seconds"/>. They drop again after it while the danger lasts, once the doorway is clear.
+        /// </summary>
+        public static void ServerLiftAround(AirLockOpener airlock, float seconds)
+        {
+            if (airlock == null || !airlock.TryGetComponent(out PlacedTileObject door) || door.tileObjectSO == null)
+                return;
+
+            TileCoord origin = TileMaps.TileOf(airlock.transform);
+            List<Vector2Int> doorTiles = door.GridOffsetList;
+            foreach (Firelock firelock in SceneRegistry<Firelock>.All)
+            {
+                TileCoord tile = firelock.Tile;
+                if (!firelock.IsServerInitialized || firelock.IsOpen || tile.MapId != origin.MapId || !doorTiles.Contains(tile.Grid - origin.Grid))
+                    continue;
+
+                firelock._releasedAt = Time.time + seconds - ReleaseGraceSeconds;
+                firelock.SetShut(false, forced: false);
+            }
         }
 
         public void ServerKnock()

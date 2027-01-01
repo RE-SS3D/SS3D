@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 
 namespace SS3D.Systems.StationAi
@@ -79,5 +80,9 @@ namespace SS3D.Systems.StationAi
 
             return word > 0 ? word : maxLength;
         }
+
+        /// <summary>The first few of a list, and how many more there are: in a blackout the whole of it would bury the rest.</summary>
+        public static string Some(IReadOnlyList<string> all, int most = 10) =>
+            all.Count <= most ? string.Join("; ", all) : string.Join("; ", all.Take(most - 1)) + $"; and {all.Count - most + 1} more";
     }
 }

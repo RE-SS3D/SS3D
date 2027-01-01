@@ -52,7 +52,7 @@ namespace SS3D.Systems.Comms.StationVoice
             }
         }
 
-        private static UnsafeList<float> Copy(float[] from)
+        internal static UnsafeList<float> Copy(float[] from)
         {
             using NativeArray<float> native = new(from, Allocator.Persistent);
             UnsafeList<float> list = new(from.Length, Allocator.Persistent);
@@ -67,7 +67,7 @@ namespace SS3D.Systems.Comms.StationVoice
             return list;
         }
 
-        private static float[] ToArray(in UnsafeList<float> list)
+        internal static float[] ToArray(in UnsafeList<float> list)
         {
             float[] array = new float[list.Length];
             for (int i = 0; i < array.Length; i++) array[i] = list[i];

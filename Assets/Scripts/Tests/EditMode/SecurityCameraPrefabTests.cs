@@ -32,12 +32,13 @@ namespace EditorTests
                 Assert.IsNotNull(camera.FindProperty(field).objectReferenceValue, field);
 
             MeshFilter[] parts = root.GetComponentsInChildren<MeshFilter>(true);
-            CollectionAssert.AreEquivalent(new[] { "SecurityCamera", "SecurityCameraWire", "SecurityCameraWireCut" }, parts.Select(part => part.sharedMesh.name));
+            CollectionAssert.AreEquivalent(new[] { "SecurityCamera", "SecurityCameraHead", "SecurityCameraWire", "SecurityCameraWireCut" }, parts.Select(part => part.sharedMesh.name));
             foreach (MeshFilter part in parts)
             {
-                Bounds bounds = part.sharedMesh.bounds;
+                Bounds bounds = part.GetComponent<MeshRenderer>().bounds;
                 Assert.That(bounds.center.y, Is.InRange(2f, 2.4f), "high on the wall, in metres");
-                Assert.That(bounds.min.z, Is.InRange(0.2f, 0.25f), "against the wall's face, looking into the room");
+                if (part.name != "Head") Assert.That(bounds.min.z, Is.InRange(0.2f, 0.25f), "against the wall's face, looking into the room");
+                else Assert.That(bounds.max.z, Is.GreaterThan(0.5f), "out in the room");
                 Assert.AreEqual(part.sharedMesh.subMeshCount, part.GetComponent<MeshRenderer>().sharedMaterials.Length);
             }
         }

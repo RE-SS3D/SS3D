@@ -5,6 +5,7 @@ using System.Linq;
 using SS3D.Core;
 using SS3D.Systems.Area;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Furniture.FireSafety;
 using SS3D.Systems.IdAccess;
@@ -28,7 +29,7 @@ namespace SS3D.Systems.StationAi
         private readonly Dictionary<ushort, AreaRecord> _known = new();
         private readonly HashSet<ushort> _hidden = new();
         private readonly Dictionary<string, HashSet<string>> _dangers = new();
-        private readonly Dictionary<string, string> _air = new();
+        private readonly Dictionary<string, string[]> _air = new();
         private readonly List<DoorSpot> _spots = new();
         private readonly AreaSubSystem _areas;
 
@@ -48,6 +49,12 @@ namespace SS3D.Systems.StationAi
         public IReadOnlyList<string> Rooms { get; }
 
         public IReadOnlyList<StationAiKnownDoor> Doors { get; }
+
+        /// <summary>The rooms an air alarm works the vents of.</summary>
+        public IReadOnlyList<StationAiKnownAir> Air => _known.Values.GroupBy(NameOf)
+            .Where(room => AirAlarmsIn(room.Key).Any())
+            .Select(room => new StationAiKnownAir(room.Key, room.Any(record => record.AiAccess == AreaAiAccess.OffLimits), new StationAiAirAlarm(this, room.Key)))
+            .OrderBy(room => room.Room, StringComparer.Ordinal).ToList();
 
         /// <summary>The room a machine serves; null for one it doesn't know, or on a shuttle.</summary>
         public string RoomOf(PlacedTileObject placed) =>
@@ -88,6 +95,12 @@ namespace SS3D.Systems.StationAi
             return worst;
         }
 
+        /// <summary>What the station's own grid makes and stores now; null while there is none.</summary>
+        public static StationAiPowerReading? PowerSupply() =>
+            SubSystems.TryGet(out ElectricitySubSystem electricity)
+            && electricity.TryReadMainGrid(out float storedKwh, out float capacityKwh, out float generatedKw)
+                ? new StationAiPowerReading(storedKwh, capacityKwh, generatedKw) : null;
+
         /// <summary>What the alarms of every room it knows show now. Rooms of one name read as one.</summary>
         public IEnumerable<StationAiRoomReading> ReadAlarms()
         {
@@ -108,7 +121,7 @@ namespace SS3D.Systems.StationAi
             {
                 IReadOnlyCollection<string> dangers = _dangers.TryGetValue(rooms.Key, out HashSet<string> found) ? found : Array.Empty<string>();
                 yield return new StationAiRoomReading(rooms.Key, rooms.Any(room => _areas.IsAreaEquipmentPowered(room.Id)), dangers,
-                    _air.TryGetValue(rooms.Key, out string air) ? air : null);
+                    _air.TryGetValue(rooms.Key, out string[] air) ? air : null);
             }
         }
 
@@ -132,13 +145,42 @@ namespace SS3D.Systems.StationAi
             string name = NameOf(room);
             AirAlarmState wrong = AirHazard.Evaluate(new AtmosAreaSample(1, alarm.SamplePressureKpa, alarm.SampleOxygenFraction,
                 alarm.SampleNitrogenFraction, alarm.SampleCarbonDioxideFraction, alarm.SamplePlasmaFraction, alarm.SampleTemperatureKelvin));
-            string air = wrong == AirAlarmState.None ? string.Empty
-                : string.Join(", ", AirWords.Where(word => (wrong & word.Key) != 0).Select(word => word.Value))
-                + string.Format(CultureInfo.InvariantCulture, ": {0:0} kPa, {1:0} °C, oxygen {2:0} %, carbon dioxide {3:0.#} %, plasma {4:0.#} %",
-                    alarm.SamplePressureKpa, alarm.SampleTemperatureKelvin - 273.15f, alarm.SampleOxygenFraction * 100f,
-                    alarm.SampleCarbonDioxideFraction * 100f, alarm.SamplePlasmaFraction * 100f);
+            string[] air = AirWords.Where(word => (wrong & word.Key) != 0).Select(word => word.Value).ToArray();
             // Of several alarms in one room, a bad reading counts.
-            if (!_air.TryGetValue(name, out string known) || known.Length == 0) _air[name] = air;
+            if (!_air.TryGetValue(name, out string[] known) || known.Length == 0) _air[name] = air;
+        }
+
+        /// <summary>A room's air in figures, as its air alarm shows it; null while none there shows any.</summary>
+        public string MeasureAir(string room)
+        {
+            foreach (AirAlarmController alarm in AirAlarmsIn(room))
+                if (alarm.HasSample && alarm.IsReporting)
+                    return string.Format(CultureInfo.InvariantCulture, "{0:0} kPa, {1:0} °C, oxygen {2:0} %, carbon dioxide {3:0.#} %, plasma {4:0.#} %",
+                        alarm.SamplePressureKpa, alarm.SampleTemperatureKelvin - 273.15f, alarm.SampleOxygenFraction * 100f,
+                        alarm.SampleCarbonDioxideFraction * 100f, alarm.SamplePlasmaFraction * 100f);
+            return null;
+        }
+
+        public IEnumerable<AirAlarmController> AirAlarmsIn(string room)
+        {
+            foreach (AirAlarmController alarm in SceneRegistry<AirAlarmController>.All)
+                if (alarm.HasArea && _known.TryGetValue(alarm.AreaId.Value, out AreaRecord found) && NameOf(found) == room) yield return alarm;
+        }
+
+        /// <summary>What the machines worth knowing of in a room show; null for none.</summary>
+        public string MachinesIn(string room)
+        {
+            foreach (SupermatterCrystal crystal in SceneRegistry<SupermatterCrystal>.All)
+                if (crystal.Coord.MapId == TileMapRegistry.StationId && _known.TryGetValue(RoomAt(crystal.Coord.MapId, crystal.Coord.Grid), out AreaRecord found) && NameOf(found) == room)
+                    return string.Format(CultureInfo.InvariantCulture, "The supermatter crystal: integrity {0:0} %, {1}.", crystal.IntegrityPercent,
+                        crystal.Status switch
+                        {
+                            SupermatterStatus.Inactive => "not running",
+                            SupermatterStatus.Normal => "running normally",
+                            SupermatterStatus.Notify => "running hot",
+                            _ => "taking damage",
+                        });
+            return null;
         }
 
         private void AddDanger(AreaId area, string danger)
@@ -171,7 +213,7 @@ namespace SS3D.Systems.StationAi
             string[] names = StationAiDoorNames.For(places);
             for (int i = 0; i < names.Length; i++)
                 _spots.Add(new DoorSpot(names[i], places[i].Room, places[i].Other, found[i].Door.transform.position));
-            return found.Select((door, i) => new StationAiKnownDoor(names[i], OpenedBy(door.Door, roles), door.IsOffLimits, new StationAiAirlock(door.Door, aiName)))
+            return found.Select((door, i) => new StationAiKnownDoor(names[i], OpenedBy(door.Door, roles), door.IsOffLimits, new StationAiAirlock(door.Door, aiName), places[i].Room, places[i].Other))
                 .OrderBy(door => door.Name, StringComparer.Ordinal).ToList();
         }
 

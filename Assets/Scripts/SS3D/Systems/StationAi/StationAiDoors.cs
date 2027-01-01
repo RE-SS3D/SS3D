@@ -19,6 +19,9 @@ namespace SS3D.Systems.StationAi
         bool BoltsAnswer { get; }
 
         void Open();
+
+        /// <summary>Raises the firelock across it for a few seconds.</summary>
+        void LiftFirelock();
         void Close();
         void SetBolted(bool bolted);
 
@@ -29,8 +32,10 @@ namespace SS3D.Systems.StationAi
     /// <summary>A door the AI knows of, under the name it has all round.</summary>
     public sealed class StationAiKnownDoor
     {
-        public StationAiKnownDoor(string name, string openedBy, bool isOffLimits, IStationAiDoor door)
+        public StationAiKnownDoor(string name, string openedBy, bool isOffLimits, IStationAiDoor door, string room = null, string other = null)
         {
+            Room = room;
+            Other = other;
             Name = name;
             OpenedBy = openedBy;
             IsOffLimits = isOffLimits;
@@ -43,6 +48,10 @@ namespace SS3D.Systems.StationAi
         public string OpenedBy { get; }
 
         public bool IsOffLimits { get; }
+
+        /// <summary>The rooms it joins; the second is null for outside.</summary>
+        public string Room { get; }
+        public string Other { get; }
         public IStationAiDoor Door { get; }
     }
 
@@ -66,19 +75,30 @@ namespace SS3D.Systems.StationAi
             {
                 Forget();
                 List<string> known = new();
-                List<string> unknown = new();
+                List<string> cut = new();
+                List<string> dark = new();
                 foreach (StationAiKnownDoor door in _doors)
                 {
-                    if (!door.Door.IsLinked) unknown.Add($"{door.Name} (you have no control of it)");
-                    else if (!door.Door.HasPower) unknown.Add($"{door.Name} (it has no power)");
+                    if (!door.Door.IsLinked) cut.Add(door.Name);
+                    else if (!door.Door.HasPower) dark.Add(door.Name);
                     else if (StateOf(door) is { } state) known.Add($"{door.Name} ({state})");
                 }
 
                 // Any other door is shut and not bolted, the brief says, so one it can't read has to be named.
-                yield return known.Count > 0 ? $"Doors open or bolted now: {string.Join("; ", known)}."
-                    : unknown.Count > 0 ? "Doors open or bolted now: none that you know of." : "Doors open or bolted now: none.";
-                if (unknown.Count > 0) yield return $"Doors whose state is unknown to you: {string.Join("; ", unknown)}.";
+                yield return known.Count > 0 ? $"Doors open or bolted now: {StationAiText.Some(known)}."
+                    : cut.Count + dark.Count > 0 ? "Doors open or bolted now: none that you know of." : "Doors open or bolted now: none.";
+                if (cut.Count > 0) yield return $"Doors you have no control of, so their state is unknown: {StationAiText.Some(cut)}.";
+                if (dark.Count > 0) yield return $"Doors without power, so their state is unknown: {StationAiText.Some(dark)}.";
             }
+        }
+
+        public string About(string room)
+        {
+            Forget();
+            List<string> here = _doors.Where(door => door.Room == room || door.Other == room).Select(door => door.Name + " ("
+                + (!door.Door.IsLinked ? "you have no control of it" : !door.Door.HasPower ? "no power" : StateOf(door) ?? "shut")
+                + (door.Door.IsSealed ? ", a firelock is down across it" : "") + ")").ToList();
+            return here.Count == 0 ? null : $"Doors: {string.Join("; ", here)}.";
         }
 
         public IEnumerable<StationAiReport> Sense(double now)
@@ -102,6 +122,7 @@ namespace SS3D.Systems.StationAi
             if (verb is not ("open" or "close" or "bolt" or "unbolt"))
                 return new StationAiDeed(false, $"Nothing happened to {known.Name}: you can open, close, bolt or unbolt a door.");
 
+            bool wasSealed = known.Door.IsSealed;
             string problem = known.IsOffLimits ? "it is off limits to you"
                 : !known.Door.IsLinked ? "you have no control of it"
                 : !known.Door.HasPower ? "it has no power"
@@ -115,7 +136,8 @@ namespace SS3D.Systems.StationAi
             if (problem != null) return new StationAiDeed(false, $"You could not {verb} {known.Name}: {problem}.");
             known.Door.LogUse();
             string done = verb switch { "open" => "opened", "close" => "closed", "bolt" => "closed and bolted", _ => "unbolted" };
-            return new StationAiDeed(true, $"You {done} {known.Name}.");
+            return new StationAiDeed(true, $"You {done} {known.Name}."
+                + (verb == "open" && wasSealed ? " You lifted the firelock across it; it drops again in a few seconds while there is danger." : ""));
         }
 
         public string LetGo()
@@ -140,7 +162,8 @@ namespace SS3D.Systems.StationAi
             if (door.IsOpen) return null;
             if (door.IsBolted) return "it is bolted";
             if (door.IsWelded) return "it is welded shut";
-            if (door.IsSealed) return "a firelock is down across it";
+            if (door.IsSealed) door.LiftFirelock();
+            if (door.IsSealed) return "the firelock across it did not lift";
             door.Open();
             return door.IsOpen ? null : "it did not move";
         }

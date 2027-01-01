@@ -86,7 +86,7 @@ namespace SS3D.Systems.StationAi
         {
             _supermatter.Text = _failingSupermatter() is { } integrity ? FormattableString.Invariant($"The supermatter is failing: integrity {integrity:0} %.") : null;
             List<string> rooms = _alarms.Struck;
-            _spreading.Text = rooms.Count >= ManyRooms ? $"Fire or lost air in {rooms.Count} rooms at once: {string.Join(", ", rooms)}." : null;
+            _spreading.Text = rooms.Count >= ManyRooms ? $"Fire or lost air in {rooms.Count} rooms at once: {StationAiText.Some(rooms)}." : null;
         }
 
         private sealed class Danger

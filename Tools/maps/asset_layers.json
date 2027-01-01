@@ -229,6 +229,7 @@
     "9a9b55a8af9b53a49c0d1189530e41e3": {"name": "PosterKC13DOESNOTEXIST", "layer": "WallMountLow", "width": 1, "height": 1},
     "9b8a1328991fc2846bc55a3d9a82e5c0": {"name": "FancyCarpetRed", "layer": "Turf", "width": 1, "height": 1},
     "9c4f09e8ba1d0df40a7f8305ddab8924": {"name": "TileShuttleGrey", "layer": "Turf", "width": 1, "height": 1},
+    "9c61788993276a0e2a9b9070ebf7c281": {"name": "Holopad", "layer": "FurnitureBase", "width": 1, "height": 1},
     "9ca6a2a45da9971e6a7c58f8ebca334c": {"name": "LockerMime", "layer": "FurnitureBase", "width": 1, "height": 1},
     "9cc9d5f7d8e85011bd287c09ae293a3b": {"name": "SecurityCamera", "layer": "WallMountHigh", "width": 1, "height": 1},
     "9cdf15c03c5be96bd9cad80217e28dbb": {"name": "GeneticsAirlock", "layer": "Turf", "width": 1, "height": 1},

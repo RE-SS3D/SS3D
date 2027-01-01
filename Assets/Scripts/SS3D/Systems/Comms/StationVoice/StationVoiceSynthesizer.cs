@@ -12,9 +12,10 @@ namespace SS3D.Systems.Comms.StationVoice
     {
         /// <summary>Voice 9 of Supertonic 3 (owner, 2026-12-31).</summary>
         private const int Speaker = 9;
-        private const float Speed = 0.9f;
+        /// <summary>Its own pace (owner, 2027-01-01).</summary>
+        private const float Speed = 1f;
         /// <summary>A sentence on its own comes out faster than inside a line; this gives it the same pace (measured).</summary>
-        private const float SentenceSpeed = 0.84f;
+        private const float SentenceSpeed = 0.93f;
         private const int Threads = 2;
 
         private static readonly string[] Files =

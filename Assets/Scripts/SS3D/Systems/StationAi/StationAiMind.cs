@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 
 namespace SS3D.Systems.StationAi
@@ -94,6 +95,7 @@ namespace SS3D.Systems.StationAi
         private readonly IReadOnlyList<string> _channels;
         private readonly IReadOnlyList<IStationSense> _senses;
         private readonly IStationAction _doors;
+        private readonly IStationAction _air;
         private readonly StationAiCameras _cameras;
         private readonly StationAiAnnouncements _announcements;
         private readonly StationAiCompany _company;
@@ -114,7 +116,7 @@ namespace SS3D.Systems.StationAi
 
         public StationAiMind(IStationAiModel model, IStationAiBody body, StationAiBrief brief, StationAiWords words,
             StationAiPrices prices, StationAiCharacter character, IReadOnlyList<string> channels, string modelName, double cap,
-            IReadOnlyList<IStationSense> senses, IStationAction doors, StationAiCameras cameras,
+            IReadOnlyList<IStationSense> senses, IStationAction doors, IStationAction air, StationAiCameras cameras,
             StationAiAnnouncements announcements, StationAiCompany company)
         {
             _company = company;
@@ -122,6 +124,7 @@ namespace SS3D.Systems.StationAi
             _cameras = cameras;
             _senses = senses;
             _doors = doors;
+            _air = air;
             _model = model;
             _body = body;
             _brief = brief;
@@ -230,6 +233,7 @@ namespace SS3D.Systems.StationAi
         {
             if (_disposed) return;
             _doors.LetGo();
+            _air.LetGo();
             _disposed = true;
             _call = null;
             _summary = null;
@@ -284,7 +288,7 @@ namespace SS3D.Systems.StationAi
 
         private string Situation(List<StationAiCaller> callers, StationAiSighting? company)
         {
-            StringBuilder text = new($"The shift is {StationAiLog.Clock(_now)} old. You have full power. ");
+            StringBuilder text = new($"The shift is {StationAiLog.Clock(_now)} old. ");
             foreach (IStationSense sense in _senses)
                 foreach (string standing in sense.Standing) text.Append('\n').Append(standing);
             text.Append('\n');
@@ -339,15 +343,15 @@ namespace SS3D.Systems.StationAi
             if (answer.Looks.Count > 0 && call.SecondThoughts < MaxSecondThoughts)
             {
                 // It decides once it has seen; what it wrote before that doesn't count.
-                for (int i = 0; i < Math.Min(answer.Looks.Count, MaxLooks); i++) Note("Cameras", _cameras.Look(answer.Looks[i]));
+                for (int i = 0; i < Math.Min(answer.Looks.Count, MaxLooks); i++) Look(answer.Looks[i]);
                 Ask(call.Callers, call.HasAlarm, call.SecondThoughts + 1);
                 return;
             }
 
-            if (!WorkDoors(answer.Doors))
+            if (!Work(answer.Doors, answer.Air))
             {
-                // What it meant to say was about doors that didn't do it, so it thinks again with the outcome before it.
-                if (answer.Lines.Count > 0) Note("Radio", "Your line was not sent, because of what the doors did. Say what is true now.");
+                // What it meant to say was about doors or air that didn't do it, so it thinks again with the outcome before it.
+                if (answer.Lines.Count > 0) Note("Radio", "Your line was not sent, because not everything you did worked. Say what is true now.");
                 if (call.SecondThoughts < MaxSecondThoughts) Ask(call.Callers, call.HasAlarm, call.SecondThoughts + 1);
                 return;
             }
@@ -366,15 +370,24 @@ namespace SS3D.Systems.StationAi
             }
         }
 
+        /// <summary>The log gets what the cameras show, and of a room also what its equipment does.</summary>
+        private void Look(string target)
+        {
+            Note("Cameras", _cameras.Look(target));
+            if (_cameras.RoomNamed(target) is not { } room) return;
+            string found = string.Join(" ", _senses.Select(sense => sense.About(room)).Where(about => !string.IsNullOrEmpty(about)));
+            if (found.Length > 0) Note("Equipment", $"{room}. {found}");
+        }
+
         /// <summary>False when any of them couldn't be done.</summary>
-        private bool WorkDoors(IReadOnlyList<StationAiDoorOrder> orders)
+        private bool Work(IReadOnlyList<StationAiOrder> doors, IReadOnlyList<StationAiOrder> air)
         {
             bool allDone = true;
-            for (int i = 0; i < orders.Count; i++)
+            for (int i = 0; i < doors.Count + air.Count; i++)
             {
-                StationAiDeed deed = i < MaxDoors
-                    ? _doors.Do(orders[i].Door, orders[i].Deed)
-                    : new StationAiDeed(false, $"You did not reach the other doors: {MaxDoors} at a time.");
+                StationAiDeed deed = i >= MaxDoors ? new StationAiDeed(false, $"You did not do the rest: {MaxDoors} things at a time.")
+                    : i < doors.Count ? _doors.Do(doors[i].Target, doors[i].Deed)
+                    : _air.Do(air[i - doors.Count].Target, air[i - doors.Count].Deed);
                 Note("Equipment", deed.Text);
                 allDone &= deed.IsDone;
                 if (i >= MaxDoors) break;
@@ -601,6 +614,7 @@ namespace SS3D.Systems.StationAi
         private void LetGo()
         {
             if (_doors.LetGo() is { } lifted) Note("Equipment", lifted);
+            if (_air.LetGo() is { } restored) Note("Equipment", restored);
         }
 
         private void Note(string source, string text)

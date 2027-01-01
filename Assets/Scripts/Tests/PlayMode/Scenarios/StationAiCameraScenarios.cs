@@ -8,6 +8,7 @@ using SS3D.Core;
 using SS3D.Systems.Area;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Comms.Events;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Furniture.Security;
 using SS3D.Systems.Roles;
 using SS3D.Systems.StationAi;
@@ -81,11 +82,11 @@ namespace SS3D.Tests
                 Assert.AreEqual(room, eyes.RoomHearing(body, said[0].Mode));
                 Assert.IsNull(eyes.RoomHearing(body, SpeechMode.Whisper), "a whisper is private");
 
-                List<Vector3> mouths = eyes.Mouths(room, new[] { body.Ckey });
+                List<DeviceSpeechSource> mouths = eyes.Mouths(room, new[] { body.Ckey });
                 comms.SendDeviceSpeech(mouths, "Vesper", "Hello.", false);
                 yield return WaitFor(() => heard.Count == 1, "the player hears it");
                 Assert.AreEqual("Hello.", heard[0].Text);
-                comms.SendDeviceSpeech(new[] { mouths[0] + (Vector3.right * 100f) }, "Vesper", "Far off.", false);
+                comms.SendDeviceSpeech(new[] { new DeviceSpeechSource(mouths[0].Point + (Vector3.right * 100f)) }, "Vesper", "Far off.", false);
                 yield return Hold(0.5f);
                 Assert.AreEqual(1, heard.Count, "out of earshot");
 
@@ -98,6 +99,37 @@ namespace SS3D.Tests
                 comms.DeviceSpeechReceived -= Heard;
                 ServiceLocator.GetChecked<IEventService>().RemoveListener(handle);
             }
+        }
+
+        // Guards: near a working holopad the AI speaks from it in place of the camera, its figure shows on the client while the
+        // line lasts, turned to the player, and is off afterwards (ai-cyborgs.md §10, HoloPad, HologramFigure, DeviceSpeech) ·
+        // Not cheaper because: needs a powered pad, a live body and the line's way to its client
+        [UnityTest]
+        public IEnumerator ByAHolopad_TheAiShowsItself_WhileItTalks()
+        {
+            ChangesRoom = true;
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            Vector3 feet = Body.transform.position;
+            HoloPad pad = null;
+            for (int i = 0; i < 9 && pad == null; i++)
+            {
+                Vector3 spot = new(Mathf.Round(feet.x) + (i % 3) - 1, 0f, Mathf.Round(feet.z) + (i / 3) - 1);
+                PlaceResult placed = tiles.Construction.TryPlaceTile((TileObjectSo)tiles.GetAsset("Holopad"), spot, Direction.North, replaceExisting: false);
+                if (placed.Success) pad = placed.Instance.GetComponent<HoloPad>();
+            }
+
+            Assert.IsNotNull(pad, "a pad lies by the player");
+            yield return WaitFor(() => pad.IsWorking, "the pad has power", 10f);
+            StationAiSurvey survey = new(SubSystems.Get<AreaSubSystem>(), SubSystems.Get<RoleSubSystem>(), "Vesper");
+            StationAiEyes eyes = new(survey);
+            var body = Body.GetComponent<SS3D.Systems.Entities.Entity>();
+            List<DeviceSpeechSource> mouths = eyes.Mouths(survey.RoomOf(pad.Placed), new[] { body.Ckey });
+            Assert.AreEqual(pad.Mouth, mouths.Single().Point);
+            Assert.IsFalse(pad.Figure.IsShown);
+
+            SubSystems.Get<CommsSubSystem>().SendDeviceSpeech(mouths, "Vesper", "Hello.", false);
+            yield return WaitFor(() => pad.Figure.IsShown, "the figure shows with the line", 10f);
+            yield return WaitFor(() => !pad.Figure.gameObject.activeSelf, "and goes with it", 20f);
         }
 
         /// <summary>On a wall within the camera's range that faces the player's floor, in the player's room.</summary>

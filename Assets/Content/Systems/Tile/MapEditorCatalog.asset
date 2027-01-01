@@ -2645,6 +2645,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: Holopad
+    Mode: 0
+    Subcategory: 105
+    Heading: Science
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: HotCocoa
     Mode: 2
     Subcategory: 304

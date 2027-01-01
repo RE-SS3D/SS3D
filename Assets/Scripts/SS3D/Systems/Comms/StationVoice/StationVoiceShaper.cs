@@ -5,7 +5,7 @@ namespace SS3D.Systems.Comms.StationVoice
 {
     /// <summary>
     /// Makes a plain voice sound calm in the wrong way (comms.md §8): it waits a little too long between sentences, and
-    /// its pitch moves half as much and sits a semitone lower. Plain maths on samples, for any thread.
+    /// its pitch moves half as much. Then it comes through a wall panel's speaker. Plain maths on samples, for any thread.
     /// </summary>
     public static class StationVoiceShaper
     {
@@ -13,7 +13,8 @@ namespace SS3D.Systems.Comms.StationVoice
         public const float PauseSeconds = 0.65f;
         /// <summary>How much of its pitch movement is left: 1 is all of it, 0 a monotone.</summary>
         public const float PitchMovement = 0.5f;
-        public const float PitchSemitones = -1f;
+        /// <summary>How far the voice is moved up or down: not at all (owner, 2027-01-01).</summary>
+        public const float PitchSemitones = 0f;
 
         private const float FrameSeconds = StationVoicePitch.FrameSeconds;
         private const float SilenceLevel = StationVoicePitch.SilenceLevel;
@@ -26,11 +27,11 @@ namespace SS3D.Systems.Comms.StationVoice
         /// <summary>How far from where its text puts it a sentence's end may lie, as a share of the line.</summary>
         private const float PauseSearch = 0.15f;
 
-        /// <summary>The whole treatment: even loudness, no silence at the ends, longer pauses, flatter and lower pitch.</summary>
+        /// <summary>The whole treatment: even loudness, no silence at the ends, longer pauses, flatter pitch, a wall panel's speaker.</summary>
         public static float[] Shape(float[] samples, int rate, string text)
         {
             float[] line = LengthenPauses(Trim(Level(samples), rate), rate, text);
-            return FlattenPitch(line, rate, PitchMovement, PitchSemitones);
+            return StationVoiceIntercom.Apply(FlattenPitch(line, rate, PitchMovement, PitchSemitones), rate);
         }
 
         /// <summary>Where each sentence but the last ends in <paramref name="text"/>, as a share of its length.</summary>

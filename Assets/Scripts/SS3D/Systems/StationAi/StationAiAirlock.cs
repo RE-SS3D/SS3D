@@ -1,5 +1,6 @@
 using SS3D.Systems.Engineering;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Furniture.FireSafety;
 using SS3D.Systems.IdAccess;
 using UnityEngine;
 
@@ -8,6 +9,9 @@ namespace SS3D.Systems.StationAi
     /// <summary>Server: the AI's line to one airlock. It needs no card, and is stopped by whatever stops the motors.</summary>
     public sealed class StationAiAirlock : IStationAiDoor
     {
+        /// <summary>Long enough to walk through.</summary>
+        private const float FirelockSeconds = 6f;
+
         private readonly AirLockOpener _opener;
         private readonly MachineWiring _wiring;
         private readonly AirLockAccessGate _gate;
@@ -35,6 +39,8 @@ namespace SS3D.Systems.StationAi
         {
             if (!_opener.IsOpen) _opener.ServerPulseOpen();
         }
+
+        public void LiftFirelock() => Firelock.ServerLiftAround(_opener, FirelockSeconds);
 
         public void Close() => _opener.ServerCloseFromInteraction();
 

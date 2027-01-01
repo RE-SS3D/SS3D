@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.StationAi;
 
 namespace EditorTests.StationAi
@@ -64,10 +65,20 @@ namespace EditorTests.StationAi
         public bool IsBlocked { get; set; }
         public int Uses { get; private set; }
 
+        public bool IsStuck { get; set; }
+
         public void Open() => IsOpen = true;
+        public void LiftFirelock() => IsSealed = IsStuck;
         public void Close() => IsOpen = IsBlocked;
         public void SetBolted(bool bolted) => IsBolted = bolted;
         public void LogUse() => Uses++;
+    }
+
+    internal sealed class FakeAir : IStationAiAir
+    {
+        public bool HasPower { get; set; } = true;
+        public float PressureKpa { get; set; } = 101f;
+        public AirAlarmPresetMode Mode { get; set; }
     }
 
     /// <summary>Cameras a test points where it likes; one in each of Medbay and Storage.</summary>

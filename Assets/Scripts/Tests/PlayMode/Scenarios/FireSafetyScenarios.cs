@@ -3,9 +3,12 @@ using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Interactions;
+using SS3D.Systems.Area;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Furniture.FireSafety;
 using SS3D.Systems.Interactions;
+using SS3D.Systems.Roles;
+using SS3D.Systems.StationAi;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using SS3D.UI.MachineInterface;
@@ -61,6 +64,25 @@ namespace SS3D.Tests
 
             Teleport(Body, new Vector3(doorway.x + (side * 3f), Body.transform.position.y, doorway.z));
             yield return WaitFor(() => !_firelock.IsOpen, "it shuts behind them");
+        }
+
+        // Guards: the station AI opens a door through the firelock across it, which drops again while the alarm rings (ai-cyborgs.md §3)
+        [UnityTest]
+        public IEnumerator TheStationAi_OpensADoorThroughItsFirelock_WhichDropsAgain()
+        {
+            yield return SetOffTheAlarm();
+            AirLockOpener door = Object.FindObjectsByType<AirLockOpener>(FindObjectsSortMode.None).Single();
+            yield return WaitFor(() => !door.IsOpen, "the door is shut", 15f);
+            StationAiSurvey survey = new(SubSystems.Get<AreaSubSystem>(), SubSystems.Get<RoleSubSystem>(), "Vesper");
+            StationAiDoors doors = new(survey.Doors);
+            StationAiDeed deed = doors.Do(survey.Doors.Single().Name, "open");
+            Assert.IsTrue(deed.IsDone, deed.Text);
+            StringAssert.Contains("You lifted the firelock", deed.Text);
+            Assert.IsTrue(_firelock.IsOpen);
+            Assert.IsTrue(door.IsOpen);
+            yield return Hold(3f);
+            Assert.IsTrue(_firelock.IsOpen, "long enough to walk through");
+            yield return WaitFor(() => !_firelock.IsOpen, "it drops again", 15f);
         }
 
         /// <summary>Puts a firelock on the room's airlock and an alarm on its wall, and pulls the alarm.</summary>

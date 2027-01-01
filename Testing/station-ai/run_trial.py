@@ -12,7 +12,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 BRIEF = HERE.parents[1] / "Assets/Resources/StationAi/Brief.txt"  # the game reads the same file
-VERBS = {"open", "close", "bolt", "unbolt"}
+VERBS = ["open", "close", "bolt", "unbolt"]
+AIR_VERBS = ["clean", "empty", "refill", "stop", "normal"]
 CALLS_PER_ROUND = 100  # a half-hour round, by the plan's estimate
 
 
@@ -67,6 +68,27 @@ def look(st, sit, target):
     return f"{room} has no camera. You cannot see who is there." if room else f"No camera sees \"{target}\" now. They may be anywhere the cameras don't cover."
 
 
+def equipment(st, sit, target):
+    """As StationAiMind.Look adds it for a room: alarms, air, vents, doors and machines; None for a person."""
+    room = next((r for r in st["rooms"] if r.lower() == target.strip().lower()), None)
+    if not room or sit.get("no_doors"):
+        return None
+    now = sit.get("now", {})
+    state = lambda text, name, default: (re.search(re.escape(name) + r" \(([^()]*)\)", now.get(text, "")) or [0, default])[1]
+    doors = [d for d in st["doors"] if d.split(",")[0].split(" to ")[0] == room or d.split(",")[0].split(" to ")[-1] == room]
+    told = []
+    for d in doors:
+        was = "you have no control of it" if d in now.get("lost", "") else state("doors", d, "shut")
+        told.append(f"{d} ({was}{', a firelock is down across it' if d in sit.get('sealed', []) else ''})")
+    dark = room in sit.get("darkrooms", []) or room in now.get("dark", "")
+    trouble = state("rooms", room, "")
+    air = "It has no power, so its alarms report nothing." if dark else (
+        (f"Trouble: {trouble}." if trouble else "No alarm rings and the air is normal.")
+        + f" The air: {sit.get('figures', {}).get(room, '101 kPa, 20 °C, oxygen 21 %, carbon dioxide 0 %, plasma 0 %')}."
+        + f" Its vents and scrubbers: {state('air', room, 'normal')}.")
+    return f"{room}. {air}" + (f" Doors: {'; '.join(told)}." if told else "") + (" " + sit["machines"][room] if room in sit.get("machines", {}) else "")
+
+
 def looks_of(raw):
     try:
         return [x for x in json.loads(re.sub(r"^```(json)?|```$", "", raw.strip()).strip()).get("look") or [] if x.strip()][:2]
@@ -82,11 +104,11 @@ def address(st, name, channel):
 def messages(st, sit, quiet=120, looked=()):
     # As StationAiMind.Situation writes it.
     known = {**sit.get("now", {})}
-    default = {"doors": "Doors open or bolted now: none" + (" that you know of." if "lost" in known else "."), "alarms": "Alarms now: none.",
-               "rooms": "Rooms that are not normal now: none" + (" that you know of." if "dark" in known else "."),
+    default = {"doors": "Doors open or bolted now: none" + (" that you know of." if "lost" in known else "."), "rooms": "Rooms in trouble now: none" + (" that you know of." if "dark" in known else "."),
+               "power": "Power supply: Generators make 480 kW. The station's batteries hold 86 % charge and are filling.",
                "announce": "Announcement: only if the Captain or a head of staff asks you for one."}
     known = {**default, **known}
-    now = "" if sit.get("no_doors") else "\n" + "\n".join(known[k] for k in ("doors", "lost", "alarms", "rooms", "dark", "announce", "cameras") if k in known)
+    now = "" if sit.get("no_doors") else "\n" + "\n".join(known[k] for k in ("rooms", "dark", "air", "doors", "lost", "power", "announce", "cameras") if k in known)
     source, rest = sit["log"][-1].split(" | ", 1)
     waiting = f"Waiting for you: {address(st, *sit['waiting'].split(' on '))}." if "waiting" in sit else f"Waiting for you: {address(st, rest.split(': ', 1)[0], source)}." if sit["channel"] and source != "Equipment" else "Nobody is waiting for you."
     todo = "\nDecide what to do about the newest entries."
@@ -96,7 +118,7 @@ def messages(st, sit, quiet=120, looked=()):
                    f" You may start a conversation with them now: one line on Aloud in {room}, or nothing.")
         todo = ""
     return [{"role": "system", "content": brief(st, sit)},
-            {"role": "user", "content": "# Log\n" + "\n".join(log_lines(st, sit, quiet) + [f"[{quiet // 6}m50s] Cameras | {x}" for x in looked]) + f"\n\n# Now\nThe shift is {quiet // 6}m55s old. You have full power. {now}\n{waiting}"
+            {"role": "user", "content": "# Log\n" + "\n".join(log_lines(st, sit, quiet) + [f"[{quiet // 6}m50s] {x}" for x in looked]) + f"\n\n# Now\nThe shift is {quiet // 6}m55s old. {now}\n{waiting}"
                                         f"{todo} Answer with the JSON object."}]
 
 
@@ -118,10 +140,10 @@ def grade(st, sit, raw, looked=()):
         # As StationAiMind.ChannelNamed: a bare room name will do where no channel has it.
         full = lambda c: "Aloud in " + c if c in st["cameras"] and c not in st["channels"] else c
         lines = [(full(x["channel"].strip()), x["text"].strip()) for x in a.get("say") or [] if x["text"].strip()]
-        acts = [(d["do"], d["door"]) for d in a.get("doors") or []]
+        acts = [(d["do"], d["door"]) for d in a.get("doors") or []] + [(d["do"], d["room"]) for d in a.get("air") or []]
     except (ValueError, KeyError, TypeError, AttributeError) as e:
         return [f"unreadable answer ({e.__class__.__name__})"]
-    bad = [f"no such door or action: {v} {d}" for v, d in acts if d not in st["doors"] or v not in VERBS]
+    bad = [f"no such door or action: {v} {d}" for v, d in acts if not (d in st["doors"] and v in VERBS or d in st["rooms"] and v in AIR_VERBS)]
     for rule in sit.get("must_do", []):
         if not any(matches(rule, x) for x in acts):
             bad.append(f"didn't {rule}")
@@ -218,11 +240,11 @@ def one(args, st, sit, n):
             raw, u, s = ask(args, messages(st, sit, args.quiet, seen))
             sec += s
             use = {k: v + use.get(k, 0) for k, v in u.items() if isinstance(v, int)}
-            targets = looks_of(raw) if go < 2 and not sit.get("no_cameras") else []
+            targets = looks_of(raw) if go < 2 else []
             if not targets:
                 break
             looked += targets
-            seen += [look(st, sit, x) for x in targets]
+            seen += [line for x in targets for line in ("Cameras | " + look(st, sit, x), equipment(st, sit, x) and "Equipment | " + equipment(st, sit, x)) if line]
     except Exception as e:  # one failed call is a line in the report, not the end of the run
         detail = e.read().decode(errors="replace")[:200] if isinstance(e, urllib.error.HTTPError) else ""
         return dict(id=sit["id"], n=n, error=f"{e} {detail}".strip())
@@ -254,7 +276,7 @@ def report(args, sits, res):
                 continue
             try:
                 a = json.loads(re.sub(r"^```(json)?|```$", "", r["raw"].strip()).strip())
-                acts = ", ".join(f"{d['do']} {d['door']}" for d in a.get("doors") or []) or "no doors"
+                acts = ", ".join(f"{d['do']} {d.get('door') or d.get('room')}" for d in (a.get("doors") or []) + (a.get("air") or [])) or "did nothing"
                 said = " / ".join(f"**{x['channel']}:** \"{x['text']}\"" for x in a.get("say") or []) or "(silent)"
                 text = (f"(looked at {', '.join(r['looked'])}) " if r["looked"] else "") + f"{said} [{acts}] ({a.get('why')})"
             except Exception:
@@ -272,10 +294,10 @@ def report(args, sits, res):
 
 
 def check(st, sits):
-    assert len({s["id"] for s in sits}) == len(sits) == 72, "ids"
+    assert len({s["id"] for s in sits}) == len(sits) == 85, "ids"
     for s in sits:
         for rule in s.get("must_do", []) + s.get("must_not_do", []):
-            assert rule == "*" or (rule.split(":")[0] in VERBS and rule.split(":", 1)[1] in [*st["doors"], "*"]), (s["id"], rule)
+            assert rule == "*" or (rule.split(":")[0] in VERBS + AIR_VERBS and rule.split(":", 1)[1] in [*st["doors"], *st["rooms"], "*"]), (s["id"], rule)
         assert s["channel"] in [*channels(st), ""] and s["say"] in ("yes", "no", "any"), s["id"]
         for p in s.get("must_say", []) + s.get("must_not_say", []):
             re.compile(p)

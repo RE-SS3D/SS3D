@@ -14,6 +14,7 @@ using SS3D.Systems.Engineering;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Tile;
+using SS3D.Systems.Tile.Connections;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
 
@@ -58,6 +59,9 @@ namespace SS3D.Systems.Furniture.Security
 
         /// <summary>Where it looks from, over the floor in front of its wall.</summary>
         public Vector3 Lens => transform.position + (transform.forward * LensDepth);
+
+        /// <summary>Where a voice that speaks through it comes from.</summary>
+        public Vector3 Mouth => Lens + (Vector3.up * VisionOccluder.EyeHeight);
 
         protected override void OnAwake()
         {

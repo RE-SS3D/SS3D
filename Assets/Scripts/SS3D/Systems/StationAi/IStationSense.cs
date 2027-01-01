@@ -8,8 +8,11 @@ namespace SS3D.Systems.StationAi
     /// </summary>
     public interface IStationSense
     {
-        /// <summary>How things stand now, one sentence each. Read afresh for every question, so it stays short.</summary>
+        /// <summary>How things stand now, one sentence each. Read afresh for every question, so only what isn't normal, and briefly.</summary>
         IEnumerable<string> Standing { get; }
+
+        /// <summary>What this equipment shows of one room when the AI looks there; null for nothing. Details belong here, not in <see cref="Standing"/>.</summary>
+        string About(string room) => null;
 
         /// <summary>What changed since the last call. Called about once a second.</summary>
         IEnumerable<StationAiReport> Sense(double now);

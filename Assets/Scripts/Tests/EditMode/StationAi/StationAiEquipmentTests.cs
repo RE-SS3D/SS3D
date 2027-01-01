@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
+using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.StationAi;
 
 namespace EditorTests.StationAi
@@ -43,7 +44,7 @@ namespace EditorTests.StationAi
         {
             AssertRefused("open", "it is bolted", door => door.IsBolted = true);
             AssertRefused("open", "it is welded shut", door => door.IsWelded = true);
-            AssertRefused("open", "a firelock is down across it", door => door.IsSealed = true);
+            AssertRefused("open", "the firelock across it did not lift", door => door.IsSealed = door.IsStuck = true);
             AssertRefused("open", "it has no power", door => door.HasPower = false);
             AssertRefused("bolt", "its bolts do not answer", door => door.BoltsAnswer = false);
             AssertRefused("close", "something is in the doorway; it will close when that moves", door => door.IsOpen = door.IsBlocked = true);
@@ -81,7 +82,7 @@ namespace EditorTests.StationAi
             door.IsLinked = false;
             Assert.AreEqual("You no longer have control of Hallway to Bar. Its state is unknown.", doors.Sense(0).Single().Text);
             Assert.AreEqual(0, doors.Sense(1).Count());
-            CollectionAssert.AreEqual(new[] { "Doors open or bolted now: none that you know of.", "Doors whose state is unknown to you: Hallway to Bar (you have no control of it)." }, doors.Standing);
+            CollectionAssert.AreEqual(new[] { "Doors open or bolted now: none that you know of.", "Doors you have no control of, so their state is unknown: Hallway to Bar." }, doors.Standing);
             door.IsLinked = true;
             Assert.AreEqual("You have control of Hallway to Bar again.", doors.Sense(2).Single().Text);
         }
@@ -113,7 +114,7 @@ namespace EditorTests.StationAi
             CollectionAssert.AreEqual(new[]
             {
                 "Doors open or bolted now: none that you know of.",
-                "Doors whose state is unknown to you: A (you have no control of it); B (it has no power); C (you have no control of it).",
+                "Doors you have no control of, so their state is unknown: A; C.", "Doors without power, so their state is unknown: B.",
             }, doors.Standing);
         }
 
@@ -122,19 +123,23 @@ namespace EditorTests.StationAi
         {
             StationAiRoomReading[] rooms =
             {
-                new("Bar", true, new string[0], ""), new("Dock", true, new string[0], null),
-                new("Kitchen", true, new string[0], "high temperature: 101 kPa, 412 °C"), new("Science", false, new string[0], null),
+                new("Bar", true, new string[0], new string[0]), new("Dock", true, new string[0], null),
+                new("Kitchen", true, new string[0], new[] { "high temperature" }), new("Science", false, new string[0], null),
             };
-            StationAiAlarms alarms = new(() => rooms);
+            StationAiAlarms alarms = new(() => rooms, room => room == "Kitchen" ? "101 kPa, 412 °C" : null);
             Assert.IsEmpty(alarms.Sense(0));
             CollectionAssert.AreEqual(new[]
             {
-                "Alarms now: none.", "Rooms that are not normal now: Kitchen (high temperature: 101 kPa, 412 °C).",
-                "Rooms unknown to you: Dock (nothing there measures the air); Science (it has no power, so nothing there reports).",
+                "Rooms in trouble now: Kitchen (high temperature).", "Rooms without power, so nothing there reports: Science.",
+                "Rooms where nothing measures the air: Dock.",
             }, alarms.Standing);
+            Assert.AreEqual("Trouble: high temperature. The air: 101 kPa, 412 °C.", alarms.About("Kitchen"), "the figures wait for a look");
+            Assert.AreEqual("No alarm rings. Nothing there measures the air.", alarms.About("Dock"));
+            Assert.AreEqual("It has no power, so its alarms report nothing.", alarms.About("Science"));
+            Assert.IsNull(alarms.About("Attic"));
 
-            rooms[2] = new StationAiRoomReading("Kitchen", true, new string[0], "");
-            CollectionAssert.Contains(alarms.Standing, "Rooms that are not normal now: none that you know of.", "read as it is asked");
+            rooms[2] = new StationAiRoomReading("Kitchen", true, new string[0], new string[0]);
+            CollectionAssert.Contains(alarms.Standing, "Rooms in trouble now: none that you know of.", "read as it is asked");
             Assert.IsEmpty(alarms.Sense(100).ToList(), "and no news");
         }
 
@@ -148,7 +153,7 @@ namespace EditorTests.StationAi
             StationAiReport report = alarms.Sense(23).Single();
             Assert.AreEqual("ALARM. Kitchen: high temperature, plasma in the air.", report.Text);
             Assert.IsTrue(report.IsDanger);
-            CollectionAssert.Contains(alarms.Standing, "Alarms now: Kitchen: high temperature, plasma in the air.");
+            CollectionAssert.Contains(alarms.Standing, "Rooms in trouble now: Kitchen (high temperature, plasma in the air).");
 
             kitchen.Dangers = new string[0];
             Assert.IsEmpty(alarms.Sense(26));
@@ -186,7 +191,7 @@ namespace EditorTests.StationAi
         public void ThreeRoomsBurningOrAirlessAreTheWholeStationsDanger_OnceAndNotTheOnesThatAlwaysWere()
         {
             Dictionary<string, string[]> dangers = new() { ["Bar"] = new string[0], ["Dock"] = new string[0], ["Kitchen"] = new string[0], ["Vault"] = new[] { StationAiAlarms.LostAir } };
-            StationAiAlarms alarms = new(() => dangers.Select(room => new StationAiRoomReading(room.Key, true, room.Value, "")).ToList());
+            StationAiAlarms alarms = new(() => dangers.Select(room => new StationAiRoomReading(room.Key, true, room.Value, new string[0])).ToList());
             StationAiAnnouncements announcements = new(alarms, () => null, _ => false);
             List<StationAiReport> Sense(double now)
             {
@@ -199,7 +204,7 @@ namespace EditorTests.StationAi
             Assert.IsEmpty(Sense(20), "the vault never had air");
             Assert.IsNotNull(announcements.Take(new string[0], 20));
             dangers["Kitchen"] = new[] { StationAiAlarms.FireAlarm };
-            StringAssert.Contains("Fire or lost air in 3 rooms at once: Bar, Dock, Kitchen.", Sense(21).Single().Text);
+            StringAssert.Contains("Fire or lost air in 3 rooms at once: Bar; Dock; Kitchen.", Sense(21).Single().Text);
             Assert.IsEmpty(Sense(22));
             Assert.IsNull(announcements.Take(new string[0], 23));
             Assert.IsNotNull(announcements.Take(new string[0], 24), "said once");
@@ -215,7 +220,7 @@ namespace EditorTests.StationAi
             kitchen.Dangers = new string[0];
             alarms.Sense(20).ToList();
             Assert.AreEqual("ALARM. Kitchen has lost power. Nothing in it reports to you.", alarms.Sense(23).Single().Text);
-            CollectionAssert.AreEqual(new[] { "Alarms now: none.", "Rooms that are not normal now: none that you know of.", "Rooms unknown to you: Kitchen (it has no power, so nothing there reports)." }, alarms.Standing);
+            CollectionAssert.AreEqual(new[] { "Rooms in trouble now: none that you know of.", "Rooms without power, so nothing there reports: Kitchen." }, alarms.Standing);
         }
 
         /// <summary>An operative's spawn marks an enemy base, and the AI must never be told of one.</summary>
@@ -282,6 +287,86 @@ namespace EditorTests.StationAi
             Assert.IsEmpty(cameras.Standing);
         }
 
+        [Test]
+        public void OpeningADoorLiftsTheFirelockAcrossIt()
+        {
+            FakeDoor door = new() { IsSealed = true };
+            StationAiDeed deed = Doors(door).Do("Hallway to Bar", "open");
+            Assert.IsTrue(deed.IsDone);
+            Assert.IsTrue(door.IsOpen);
+            StringAssert.StartsWith("You opened Hallway to Bar. You lifted the firelock across it", deed.Text);
+        }
+
+        [Test]
+        public void ALookAtARoomNamesItsDoors()
+        {
+            StationAiDoors doors = new(new[]
+            {
+                new StationAiKnownDoor("Bar to Hallway", "everyone", false, new FakeDoor { IsSealed = true }, "Bar", "Hallway"),
+                new StationAiKnownDoor("Hallway to Medbay", "everyone", false, new FakeDoor { HasPower = false }, "Hallway", "Medbay"),
+            });
+            Assert.AreEqual("Doors: Bar to Hallway (shut, a firelock is down across it).", doors.About("Bar"));
+            StringAssert.Contains("Hallway to Medbay (no power)", doors.About("Hallway"));
+            Assert.IsNull(doors.About("Attic"));
+        }
+
+        [Test]
+        public void ABlackoutIsCutShort_WithTheBurningRoomFirst()
+        {
+            List<StationAiRoomReading> rooms = Enumerable.Range(10, 30).Select(i => new StationAiRoomReading("Room " + i, false, new string[0], null)).ToList();
+            rooms.AddRange(Enumerable.Range(10, 15).Select(i => new StationAiRoomReading("Hall " + i, true, new string[0], new[] { "low temperature" })));
+            rooms.Add(new StationAiRoomReading("Workshop", true, new[] { StationAiAlarms.FireAlarm }, new string[0]));
+            string[] standing = new StationAiAlarms(() => rooms).Standing.ToArray();
+            StringAssert.StartsWith("Rooms in trouble now: Workshop (fire alarm ringing); Hall 10 (low temperature);", standing[0]);
+            StringAssert.EndsWith("; and 7 more.", standing[0]);
+            StringAssert.EndsWith("Room 18; and 21 more.", standing[1]);
+        }
+
+        [Test]
+        public void ARoomsAirIsWorkedByPlainOrders_AndPutBackWhenItLeaves()
+        {
+            FakeAir kitchen = new(), chamber = new() { Mode = AirAlarmPresetMode.Off };
+            StationAiAir air = new(new[] { new StationAiKnownAir("Kitchen", false, kitchen), new StationAiKnownAir("Chamber", false, chamber), new StationAiKnownAir("Armory", true, new FakeAir()) });
+            Assert.IsEmpty(air.Standing, "a chamber that was off as the round began is as it should be");
+            Assert.AreEqual("Its vents and scrubbers: normal.", air.About("Chamber"));
+
+            Assert.IsTrue(air.Do("kitchen", "Clean").IsDone);
+            Assert.AreEqual(AirAlarmPresetMode.Contaminated, kitchen.Mode);
+            CollectionAssert.AreEqual(new[] { "Rooms whose air handling was changed: Kitchen (cleaning out bad gas, by you)." }, air.Standing);
+            Assert.IsTrue(air.Do("Chamber", "refill").IsDone);
+            kitchen.Mode = AirAlarmPresetMode.Panic;
+            StringAssert.Contains("Kitchen (taking all the air out, not by you)", air.Standing.Single());
+
+            Assert.AreEqual("The air you had changed was set back to normal: Chamber.", air.LetGo());
+            Assert.AreEqual(AirAlarmPresetMode.Off, chamber.Mode);
+            Assert.AreEqual(AirAlarmPresetMode.Panic, kitchen.Mode, "somebody else's order stands");
+            Assert.IsNull(air.LetGo());
+
+            Assert.IsFalse(air.Do("Armory", "empty").IsDone, "off limits");
+            Assert.IsFalse(air.Do("Attic", "clean").IsDone);
+            Assert.IsFalse(air.Do("Kitchen", "open").IsDone);
+            kitchen.HasPower = false;
+            Assert.IsFalse(air.Do("Kitchen", "normal").IsDone);
+        }
+
+        [Test]
+        public void ARefillEndsWhenTheRoomIsFull_ButNotSomebodyElses()
+        {
+            FakeAir bar = new() { PressureKpa = 20f }, dock = new() { PressureKpa = 120f };
+            StationAiAir air = new(new[] { new StationAiKnownAir("Bar", false, bar), new StationAiKnownAir("Dock", false, dock) });
+            air.Do("Bar", "refill");
+            dock.Mode = AirAlarmPresetMode.Refill;
+            Assert.IsEmpty(air.Sense(1));
+            Assert.AreEqual(AirAlarmPresetMode.Refill, bar.Mode);
+            bar.PressureKpa = 96f;
+            StationAiReport report = air.Sense(2).Single();
+            Assert.AreEqual("Bar is full of air again, so its vents went back to normal.", report.Text);
+            Assert.IsFalse(report.IsDanger);
+            Assert.AreEqual(AirAlarmPresetMode.Filtering, bar.Mode);
+            Assert.AreEqual(AirAlarmPresetMode.Refill, dock.Mode);
+            Assert.IsEmpty(air.Sense(3));
+        }
+
         private static void AssertRefused(string deed, string why, System.Action<FakeDoor> breakIt)
         {
             FakeDoor door = new();
@@ -308,7 +393,7 @@ namespace EditorTests.StationAi
 
             public IEnumerable<StationAiRoomReading> Read()
             {
-                yield return new StationAiRoomReading("Kitchen", HasPower, Dangers, "");
+                yield return new StationAiRoomReading("Kitchen", HasPower, Dangers, new string[0]);
             }
         }
     }

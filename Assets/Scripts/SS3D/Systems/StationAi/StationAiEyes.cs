@@ -5,6 +5,7 @@ using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Examine;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Furniture.Security;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
@@ -23,6 +24,9 @@ namespace SS3D.Systems.StationAi
     /// </summary>
     public sealed class StationAiEyes : IStationAiEyes
     {
+        /// <summary>The brief explains what it means for the AI.</summary>
+        internal const string NearHoloPad = "near a holopad";
+
         private readonly StationAiSurvey _survey;
 
         public StationAiEyes(StationAiSurvey survey)
@@ -51,7 +55,8 @@ namespace SS3D.Systems.StationAi
                     Vector3 feet = body.FeetPosition;
                     if (_survey.RoomAt(body.transform) is not { } room || !working.Any(camera => CanSee(camera, feet))) continue;
                     if (!body.TryGetComponent(out HumanInventory inventory)) continue;
-                    yield return new StationAiSighting(body.Ckey, NameOf(inventory, body.Ckey), room, _survey.DoorBy(feet, room), LooksOf(inventory),
+                    yield return new StationAiSighting(body.Ckey, NameOf(inventory, body.Ckey), room, _survey.DoorBy(feet, room),
+                        HoloPadBy(feet, room) == null ? LooksOf(inventory) : string.Join(", ", new[] { NearHoloPad, LooksOf(inventory) }.Where(look => look.Length > 0)),
                         health.Snapshot.IsConscious && health.Snapshot.State != HealthState.Dead && body.Owner.IsActive);
                 }
             }
@@ -68,21 +73,40 @@ namespace SS3D.Systems.StationAi
         }
 
         /// <summary>
-        /// Where it speaks from: the camera nearest each of <paramref name="accounts"/>, or for a warning, with none, every
+        /// Where it speaks from: the holopad by each of <paramref name="accounts"/> or else the camera nearest them, or for a warning, with none, every
         /// working camera in <paramref name="room"/>. Someone no camera has in view any more is answered in the room.
         /// </summary>
-        public List<Vector3> Mouths(string room, IReadOnlyList<string> accounts)
+        public List<DeviceSpeechSource> Mouths(string room, IReadOnlyList<string> accounts)
         {
-            List<SecurityCamera> cameras = new();
+            List<DeviceSpeechSource> mouths = new();
             foreach (HumanHealthController health in SceneRegistry<HumanHealthController>.All)
             {
                 if (!health.TryGetComponent(out Entity body) || body.IsGhost || body.Ckey == null || !accounts.Contains(body.Ckey)) continue;
-                SecurityCamera near = WorkingCamera(body);
-                if (near != null && !cameras.Contains(near)) cameras.Add(near);
+                Vector3 feet = body.FeetPosition;
+                Vector3? point = HoloPadBy(feet, _survey.RoomAt(body.transform)) is { } pad ? pad.Mouth : WorkingCamera(body) is { } near ? near.Mouth : null;
+                if (point is { } mouth && !mouths.Exists(known => known.Point == mouth)) mouths.Add(new DeviceSpeechSource(mouth, feet));
             }
 
-            if (cameras.Count == 0) cameras.AddRange(KnownCameras().Where(known => known.Room == room && known.Camera.IsWorking).Select(known => known.Camera));
-            return cameras.Select(camera => camera.Lens + (Vector3.up * VisionOccluder.EyeHeight)).ToList();
+            if (mouths.Count == 0)
+                mouths.AddRange(KnownCameras().Where(known => known.Room == room && known.Camera.IsWorking).Select(known => new DeviceSpeechSource(known.Camera.Mouth)));
+            return mouths;
+        }
+
+        /// <summary>The nearest working holopad in the room of someone at <paramref name="feet"/>; null for none near enough.</summary>
+        private HoloPad HoloPadBy(Vector3 feet, string room)
+        {
+            HoloPad nearest = null;
+            float best = HoloPad.Reach * HoloPad.Reach;
+            if (room == null) return null;
+            foreach (HoloPad pad in SceneRegistry<HoloPad>.All)
+            {
+                float distance = (pad.transform.position - feet).sqrMagnitude;
+                if (distance > best || !pad.IsWorking || _survey.RoomOf(pad.Placed) != room) continue;
+                best = distance;
+                nearest = pad;
+            }
+
+            return nearest;
         }
 
         private SecurityCamera WorkingCamera(Entity body)

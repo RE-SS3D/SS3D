@@ -4007,3 +4007,5 @@ structures-wall_mounts-stacking_console-desc = Controls a stacking machine. Lets
 structures-wall_mounts-launch_console-name = Mass Driver Controller
 
 structures-wall_mounts-launch_console-desc = Opens the blast doors, sets off the mass driver and shuts them again.
+furniture-machines-science-holopad-name = Holopad
+furniture-machines-science-holopad-desc = The station's AI shows itself here when it talks to someone nearby.

@@ -59,11 +59,47 @@ namespace EditorTests
         }
 
         [Test]
+        public void Shape_IsLoudAndNeverClips()
+        {
+            float[] line = StationVoiceShaper.Shape(Hum(2f, 110f).Select(sample => sample * 0.1f).ToArray(), Rate, "Hello.");
+
+            Assert.That(Level(line, 20000), Is.EqualTo(0.24f).Within(0.04f));
+            Assert.That(line.Max(Math.Abs), Is.LessThan(1f));
+        }
+
+        [TestCase(100f)]
+        [TestCase(9000f)]
+        public void Shape_ASmallSpeakerHasNoLowsOrHighs(float hertz)
+        {
+            // Mixed with a tone it does carry, which sets the loudness.
+            float[] Tone(float tone) => Enumerable.Range(0, Rate).Select(i => 0.1f * MathF.Sin(2f * MathF.PI * tone * i / Rate)).ToArray();
+            float[] line = StationVoiceShaper.Shape(Tone(1000f).Zip(Tone(hertz), (a, b) => a + b).ToArray(), Rate, "Hello.");
+
+            Assert.That(Strength(line, hertz), Is.LessThan(0.1f * Strength(line, 1000f)));
+        }
+
+        [Test]
         public void RecordedAnnouncer_IsReplaced_ButNotTheChime()
         {
             Assert.That(CommsAudioTrackIds.IsRecordedAnnouncer(CommsAudioTrackIds.ShuttleCalled), Is.True);
             Assert.That(CommsAudioTrackIds.IsRecordedAnnouncer(CommsAudioTrackIds.StationAnnounce), Is.False);
             Assert.That(CommsAudioTrackIds.IsRecordedAnnouncer(string.Empty), Is.False);
+        }
+
+        private static float Level(float[] samples, int from) =>
+            MathF.Sqrt(samples.Skip(from).Take(Rate).Average(sample => sample * sample));
+
+        /// <summary>How much of one tone is in the middle of a sound.</summary>
+        private static float Strength(float[] samples, float hertz)
+        {
+            double real = 0, imaginary = 0;
+            for (int i = 10000; i < 30000; i++)
+            {
+                real += samples[i] * Math.Cos(2 * Math.PI * hertz * i / Rate);
+                imaginary += samples[i] * Math.Sin(2 * Math.PI * hertz * i / Rate);
+            }
+
+            return (float)Math.Sqrt(real * real + imaginary * imaginary);
         }
 
         /// <summary>A buzz with overtones, as a throat makes.</summary>

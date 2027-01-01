@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.StationAi;
 
 namespace EditorTests.StationAi
@@ -17,6 +18,7 @@ namespace EditorTests.StationAi
         private FakeDoor _armory;
         private ScriptedSense _equipment;
         private FakeEyes _eyes;
+        private FakeAir _vents;
 
         private float? _supermatter;
         private double _clock;
@@ -36,12 +38,14 @@ namespace EditorTests.StationAi
                 new StationAiKnownDoor("Medbay to Storage", "Doctor", false, _storage),
                 new StationAiKnownDoor("Security to Armory", "Security", true, _armory),
             });
+            _vents = new FakeAir();
+            StationAiAir air = new(new[] { new StationAiKnownAir("Storage", false, _vents) });
             _eyes = new FakeEyes();
             StationAiCameras cameras = new(_eyes, new[] { "Medbay", "Storage" });
             StationAiBrief brief = new("{name}\n{laws}\n{channels}\n{doors}\n{manifest}\n", new[] { "Medbay", "Storage" }, doors.All, cameras.Rooms);
             _mind = new StationAiMind(_model, _body, brief, new StationAiWords(new[] { "badword" }), StationAiPrices.Default,
                 StationAiCharacter.Vesper, new[] { "General", "Command", "Medical" }, "some-model", 0.5,
-                new IStationSense[] { doors, _equipment, cameras }, doors, cameras,
+                new IStationSense[] { doors, air, _equipment, cameras }, doors, air, cameras,
                 new StationAiAnnouncements(new StationAiAlarms(() => new StationAiRoomReading[0]), () => _supermatter, job => job == "Doctor"), new StationAiCompany(new FakeEyes()));
         }
 
@@ -193,6 +197,22 @@ namespace EditorTests.StationAi
             _mind.Hear("Medical", null, "Cargo console", "An order waits");
             StringAssert.Contains("Cargo console (a machine): ", _mind.Log.Last, "a machine isn't looked for");
             StringAssert.DoesNotContain("acc", _mind.Log.Write().ToLowerInvariant(), "an account's name stays here");
+        }
+
+        [Test]
+        public void ItWorksTheAirOfARoom_AndALookShowsIt()
+        {
+            _mind.Hear("Medical", "acc", "Ana Reyes", "AI, clear the air in storage.");
+            _mind.Tick(1.5);
+            _model.Reply(StationAiReply.Answered("{\"say\": [], \"look\": [\"storage\"]}", default));
+            StringAssert.Contains("Equipment | Storage. Its vents and scrubbers: normal.", _model.Last.Situation);
+            _model.Reply(StationAiReply.Answered("{\"say\": [{\"channel\": \"Medical\", \"text\": \"Clearing it.\"}], "
+                + "\"air\": [{\"room\": \"Storage\", \"do\": \"clean\"}]}", default));
+            Assert.AreEqual(AirAlarmPresetMode.Contaminated, _vents.Mode);
+            StringAssert.Contains("You set the air in Storage to clean.", _mind.Log.Write());
+            Assert.AreEqual(1, _body.Said.Count);
+            _mind.Dispose();
+            Assert.AreEqual(AirAlarmPresetMode.Filtering, _vents.Mode, "it leaves nothing changed behind");
         }
 
         [Test]

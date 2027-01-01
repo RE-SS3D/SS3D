@@ -7,7 +7,7 @@ namespace SS3D.Systems.StationAi
     /// <summary>What one room's alarms show now.</summary>
     public readonly struct StationAiRoomReading
     {
-        public StationAiRoomReading(string room, bool hasPower, IReadOnlyCollection<string> dangers, string air)
+        public StationAiRoomReading(string room, bool hasPower, IReadOnlyCollection<string> dangers, IReadOnlyCollection<string> air)
         {
             Air = air;
             Room = room;
@@ -23,8 +23,8 @@ namespace SS3D.Systems.StationAi
         /// <summary>"fire alarm ringing", "low pressure"; empty when all is well.</summary>
         public IReadOnlyCollection<string> Dangers { get; }
 
-        /// <summary>"low pressure: 31 kPa, 12 °C"; empty for normal air, null when nothing there measures it.</summary>
-        public string Air { get; }
+        /// <summary>What is wrong with the air, whether or not an alarm warns of it; empty for normal air, null when nothing there measures it.</summary>
+        public IReadOnlyCollection<string> Air { get; }
     }
 
     /// <summary>
@@ -44,11 +44,14 @@ namespace SS3D.Systems.StationAi
         public const double StartSeconds = 10;
 
         private readonly Func<IEnumerable<StationAiRoomReading>> _read;
+        private readonly Func<string, string> _measure;
         private readonly SortedDictionary<string, Room> _rooms = new(StringComparer.Ordinal);
         private double _started = -1;
 
-        public StationAiAlarms(Func<IEnumerable<StationAiRoomReading>> read)
+        /// <param name="measure">A room's air in figures, as its air alarm shows it; null for none.</param>
+        public StationAiAlarms(Func<IEnumerable<StationAiRoomReading>> read, Func<string, string> measure = null)
         {
+            _measure = measure;
             _read = read;
         }
 
@@ -60,25 +63,50 @@ namespace SS3D.Systems.StationAi
         {
             get
             {
-                string alarms = string.Join("; ", _rooms.Where(room => room.Value.Told.Length > 0 && room.Value.HadPower)
-                    .Select(room => $"{room.Key}: {room.Value.Told}"));
-                yield return alarms.Length == 0 ? "Alarms now: none." : $"Alarms now: {alarms}.";
-
-                List<string> known = new();
-                List<string> unknown = new();
+                List<(string Name, string Trouble)> known = new();
+                List<string> dark = new();
+                List<string> unmeasured = new();
                 foreach (StationAiRoomReading room in _read())
                 {
-                    if (!room.HasPower) unknown.Add($"{room.Room} (it has no power, so nothing there reports)");
-                    else if (room.Air == null) unknown.Add($"{room.Room} (nothing there measures the air)");
-                    else if (room.Air.Length > 0) known.Add($"{room.Room} ({room.Air})");
+                    if (!room.HasPower)
+                    {
+                        dark.Add(room.Room);
+                        continue;
+                    }
+
+                    if (room.Air == null) unmeasured.Add(room.Room);
+                    string trouble = TroubleIn(room);
+                    if (trouble.Length > 0) known.Add((room.Room, $"{room.Room} ({trouble})"));
                 }
 
+                // The worst first, as a long list is cut short.
+                List<string> rooms = known.OrderByDescending(room => room.Trouble.Contains(FireAlarm)).ThenByDescending(room => room.Trouble.Contains(LostAir))
+                    .ThenBy(room => room.Name, StringComparer.Ordinal).Select(room => room.Trouble).ToList();
                 // As with the doors: whatever isn't named here is taken to be normal.
-                yield return known.Count > 0 ? $"Rooms that are not normal now: {string.Join("; ", known)}."
-                    : unknown.Count > 0 ? "Rooms that are not normal now: none that you know of." : "Rooms that are not normal now: none.";
-                if (unknown.Count > 0) yield return $"Rooms unknown to you: {string.Join("; ", unknown)}.";
+                yield return rooms.Count > 0 ? $"Rooms in trouble now: {StationAiText.Some(rooms)}."
+                    : dark.Count + unmeasured.Count > 0 ? "Rooms in trouble now: none that you know of." : "Rooms in trouble now: none.";
+                if (dark.Count > 0) yield return $"Rooms without power, so nothing there reports: {StationAiText.Some(dark)}.";
+                if (unmeasured.Count > 0) yield return $"Rooms where nothing measures the air: {StationAiText.Some(unmeasured)}.";
             }
         }
+
+        public string About(string name)
+        {
+            foreach (StationAiRoomReading room in _read())
+            {
+                if (room.Room != name) continue;
+                if (!room.HasPower) return "It has no power, so its alarms report nothing.";
+                string trouble = TroubleIn(room);
+                string figures = _measure?.Invoke(name);
+                return (trouble.Length > 0 ? $"Trouble: {trouble}." : room.Air == null ? "No alarm rings." : "No alarm rings and the air is normal.")
+                    + (figures == null ? " Nothing there measures the air." : $" The air: {figures}.");
+            }
+
+            return null;
+        }
+
+        private static string TroubleIn(StationAiRoomReading room) =>
+            string.Join(", ", room.Dangers.Concat(room.Air ?? Array.Empty<string>()).Distinct().OrderBy(danger => danger, StringComparer.Ordinal));
 
         public IEnumerable<StationAiReport> Sense(double now)
         {
