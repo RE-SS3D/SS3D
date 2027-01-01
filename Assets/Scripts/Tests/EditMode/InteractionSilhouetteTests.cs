@@ -1,3 +1,4 @@
+using System.Reflection;
 using NUnit.Framework;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Interactions;
@@ -58,6 +59,23 @@ namespace SS3D.Tests.EditMode
             _view.SetState(InteractionOutlineView.OutlineState.AimReady);
             Assert.That(InteractionSilhouettes.IsShown(_body), Is.True);
         }
+
+        [Test]
+        public void DisabledWhileHovered_LosesItsRim_AndCanBeHoveredAgain()
+        {
+            _view.SetState(InteractionOutlineView.OutlineState.Available);
+            Call("OnDisabled");
+            Assert.That(InteractionSilhouettes.IsShown(_body), Is.False);
+
+            Call("OnEnabled");
+            Assert.That(InteractionSilhouettes.IsShown(_body), Is.False, "nothing hovers it yet");
+
+            _view.SetState(InteractionOutlineView.OutlineState.Available);
+            Assert.That(InteractionSilhouettes.IsShown(_body), Is.True);
+        }
+
+        private void Call(string method) =>
+            typeof(InteractionOutlineView).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(_view, null);
 
         private Renderer AddPart()
         {

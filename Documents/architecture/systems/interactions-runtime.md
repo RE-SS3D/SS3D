@@ -111,7 +111,7 @@ The hands (open, closed, and the pointing hand of a point's confirmation) and th
 - `Assets/Scripts/SS3D/Systems/Interactions/ArmedInteractionSubSystem.cs` — armed-mode interaction overlay
 - `Assets/Scripts/SS3D/Systems/Interactions/InteractionOutlineView.cs` — hover and pending interaction outlines (exclude from pick via [selection](selection.md) rendering layers; clear on pickup)
 - `Assets/Scripts/SS3D/Systems/Interactions/ArmedTargetEvaluation.cs` — armed target filtering
-- `Assets/Art/Graphics/InteractionOutline.shader` — draws the visible silhouette of all highlighted parts into a mask, then adds a narrow coloured rim and soft falloff outside it. Flat tiles use the same path.
+- `Assets/Art/Graphics/InteractionOutline.shader` — draws the visible silhouette of all highlighted parts into a mask, then adds a narrow coloured rim and soft falloff outside it. Where two tints meet inside the mask, a hard line in the greener one divides them, so a hovered item keeps its rim in front of the object open in the admin inspector. Flat tiles use the same path.
 
 ## Extension points
 

@@ -76,7 +76,7 @@ Shader "Custom/InteractionOutline"
             half4 Rim(Varyings input) : SV_Target
             {
                 float2 uv = input.texcoord;
-                clip(0.5h - SampleMask(uv).a);
+                half4 centre = SampleMask(uv);
                 float2 pixel = rcp(_ScaledScreenParams.xy);
                 half4 edge = 0;
                 half4 halo = 0;
@@ -84,6 +84,19 @@ Shader "Custom/InteractionOutline"
                     float2(1,0), float2(-1,0), float2(0,1), float2(0,-1),
                     float2(0.707,0.707), float2(-0.707,0.707), float2(0.707,-0.707), float2(-0.707,-0.707)
                 };
+                if (centre.a >= 0.5h)
+                {
+                    half4 over = centre;
+                    [unroll]
+                    for (int j = 0; j < 8; j++)
+                    {
+                        half4 near = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv + pixel * directions[j] * 1.5, 0);
+                        if (near.a >= 0.5h && near.g > over.g + 0.02h)
+                            over = near;
+                    }
+                    clip(over.g - centre.g - 0.02h);
+                    return over;
+                }
                 [unroll]
                 for (int i = 0; i < 8; i++)
                 {

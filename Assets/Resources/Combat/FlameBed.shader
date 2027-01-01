@@ -90,11 +90,27 @@ Shader "SS3D/Combat/FlameBed"
                 return heat;
             }
 
-            float FloorGlow(float3 surface, float t)
+            float2 Foot(float3 p)
             {
-                float2 bed = SAMPLE_TEXTURE2D_LOD(_Bed, sampler_Bed, surface.xz / _Lean.w, 0).rg;
+                if (any(p.xz < _Box.xy) || any(p.xz > _Box.zw)) return float2(0, _Lean.z);
+                float2 bed = SAMPLE_TEXTURE2D_LOD(_Bed, sampler_Bed, p.xz / _Lean.w, 0).rg;
+                return float2(bed.r, _Lean.z + (bed.r < 0.12 ? 0 : bed.g / bed.r * BED_RISE));
+            }
+
+            float FloorGlow(float3 eye, float3 ray, float scene, float t)
+            {
+                float height = _Lean.z + _Top - BED_HEIGHT;
+                float3 surface = eye + ray * scene;
+                float2 bed = 0;
+                [unroll]
+                for (int i = 0; i < 3; i++)
+                {
+                    float reach = ray.y < -0.001 && eye.y > height ? (height - eye.y) / ray.y : scene;
+                    surface = eye + ray * min(reach, scene);
+                    bed = Foot(surface);
+                    height = bed.y;
+                }
                 if (bed.r < 0.12) return 0;
-                float height = _Lean.z + bed.g / bed.r * BED_RISE;
                 float contact = 1.0 - smoothstep(0.015, 0.06, abs(surface.y - height));
                 if (contact <= 0) return 0;
                 float ember = Streaks(surface, 0, t);
@@ -123,10 +139,7 @@ Shader "SS3D/Combat/FlameBed"
                 [loop]
                 for (int i = 0; i < steps; i++, at += stride)
                     heat += Fire(eye + ray * at, _Time.y) * saturate((scene - at) * 10.0);
-                float3 surface = eye + ray * scene;
-                float glow = surface.y >= _Lean.z - 0.06 && surface.y <= _Lean.z + _Top - BED_HEIGHT + 0.06
-                    ? FloorGlow(surface, _Time.y) : 0;
-                return heat * stride * HEAT_PER_METRE + glow;
+                return heat * stride * HEAT_PER_METRE + FloorGlow(eye, ray, scene, _Time.y);
             }
             ENDHLSL
         }
