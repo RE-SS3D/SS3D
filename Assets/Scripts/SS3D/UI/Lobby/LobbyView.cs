@@ -59,6 +59,7 @@ namespace SS3D.UI.Lobby
         private LobbyServerSettingsView _serverSettings;
         private LobbyLastRoundView _lastRound;
         private LobbyMapStopPrompt _mapStop;
+        private LobbyAiNotice _aiNotice;
         private LobbyJoinPicker _join;
         private VisualElement _settingsHost;
 
@@ -82,7 +83,6 @@ namespace SS3D.UI.Lobby
         private VisualElement _roundNote;
         private Label _roundNoteText;
         private Label _mapLoad;
-        private Label _chatService;
         private Label _characterName;
         private VisualElement _highSwatch;
         private Label _highPrefix;
@@ -190,6 +190,9 @@ namespace SS3D.UI.Lobby
         /// <summary>The Join picker (lobby effort Phase 6); the host feeds it with <see cref="SetJoinData"/>.</summary>
         public LobbyJoinPicker JoinPicker => _join;
 
+        /// <summary>The question about the station AI, which the player answers before they play; the host owns its events.</summary>
+        public LobbyAiNotice AiNotice => _aiNotice;
+
         /// <summary>Hosts the character switcher; "Switch character" and the Join picker's "Change" toggle it.</summary>
         public void MountSwitcher(CharacterSwitcher switcher)
         {
@@ -243,6 +246,8 @@ namespace SS3D.UI.Lobby
             _mapStop = new LobbyMapStopPrompt(_textEntry);
             _mapStop.Resolved += (token, choice, name) => MapStopResolved?.Invoke(token, choice, name);
             _root.Add(_mapStop.Root);
+            _aiNotice = new LobbyAiNotice();
+            _root.Add(_aiNotice.Root);
             _join = new LobbyJoinPicker(_root.Q("lobby-join"), _catalog);
             _join.JoinRequested += job => JoinRequested?.Invoke(job);
             _join.ChangeRequested += anchor => _switcher?.Toggle(anchor, false);
@@ -280,6 +285,7 @@ namespace SS3D.UI.Lobby
             MapStopResolved = null;
             Hidden = null;
             _mapStop?.Reset();
+            _aiNotice?.Reset();
             _settingsHost?.RemoveFromHierarchy();
             _textEntry.Exit();
             UiMotion.StopPulse(_stageFloor, _floorBreath);
@@ -322,7 +328,7 @@ namespace SS3D.UI.Lobby
 
         private void FocusEntry()
         {
-            if (_root == null || _mapStop.IsOpen || _join.IsOpen) return;
+            if (_root == null || _mapStop.IsOpen || _aiNotice.IsOpen || _join.IsOpen) return;
             if (_ready.enabledSelf) _ready.Focus();
             else if (_observe.enabledSelf) _observe.Focus();
         }
@@ -340,7 +346,6 @@ namespace SS3D.UI.Lobby
             _roundNote = _root.Q("lobby-round-note");
             _roundNoteText = _root.Q<Label>("lobby-round-note-text");
             _mapLoad = _root.Q<Label>("lobby-map-load-status");
-            _chatService = _root.Q<Label>("lobby-chat-service");
 
             _stage = _root.Q("lobby-character-stage");
             _stagePlate = _root.Q("lobby-stage-plate");
@@ -501,7 +506,7 @@ namespace SS3D.UI.Lobby
 
         private void OnKeyDown(KeyDownEvent e)
         {
-            if (e.keyCode != KeyCode.Tab || !e.ctrlKey || _mapStop.IsOpen || _join.IsOpen) return;
+            if (e.keyCode != KeyCode.Tab || !e.ctrlKey || _mapStop.IsOpen || _aiNotice.IsOpen || _join.IsOpen) return;
             int index = Array.IndexOf(TabOrder, _activeTab);
             for (int step = 1; step <= TabOrder.Length; step++)
             {
@@ -701,19 +706,8 @@ namespace SS3D.UI.Lobby
             _serverInfo?.SetServer(motd, mode, build, started);
         }
 
-        /// <summary>
-        /// Tells players, before they join, that a language model plays the station AI and where their radio chat goes.
-        /// Empty when none does.
-        /// </summary>
-        public void SetChatService(string service)
-        {
-            if (_root == null) return;
-            bool isUsed = !string.IsNullOrEmpty(service);
-            _chatService.style.display = isUsed ? DisplayStyle.Flex : DisplayStyle.None;
-            if (isUsed)
-                _chatService.text = "A language model plays the station AI. Say “AI” on the radio to talk to it. "
-                    + $"Radio chat and character names are sent to {service}.";
-        }
+        /// <summary>The service whose language model plays the station AI, for Server Info; empty when none does.</summary>
+        public void SetChatService(string service) => _serverInfo?.SetStationAi(service);
 
         public void SetRoundId(int roundId) => _serverInfo?.SetRound(roundId);
 

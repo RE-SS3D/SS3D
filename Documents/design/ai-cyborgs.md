@@ -192,7 +192,9 @@ The AI is there from the start of every round, however many are playing, on a se
 
 ### What players are told
 
-- **Before joining,** a player is told that the station AI is a language model and that in-character chat it can hear is sent to an outside service, and which one.
+- **Before they play,** a pop-up in the lobby tells a player that the station AI is a language model and which outside service gets the in-character chat it hears. What is **never** sent stands out most: account name, OOC, admin help, talk that isn't meant for the AI. It is only about the language model; the voice has nothing to do with it. They agree or leave the server (owner, 2027-01-01).
+- **They are asked once,** not once per server. A server that sends chat to a service they haven't agreed to asks again (*proposed*), because what they agreed to is where their words go. Server Info always shows whether a server has an AI, and whose.
+- **The voice is opt-out** (owner, 2027-01-01). It is on, and downloads once by itself after they agree. The settings turn it off, and hold the voice's rules; then they read what the AI says.
 - **Only in-character things are sent:** character names, jobs, and what is said where the AI can hear it. Account names, OOC, LOOC, dead chat and admin help never are.
 
 ### Keeping it decent
@@ -304,7 +306,7 @@ The AI is there from the start of every round, however many are playing, on a se
 | Who is crew | The crew manifest; hidden antagonists stay on it (`antagonist-content.md`) |
 | AI control wire | `hacking-interface.md` §8 |
 | Turning it on, and its spending limit | Server settings, beside `round-config.md` §2 |
-| The notice before joining | `lobby.md` §8 |
+| The notice before playing | `lobby.md` §8 |
 | Admin control and insight | `admin-tools.md` §5 |
 | Cameras | Camera network (`area.md` §5); walls block sight, `fov.md` |
 | Later: law module, upload console | Diegetic device screens (`hacking-interface.md` §2); AI Upload access (`id-access.md` §4) |

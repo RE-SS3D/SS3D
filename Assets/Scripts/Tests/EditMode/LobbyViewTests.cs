@@ -82,6 +82,24 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void TheAiNotice_StaysUntilAnswered()
+        {
+            LobbyAiNotice notice = _view.AiNotice;
+            Assert.IsFalse(notice.IsOpen, "A server without an AI asks nothing");
+            notice.Set("DeepSeek");
+            StringAssert.Contains("DEEPSEEK", _view.Root.Q("ai-notice-sent").Q<Label>().text);
+
+            string accepted = null;
+            notice.Accepted += service => accepted = service;
+            notice.Accept();
+            Assert.AreEqual("DeepSeek", accepted);
+            Assert.IsFalse(notice.IsOpen);
+
+            _view.SetChatService("DeepSeek");
+            Assert.AreEqual("Language model (DeepSeek)", _view.Root.Q<Label>("server-info-station-ai").text);
+        }
+
+        [Test]
         public void HeldCountdown_IsStruckThrough()
         {
             _view.SetSession(PreRound(), false);

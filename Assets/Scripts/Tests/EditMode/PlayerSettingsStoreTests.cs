@@ -45,6 +45,21 @@ namespace EditorTests
         }
 
         [Test]
+        public void AnAcceptedAiServiceIsRemembered_AndAnotherOneIsNot()
+        {
+            PlayerSettings settings = new();
+            Assert.That(settings.Voice.StationVoice, Is.True, "the voice is there unless someone turns it off");
+            settings.AddAiService("DeepSeek");
+            settings.AddAiService("deepseek");
+            new PlayerSettingsStore(SettingsPath).Save(settings);
+
+            PlayerSettings loaded = new PlayerSettingsStore(SettingsPath).Load();
+            Assert.That(loaded.AiServices, Is.EqualTo(new[] { "DeepSeek" }));
+            Assert.That(loaded.KnowsAiService("DeepSeek"), Is.True);
+            Assert.That(loaded.KnowsAiService("Elsewhere"), Is.False);
+        }
+
+        [Test]
         public void SavedVoiceSettingsSurviveARestart()
         {
             PlayerSettings settings = new();

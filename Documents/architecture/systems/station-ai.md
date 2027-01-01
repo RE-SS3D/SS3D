@@ -49,9 +49,9 @@ key=…
 # optional: address=https://…  service=Name shown to players  price-cached=0.006  price-input=0.30  price-output=1.20
 ```
 
-`SS3D_STATION_AI_KEY`, `_ADDRESS` and `_SERVICE` win over the file. It is read again whenever the round returns to the lobby and when the setting is switched on, so a key added while it is on needs the setting off and on again. The lobby's sidebar tells players that a model plays the AI and which service gets their chat (`ServerSettingsService.ChatService`), so an AI only joins when a round starts.
+`SS3D_STATION_AI_KEY`, `_ADDRESS` and `_SERVICE` win over the file. It is read again whenever the round returns to the lobby and when the setting is switched on, so a key added while it is on needs the setting off and on again. `LobbyAiNotice` covers the lobby until a player agrees that a model plays the AI and which service gets their chat (`ServerSettingsService.ChatService`), so an AI only joins when a round starts. A round that starts meanwhile leaves it up, as the Escape menu. Each player's `PlayerSettings.AiServices` remembers the services they agreed to, so another server with the same one doesn't ask; `LobbyUiSubSystem.RefreshAiNotice` holds the rule. A player who starts straight into a round (Quickplay) sees it when they open the Escape menu.
 
-**Record:** `Logs/StationAi.txt` on the server holds the brief, everything heard and said, refusals, reasons, times and costs. **Console:** `stationai status | off | mute | unmute | laws | addlaw | removelaw | resetlaws`.
+**Record:** `Logs/StationAi.txt` on the server holds the brief, everything heard and said, refusals, lines left unanswered, reasons, times and costs, and each round's totals. **Every call to the model** is a line of JSON in `Logs/StationAiCalls/<time>-R<round>.jsonl` (`StationAiCallRecord`, newest 20 rounds): its cause, result, prompt sizes, tokens (cached, new, output, thinking), time, cost, and the whole question and answer, so it can be replayed against another model or brief. `StationAiMeter` adds them up. `python3 Testing/station-ai/usage.py <folder>` reports what caused the calls and what the money went to. **A new reason to call the model needs its own `StationAiCause`.** **Console:** `stationai status | usage | off | mute | unmute | laws | addlaw | removelaw | resetlaws`.
 
 ## Start here
 

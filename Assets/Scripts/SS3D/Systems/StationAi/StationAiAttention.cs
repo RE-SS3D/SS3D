@@ -10,7 +10,7 @@ namespace SS3D.Systems.StationAi
     /// </summary>
     public sealed class StationAiAttention
     {
-        /// <summary>Seconds after its reply in which the same person on the same channel still has its attention.</summary>
+        /// <summary>Seconds after its reply in which the same person on the same channel still has its attention. The lobby tells players this number (<c>LobbyAiNotice</c>).</summary>
         public const double ConversationSeconds = 20;
         /// <summary>Seconds it waits after the first line that wakes it, for others to join.</summary>
         public const double GatherSeconds = 1;

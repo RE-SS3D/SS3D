@@ -136,5 +136,9 @@ namespace EditorTests.StationAi
         public void AnnounceAsItself(string text) => AnnouncedAsItself.Add(text);
 
         public void Record(string line) => Records.Add(line);
+
+        public List<StationAiCallRecord> Calls { get; } = new();
+
+        public void Record(StationAiCallRecord call) => Calls.Add(call);
     }
 }

@@ -61,7 +61,9 @@ namespace SS3D.Systems.StationAi
 
         public static StationAiReply Answered(string text, StationAiUsage usage) => new(text, null, usage);
 
-        public static StationAiReply Fail(string error) => new(null, string.IsNullOrEmpty(error) ? "unknown error" : error, default);
+        /// <param name="usage">What it used all the same, if the service said.</param>
+        public static StationAiReply Fail(string error, StationAiUsage usage = default) =>
+            new(null, string.IsNullOrEmpty(error) ? "unknown error" : error, usage);
     }
 
     /// <summary>The tokens a reply reports, which the round's cost is counted from.</summary>
@@ -70,8 +72,9 @@ namespace SS3D.Systems.StationAi
         /// <summary>A token is about this many characters; used only when a reply doesn't report its tokens.</summary>
         private const int CharactersPerToken = 4;
 
-        public StationAiUsage(int cachedInput, int freshInput, int output)
+        public StationAiUsage(int cachedInput, int freshInput, int output, int thinking = 0)
         {
+            Thinking = Math.Max(0, thinking);
             CachedInput = Math.Max(0, cachedInput);
             FreshInput = Math.Max(0, freshInput);
             Output = Math.Max(0, output);
@@ -80,6 +83,9 @@ namespace SS3D.Systems.StationAi
         public int CachedInput { get; }
         public int FreshInput { get; }
         public int Output { get; }
+
+        /// <summary>The part of <see cref="Output"/> spent thinking; 0 when the service doesn't say.</summary>
+        public int Thinking { get; }
 
         public bool IsEmpty => CachedInput + FreshInput + Output == 0;
 

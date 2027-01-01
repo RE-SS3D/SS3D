@@ -49,13 +49,14 @@ namespace SS3D.UI.SettingsPanel
         {
             VisualElement station = _panel.Group("Station AI");
             _panel.Segmented(station, "stationVoice", "Speaks out loud", OffOn, () => Voice.StationVoice ? 1 : 0, 1,
-                i => _settings.SetStationVoice(i == 1), () => new RowState("A computer-generated voice, made on your own computer."));
-            SettingRow voiceRow = ModelRow(station, "stationVoiceModel", "Its voice", () => StationVoice is { } speaker ? speaker.ModelDownload : null,
+                i => SetStationVoice(i == 1), () => new RowState("A computer-generated voice, made on your own computer. Without it you read what it says."));
+            ModelRow(station, "stationVoiceModel", "Its voice", () => StationVoice is { } speaker ? speaker.ModelDownload : null,
                 () => Voice.StationVoice && StationVoice is { IsModelInstalled: false },
-                $"Until you download it ({StationVoiceSubSystem.ModelMegabytes} MB, once), you read what it says. By downloading you agree to its rules: "
-                + "never use it to harm, deceive or pose as anyone.");
-            ActionButton(voiceRow.Control, "settings-stationVoiceRules", "RULES",
-                () => Application.OpenURL(new Uri(StationVoiceSubSystem.LicencePath).AbsoluteUri));
+                $"Downloads once ({StationVoiceSubSystem.ModelMegabytes} MB), by itself when you join a server with an AI.", () => SetStationVoice(false));
+            SettingRow rules = _panel.Row(station, "stationVoiceRules", "Voice rules");
+            rules.SetChanged(false);
+            rules.SetNote("By using the voice you agree to them: never use it to harm, deceive or pose as anyone.", NoteTone.Secondary, false);
+            ActionButton(rules.Control, "settings-stationVoiceRules", "READ", StationVoiceSubSystem.OpenLicence);
 
             VisualElement group = _panel.Group("Voice typing");
             _panel.Segmented(group, "voiceTyping", "Voice typing", OffOn, () => Voice.Enabled ? 1 : 0, 0,
@@ -81,6 +82,15 @@ namespace SS3D.UI.SettingsPanel
             _panel.OnRefresh(() => details.style.display = Voice.Enabled && !NeedsModel ? DisplayStyle.Flex : DisplayStyle.None);
         }
 
+        /// <summary>Turning it on gets the voice, and turning it off stops a download under way.</summary>
+        private void SetStationVoice(bool on)
+        {
+            _settings.SetStationVoice(on);
+            if (StationVoice is not { } speaker) return;
+            if (!on) speaker.ModelDownload.Cancel();
+            else if (!speaker.IsModelInstalled) speaker.ModelDownload.Start();
+        }
+
         private RowState VoiceTypingState()
         {
             if (Voice.Enabled && !NeedsModel && VoiceTyping is { Problem: { } problem }) return new RowState(problem, NoteTone.Warning);
@@ -91,7 +101,8 @@ namespace SS3D.UI.SettingsPanel
         }
 
         /// <summary>Only there while something is on and its model isn't: how far the download is, and its button.</summary>
-        private SettingRow ModelRow(VisualElement group, string id, string title, Func<VoiceModelDownload> find, Func<bool> isNeeded, string offer)
+        /// <param name="cancel">What the button does during a download; null only stops it.</param>
+        private SettingRow ModelRow(VisualElement group, string id, string title, Func<VoiceModelDownload> find, Func<bool> isNeeded, string offer, Action cancel = null)
         {
             SettingRow row = _panel.Row(group, id, title);
             row.SetChanged(false);
@@ -101,7 +112,8 @@ namespace SS3D.UI.SettingsPanel
             {
                 if (find() is not { } download) return;
 
-                if (download.IsRunning) download.Cancel();
+                if (download.IsRunning && cancel != null) cancel();
+                else if (download.IsRunning) download.Cancel();
                 else download.Start();
             });
 

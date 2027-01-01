@@ -14,7 +14,7 @@ namespace SS3D.Systems.Comms.StationVoice
     /// <summary>
     /// Client: the station AI's voice, which reads announcements out loud (comms.md §8). Only the text crosses the
     /// network; each player's own machine speaks it, on threads of its own, with the model in
-    /// <c>persistentDataPath/StationVoiceModel</c>, which the player fetches once in the settings (<see cref="ModelDownload"/>).
+    /// <c>persistentDataPath/StationVoiceModel</c>, which downloads once, by itself (<see cref="FetchOnce"/>), unless the player turned the voice off.
     /// Without that model, or with the setting off, announcements sound as they always did.
     /// </summary>
     [ProcessScoped("text-to-speech service, process-wide")]
@@ -29,6 +29,7 @@ namespace SS3D.Systems.Comms.StationVoice
         private bool _wasDownloading;
         private PlayerSettingsSubSystem _settings;
         private bool _loading;
+        private bool _hasFetched;
 
         /// <summary>Whether the voice's model is on this machine; without it the station doesn't speak.</summary>
         public bool IsModelInstalled { get; private set; }
@@ -38,6 +39,19 @@ namespace SS3D.Systems.Comms.StationVoice
 
         /// <summary>The voice's licence, with the rules its users agree to.</summary>
         public static string LicencePath => Path.Combine(UnityEngine.Application.streamingAssetsPath, "Licenses/StationVoice/MODEL-LICENSE.txt");
+
+        public static void OpenLicence() => UnityEngine.Application.OpenURL(new Uri(LicencePath).AbsoluteUri);
+
+        /// <summary>
+        /// Starts the download for a player who agreed to play with an AI and left its voice on. Once per launch: a download
+        /// that failed waits for the next one, or for "Try again" in the settings.
+        /// </summary>
+        public void FetchOnce()
+        {
+            if (_hasFetched || IsModelInstalled || PlayerSettingsSubSystem.IsHeadless || _settings == null || !_settings.Settings.Voice.StationVoice) return;
+            _hasFetched = true;
+            ModelDownload.Start();
+        }
 
         private bool IsOn => IsModelInstalled && _settings != null && _settings.Settings.Voice.StationVoice;
 

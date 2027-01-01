@@ -502,6 +502,30 @@ namespace EditorTests.StationAi
         }
 
         [Test]
+        public void EveryCallIsRecorded_WithItsCauseItsSizeAndItsCost()
+        {
+            Wake();
+            _model.Reply(StationAiReply.Answered("{\"look\": [\"Medbay\"]}", new StationAiUsage(3000, 100, 50, 40)));
+            _model.Reply(StationAiReply.Fail("the service's reply is empty (length)", new StationAiUsage(3000, 200, 4000, 4000)));
+            Assert.AreEqual(3, _model.Requests.Count, "looked, failed, and asked once more");
+            _mind.Dispose();
+
+            CollectionAssert.AreEqual(new[] { "asked answered", "looked failed", "repeat dropped" }, _body.Calls.Select(call => $"{call.cause} {call.result}"));
+            StationAiCallRecord first = _body.Calls[0];
+            Assert.AreEqual(_model.Requests[0].Characters, first.briefChars + first.logChars + first.nowChars);
+            Assert.AreEqual((3000, 100, 50, 40, false), (first.cached, first.fresh, first.output, first.thinking, first.isEstimate));
+            Assert.AreEqual(_model.Requests[0].Brief, first.brief, "the whole question is kept");
+            Assert.AreEqual(_model.Requests[0].Situation, first.situation);
+            Assert.IsNull(_body.Calls[1].brief, "but the instructions only when they change");
+            Assert.AreEqual(4000, _body.Calls[1].thinking, "a failed call costs what the service says");
+            Assert.IsTrue(_body.Calls[2].isEstimate);
+            Assert.AreEqual(_mind.Spent, _body.Calls.Sum(call => (double)call.cost), 1e-6);
+            Assert.AreEqual(_mind.Spent, _body.Calls[2].spent, 1e-6);
+            StringAssert.Contains("3 calls", _mind.DescribeUsage());
+            StringAssert.Contains("looked: 1 for $0.0049", _mind.DescribeUsage());
+        }
+
+        [Test]
         public void AMutedAiHearsAndSaysNothing()
         {
             Wake();

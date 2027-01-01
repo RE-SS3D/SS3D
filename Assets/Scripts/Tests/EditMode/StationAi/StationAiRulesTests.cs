@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Rounds;
@@ -177,7 +178,36 @@ namespace EditorTests.StationAi
             Assert.IsFalse(reply.Failed);
             Assert.AreEqual((80, 20, 20), (reply.Usage.CachedInput, reply.Usage.FreshInput, reply.Usage.Output));
             Assert.IsTrue(ChatApiModel.Read("<html>").Failed);
+            reply = ChatApiModel.Read("{\"choices\":[{\"finish_reason\":\"length\",\"message\":{\"content\":\"\"}}],"
+                + "\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":4000,\"completion_tokens_details\":{\"reasoning_tokens\":3990}}}");
+            StringAssert.Contains("(length)", reply.Error);
+            Assert.AreEqual((4000, 3990), (reply.Usage.Output, reply.Usage.Thinking), "thinking that led to nothing is billed too");
             Assert.IsTrue(ChatApiModel.Read("{\"error\":{\"message\":\"no\"}}").Failed);
+        }
+
+        [Test]
+        public void EachRoundsCallsAreKept_UpToTwentyRounds()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "station-ai-" + Guid.NewGuid());
+            string calls = Path.Combine(folder, "StationAiCalls");
+            try
+            {
+                Directory.CreateDirectory(calls);
+                for (int i = 0; i < StationAiRecord.RoundsKept; i++) File.WriteAllText(Path.Combine(calls, $"2020-01-{i + 1:00}T000000-R1.jsonl"), "{}");
+                StationAiRecord record = new(7, folder);
+                record.Write(new StationAiCallRecord { cause = "asked", situation = "two\nlines" });
+                record.Write(new StationAiCallRecord { cause = "alarm" });
+                string[] files = Directory.GetFiles(calls);
+                Assert.AreEqual(StationAiRecord.RoundsKept, files.Length);
+                Assert.IsFalse(File.Exists(Path.Combine(calls, "2020-01-01T000000-R1.jsonl")), "the oldest goes");
+                string[] lines = File.ReadAllLines(files.Single(file => file.EndsWith("-R7.jsonl")));
+                Assert.AreEqual(2, lines.Length, "a line for each call");
+                Assert.AreEqual("two\nlines", UnityEngine.JsonUtility.FromJson<StationAiCallRecord>(lines[0]).situation);
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
         }
 
         [Test]

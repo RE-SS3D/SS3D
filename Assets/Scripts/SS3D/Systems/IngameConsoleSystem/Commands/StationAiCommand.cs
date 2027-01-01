@@ -22,6 +22,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
         {
             new Subcommand("status", "Whether it is working, and what it has cost this round", (_, _) =>
                 SubSystems.TryGet(out StationAiSubSystem ai) ? CommandResult.Success(ai.Describe()) : NotLoaded),
+            Sub("usage", "What its calls to the model used and cost this round, by cause", (mind, _) => CommandResult.Success(mind.DescribeUsage())),
             new Subcommand("off", "Take it out of this round", (_, _) => SubSystems.TryGet(out StationAiSubSystem ai)
                 ? ai.ServerSwitchOff() is { } problem ? CommandResult.Error(problem) : CommandResult.Success("The AI is out of this round")
                 : NotLoaded),

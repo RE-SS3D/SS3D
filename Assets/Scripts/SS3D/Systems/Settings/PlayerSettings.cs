@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SS3D.Systems.Settings
@@ -13,12 +14,25 @@ namespace SS3D.Systems.Settings
     {
         public const int CurrentVersion = 1;
 
+        private const int MaxAiServices = 20;
+
         /// <summary>File format version (Decision 2). Bump with a migration when a field changes meaning.</summary>
         public int Version = CurrentVersion;
         public PlayerAudioSettings Audio = new();
         public PlayerDisplaySettings Display = new();
         public PlayerControlsSettings Controls = new();
         public PlayerVoiceSettings Voice = new();
+        /// <summary>The language model services the player agreed to send their chat to (ai-cyborgs.md §9).</summary>
+        public List<string> AiServices = new();
+
+        public bool KnowsAiService(string service) => AiServices.Exists(known => string.Equals(known, service, StringComparison.OrdinalIgnoreCase));
+
+        public void AddAiService(string service)
+        {
+            if (string.IsNullOrEmpty(service) || KnowsAiService(service)) return;
+            AiServices.Add(service);
+            if (AiServices.Count > MaxAiServices) AiServices.RemoveAt(0);
+        }
 
         /// <summary>Pulls hand-edited or stale values back into range after a load.</summary>
         public void Sanitize()
@@ -31,6 +45,7 @@ namespace SS3D.Systems.Settings
             Controls.Sanitize();
             Voice ??= new PlayerVoiceSettings();
             Voice.Sanitize();
+            AiServices ??= new List<string>();
         }
     }
 
@@ -244,7 +259,7 @@ namespace SS3D.Systems.Settings
         public string Microphone = string.Empty;
         /// <summary>Sends the line when the key is let go, instead of leaving it in the compose box to check.</summary>
         public bool SendOnRelease;
-        /// <summary>The station AI reads announcements out loud, on a machine that has its voice.</summary>
+        /// <summary>The station AI speaks out loud. On by default: its voice downloads by itself once the player has agreed to play with an AI.</summary>
         public bool StationVoice = true;
 
         internal void Sanitize() => Microphone ??= string.Empty;

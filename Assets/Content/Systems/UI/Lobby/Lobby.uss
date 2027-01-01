@@ -538,12 +538,6 @@
     text-overflow: ellipsis;
 }
 
-.lobby .lobby__chat-service {
-    display: none;
-    margin-top: 10px;
-    white-space: normal;
-}
-
 .lobby .lobby__map-load--loading {
     padding: 5px 8px 5px 6px;
     border-left-width: 2px;
@@ -2008,6 +2002,36 @@
     margin: 0 0 0 4px;
 }
 
+.lobby .lobby-prompt__list {
+    margin-bottom: 8px;
+    padding: 8px 12px;
+    border-left-width: 3px;
+    border-left-color: var(--ui-warn);
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.lobby .lobby-prompt__list-title {
+    margin-bottom: 4px;
+    font-size: 12px;
+    color: var(--ui-warn);
+}
+
+.lobby .lobby-prompt__list-line {
+    font-size: 11.5px;
+    white-space: normal;
+}
+
+/* What stays private is what a player looks for, so it stands out most. */
+.lobby #ai-notice-never {
+    border-left-color: var(--ui-ok);
+    background-color: rgba(92, 214, 122, 0.12);
+}
+
+.lobby #ai-notice-never .lobby-prompt__list-title {
+    font-size: 14px;
+    color: var(--ui-ok);
+}
+
 /* ── Lobby: colour coding ──
  * As the map editor codes tools and categories, the lobby codes four things, with the shipped lobby's colours:
  *   departments  --dept (ui-tokens' --ui-dept-* pastels): a 3 px left edge on whatever belongs to one (a job, a crew group, a
@@ -2953,6 +2977,7 @@
 
 /* A dimmed backdrop only fades: its card does the moving (the Join picker's card scales in, as the Stop prompt's). */
 .lobby .lobby-join.ui-enter,
+.lobby #ai-notice.ui-enter,
 .lobby #map-stop-prompt.ui-enter {
     translate: 0 0;
     scale: 1 1;
@@ -2962,6 +2987,7 @@
    its own look. Eased, pressed, and Force / Cancel / Hold (warn) and Stop / Discard (danger) say their consequence on
    hover in their colour. */
 .lobby .lobby-admin .lobby-admin__button,
+.lobby #ai-notice .lobby-admin__button,
 .lobby #map-stop-prompt .lobby-admin__button {
     transition-property: background-color, border-color, color, scale;
     transition-duration: 0.12s, 0.12s, 0.12s, 0.12s;
@@ -2970,7 +2996,9 @@
 
 .lobby .lobby-admin .lobby-admin__button:active,
 .lobby .lobby-admin .lobby-admin__button:hover:active,
+.lobby #ai-notice .lobby-admin__button:active,
 .lobby #map-stop-prompt .lobby-admin__button:active,
+.lobby #ai-notice .lobby-admin__button:hover:active,
 .lobby #map-stop-prompt .lobby-admin__button:hover:active {
     scale: 0.96 0.96;
 }

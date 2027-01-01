@@ -7,6 +7,7 @@ using FishNet.Managing;
 using SS3D.Permissions;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Comms;
+using SS3D.Systems.Comms.StationVoice;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Evacuation;
@@ -164,6 +165,8 @@ namespace SS3D.UI.Lobby
             _shellView.ObserveRequested += HandleObserveRequested;
             _shellView.QuitRequested += HandleQuitRequested;
             _shellView.BugReportRequested += HandleBugReportRequested;
+            _shellView.AiNotice.Accepted += HandleAiNoticeAccepted;
+            _shellView.AiNotice.Declined += HandleQuitRequested;
             _shellView.ServerSettingsChanged += (field, settings) =>
             {
                 if (CanAdmin() && SubSystems.TryGet(out ServerSettingsService service)) service.CmdUpdateServerSetting(field, settings);
@@ -273,6 +276,8 @@ namespace SS3D.UI.Lobby
             bool spawned = local != null && entities != null && entities.IsPlayerSpawned(InstanceFinder.ClientManager.Connection);
             _spawned = spawned;
             if (!spawned) _menuOpen = false;
+            // A round that starts around a player who hasn't answered leaves the question up, as the Escape menu.
+            else if (_shellView.AiNotice.IsOpen) _menuOpen = true;
             // Menu music plays on from the main menu into the lobby and fades once the player has a body or a ghost,
             // the in-round Escape menu included (lobby effort Decision 15). No opinion until connected, so a handover
             // from the main menu keeps playing through the session load.
@@ -310,7 +315,7 @@ namespace SS3D.UI.Lobby
                     serverSettings.ServerBuild, serverSettings.ServerStarted);
             else
                 _shellView.SetServerInfo(null, "", null, "", null);
-            _shellView.SetChatService(connected && serverSettings != null ? serverSettings.ChatService : "");
+            RefreshAiNotice(connected && serverSettings != null ? serverSettings.ChatService : "");
             RefreshLastRound(connected ? rounds : null, visible);
             _shellView.SetStationLoadState(rounds != null ? rounds.CurrentStationLoadState : StationLoadState.NotLoaded,
                 rounds != null ? rounds.StationName : "");
@@ -363,6 +368,28 @@ namespace SS3D.UI.Lobby
                     && ObserveRules.StationLoaded(rounds.CurrentRoundState, rounds.CurrentStationLoadState),
                 FirstName = LobbySidebarModel.FirstName(_draft?.Name),
             }, admin);
+        }
+
+        /// <summary>
+        /// Asks once per service, whichever server uses it (ai-cyborgs.md §9): what the player agrees to is where their chat
+        /// goes. Once they have, the AI's voice comes by itself unless they turned it off.
+        /// </summary>
+        private void RefreshAiNotice(string service)
+        {
+            _shellView.SetChatService(service);
+            if (!SubSystems.TryGet(out PlayerSettingsSubSystem settings)) return;
+            bool isUsed = !string.IsNullOrEmpty(service);
+            bool isKnown = isUsed && settings.Settings.KnowsAiService(service);
+            _shellView.AiNotice.Set(isUsed && !isKnown ? service : "");
+            if (isKnown && SubSystems.TryGet(out StationVoiceSubSystem voice)) voice.FetchOnce();
+        }
+
+        private void HandleAiNoticeAccepted(string service)
+        {
+            if (!SubSystems.TryGet(out PlayerSettingsSubSystem settings)) return;
+            settings.AcceptAiService(service);
+            // Into the round that began meanwhile.
+            HandleBackToRound();
         }
 
         /// <summary>
@@ -527,7 +554,7 @@ namespace SS3D.UI.Lobby
             // A key capture or a pending display change takes Escape first, before or during a round.
             if (_shellView != null && _settingsPanel != null && _settingsPanel.ConsumeEscape()) return;
             // Before spawn the shell is the whole screen; Escape there belongs to other owners.
-            if (!_spawned || _shellView == null) return;
+            if (!_spawned || _shellView == null || _shellView.AiNotice.IsOpen) return;
             // A machine panel, a drop under way, throw mode, an armed interaction, the map editor and an open storage panel
             // all take Escape before the menu opens.
             if (EscapeOrder.IsTakenAbove(EscapeOrder.Taker.EscapeMenu)) return;

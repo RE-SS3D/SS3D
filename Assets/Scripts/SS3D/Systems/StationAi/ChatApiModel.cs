@@ -73,10 +73,14 @@ namespace SS3D.Systems.StationAi
             }
 
             string text = reply?.choices is { Length: > 0 } ? reply.choices[0].message?.content : null;
-            if (string.IsNullOrWhiteSpace(text)) return StationAiReply.Fail("the service's reply is empty");
-            ChatUsage usage = reply.usage ?? new ChatUsage();
-            int cached = usage.prompt_cache_hit_tokens;
-            return StationAiReply.Answered(text, new StationAiUsage(cached, usage.prompt_tokens - cached, usage.completion_tokens));
+            ChatUsage counted = reply?.usage ?? new ChatUsage();
+            int cached = counted.prompt_cache_hit_tokens;
+            StationAiUsage usage = new(cached, counted.prompt_tokens - cached, counted.completion_tokens,
+                counted.completion_tokens_details?.reasoning_tokens ?? 0);
+            if (!string.IsNullOrWhiteSpace(text)) return StationAiReply.Answered(text, usage);
+            // "length" means it thought until nothing was left to answer with, which is billed.
+            string reason = reply?.choices is { Length: > 0 } ? StationAiText.OneLine(reply.choices[0].finish_reason ?? "", 40) : "";
+            return StationAiReply.Fail("the service's reply is empty" + (reason.Length > 0 ? $" ({reason})" : ""), usage);
         }
 
         private void Finish(UnityWebRequest web, Action<StationAiReply> done)
@@ -132,6 +136,7 @@ namespace SS3D.Systems.StationAi
         private sealed class ChatChoice
         {
             public ChatMessage message;
+            public string finish_reason;
         }
 
         [Serializable]
@@ -140,6 +145,13 @@ namespace SS3D.Systems.StationAi
             public int prompt_tokens;
             public int completion_tokens;
             public int prompt_cache_hit_tokens;
+            public ChatOutputDetails completion_tokens_details;
+        }
+
+        [Serializable]
+        private sealed class ChatOutputDetails
+        {
+            public int reasoning_tokens;
         }
     }
 }

@@ -12,4 +12,5 @@ STATION_AI_KEY=... python3 Testing/station-ai/run_trial.py --model deepseek-flas
 - A run costs a few cents. It isn't part of CI.
 - The grading is a rough filter: read the replies. It marks some good answers wrong, and misses faults it wasn't told to look for.
 - `play_talks.py` plays the conversations in `talks.json` turn by turn, for what grading can't show: whether it remembers, reasons and sounds like someone. Read them before and after any change to the brief.
+- `usage.py` reports what real rounds used and cost, from a server's `Logs/StationAiCalls/`: what caused the calls, cached and new input, thinking, silent answers, failures and the dearest calls. `--show <number>` prints one in full.
 - `results/` holds every run so far. The brief and the grading changed between runs; `talk-only` is a conversation with the game's own code, without doors.

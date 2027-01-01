@@ -163,6 +163,8 @@ namespace SS3D.Systems.StationAi
 
         void IStationAiBody.Record(string line) => _record.Write(line);
 
+        void IStationAiBody.Record(StationAiCallRecord call) => _record.Write(call);
+
         /// <summary>Its own words come back through <see cref="HandleCommsLineSent"/>; it has them in its log already.</summary>
         private void Speak(Action send)
         {
@@ -250,8 +252,9 @@ namespace SS3D.Systems.StationAi
         private void EndMind()
         {
             if (Mind == null) return;
-            _record.Write("leaves. " + Mind.Describe());
+            // First, so that a call still open is counted.
             Mind.Dispose();
+            _record.Write("leaves. " + Mind.Describe() + " " + Mind.DescribeUsage());
             Mind = null;
         }
 

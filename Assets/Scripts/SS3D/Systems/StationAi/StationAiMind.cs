@@ -39,6 +39,9 @@ namespace SS3D.Systems.StationAi
 
         /// <summary>Writes to the server's own record of what the AI did and why. Players never see it.</summary>
         void Record(string line);
+
+        /// <summary>Keeps one call to the model, whatever came of it.</summary>
+        void Record(StationAiCallRecord call);
     }
 
     /// <summary>
@@ -90,7 +93,7 @@ namespace SS3D.Systems.StationAi
         private readonly IStationAiBody _body;
         private readonly StationAiBrief _brief;
         private readonly StationAiWords _words;
-        private readonly StationAiPrices _prices;
+        private readonly StationAiMeter _meter;
         private readonly StationAiCharacter _character;
         private readonly IReadOnlyList<string> _channels;
         private readonly IReadOnlyList<IStationSense> _senses;
@@ -129,7 +132,7 @@ namespace SS3D.Systems.StationAi
             _body = body;
             _brief = brief;
             _words = words;
-            _prices = prices;
+            _meter = new StationAiMeter(prices);
             _character = character;
             _channels = channels;
             _attention = new StationAiAttention(character.Name);
@@ -149,7 +152,7 @@ namespace SS3D.Systems.StationAi
         public double Cap { get; set; }
 
         /// <summary>US dollars spent this round.</summary>
-        public double Spent { get; private set; }
+        public double Spent => _meter.Spent;
 
         /// <summary>It hears, and asks and says nothing.</summary>
         public bool IsMuted { get; private set; }
@@ -168,7 +171,9 @@ namespace SS3D.Systems.StationAi
             _log.Heard(_now, channel, $"{shown} ({(isMachine ? "a machine" : JobOf(shown))}{(place == null ? "" : "; " + place)})", text);
             _body.Record("heard " + _log.Last);
             if (isMachine || IsMuted || State != StationAiState.Working) return;
-            _attention.Hear(new StationAiCaller(account, shown, channel), text, _now);
+            StationAiCaller caller = new(account, shown, channel);
+            if (!_attention.Hear(caller, text, _now) && _attention.IsForIt(caller, text, _now))
+                _body.Record($"left that unanswered: {shown} had {StationAiAttention.AnswersPerPersonPerMinute} answers this minute");
         }
 
         /// <summary>
@@ -211,19 +216,19 @@ namespace SS3D.Systems.StationAi
 
             if (State == StationAiState.Unreachable)
             {
-                if (_call == null && now >= _retryAt) Ask(null);
+                if (_call == null && now >= _retryAt) Ask(null, StationAiCause.Reconnect);
                 return;
             }
 
             // Whoever needs it comes before an idea of its own.
             if ((_call == null || _call.Company != null) && _attention.TakeReady(now, out bool hasAlarm) is { } callers)
             {
-                if (_call != null) Pay(_call, StationAiReply.Fail("dropped"));
-                Ask(callers, hasAlarm);
+                if (_call != null) Pay(_call, StationAiReply.Fail("someone needed it"), "dropped");
+                Ask(callers, hasAlarm ? StationAiCause.Alarm : StationAiCause.Asked, hasAlarm);
             }
             else if (_call == null && now - _neededAt >= StationAiCompany.QuietSeconds && _announcements.IsCalm && _company.Choose(now) is { } person)
             {
-                Ask(new List<StationAiCaller> { new(person.Account, person.Name, Aloud + person.Room) }, company: person);
+                Ask(new List<StationAiCaller> { new(person.Account, person.Name, Aloud + person.Room) }, StationAiCause.Company, company: person);
             }
 
             if (_log.Length > SummariseAt && _summary == null && now >= _summariseAfter) AskForSummary();
@@ -235,8 +240,7 @@ namespace SS3D.Systems.StationAi
             _doors.LetGo();
             _air.LetGo();
             _disposed = true;
-            _call = null;
-            _summary = null;
+            DropCalls("it left");
             _model.Dispose();
         }
 
@@ -251,6 +255,9 @@ namespace SS3D.Systems.StationAi
             };
             return $"{_character.Name} is {state}. Spent {Dollars(Spent)} of {Dollars(Cap)} this round on {ModelName}.";
         }
+
+        /// <summary>What its calls used and cost this round, by cause.</summary>
+        public string DescribeUsage() => _meter.Describe(_now);
 
         /// <summary>Its equipment reports even while it can't answer, so that it knows what it missed.</summary>
         private void Sense()
@@ -267,24 +274,43 @@ namespace SS3D.Systems.StationAi
             }
         }
 
-        private void Ask(List<StationAiCaller> callers, bool hasAlarm = false, int secondThoughts = 0, StationAiSighting? company = null)
+        private void Ask(List<StationAiCaller> callers, string cause, bool hasAlarm = false, int secondThoughts = 0, StationAiSighting? company = null)
         {
             if (company == null) _neededAt = _now;
             string brief = _brief.Write(_character, Laws.All, _channels, _body.Crew);
-            if (brief != _recordedBrief)
+            bool isNewBrief = brief != _recordedBrief;
+            if (isNewBrief)
             {
                 _recordedBrief = brief;
                 _body.Record("brief\n" + brief);
             }
 
-            string situation = "# Log\n" + _log.Write() + "\n# Now\n" + Situation(callers, company)
+            string log = "# Log\n" + _log.Write();
+            string situation = log + "\n# Now\n" + Situation(callers, company)
                 + (secondThoughts >= MaxSecondThoughts ? "\nYou can't look again before you answer." : "")
                 + (company == null ? "\nDecide what to do about the newest entries." : "") + " Answer with the JSON object.";
             StationAiRequest request = new(ModelName, brief, situation, AnswerSeconds);
-            Call call = new(callers, _now, request.Characters) { HasAlarm = hasAlarm, SecondThoughts = secondThoughts, Company = company };
+            Call call = new(callers, _now, Describe(request, cause, log.Length, callers?.Count ?? 0))
+            {
+                HasAlarm = hasAlarm, SecondThoughts = secondThoughts, Company = company,
+            };
+            if (isNewBrief) call.Record.brief = brief;
             _call = call;
             _model.Ask(request, reply => Finish(call, reply));
         }
+
+        private StationAiCallRecord Describe(StationAiRequest request, string cause, int logLength, int callers) => new()
+        {
+            cause = cause,
+            model = request.Model,
+            shift = (float)_now,
+            callers = callers,
+            crew = _body.Crew.Count,
+            briefChars = request.Brief.Length,
+            logChars = logLength,
+            nowChars = request.Situation.Length - logLength,
+            situation = request.Situation,
+        };
 
         private string Situation(List<StationAiCaller> callers, StationAiSighting? company)
         {
@@ -308,21 +334,23 @@ namespace SS3D.Systems.StationAi
             // Dropped meanwhile, or the round is over.
             if (_disposed || call != _call) return;
             _call = null;
-            double cost = Pay(call, reply);
+            StationAiAnswer answer = default;
+            bool isRead = !reply.Failed && StationAiAnswer.TryParse(reply.Text, out answer);
+            Pay(call, reply, reply.Failed ? "failed" : isRead ? StationAiMeter.Answered : "unreadable");
             if (reply.Failed)
             {
                 Fail(call, reply.Error);
                 return;
             }
 
-            if (!StationAiAnswer.TryParse(reply.Text, out StationAiAnswer answer))
+            if (!isRead)
             {
                 Fail(call, "the answer isn't the JSON object it was asked for: " + StationAiText.OneLine(reply.Text, 200));
                 return;
             }
 
             _failures = 0;
-            _body.Record($"answered in {(_now - call.Asked).ToString("0.0", CultureInfo.InvariantCulture)} s for {Dollars(cost)}, "
+            _body.Record($"answered in {(_now - call.Asked).ToString("0.0", CultureInfo.InvariantCulture)} s for {Dollars(call.Record.cost)} ({call.Record.cause}), "
                 + $"{reply.Usage.CachedInput}+{reply.Usage.FreshInput} tokens in, {reply.Usage.Output} out. Why: {answer.Why}");
             if (State == StationAiState.Unreachable)
             {
@@ -344,7 +372,7 @@ namespace SS3D.Systems.StationAi
             {
                 // It decides once it has seen; what it wrote before that doesn't count.
                 for (int i = 0; i < Math.Min(answer.Looks.Count, MaxLooks); i++) Look(answer.Looks[i]);
-                Ask(call.Callers, call.HasAlarm, call.SecondThoughts + 1);
+                Ask(call.Callers, StationAiCause.Looked, call.HasAlarm, call.SecondThoughts + 1);
                 return;
             }
 
@@ -352,7 +380,7 @@ namespace SS3D.Systems.StationAi
             {
                 // What it meant to say was about doors or air that didn't do it, so it thinks again with the outcome before it.
                 if (answer.Lines.Count > 0) Note("Radio", "Your line was not sent, because not everything you did worked. Say what is true now.");
-                if (call.SecondThoughts < MaxSecondThoughts) Ask(call.Callers, call.HasAlarm, call.SecondThoughts + 1);
+                if (call.SecondThoughts < MaxSecondThoughts) Ask(call.Callers, StationAiCause.NotDone, call.HasAlarm, call.SecondThoughts + 1);
                 return;
             }
 
@@ -508,7 +536,7 @@ namespace SS3D.Systems.StationAi
         {
             string oldest = _log.OldestHalf(out int count);
             StationAiRequest request = new(ModelName, SummaryBrief.Replace("{name}", _character.Name), oldest, RetrySeconds);
-            Call call = new(null, _now, request.Characters) { Entries = count };
+            Call call = new(null, _now, Describe(request, StationAiCause.Summary, oldest.Length, 0)) { Entries = count };
             _summary = call;
             _model.Ask(request, reply => FinishSummary(call, reply));
         }
@@ -517,8 +545,8 @@ namespace SS3D.Systems.StationAi
         {
             if (_disposed || call != _summary) return;
             _summary = null;
-            Pay(call, reply);
             string summary = reply.Failed ? null : StationAiAnswer.ReadSummary(reply.Text, MaxSummaryLength);
+            Pay(call, reply, reply.Failed ? "failed" : summary != null ? StationAiMeter.Answered : "unreadable");
             if (summary == null)
             {
                 NoSummary(call, reply.Error ?? "unreadable");
@@ -542,7 +570,7 @@ namespace SS3D.Systems.StationAi
             {
                 Call late = _call;
                 _call = null;
-                Pay(late, StationAiReply.Fail("late"));
+                Pay(late, StationAiReply.Fail("no answer in time"), "late");
                 Fail(late, "no answer in time");
             }
 
@@ -550,20 +578,30 @@ namespace SS3D.Systems.StationAi
             {
                 Call late = _summary;
                 _summary = null;
-                Pay(late, StationAiReply.Fail("late"));
+                Pay(late, StationAiReply.Fail("no answer in time"), "late");
                 NoSummary(late, "no answer in time");
             }
         }
 
-        private double Pay(Call call, StationAiReply reply)
+        /// <summary>Counts a call and keeps its record, whatever came of it.</summary>
+        private void Pay(Call call, StationAiReply reply, string result)
         {
-            // A call that failed may still be billed, so it counts by its size.
-            StationAiUsage usage = reply.Usage.IsEmpty
-                ? StationAiUsage.Estimate(call.Characters, reply.Text?.Length ?? 0)
-                : reply.Usage;
-            double cost = _prices.Of(usage);
-            Spent += cost;
-            return cost;
+            StationAiCallRecord record = call.Record;
+            record.result = result;
+            record.error = reply.Error;
+            record.reply = reply.Text;
+            record.seconds = (float)(_now - call.Asked);
+            _meter.Count(record, reply);
+            _body.Record(record);
+        }
+
+        /// <summary>Nobody waits for these any more, but they may be billed.</summary>
+        private void DropCalls(string why)
+        {
+            if (_call != null) Pay(_call, StationAiReply.Fail(why), "dropped");
+            if (_summary != null) Pay(_summary, StationAiReply.Fail(why), "dropped");
+            _call = null;
+            _summary = null;
         }
 
         private void Fail(Call call, string error)
@@ -582,7 +620,7 @@ namespace SS3D.Systems.StationAi
                 if (call.HasAlarm) _attention.AlarmAgain(_now);
                 else if (call.Callers is { Count: > 0 } && call.Company == null && !call.IsRepeat && _now - call.Asked <= AskAgainWithin)
                 {
-                    Ask(call.Callers, false, call.SecondThoughts);
+                    Ask(call.Callers, StationAiCause.Repeat, false, call.SecondThoughts);
                     _call.IsRepeat = true;
                 }
 
@@ -601,8 +639,7 @@ namespace SS3D.Systems.StationAi
         {
             bool wasHeard = State == StationAiState.Working;
             State = StationAiState.OutOfBudget;
-            _call = null;
-            _summary = null;
+            DropCalls("the spending cap is reached");
             _attention.Drop();
             LetGo();
             _body.Record($"spending cap of {Dollars(Cap)} reached");
@@ -628,17 +665,17 @@ namespace SS3D.Systems.StationAi
 
         private sealed class Call
         {
-            public Call(List<StationAiCaller> callers, double asked, int characters)
+            public Call(List<StationAiCaller> callers, double asked, StationAiCallRecord record)
             {
                 Callers = callers;
                 Asked = asked;
-                Characters = characters;
+                Record = record;
             }
 
             /// <summary>Who it answers; null for a retry that only checks the service is there.</summary>
             public List<StationAiCaller> Callers { get; }
             public double Asked { get; }
-            public int Characters { get; }
+            public StationAiCallRecord Record { get; }
             /// <summary>For a summary: how many log entries it covers.</summary>
             public int Entries { get; set; }
             /// <summary>An alarm woke it, so it may speak unasked.</summary>

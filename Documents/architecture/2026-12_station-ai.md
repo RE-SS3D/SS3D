@@ -199,9 +199,11 @@ Owner, 2026-12-31: the voice is the main appeal, and on the radio it would bothe
 - **It starts conversations itself (2027-01-01):** `StationAiCompany` picks the moment and the person, the model picks the words or says nothing. Four trial cases for it: all right, and the whole trial 71 of 71 (`2027-01-01-company-run14.md`). A stranger is no longer called by their full name. Filmed on Firststation with its clock moved on: it asked after the person the player had claimed was dying. It said "at nineteen minutes past" for 19 seconds into the shift.
 - **The log's clock (2027-01-01):** written as `[01:16]` the model read it as a time of day. It is `[1m16s]` now, and the brief asks for "five minutes ago". The trial fails any answer that reads the clock out: 72 of 72 (`2027-01-01-clock-run15.md`).
 - **The wait before it speaks (2027-01-01):** someone who talks to it in a room waits 0.3 s for others to join in instead of 1 s, and the voice begins with its first sentence while the rest is made. The model's own 2 to 3 s are left.
-- **After the owner's first own round (2027-01-01):** voice 9 at its own pace and pitch through a wall panel's speaker, twice as loud; cameras whose head turns; a holopad. Asked whether the power would fail, it had cited "full power", a fixed sentence in "Now", so it got real supply readings. Firststation has 59 holopads, one in nearly every room with a camera and more in the big ones; classic-ministation has none.
+- **After the owner's first own round (2027-01-01):** voice 9 at its own pace and pitch through a wall panel's speaker, twice as loud; cameras whose head turns; a holopad. Asked whether the power would fail, it had cited "full power", a fixed sentence in "Now", so it got real supply readings. Firststation has 60 holopads, one in nearly every room with a camera and more in the big ones; classic-ministation has none.
 - **Control and lean information (owner, 2027-01-01):** air alarms, and firelocks as part of a door. "Now" was cut to what isn't normal, with the rest behind `look` ([station-ai](systems/station-ai.md)). Trial 85 of 85, `2027-01-01-air-run17.md`; replies were no slower.
 - **APCs (owner, 2027-01-01):** the cause beside each dark room, rooms that run on their cell, and the whole APC in a look. Trial 87 of 88, `2027-01-01-apc-run18.md`; the miss was the check's own fault, and the corrected one passes.
+- **Usage (owner, 2027-01-01):** every call to the model is kept with its cause, size, tokens and cost, to tune token use on real rounds (system map, "Every call to the model").
+- **The notice and the voice (owner, 2027-01-01):** a pop-up to agree to replaces the line under Ready and is only about the language model; the voice is opt-out, in the settings. Until the `station-voice-1` release is public, the download fails quietly and the AI stays text for everyone without the voice.
 - **An empty reply** is asked for once more at once; before, whoever asked got silence.
 
 **Left:** hear it with people (beside a ringing fire alarm it measures quieter than the alarm), and a second client. Then the private call (*proposed*).
@@ -274,7 +276,7 @@ The *proposed* lines above stand unless changed. The two worth a look:
 - **Replies slow down when the service is busy.** Typical ones take 1.5 s; one or two in a hundred come near the 10-second limit.
 - **Players will try to talk it out of its rules.** Decision 12 bounds the damage to opening a door it could open anyway.
 - **It repeats something it shouldn't.** It can only leak what it was given, so hidden things are left out of the brief instead of being marked secret.
-- **Chat goes to an outside service.** DeepSeek stores data in China. The lobby notice names the service, and a server owner can point it elsewhere.
+- **Chat goes to an outside service.** DeepSeek stores data in China. The lobby's pop-up names the service, and a server owner can point it elsewhere.
 - **Hidden antagonists would be exposed by the manifest.** It leaves antagonists out, which is right for operatives. When traitors arrive they must be listed as ordinary crew (design §3).
 
 ## Tests

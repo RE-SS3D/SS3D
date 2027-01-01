@@ -156,6 +156,14 @@ namespace SS3D.Systems.Settings
 
         public void SetStationVoice(bool on) => ChangeVoice(v => v.StationVoice = on);
 
+        /// <summary>Remembers that the player agreed to a station AI that <paramref name="service"/> runs; no reset forgets it.</summary>
+        public void AcceptAiService(string service)
+        {
+            Settings.AddAiService(service);
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
         /// <summary>Nothing to apply: VoiceTypingSubSystem reads these when the key goes down, and StationVoiceSubSystem at each line.</summary>
         private void ChangeVoice(Action<PlayerVoiceSettings> change)
         {
