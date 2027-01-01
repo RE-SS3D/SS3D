@@ -60,6 +60,7 @@ namespace SS3D.Editor.Automation
             SessionState.SetBool(ActiveKey, true);
             EditorSceneManager.playModeStartScene = AssetDatabase.LoadAssetAtPath<SceneAsset>("Assets/Content/Scenes/Boot.unity");
             File.WriteAllText(Path.Combine(output, "status.json"), "{\"status\":\"starting\"}");
+            AutomatedPlay.Mark();
             EditorApplication.isPlaying = true;
         }
 

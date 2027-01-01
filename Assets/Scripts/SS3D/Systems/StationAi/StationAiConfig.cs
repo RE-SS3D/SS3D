@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using SS3D.Application;
 using SS3D.Data;
 
 namespace SS3D.Systems.StationAi
@@ -17,6 +18,12 @@ namespace SS3D.Systems.StationAi
         public const string KeyVariable = "SS3D_STATION_AI_KEY";
         public const string AddressVariable = "SS3D_STATION_AI_ADDRESS";
         public const string ServiceVariable = "SS3D_STATION_AI_SERVICE";
+
+        /// <summary>
+        /// "on" lets an <see cref="AutomatedRun"/> call the service, which costs money; anything else forbids every run to.
+        /// Unset, a round that people play has its AI and an automated one doesn't.
+        /// </summary>
+        public const string SwitchVariable = "SS3D_STATION_AI";
 
         public const string DefaultAddress = "https://api.deepseek.com";
         public const string DefaultService = "DeepSeek";
@@ -49,6 +56,9 @@ namespace SS3D.Systems.StationAi
 
         public static StationAiConfig Load()
         {
+            if (!MayCall(Environment.GetEnvironmentVariable(SwitchVariable), AutomatedRun.IsActive))
+                return Refused($"automated runs don't call the service; {SwitchVariable}=on allows it");
+
             string[] lines = Array.Empty<string>();
             try
             {
@@ -61,6 +71,9 @@ namespace SS3D.Systems.StationAi
 
             return Parse(lines, Environment.GetEnvironmentVariable);
         }
+
+        public static bool MayCall(string switchValue, bool isAutomated) =>
+            string.IsNullOrWhiteSpace(switchValue) ? !isAutomated : string.Equals(switchValue.Trim(), "on", StringComparison.OrdinalIgnoreCase);
 
         /// <param name="variable">Looks up an environment variable; null when it isn't set.</param>
         public static StationAiConfig Parse(IEnumerable<string> lines, Func<string, string> variable)

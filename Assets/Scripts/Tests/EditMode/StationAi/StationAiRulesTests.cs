@@ -127,6 +127,13 @@ namespace EditorTests.StationAi
         public void BlockedWordsAreWholeWords(string text, bool allowed) =>
             Assert.AreEqual(allowed, new StationAiWords(new[] { "# remark", "badword" }).Allows(text));
 
+        [TestCase(null, false, true)]
+        [TestCase(null, true, false)]
+        [TestCase("off", false, false)]
+        [TestCase("on", true, true)]
+        public void AnAutomatedRunCallsNoService_UnlessToldTo(string switchValue, bool isAutomated, bool mayCall) =>
+            Assert.AreEqual(mayCall, StationAiConfig.MayCall(switchValue, isAutomated));
+
         [Test]
         public void WithoutAKeyThereIsNoAi() => Assert.IsFalse(StationAiConfig.Parse(new[] { "# key=x", "key=" }, NoVariables).IsUsable);
 

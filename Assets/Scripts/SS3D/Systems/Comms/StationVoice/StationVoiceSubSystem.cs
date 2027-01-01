@@ -1,3 +1,4 @@
+using SS3D.Application;
 using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
@@ -30,6 +31,7 @@ namespace SS3D.Systems.Comms.StationVoice
         private PlayerSettingsSubSystem _settings;
         private bool _loading;
         private bool _hasFetched;
+        private bool _isAutomated;
 
         /// <summary>Whether the voice's model is on this machine; without it the station doesn't speak.</summary>
         public bool IsModelInstalled { get; private set; }
@@ -48,12 +50,13 @@ namespace SS3D.Systems.Comms.StationVoice
         /// </summary>
         public void FetchOnce()
         {
-            if (_hasFetched || IsModelInstalled || PlayerSettingsSubSystem.IsHeadless || _settings == null || !_settings.Settings.Voice.StationVoice) return;
+            if (_isAutomated || _hasFetched || IsModelInstalled || PlayerSettingsSubSystem.IsHeadless || _settings == null || !_settings.Settings.Voice.StationVoice) return;
             _hasFetched = true;
             ModelDownload.Start();
         }
 
-        private bool IsOn => IsModelInstalled && _settings != null && _settings.Settings.Voice.StationVoice;
+        /// <summary>Not in an automated run: loading the model and speaking loads the CPU, and nobody wants to hear it.</summary>
+        private bool IsOn => !_isAutomated && IsModelInstalled && _settings != null && _settings.Settings.Voice.StationVoice;
 
         /// <summary>Starts speaking a line in the background, or returns null when the voice is off. Never throws; a failed line is empty.</summary>
         public Task<(float[] Samples, int Rate)> Prepare(string text) => IsOn && !string.IsNullOrWhiteSpace(text) ? Speak(text) : null;
@@ -71,6 +74,7 @@ namespace SS3D.Systems.Comms.StationVoice
             _synthesizer = new StationVoiceSynthesizer(folder);
             ModelDownload = new VoiceModelDownload(folder, ModelUrl, ModelSha256);
             IsModelInstalled = _synthesizer.IsInstalled;
+            _isAutomated = AutomatedRun.IsActive;
         }
 
         protected override void OnDestroyed()

@@ -1,3 +1,4 @@
+using SS3D.Application;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data;
@@ -247,11 +248,12 @@ namespace SS3D.Systems.Comms
         }
 
         /// <summary>
-        /// Plays the given announcement chime; returns clip length in seconds (0 if unavailable).
+        /// Plays the given announcement chime; returns clip length in seconds (0 if unavailable, or in an automated run).
         /// </summary>
         private float PlayAnnounceCue(string soundId)
         {
             if (string.IsNullOrEmpty(soundId)
+                || AutomatedRun.IsActive
                 || !Assets.TryGet(AssetDatabases.Sounds, soundId, out AudioClip clip)
                 || clip == null)
             {
