@@ -30,14 +30,13 @@ namespace SS3D.Systems.Hunger
                 return null;
             }
 
-            if (!hunger.ServerTryEat(bitten.NutritionPerBite))
+            Hand hand = interactionEvent.Source.GetRootSource() as Hand;
+            if (!bitten.ServerTryBite(hunger, hand != null ? hand.Container : null, out bool last))
             {
                 return PourLines.ToActor(interactionEvent, ActionMessageKeys.FeedTooFull, bitten.NetworkObject);
             }
 
-            Hand hand = interactionEvent.Source.GetRootSource() as Hand;
             // The food is gone after its last bite, so only the other bites name it.
-            bool last = bitten.ServerTakeBite(hand != null ? hand.Container : null);
             return Line(interactionEvent, last ? ActionMessageKeys.FeedLastBite : ActionMessageKeys.FeedBite, last ? null : food);
         }
     }

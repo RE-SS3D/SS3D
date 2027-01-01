@@ -111,7 +111,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>The mouth of whoever is fed, <paramref name="head"/> being where their head shows.</summary>
         private Vector3 FedMouth(Vector3 head) =>
-            Mouth.At(head, _fed.Chest.position, _fed.transform) + (Vector3.down * _underMouth);
+            Mouth.At(head, _fed.Head.rotation) + (Vector3.down * _underMouth);
 
         /// <summary>The needle to the spot it goes into, once the arms are posed; true when it turned the hand.</summary>
         private bool PointNeedle() => _aimsTip && _procedural != null && _held.PointTip(_actionTarget, _procedural.ActionReach);

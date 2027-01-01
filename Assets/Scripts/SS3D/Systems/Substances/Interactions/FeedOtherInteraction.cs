@@ -12,7 +12,7 @@ namespace SS3D.Systems.Substances
     /// <summary>
     /// Gives someone else a bite or a gulp of what you hold (hunger.md §3, chemistry §9; /tg/ <c>edible.dm</c>, <c>_cup.dm</c>):
     /// it takes <see cref="Seconds"/>, at their mouth all the while, everyone near is told as it starts, and it stops if either of
-    /// you moves. The unconscious can be fed, the dead can't. In Harm the click is a hit, as in /tg/'s combat mode.
+    /// you moves or it leaves the hand in use. The unconscious can be fed, the dead can't. In Harm the click is a hit, as in /tg/'s combat mode.
     /// </summary>
     /// <remarks>Redeclares <see cref="IInteraction"/> so <see cref="Priority"/> reaches interface dispatch.</remarks>
     public abstract class FeedOtherInteraction : DelayedInteraction, IInteraction, IIntentRestrictedInteraction, INarratedInteraction, IHeldOutInteraction
@@ -26,6 +26,7 @@ namespace SS3D.Systems.Substances
         private Transform _otherBody;
         private GroundedPoint _otherBodyStart;
         private HumanoidRigReferences _fed;
+        private NetworkObject _fedBody;
         private IFeedingSource _hand;
 
         protected FeedOtherInteraction()
@@ -62,7 +63,8 @@ namespace SS3D.Systems.Substances
         }
 
         public override bool CanInteract(InteractionEvent interactionEvent) =>
-            TryGetFood(interactionEvent, out _) && TryGetOther(interactionEvent, out IIngestor body) && body.CanSwallow
+            TryGetFood(interactionEvent, out Component food) && interactionEvent.Source.GetHeldObject() == food.gameObject
+            && TryGetOther(interactionEvent, out IIngestor body) && body.CanSwallow
             && InteractionExtensions.RangeCheck(interactionEvent) && !OtherBodyMoved();
 
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
@@ -72,9 +74,10 @@ namespace SS3D.Systems.Substances
             {
                 _otherBody = other.transform;
                 _otherBodyStart = new GroundedPoint(_otherBody.gameObject, _otherBody.position);
+                _fedBody = other.GetComponent<NetworkObject>();
                 _line = Line(interactionEvent, TryingLine, food);
                 _hand = interactionEvent.Source.GetRootSource() as IFeedingSource;
-                HoldTo(other.GetComponent<NetworkObject>());
+                HoldTo(_fedBody);
             }
 
             return base.Start(interactionEvent, reference);
@@ -110,8 +113,9 @@ namespace SS3D.Systems.Substances
         protected override DelayedCancelReason ResolveCannotInteractReason(InteractionEvent interactionEvent) =>
             OtherBodyMoved() ? DelayedCancelReason.Moved : DelayedCancelReason.Interrupted;
 
-        protected static InteractionNarration Line(InteractionEvent interactionEvent, string key, Component food) =>
-            new(key, Public, InteractionNarration.ActorOf(interactionEvent), InteractionNarration.TargetOf(interactionEvent),
+        /// <summary>A line about who is fed, not about what the click hit: that may be something they wear.</summary>
+        protected InteractionNarration Line(InteractionEvent interactionEvent, string key, Component food) =>
+            new(key, Public, InteractionNarration.ActorOf(interactionEvent), _fedBody,
                 food != null ? food.GetComponent<NetworkObject>() : null);
 
         /// <summary>The body clicked, when it is somebody else's; what they hold is not them.</summary>

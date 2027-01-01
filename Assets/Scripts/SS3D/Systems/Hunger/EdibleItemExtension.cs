@@ -83,8 +83,25 @@ namespace SS3D.Systems.Hunger
             }
         }
 
+        /// <summary>
+        /// Server: <paramref name="eater"/> takes a bite from <paramref name="hand"/>, their own or someone else's, with their share of
+        /// what is in it (<see cref="IBiteListener"/>). False when they are too full; <paramref name="last"/> when that was the last one.
+        /// </summary>
+        internal bool ServerTryBite(HungerController eater, AttachedContainer hand, out bool last)
+        {
+            last = false;
+            if (this.RefuseOnClient() || BitesLeft == 0 || !eater.ServerTryEat(_nutritionPerBite)) return false;
+            if (TryGetComponent(out IBiteListener contents))
+            {
+                contents.ServerBitten(eater.gameObject, BitesLeft);
+            }
+
+            last = ServerTakeBite(hand);
+            return true;
+        }
+
         /// <summary>Server: one bite is gone; after the last, so is the item. True when that was the last.</summary>
-        internal bool ServerTakeBite(AttachedContainer hand)
+        private bool ServerTakeBite(AttachedContainer hand)
         {
             if (this.RefuseOnClient() || BitesLeft == 0) return false;
             _bitesTaken.Value++;

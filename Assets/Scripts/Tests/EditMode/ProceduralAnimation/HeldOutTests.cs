@@ -113,20 +113,12 @@ namespace EditorTests
         }
 
         [Test]
-        public void SomeoneOnTheirBack_HasTheirMouthOnTop()
+        public void TheMouth_IsWhereTheFaceLooks()
         {
-            GameObject body = new("Body");
-            try
-            {
-                Vector3 standing = Mouth.At(new Vector3(0f, 1.6f, 0f), new Vector3(0f, 1.3f, 0f), body.transform);
-                Assert.Greater(standing.z, 0.1f, "in front of the face");
-                Vector3 lying = Mouth.At(new Vector3(0f, 0.1f, 0.5f), new Vector3(0f, 0.1f, 0.2f), body.transform);
-                Assert.Greater(lying.y, 0.2f, "above it");
-            }
-            finally
-            {
-                Object.DestroyImmediate(body);
-            }
+            Vector3 head = new(0f, 0.25f, 0.5f);
+            Assert.Greater(Mouth.At(head, Quaternion.identity).z, head.z + 0.1f, "in front of the face");
+            Assert.Greater(Mouth.At(head, Quaternion.LookRotation(Vector3.up, Vector3.back)).y, head.y + 0.1f, "on top, on their back");
+            Assert.Less(Mouth.At(head, Quaternion.LookRotation(Vector3.down, Vector3.forward)).y, head.y - 0.1f, "under it, face down");
         }
 
         private static Transform Child(Transform parent, Vector3 at)
