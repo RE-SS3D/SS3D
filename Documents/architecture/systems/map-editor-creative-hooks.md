@@ -48,6 +48,7 @@ Gas markers authoring (**Substances → Starting Air**, [atmos-machinery](../../
 - Registry: `TileSubSystem.GasMarkers` (`GasMarkerRegistry`); one marker per tile, whatever its kind. `GasMarkerRecord` holds kind, position, line, pressure and gas fractions, and is the saved, wire and command shape alike. Unlike spawn points it syncs to clients (`TileSubSystem.GasMarkers.cs`), so remote editors see pins and can delete
 - Persist: `GasMarkerPersistenceContributor` (`gas-markers` station-template chunk)
 - Form: `UI/MapEditorGasMarkerView.cs`. Picking a kind opens it on `MapEditorViewModel.GasMarkerDraft`, which placement reads, so placing needs no Apply. Select opens a placed marker with **Apply to marker**; Dropper copies one into the draft. The Move tool doesn't move markers
+- **Picking a spawn marker:** a Select click on a shown pin or its name (`MapMarkerPin.IsHit`, `MapMarkerEditorView.TryPick`) picks the marker alone; Delete then sends `ClearSpawnPoint` and leaves what it stands on. A click on the tile beside the pin picks the tile, whose Delete empties it, marker and all.
 - Pins: `MapMarkerEditorView` draws spawn, beacon and gas markers under the Scripts layer, which shows on the Scripts tab and on Starting Air
 - Runtime: [atmospherics](atmospherics.md) `AtmosGasMarkers`
 

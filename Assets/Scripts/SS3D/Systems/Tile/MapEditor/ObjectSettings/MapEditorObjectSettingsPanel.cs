@@ -231,7 +231,7 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
                     for (int i = 0; i < field.Choices.Length; i++)
                     {
                         string value = field.ChoiceValues[i];
-                        Button choice = new(() => Send(field, value)) { name = rowName + "-" + field.Choices[i], text = field.Choices[i] };
+                        Button choice = new(() => Send(field, value)) { name = rowName + "-" + field.Choices[i], text = Words(field.Choices[i]) };
                         choice.AddToClassList("map-editor-object-settings__choice");
                         choice.EnableInClassList("map-editor-object-settings__choice--on", value == field.Value);
                         choices.Add(choice);
@@ -333,6 +333,20 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
             _sinceRefresh = 0f;
             edit.ObjectId = _objectId;
             _client.Broadcast(edit);
+        }
+
+        /// <summary>A choice's name as words: "CargoBay" reads "Cargo Bay".</summary>
+        private static string Words(string name)
+        {
+            System.Text.StringBuilder words = new();
+            for (int i = 0; i < name.Length; i++)
+            {
+                if (i > 0 && char.IsUpper(name[i]) && char.IsLower(name[i - 1]))
+                    words.Append(' ');
+                words.Append(name[i]);
+            }
+
+            return words.ToString();
         }
 
         private static float Multiplier() => Keyboard.current != null && Keyboard.current.shiftKey.isPressed ? 10f : 1f;
