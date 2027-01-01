@@ -74,7 +74,11 @@ Shader "SS3D/Combat/FlameBed"
                     // Dense at the foot, torn into tongues above; weak fire and the noise's lows leave bare floor.
                     float bar = 0.37 + 0.36 * h + 0.2 * (1 - fire) + 0.5 * (0.5 - broad.y);
                     // In gas the flames share the room with the cloud, so they burn thinner.
-                    heat = (1 - h) * smoothstep(bar, bar + 0.2, Streaks(p, sway, t)) * saturate(fire * 4) * (_Cloud > 0 ? 0.42 : 0.65);
+                    float streak = Streaks(p, sway, t);
+                    heat = (1 - h) * smoothstep(bar, bar + 0.2, streak) * saturate(fire * 4) * (_Cloud > 0 ? 0.42 : 0.65);
+                    float foot = saturate(1.0 - y * 5.0);
+                    float contact = fire * (0.16 + 0.48 * smoothstep(0.24, 0.66, streak + wave.x * 0.4));
+                    heat = max(heat, foot * contact);
                 }
 
                 if (_Cloud > 0)
