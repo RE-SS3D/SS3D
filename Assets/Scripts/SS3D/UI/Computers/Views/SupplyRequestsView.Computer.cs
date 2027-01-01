@@ -13,12 +13,11 @@ namespace SS3D.UI.Computers.Views
     /// <summary>
     /// On a computer: the shuttle, the shop with a search, and beside it what was ordered. At an ordering console, and for
     /// a head of staff, the next shipment is there instead and a tab has the requests; the console also has the ledger and the
-    /// shuttle's button. Its page is drawn once
+    /// shuttle's button. Under the categories a switch turns the whole shop to the buyer's own account, as /tg/'s does. Its page is drawn once
     /// and then changed in place. What Cargo adds or takes out shows at once, before the server has answered.
     /// </summary>
     public sealed partial class SupplyRequestsView
     {
-        private const string AllPacks = "All";
         private const long SaidMs = 5000;
         private const long FlashMs = 60;
         private const float FlashSeconds = 0.3f;
@@ -27,7 +26,7 @@ namespace SS3D.UI.Computers.Views
         private readonly List<(Label Label, int Cost)> _costs = new();
 
         private Tab _tab;
-        private string _shelf = AllPacks;
+        private string _shelf;
         private string _search = string.Empty;
 
         /// <summary>How many of the server's answers were shown, so each is told once; null before the first data.</summary>
@@ -40,7 +39,9 @@ namespace SS3D.UI.Computers.Views
         private TextField _find;
         private ComputerPane _button;
         private ComputerPane _tabs;
+        private VisualElement _left;
         private ComputerPane _shelves;
+        private ComputerPane _own;
         private ComputerPane _list;
         private ComputerPane _side;
         private Label _said;
@@ -89,7 +90,11 @@ namespace SS3D.UI.Computers.Views
             _shelves = new ComputerPane("pda-shop__shelves");
             _list = new ComputerPane("pda-shop__list");
             _side = new ComputerPane("pda-side");
-            columns.Add(_shelves);
+            _own = new ComputerPane("pda-shop__own");
+            _left = ComputerParts.Box("pda-shop__left");
+            _left.Add(_shelves);
+            _left.Add(_own);
+            columns.Add(_left);
             columns.Add(_list);
             columns.Add(_side);
 
@@ -109,10 +114,19 @@ namespace SS3D.UI.Computers.Views
                 _tab = Tab.Shop;
             }
 
+            // A card that may see fewer packs can take the open shelf away.
+            if (!_supply.Packs.Exists(pack => pack.Category == _shelf))
+            {
+                _shelf = _supply.Packs[0].Category;
+            }
+
+            _isPrivate &= _supply.Funds >= 0;
             _button.Show((AtConsole, _supply.ShuttlePlace), FillButton);
             _tabs.Show((Desk != null, AtConsole, _tab, Desk?.Requests.Count), FillTabs);
             _find.EnableInClassList("is-gone", _tab != Tab.Shop);
-            _shelves.EnableInClassList("is-gone", _tab != Tab.Shop);
+            _left.EnableInClassList("is-gone", _tab != Tab.Shop);
+            _own.Show((_isPrivate, _supply.Funds, _supply.HasCard), FillOwnMoney);
+            _list.EnableInClassList("is-own", _isPrivate && _tab == Tab.Shop);
             _shelves.Show((_search.Length > 0 ? null : _shelf, _supply.Packs.Count), FillShelves);
             switch (_tab)
             {
@@ -124,22 +138,23 @@ namespace SS3D.UI.Computers.Views
                     break;
                 default:
                     string packs = string.Join("\n", _supply.Packs.Select(pack => $"{pack.Id} {pack.Cost} {pack.Coupon}"));
-                    _list.Show((_tab, _shelf, _search, _pack, _forDepartment, packs, Holder), FillPacks);
+                    _list.Show((_tab, _shelf, _search, _pack, _forDepartment, _isPrivate, packs, Holder), FillPacks);
                     break;
             }
 
             if (Desk != null)
             {
                 _side.Show((KeyOf(Desk.Cart), KeyOf(Desk.Aboard), _supply.CentComMessage, _supply.ShuttlePlace, Desk.Balance), FillShipment);
-                int left = Desk.Balance - Desk.CartCost;
-                foreach ((Label label, int cost) in _costs)
-                {
-                    label.EnableInClassList("is-danger", cost > left);
-                }
             }
             else
             {
                 _side.Show((string.Join("\n", _supply.Orders.Select(order => (order.Id, order.State))), _supply.HasCard, _supply.Funds), FillOwn);
+            }
+
+            int left = _isPrivate ? _supply.Funds : Desk != null ? Desk.Balance - Desk.CartCost : int.MaxValue;
+            foreach ((Label label, int cost) in _costs)
+            {
+                label.EnableInClassList("is-danger", cost > left);
             }
 
             Say();
@@ -205,7 +220,7 @@ namespace SS3D.UI.Computers.Views
         private void FillShelves(ComputerPane pane)
         {
             PullList shelves = new();
-            foreach (string shelf in _supply.Packs.Select(pack => pack.Category).Distinct().Prepend(AllPacks))
+            foreach (string shelf in _supply.Packs.Select(pack => pack.Category).Distinct())
             {
                 shelves.Add(ComputerProgramParts.Item(shelf == _shelf && _search.Length == 0, () =>
                 {
@@ -219,6 +234,13 @@ namespace SS3D.UI.Computers.Views
             pane.Add(shelves);
         }
 
+        private void FillOwnMoney(ComputerPane pane)
+        {
+            pane.Add(PrivateSwitch());
+            pane.Add(ComputerParts.Text(_supply.Funds >= 0 ? "You have " + ShopParts.Credits(_supply.Funds)
+                : _supply.HasCard ? "This card has no account" : AskForCard, "pda-shop__funds"));
+        }
+
         private void FillPacks(ComputerPane pane)
         {
             _costs.Clear();
@@ -228,19 +250,13 @@ namespace SS3D.UI.Computers.Views
             {
                 bool found = _search.Length > 0
                     ? CultureInfo.InvariantCulture.CompareInfo.IndexOf(pack.Name + "\n" + pack.Contents, _search, CompareOptions.IgnoreCase) >= 0
-                    : _shelf == AllPacks || pack.Category == _shelf;
+                    : pack.Category == _shelf;
                 if (!found)
                 {
                     continue;
                 }
 
-                Label cost = ComputerParts.Text(ShopParts.Credits(pack.Price));
-                if (!pack.IsGoody)
-                {
-                    _costs.Add((cost, pack.Price));
-                }
-
-                packs.Add(ShopParts.Pack(pack.Name, cost, OrderButton(pack), () => Toggle(pack.Id), _pack == pack.Id ? under => FillPack(under, pack) : null));
+                packs.Add(ShopParts.Pack(pack.Name, PriceOf(pack), OrderButton(pack), () => Toggle(pack.Id), _pack == pack.Id ? under => FillPack(under, pack) : null));
             }
 
             if (packs.childCount == 0)
@@ -251,11 +267,34 @@ namespace SS3D.UI.Computers.Views
 
         private ComputerTap OrderButton(SupplyRequestsReport.Pack pack)
         {
-            ComputerTap button = pack.IsGoody
-                ? ComputerParts.AskingPush("Buy", "Sure?", () => Buy(pack))
-                : ComputerParts.Push(Desk != null ? "Add" : "Request", () => Order(pack));
-            button.SetEnabled(!pack.IsGoody || _supply.Funds >= 0);
+            ComputerTap button = _isPrivate
+                ? ComputerParts.Push("Buy", () => Buy(pack))
+                : ComputerParts.Push(pack.IsGoody ? PrivateOnly : Desk != null ? "Add" : "Request", () => Order(pack));
+            button.SetEnabled(_isPrivate || !pack.IsGoody);
+            button.EnableInClassList("is-own", _isPrivate);
             return button;
+        }
+
+        /// <summary>What it costs whoever pays now. Privately, what it costs Cargo is struck out before it.</summary>
+        private VisualElement PriceOf(SupplyRequestsReport.Pack pack)
+        {
+            VisualElement price = ComputerParts.Box("pda-pack__price");
+            int paid = _isPrivate ? pack.PrivatePrice : pack.Price;
+            if (paid != pack.Price)
+            {
+                Label was = ComputerParts.Text($"<s>{ShopParts.Credits(pack.Price)}</s>", "pda-pack__was");
+                was.enableRichText = true;
+                price.Add(was);
+            }
+
+            Label cost = ComputerParts.Text(ShopParts.Credits(paid));
+            price.Add(cost);
+            if (_isPrivate || !pack.IsGoody)
+            {
+                _costs.Add((cost, paid));
+            }
+
+            return price;
         }
 
         private void FillPack(VisualElement under, SupplyRequestsReport.Pack pack)
@@ -271,10 +310,9 @@ namespace SS3D.UI.Computers.Views
                 under.Add(ComputerParts.Text("Its crate opens for " + pack.LockedTo, "pda-pack__note"));
             }
 
-            if (pack.IsGoody)
+            if (_isPrivate || pack.IsGoody)
             {
-                under.Add(ComputerParts.Text(_supply.Funds >= 0 ? "You pay for it yourself"
-                    : _supply.HasCard ? "This card has no account to pay for it" : AskForCard + " to buy it", "pda-pack__note"));
+                under.Add(ComputerParts.Text(_isPrivate ? "Your account pays when it ships" : HowToBuy, "pda-pack__note"));
                 return;
             }
 
@@ -292,12 +330,6 @@ namespace SS3D.UI.Computers.Views
             {
                 terms.Add(ComputerParts.Choice("Cargo pays", !_forDepartment, true, () => ChargeDepartment(false)));
                 terms.Add(ComputerParts.Choice(DepartmentDisplay.GetName(_supply.Department) + " pays", _forDepartment, true, () => ChargeDepartment(true)));
-            }
-
-            if (_supply.Funds >= 0)
-            {
-                string price = ShopParts.Credits(pack.PrivatePrice);
-                terms.Add(ComputerParts.AskingPush("Buy it myself, " + price, $"Pay {price}?", () => Buy(pack)));
             }
         }
 

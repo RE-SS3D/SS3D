@@ -173,7 +173,13 @@
 .pda.pda--mouse .pda-shop__find .unity-base-text-field__input, .pda.pda--mouse .pda-pack__reason .unity-base-text-field__input { padding: 2px 8px; font-size: var(--pda-type-now); }
 .pda-shop__columns { flex-direction: row; flex-grow: 1; flex-basis: 0; }
 .pda-shop__shelves { flex-shrink: 0; width: 122px; padding: 4px 0; border-right-width: 1px; border-right-color: var(--pda-line); }
+.pda-shop__left { flex-shrink: 0; width: 164px; border-right-width: 1px; border-right-color: var(--pda-line); }
+.pda-shop__left > .pda-shop__shelves { flex-grow: 1; flex-basis: 0; width: auto; border-right-width: 0; }
+.pda-shop__own { flex-shrink: 0; padding-bottom: 8px; border-top-width: 1px; border-top-color: var(--pda-line); }
+.pda--mouse .pda-shop__own > .pda-own { height: 32px; padding: 0 8px; border-bottom-width: 0; }
+.pda .pda-shop__funds { padding: 0 8px; white-space: normal; font-size: var(--pda-type-now); color: var(--pda-dim); }
 .pda-shop__list { flex-grow: 1; flex-basis: 0; }
+.pda .pda-shop__list.is-own .pda-pack__price Label { color: var(--pda-own); }
 .pda .pda-shop__said { position: absolute; top: -33px; right: 38px; max-width: 520px; padding: 4px 12px; border-width: 1px; border-color: var(--pda-ink); background-color: var(--pda-card); white-space: normal; font-size: var(--pda-type-row); opacity: 0; translate: 0 -8px; transition-property: opacity, translate; transition-duration: 0.15s; }
 .pda .pda-shop__said.is-on { opacity: 1; translate: 0 0; }
 .pda .pda-shop__said.is-danger { border-color: var(--pda-danger); color: var(--pda-danger); }
@@ -212,6 +218,8 @@
 .pda-pack__icon { flex-shrink: 0; width: 16px; height: 16px; margin-right: 8px; }
 .pda .pda-pack__name { flex-shrink: 1; white-space: normal; font-size: var(--pda-type-now); }
 .pda .pda-pack__cost { flex-shrink: 0; margin: 0 10px; font-size: var(--pda-type-now); }
+.pda-pack__price { flex-direction: row; }
+.pda .pda-shop__list.is-own .pda-pack__price .pda-pack__was { margin-right: 8px; color: var(--pda-dim); }
 .pda--mouse .pda-pack__button { height: 28px; min-width: 78px; padding: 0 8px; }
 .pda-pack__more { padding: 0 12px 10px 32px; }
 .pda .pda-pack__text, .pda .pda-pack__note { white-space: normal; font-size: var(--pda-type-now); }

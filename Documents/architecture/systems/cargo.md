@@ -64,7 +64,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md).
   - Its server `Update` ticks the ledger, and has the screen sent again when the ledger or the shuttle's `ServerRevision` changes.
   - An order from outside Cargo is announced on the Supply channel (`CommsSubSystem.SendDeviceRadio`), heard on the headsets that carry it ([comms.md](../../design/comms.md) §6).
 - `SupplyRequestsApp.cs`: the Supply app's server half, on PDAs and every computer. With a `CargoConsole` on the device it goes through that; elsewhere it requests and buys, and for a head of staff (`CargoCustomer.IsHead`) orders and decides. `SupplyRequestsReport` is what the screen is sent, and its `Desk` (`SupplyDeskReport`) the cart and requests, for the console and heads of staff; the ledger is the console's.
-- `UI/Computers/Views/SupplyRequestsView.cs`: the PDA's pages; `SupplyRequestsView.Computer.cs`: the shop on a computer. What Cargo adds or takes out shows at once and the server's report then corrects it. `ShopParts.cs` is shared with Department orders; `ShuttleTrack.cs` is the shuttle's strip.
+- `UI/Computers/Views/SupplyRequestsView.cs`: the PDA's pages; `SupplyRequestsView.Computer.cs`: the shop on a computer. What Cargo adds or takes out shows at once and the server's report then corrects it. `_isPrivate` is the Buy privately switch, in the view only: it picks the prices shown and sends `Buy` instead of `Request`. A view is made anew for each opening and each card, which turns it off. `ShopParts.cs` is shared with Department orders; `ShuttleTrack.cs` is the shuttle's strip.
 - `Assets/Scripts/SS3D/Systems/Cargo/SupplyCrate.cs`: the crate. `ServerAdminSetLocked` locks or unlocks a closed secure crate without an ID (the [admin inspector](admin-inspector.md)).
   - A tile object with storage, gated by `IStorageAccessGate` until it's opened. One prefab (`Furniture/Storage/Crates`), the one-tile crate; the large models are exported but not built into a crate yet.
   - Its look is a SyncVar style (`SupplyCrateStyle`, 14 of Eiko's crate models) and a `secure` flag that swaps in the lid with the lock topper. `SupplyCrateLook[]` on the prefab holds each style's meshes.
@@ -91,7 +91,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md).
 ## Mail
 
 [cargo.md](../../design/cargo.md) §6a, in `Assets/Scripts/SS3D/Systems/Cargo/Mail/`:
-- `MailRoom.cs`: how much is waiting and how much was opened, plain C#. `CargoShuttleSubSystem.ServerMail` is the round's, ticked by the round clock; `RoundEnd` puts its `Summary` in the outcome.
+- `MailRoom.cs`: how much is waiting and how much was opened, plain C#. `CargoShuttleSubSystem.ServerMail` is the round's, ticked by the round clock; `RoundEndSupport.WithCrewNote` puts its `Summary` in the outcome. `mail now` (`MailCommand`) is its `Hurry`.
 - `MailPost.cs` writes one piece for the crate (`SupplyCrate.ServerMakeMailCrate`); `MailAddressee.Living` is who may get one.
 - `MailPiece.cs`, on `MailLetter.prefab` and `MailEnvelope.prefab`: the name, the colour and who may open it, by `Mind`. It is an `IDisposalDelivery`, so the tagger and the sorting pipes treat it as a parcel ([disposal](disposal.md)).
 - `MailGoodies.cs`: /tg/'s weighted lists, in code. Add a line when the game gets another of its things. `JunkMail.cs`: the junk.

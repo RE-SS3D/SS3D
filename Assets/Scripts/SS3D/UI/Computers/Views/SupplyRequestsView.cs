@@ -18,6 +18,8 @@ namespace SS3D.UI.Computers.Views
         private const string RequestsPage = "Requests";
         private const string ShipmentPage = "Next shipment";
 
+        private const string PrivateOnly = "Private only";
+
         private SupplyRequestsReport _supply = new();
         private string _category;
         private string _pack;
@@ -26,12 +28,19 @@ namespace SS3D.UI.Computers.Views
         /// <summary>The department pays rather than Cargo.</summary>
         private bool _forDepartment;
         private string _reason = string.Empty;
+
+        /// <summary>Everything is bought from the card's own account (/tg/'s Buy Privately). Off each time the app opens and for each new card.</summary>
+        private bool _isPrivate;
         private VisualElement _answer;
 
         /// <summary>What the card on the page being shown lets its holder do.</summary>
         private (bool HasCard, Department Department, bool HasAccount, bool OrdersAtOnce) _shownFor;
 
         public override string Id => SupplyRequestsApp.AppId;
+
+        /// <summary>What to do to get a goody, which only an account can pay for.</summary>
+        private string HowToBuy => _supply.Funds >= 0 ? "Only sold privately. Turn on Buy privately to get it"
+            : _supply.HasCard ? "Only sold privately, and this card has no account" : "Only sold privately. " + AskForCard;
 
         private (bool HasCard, Department Department, bool HasAccount, bool OrdersAtOnce) Holder =>
             (_supply.HasCard, _supply.Department, _supply.Funds >= 0, Desk != null);
@@ -119,9 +128,12 @@ namespace SS3D.UI.Computers.Views
             else if (_category != null)
             {
                 page.Title = _category;
+                page.AddRow(PrivateSwitch());
                 foreach (SupplyRequestsReport.Pack pack in _supply.Packs.Where(pack => pack.Category == _category))
                 {
-                    page.AddRow(ComputerParts.Row("crate", pack.Name, pack.Price + " cr", () => Turn(_category, pack.Id)));
+                    VisualElement row = ComputerParts.Row("crate", pack.Name, (_isPrivate ? pack.PrivatePrice : pack.Price) + " cr", () => Turn(_category, pack.Id));
+                    row.EnableInClassList("is-own", _isPrivate);
+                    page.AddRow(row);
                 }
             }
             else
@@ -152,7 +164,8 @@ namespace SS3D.UI.Computers.Views
                 page.AddRow(order);
             }
 
-            page.AddRow(ComputerParts.Head(Desk != null ? "Order" : "Ask for"));
+            page.AddRow(ComputerParts.Head(_isPrivate ? "Buy" : Desk != null ? "Order" : "Ask for"));
+            page.AddRow(PrivateSwitch());
             foreach (IGrouping<string, SupplyRequestsReport.Pack> category in _supply.Packs.GroupBy(pack => pack.Category))
             {
                 string name = category.Key;
@@ -221,13 +234,17 @@ namespace SS3D.UI.Computers.Views
             page.Body.AddToClassList("pda-page--padded");
             VisualElement words = ComputerParts.Box("pda-about__words");
             words.Add(ComputerParts.Text(pack.Description, "pda-about__text"));
-            words.Add(ComputerParts.Text(pack.IsGoody ? $"{pack.Price} cr, paid by yourself" : $"{pack.Price} cr, paid when it ships", "pda-about__size"));
+            Label price = ComputerParts.Text(_isPrivate ? $"{pack.PrivatePrice} cr from your account, paid when it ships" : $"{pack.Price} cr, paid when it ships",
+                "pda-about__size");
+            price.EnableInClassList("is-own", _isPrivate);
+            words.Add(price);
             VisualElement top = ComputerParts.Box("pda-about__top");
             top.Add(ComputerParts.Icon("crate", "pda-about__icon"));
             top.Add(words);
             page.Body.Add(top);
 
-            if (!pack.IsGoody)
+            page.Body.Add(PrivateSwitch());
+            if (!pack.IsGoody && !_isPrivate)
             {
                 DrawTerms(page);
             }
@@ -236,21 +253,37 @@ namespace SS3D.UI.Computers.Views
             page.Body.Add(_answer);
             ShowAnswer();
             VisualElement end = ComputerParts.Box("pda-ends");
-            if (_supply.Funds >= 0)
-            {
-                int price = pack.PrivatePrice;
-                end.Add(ComputerParts.AskingPush($"Buy, {price} cr", $"Pay {price} cr?", () => Ask(SupplyRequestsApp.Buy, pack.Id)));
-            }
-
-            if (!pack.IsGoody)
-            {
-                ComputerTap ask = ComputerParts.Push(Desk != null ? "Order" : "Request", () => Ask(
+            ComputerTap order = _isPrivate
+                ? ComputerParts.Push($"Buy, {pack.PrivatePrice} cr", () => Ask(SupplyRequestsApp.Buy, pack.Id))
+                : ComputerParts.Push(pack.IsGoody ? PrivateOnly : Desk != null ? "Order" : "Request", () => Ask(
                     _forDepartment ? SupplyRequestsApp.RequestForDepartment : SupplyRequestsApp.Request, SupplyRequestsApp.Words(pack.Id, _reason)));
-                ask.AddToClassList("pda-push--last");
-                end.Add(ask);
-            }
-
+            order.SetEnabled(_isPrivate || !pack.IsGoody);
+            order.EnableInClassList("is-own", _isPrivate);
+            order.AddToClassList("pda-push--last");
+            end.Add(order);
             page.Body.Add(end);
+        }
+
+        /// <summary>Who pays for all that is ordered from here on: the card's own account, or not. Needs an account to turn on.</summary>
+        private VisualElement PrivateSwitch()
+        {
+            _isPrivate &= _supply.Funds >= 0;
+            Label money = OnComputer ? null : ComputerParts.Text(_supply.Funds >= 0 ? _supply.Funds + " cr" : _supply.HasCard ? "No account" : "No ID card", "pda-row__now");
+            VisualElement row = ComputerParts.Choice("Buy privately", _isPrivate, false, () =>
+            {
+                _isPrivate = !_isPrivate;
+                if (OnComputer)
+                {
+                    Fill();
+                }
+                else
+                {
+                    Redraw();
+                }
+            }, money);
+            row.AddToClassList("pda-own");
+            row.SetEnabled(_supply.Funds >= 0);
+            return row;
         }
 
         /// <summary>Why it is asked for, and who is to pay when that needn't be Cargo.</summary>
@@ -288,8 +321,8 @@ namespace SS3D.UI.Computers.Views
         private void ShowAnswer()
         {
             _answer.Clear();
-            bool isForSale = _supply.HasCard || _supply.Packs.Exists(pack => pack.Id == _pack && !pack.IsGoody);
-            string no = !isForSale ? AskForCard + " to buy it" : _asked && _supply.IsRefusal ? _supply.Answer : string.Empty;
+            bool isForSale = _isPrivate || _supply.Packs.Exists(pack => pack.Id == _pack && !pack.IsGoody);
+            string no = !isForSale ? HowToBuy : _asked && _supply.IsRefusal ? _supply.Answer : string.Empty;
             if (no.Length > 0)
             {
                 _answer.Add(ComputerParts.Text(no, "pda-about__note", "is-danger"));

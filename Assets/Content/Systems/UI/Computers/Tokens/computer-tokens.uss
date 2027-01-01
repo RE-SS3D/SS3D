@@ -45,6 +45,7 @@
     --pda-field: rgb(13, 17, 26);
     --pda-danger: rgb(255, 92, 80);
     --pda-ok: rgb(111, 211, 154);
+    --pda-own: rgb(255, 200, 87);
     --pda-label: rgb(222, 230, 238);
     --pda-label-touched: rgb(17, 23, 34);
     --pda-border: rgb(72, 98, 136);
@@ -73,6 +74,7 @@
     --pda-field: rgb(15, 15, 16);
     --pda-danger: rgb(255, 92, 80);
     --pda-ok: rgb(143, 208, 164);
+    --pda-own: rgb(255, 200, 87);
     --pda-label: rgb(232, 232, 234);
     --pda-label-touched: rgb(20, 20, 22);
     --pda-border: rgb(105, 106, 109);
@@ -101,6 +103,7 @@
     --pda-field: rgb(255, 255, 255);
     --pda-danger: rgb(176, 0, 0);
     --pda-ok: rgb(0, 96, 42);
+    --pda-own: rgb(128, 72, 0);
     --pda-label: rgb(255, 255, 255);
     --pda-label-touched: rgb(192, 192, 192);
     --pda-border: rgb(96, 96, 160);
@@ -129,6 +132,7 @@
     --pda-field: rgb(6, 13, 8);
     --pda-danger: rgb(255, 92, 80);
     --pda-ok: rgb(41, 232, 124);
+    --pda-own: rgb(255, 214, 92);
     --pda-label: rgb(190, 255, 215);
     --pda-label-touched: rgb(8, 17, 11);
     --pda-border: rgb(24, 124, 68);

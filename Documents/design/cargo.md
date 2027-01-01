@@ -21,7 +21,8 @@ Two rules fall out of this:
 
 A station computer (`pda.md` §2) in the cargo bay that opens on the **Supply** app. Whoever is at it can do everything on it, with no ID card at all, as in /tg/: the bay's door is what keeps others out. Only buying privately takes a card.
 
-- **The shop:** every pack by category, a search that also looks inside the crates, and what is in a pack when its line is opened.
+- **The shop:** one category of packs at a time, a search that also looks inside the crates, and what is in a pack when its line is opened.
+- **Buy privately:** one switch under the categories, off until it is turned on, as in /tg/. On, every order is paid from the account behind the ID card: the prices turn yellow and show what the buyer pays, and every button says **Buy**. Off, nothing can be bought by mistake: goodies show "Private only" and can't be ordered. It turns itself off when the app is closed or the card changes, so the next person at the console doesn't pay without knowing (/tg/'s stays on). The PDA has the same switch.
 - **The shuttle:** where it is between CentCom and the cargo bay, and how long until it arrives.
 - **The next shipment** beside the shop with what it costs and what the budget has left, the crew's requests, the ledger (§4), and the button that sends the shuttle.
 - **On any other computer or a PDA** the crew see their own orders and how far each has come, instead of the shipment. A head of staff sees the shipment and the requests there too (§3).
@@ -143,6 +144,8 @@ Every ten minutes of the shift mail comes in at CentCom for the crew: two pieces
 **Cargo delivers it** by hand, or sets a destination tagger to the department and drops it down a disposal chute, as a parcel. CentCom won't take mail back: the shuttle doesn't leave while any is aboard. Nobody is paid for delivering it; the round's summary says how many pieces the crew opened.
 
 **What is inside** is /tg/'s list, as far as the game has the things: space cash (`economy.md` §7), a drink, a snack or a donk pocket for anybody, and something for the job, such as cleaner grenades for the janitor or a health scanner for a doctor.
+
+**Testing it:** an administrator's `mail now` in the console brings mail in a second later, also on a Sunday; `mail status` says how much is waiting. Nothing in the game says when mail is coming, as in /tg/.
 
 **Later:** the mail bag and the mail sorting machine, which need models, and the traitor's counterfeit mail.
 

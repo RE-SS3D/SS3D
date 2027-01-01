@@ -19,8 +19,13 @@ namespace SS3D.Systems.Cargo.Mail
         private const int PerPerson = 2;
 
         private int _comesAt = IntervalSeconds;
+        private int _now;
+        private bool _isHurried;
 
         public int Waiting { get; private set; }
+
+        /// <summary>How long until more comes in.</summary>
+        public int SecondsLeft => Math.Max(0, _comesAt - _now);
 
         /// <summary>How many pieces reached whoever they were for. Junk mail doesn't count.</summary>
         public int Opened { get; private set; }
@@ -35,16 +40,26 @@ namespace SS3D.Systems.Cargo.Mail
         /// <param name="livingCrew">Counted only when mail is due.</param>
         public void Tick(int roundSeconds, DayOfWeek day, Func<int> livingCrew)
         {
+            _now = roundSeconds;
             if (roundSeconds < _comesAt)
             {
                 return;
             }
 
             _comesAt += IntervalSeconds;
-            if (RunsOn(day))
+            bool comes = RunsOn(day) || _isHurried;
+            _isHurried = false;
+            if (comes)
             {
                 Waiting += Math.Clamp(livingCrew() * PerPerson, 1, MostAtOnce);
             }
+        }
+
+        /// <summary>An admin wants it now: it comes in a second from now, whatever day it is, and ten minutes after that again.</summary>
+        public void Hurry()
+        {
+            _comesAt = _now + 1;
+            _isHurried = true;
         }
 
         /// <summary>The shuttle takes the mail, as much as its crate holds; the rest is lost, as in /tg/.</summary>
@@ -61,6 +76,8 @@ namespace SS3D.Systems.Cargo.Mail
         public void Reset()
         {
             _comesAt = IntervalSeconds;
+            _now = 0;
+            _isHurried = false;
             Waiting = 0;
             Opened = 0;
         }

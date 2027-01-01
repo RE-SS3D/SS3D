@@ -36,6 +36,21 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Hurried_ItComesASecondLater_EvenOnASunday()
+        {
+            MailRoom room = new();
+            room.Tick(100, DayOfWeek.Sunday, () => 1);
+            room.Hurry();
+            room.Tick(100, DayOfWeek.Sunday, () => 1);
+            Assert.AreEqual(0, room.Waiting);
+            room.Tick(101, DayOfWeek.Sunday, () => 1);
+            Assert.AreEqual(2, room.Waiting);
+            Assert.AreEqual(MailRoom.IntervalSeconds, room.SecondsLeft);
+            room.Tick(701, DayOfWeek.Sunday, () => 1);
+            Assert.AreEqual(2, room.Waiting, "only the once");
+        }
+
+        [Test]
         public void EveryJob_GetsThingsThatExist_AndItsOwnOnesToo()
         {
             foreach (string job in new[] { "Assistant", "Bartender", "Captain", "Cargo Technician", "Doctor", "Engineer", "Janitor", "Quartermaster", "Security" })
