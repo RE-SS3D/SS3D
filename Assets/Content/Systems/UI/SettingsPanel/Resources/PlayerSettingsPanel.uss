@@ -170,6 +170,27 @@
     color: var(--ui-warn);
 }
 
+/* Small print under a group's title, with a link (the station voice's rules). */
+.settings-panel__fine-print {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+}
+
+.settings-theme .settings-panel__fine-print-text,
+.settings-theme .settings-panel__fine-print-link {
+    font-size: 11px;
+    color: var(--ui-text-dim);
+}
+
+.settings-theme .settings-panel__fine-print-link {
+    margin-left: 8px;
+}
+
+.settings-theme .settings-panel__fine-print-link:hover {
+    color: var(--ui-text);
+}
+
 /* ── Tabs: the map editor's sub-tabs, an icon before each label ── */
 .settings-panel__tabs {
     flex-direction: row;

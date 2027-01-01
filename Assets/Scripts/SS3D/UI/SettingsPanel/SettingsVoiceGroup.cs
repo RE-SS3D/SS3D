@@ -51,6 +51,11 @@ namespace SS3D.UI.SettingsPanel
         public void Build()
         {
             VisualElement station = _panel.Group("Station AI");
+            // The voice's licence asks that its users know these (chat-audio-screens.md).
+            VisualElement rules = Element(station, "settings-panel__fine-print");
+            rules.name = "settings-stationVoiceRules";
+            Text(rules, "By using this voice you agree never to use it to harm, deceive or pose as anyone.", "settings-panel__fine-print-text");
+            Text(rules, "<u>All its rules</u>", "settings-panel__fine-print-link").AddManipulator(new Clickable(StationVoiceSubSystem.OpenLicence));
             _panel.Segmented(station, "stationVoice", "Speaks out loud", OffOn, () => Voice.StationVoice ? 1 : 0, 1,
                 i => SetStationVoice(i == 1), () => new RowState("A computer-generated voice, made on your own computer. Without it you read what it says."));
             SettingRow style = _panel.Segmented(station, "stationVoiceStyle", "How it sounds", Styles, () => (int)Voice.StationVoiceStyle, 0,
@@ -64,16 +69,13 @@ namespace SS3D.UI.SettingsPanel
             });
             _panel.OnRefresh(() =>
             {
+                rules.style.display = Voice.StationVoice ? DisplayStyle.Flex : DisplayStyle.None;
                 style.Root.style.display = Voice.StationVoice ? DisplayStyle.Flex : DisplayStyle.None;
                 sample.Root.style.display = Voice.StationVoice && StationVoice is { IsModelInstalled: true } ? DisplayStyle.Flex : DisplayStyle.None;
             });
             ModelRow(station, "stationVoiceModel", "Its voice", () => StationVoice is { } speaker ? speaker.ModelDownload : null,
                 () => Voice.StationVoice && StationVoice is { IsModelInstalled: false },
                 $"Downloads once ({StationVoiceSubSystem.ModelMegabytes} MB), by itself when you join a server with an AI.", () => SetStationVoice(false));
-            SettingRow rules = _panel.Row(station, "stationVoiceRules", "Voice rules");
-            rules.SetChanged(false);
-            rules.SetNote("By using the voice you agree to them: never use it to harm, deceive or pose as anyone.", NoteTone.Secondary, false);
-            ActionButton(rules.Control, "settings-stationVoiceRules", "READ", StationVoiceSubSystem.OpenLicence);
 
             VisualElement group = _panel.Group("Voice typing");
             _panel.Segmented(group, "voiceTyping", "Voice typing", OffOn, () => Voice.Enabled ? 1 : 0, 0,

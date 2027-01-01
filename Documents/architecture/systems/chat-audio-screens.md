@@ -180,7 +180,7 @@ the end the panel cuts off.
 - **The OOC panel is chips, lines, hint in that order wherever the tab sits.** Only the lines' own order turns in the upper half of the screen (`flex-direction` on `.ooc-column__lines`), so the newest line stays next to the tab; a pinned admin message then sits at the far end of the list. UITK has no `:last-child`: the lines container's -5 px margin cancels the first line's top margin.
 - **The speaker's department comes from the presented ID, not the Mind** (`LocalSpeechSpeakerLooks`), so an unrecognised or ID-less speaker has the grey edge.
 - **Chip labels have rich text off**, as the other chat labels do: colour a part of a line with a second label, never a `<color>` tag.
-- **The station voice's licence (OpenRAIL-M) has rules for its users:** the settings say so, and "Voice rules" there opens them (`StreamingAssets/Licenses/StationVoice`), and the zip carries them. Keep all of them, and keep saying that the voice is computer-generated.
+- **The station voice's licence (OpenRAIL-M) has rules for its users:** while the voice is on, small print above its settings says so, and its "All its rules" opens them (`StreamingAssets/Licenses/StationVoice`), and the zip carries them. Keep all of them, and keep saying that the voice is computer-generated.
 - **More threads don't make the station voice faster:** 2, 4 and 6 measured the same.
 - **Never replace a speech model release's file:** shipped games pin its SHA-256 (`VoiceModelDownload`). A new model gets a new release tag and a new URL and hash.
 - **Starting or stopping the microphone holds up a frame** (about 25 ms, also when a clip fills up by itself), so `VoiceTypingSubSystem` leaves it on for `KeepOnSeconds` after a line.
