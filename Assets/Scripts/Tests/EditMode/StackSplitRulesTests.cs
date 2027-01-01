@@ -1,4 +1,6 @@
 using NUnit.Framework;
+using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
 
 namespace SS3D.Tests.EditMode
@@ -33,5 +35,9 @@ namespace SS3D.Tests.EditMode
         {
             Assert.AreEqual(allowed, StackSplitRules.CanTake(count, amount));
         }
+
+        [Test]
+        public void Splitting_IsMenuOnly_SoAClickStillTakesTheWholeStack() =>
+            Assert.That(typeof(SplitStackInteraction), Is.AssignableTo<IMenuOnlyInteraction>());
     }
 }

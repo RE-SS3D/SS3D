@@ -103,6 +103,7 @@ namespace SS3D.Systems.Inventory.Interactions
             taken.SetStackCount(amount);
             taken.GiveOwnership(into.Owner);
             stack.TryConsume(amount);
+            StorageAudio.ServerPlayRustle(stack.Container, into.Container);
             return taken;
         }
 
