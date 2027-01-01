@@ -17,8 +17,8 @@ namespace SS3D.Systems.Comms
     /// <summary>
     /// Drives the out-of-character column on the UiShell HUD layer (comms.md §7, main-hud.md §4): OOC, LOOC, dead
     /// chat, admin chat, admin help and server notices, beside a tab the player can drag anywhere, apart from
-    /// everything in-character. Shown only while the local player is in the round; the lobby and Escape menu have the
-    /// Chat tab for the same lines.
+    /// everything in-character. Opened, it also lists what the player heard and saw done (§9). Shown only while the local
+    /// player is in the round; the lobby and Escape menu have the Chat tab for the same lines.
     /// </summary>
     public sealed class OocColumnController : SubSystem
     {
@@ -109,8 +109,8 @@ namespace SS3D.Systems.Comms
 
             _view.SetOptions(_model.Hidden, LocalChatRole.IsAdmin());
 
-            // Kept in view by the setting alone, the column stays the talk's: the action feed shows the action lines live.
-            _model.Collect(Time.unscaledTime, recalled, _comms != null ? _comms.OocLog : null, _shown, withActions: held || open,
+            // Kept in view by the setting alone, the column stays out of character: the world shows its own lines live.
+            _model.Collect(Time.unscaledTime, recalled, _comms != null ? _comms.OocLog : null, _shown, withInWorld: held || open,
                 room: _view.LinesRoom);
             _view.Render(_shown);
         }

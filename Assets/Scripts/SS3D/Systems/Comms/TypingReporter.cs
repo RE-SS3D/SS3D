@@ -44,7 +44,7 @@ namespace SS3D.Systems.Comms
             }
 
             // An emote is no talk: the body does it, and no line is being written.
-            return draft == null || route.IsEmote || IsCommand(draft)
+            return draft == null || route.IsEmote || IsCommand(draft.TrimStart())
                 ? TypingState.None
                 : StateFor(route, now - _draftChangedAt >= PauseSeconds);
         }
@@ -63,10 +63,11 @@ namespace SS3D.Systems.Comms
 
         /// <summary>
         /// <c>/bug</c>, or a slash word still being typed: "/oo" may become /ooc, so it shows nothing until the word ends and
-        /// the line's route is known.
+        /// the line's route is known. So does a lone ":", which may become a radio key.
         /// </summary>
         private static bool IsCommand(string draft) =>
             ChatCommands.IsCommand(draft)
+            || draft == ":"
             || (draft.Length > 0 && draft[0] == '/' && (draft.IndexOf(' ') < 0 || BugCommand.TryParse(draft, out _)));
 
         private void Report(Entity speaker, TypingState state)

@@ -28,6 +28,9 @@ namespace SS3D.Systems.Comms.UI
         // How far toward white the sender's name is from the channel's colour.
         private const float SenderLighten = 0.45f;
 
+        // The least bright a channel's name is in the chat window's small text, 0 to 1.
+        private const float ReadableGray = 0.6f;
+
         // The banner's lights, in ms from when it shows (the bible's motion.css): three flashes as it lands, a chevron
         // chase stepping inward, and the megaphone squares' glow.
         private const long BannerStepMs = 30;
@@ -191,13 +194,9 @@ namespace SS3D.Systems.Comms.UI
                 ? DisplayStyle.None
                 : DisplayStyle.Flex;
             card.Body.text = body ?? string.Empty;
-            card.Root.style.borderLeftColor = accent;
-            card.Header.style.color = accent;
-            card.Sender.style.color = Color.Lerp(accent, Color.white, SenderLighten);
-            if (card.Icon != null)
-            {
-                card.Icon.style.unityBackgroundImageTintColor = accent;
-            }
+            TintLine(card.Root, card.Icon, accent);
+            TintText(card.Header, accent);
+            TintText(card.Sender, Color.Lerp(accent, Color.white, SenderLighten));
 
             card.Expiry = Time.time + RadioFadeSeconds;
             // The entrance's class looks set the opacity; only the fade-out writes it (Tick).
@@ -211,6 +210,26 @@ namespace SS3D.Systems.Comms.UI
                 ReleaseOldestRadioCard();
             }
         }
+
+        /// <summary>
+        /// A radio channel's colour on a line's edge and icon, straight from its asset (<see cref="CommsChannel.Color"/>), so a new
+        /// channel needs no stylesheet. The chat window's radio lines take it from here too (comms.md §9).
+        /// </summary>
+        public static void TintLine(VisualElement line, VisualElement icon, Color accent)
+        {
+            line.style.borderLeftColor = accent; // A line has one edge, on either side: the other is 0 px wide.
+            line.style.borderRightColor = accent;
+            if (icon != null)
+            {
+                icon.style.unityBackgroundImageTintColor = accent;
+            }
+        }
+
+        public static void TintText(Label text, Color colour) => text.style.color = colour;
+
+        /// <summary><paramref name="accent"/> as small text on a dark plate: a dark channel's (Syndicate, Command) is lightened until it reads.</summary>
+        public static Color AsText(Color accent) =>
+            Color.Lerp(accent, Color.white, Mathf.InverseLerp(accent.grayscale, 1f, ReadableGray));
 
         /// <summary>Hides the whole feed while a full-screen tool (the map editor) owns the screen; messages keep arriving.</summary>
         public void SetVisible(bool visible)

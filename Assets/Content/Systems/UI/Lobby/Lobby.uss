@@ -2275,6 +2275,11 @@
     color: var(--ui-cat-sweet);
 }
 
+/* What was said around you; a radio line's tag takes its channel's colour (CommsFeedView.TintText). */
+.lobby .lobby-chat__channel--local {
+    color: var(--ui-cat-medical);
+}
+
 .lobby .lobby-chat__channel-button--active,
 .lobby .lobby-chat__channel-button--active:hover,
 .lobby .lobby-chat__channel-button--active:hover:active {

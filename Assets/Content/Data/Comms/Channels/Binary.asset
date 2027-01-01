@@ -19,5 +19,6 @@ MonoBehaviour:
   CodeOnlyChannel: 0
   AvailableInCompose: 1
   ComposeOrder: -10
+  ComposeKey: ':b'
   RoleRequiredToUse: 0
   RequiredTraitInHeadset: {fileID: 0}
