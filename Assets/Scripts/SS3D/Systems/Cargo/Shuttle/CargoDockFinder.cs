@@ -1,13 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
 using SS3D.Core;
-using SS3D.Systems.Evacuation;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.IdAccess;
-using SS3D.Systems.Shuttles;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor.TileGroups;
 using SS3D.Systems.Tile.SpawnPoints;
+using SS3D.Systems.Tile.Validation;
 using UnityEngine;
 
 namespace SS3D.Systems.Cargo.Shuttle
@@ -20,9 +19,6 @@ namespace SS3D.Systems.Cargo.Shuttle
     {
         /// <summary>How far from the console an airlock is still the cargo bay's (metres).</summary>
         public const float SearchRadius = 20f;
-
-        /// <summary>The emergency shuttle comes and goes straight out from its dock: its hull's half width and a tile.</summary>
-        private const int EvacLane = 4;
 
         public static bool TryFind(TileSubSystem tiles, TileGroup hull, Vector3 console, out TileEdge dock)
         {
@@ -86,21 +82,7 @@ namespace SS3D.Systems.Cargo.Shuttle
         {
             TileCoord inside = dock.Tile.Offset(-TileHelper.CoordinateDifferenceInFrontFacingDirection(dock.Outward));
             return TileMapRegistry.HasFloor(station, inside.Centre)
-                && CellsOf(hull, dock).All(cell => !IsBuiltOn(station, cell) && !(evacuation is { } lane && IsInLane(cell, lane)));
-        }
-
-        /// <summary>The station's tiles the hull covers when it is docked there.</summary>
-        public static IEnumerable<Vector2Int> CellsOf(TileGroup hull, TileEdge dock)
-        {
-            GridFrame place = DockFit.Pose(new TileEdge(new TileCoord(TileMapRegistry.StationId, hull.dock.cell), hull.dock.outward), dock);
-            return hull.cells.Select(cell => TileCoord.At(place.PointToWorld(new Vector3(cell.cell.x, 0f, cell.cell.y)), TileMapRegistry.StationId).Grid);
-        }
-
-        public static bool IsInLane(Vector2Int cell, TileEdge evacuation)
-        {
-            Vector2Int outward = TileHelper.CoordinateDifferenceInFrontFacingDirection(evacuation.Outward);
-            Vector2Int off = cell - evacuation.Tile.Grid;
-            return (off.x * outward.x) + (off.y * outward.y) > 0 && Mathf.Abs((off.x * outward.y) - (off.y * outward.x)) <= EvacLane;
+                && DockSpace.CellsOf(hull, dock).All(cell => !IsBuiltOn(station, cell) && !(evacuation is { } lane && DockSpace.IsInLane(cell, lane)));
         }
 
         private static bool IsBuiltOn(TileMap map, Vector2Int cell) =>

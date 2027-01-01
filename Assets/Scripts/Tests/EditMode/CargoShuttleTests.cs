@@ -9,6 +9,7 @@ using SS3D.Systems.Persistence;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor.TileGroups;
 using SS3D.Systems.Tile.SpawnPoints;
+using SS3D.Systems.Tile.Validation;
 using UnityEditor;
 using UnityEngine;
 
@@ -90,7 +91,7 @@ namespace EditorTests
             TileEdge[] evacuation = Marked(SpawnPointKind.EvacDock);
             bool Fits(TileEdge dock) => built.TryGetValue(dock.Tile.Grid, out List<string> there) && there.Any(name => name.Contains("Airlock"))
                 && built.ContainsKey(dock.Tile.Grid - TileHelper.CoordinateDifferenceInFrontFacingDirection(dock.Outward))
-                && CargoDockFinder.CellsOf(_hull, dock).All(cell => !built.ContainsKey(cell) && !evacuation.Any(lane => CargoDockFinder.IsInLane(cell, lane)));
+                && DockSpace.CellsOf(_hull, dock).All(cell => !built.ContainsKey(cell) && !evacuation.Any(lane => DockSpace.IsInLane(cell, lane)));
 
             TileEdge[] marked = Marked(SpawnPointKind.CargoDock);
             if (marked.Length > 0)

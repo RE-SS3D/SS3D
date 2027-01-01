@@ -127,7 +127,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md).
 - **A new export:** add a row to `ExportCatalog.asset`. A thing may be in only one row (`ExportCatalog.Validate`). Then check no pack turns a profit (`ExportTests`).
 - **A new crate style:** add the model to the blend, the name to `STYLES` in `export_cargo.py` and to `SupplyCrateStyle`, then rerun the export and the recipes.
 - **Another cargo shuttle layout:** edit the official template `Cargo.json`, with the emergency shuttle's rules ([evacuation](evacuation.md)). Its `Floor` cells are where crates may stand, one each. `CargoShuttleTests` says what is missing.
-- **Where it docks:** place the **Cargo Dock** marker (Scripts → Spawn Points, `SpawnPointKind.CargoDock`) in the bay's airlock, pointing out to space. Validate Map checks it. The shipped maps have none and use the nearest airlock.
+- **Where it docks:** place the **Cargo Dock** marker (Scripts → Spawn Points, `SpawnPointKind.CargoDock`) in the bay's airlock, pointing out to space. The ghost shows the whole hull, red where something is in the way, and Validate Map checks the same tiles (`DockSpace`): a marked dock is used as it is, and docking removes what is built there. The shipped maps have none and use the nearest airlock.
 - **Testing it:** `CargoShuttleSubSystem.ServerHurry` cuts short what it is doing (`CargoShuttleTrip` in the PlayMode tests).
 
 ## Pitfalls

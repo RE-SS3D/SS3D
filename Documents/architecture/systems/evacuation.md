@@ -34,7 +34,7 @@ The crew's way to end a round ([round-end.md](../../design/round-end.md) §3): a
 ## Extension points
 
 - **Another shuttle layout:** edit the official template `Builds/Game/Data/Templates/Evacuation.json`: one door cell with the dock's direction, floor under every cell, no decals or paint. `EvacuationLayoutTests` says what is missing.
-- **A station that can be evacuated:** place the **Evac Dock** marker (Scripts → Spawn Points) in the airlock, pointing out to space (`SpawnPointKind.EvacDock`, the first one counts), and a `CommunicationsConsole`. Validate Map warns when there is no dock, or something is built on the tile right in front of it; check the rest of the hull's room by the outline.
+- **A station that can be evacuated:** place the **Evac Dock** marker (Scripts → Spawn Points) in the airlock, pointing out to space (`SpawnPointKind.EvacDock`, the first one counts), and a `CommunicationsConsole`. The ghost draws the hull where it will stand (`DockGhost`), red where something is built. Validate Map warns when there is no dock, or something is built under any of the hull (`DockSpace`).
 - **Something that reads who escaped** (an objective): `RoundOutcomePlayer.Fate`, or `IEvacuationResult.Fates` while the round ends.
 - **Another thing on the console:** add it to `CommsConsoleSnapshot` and its serializer.
 - **Testing one:** `evac call`, `evac dock`, `evac launch` cut each wait to 8 s.

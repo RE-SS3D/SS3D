@@ -56,6 +56,18 @@ namespace SS3D.Systems.Tile.TileMapCreator
             Color color = ColorOf(markerAssetName);
             Tint(stem, color);
             Tint(head, color);
+            if (MapEditorSpawnCatalog.TryDecode(markerAssetName, out SpawnPointKind kind, out _, out _) && kind != SpawnPointKind.PatrolBeacon)
+            {
+                // The placed pin's pointer, so the side it faces shows before the click.
+                GameObject facing = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                facing.transform.SetParent(root.transform, false);
+                facing.transform.localScale = new Vector3(0.08f, 0.08f, 0.35f);
+                facing.transform.localPosition = new Vector3(0f, 0.2f, 0.25f);
+                Object.Destroy(facing.GetComponent<Collider>());
+                Tint(facing, color);
+                DockGhost.AddTo(root, kind);
+            }
+
             return root;
         }
 

@@ -85,17 +85,21 @@ namespace SS3D.Systems.Tile.Validation
             return report;
         }
 
-        /// <summary>A dock is a door with nothing built in front of it, facing one of the four sides.</summary>
+        /// <summary>A dock is a door facing one of the four sides, with nothing built where its shuttle will stand.</summary>
         private static void CheckDocks(MapValidationReport report, TileMap map, IEnumerable<SpawnPoints.SpawnPointRecord> spawns,
             SpawnPoints.SpawnPointKind kind, string key, string category, string name)
         {
-            foreach (SpawnPoints.SpawnPointRecord dock in spawns.Where(spawn => spawn.Kind == kind))
+            SpawnPoints.SpawnPointRecord[] docks = spawns.Where(spawn => spawn.Kind == kind).ToArray();
+            if (docks.Length == 0)
+                return;
+
+            TileGroup hull = DockSpace.HullFor(kind);
+            TileEdge? evacuation = kind == SpawnPoints.SpawnPointKind.CargoDock ? DockSpace.EvacuationDock(spawns) : null;
+            foreach (SpawnPoints.SpawnPointRecord dock in docks)
             {
                 Vector2Int cell = SpawnPoints.SpawnPointRegistry.TileKey(dock.Position);
-                string wrong = !TileHelper.CardinalDirections().Contains(dock.Direction) ? "faces a corner. Turn it to face straight out of the station."
-                    : TileGroup.KindAt(map, cell) != TileGroupCellKind.Door ? "isn't on an airlock. Place it on one at the hull."
-                    : TileGroup.KindAt(map, cell + TileHelper.CoordinateDifferenceInFrontFacingDirection(dock.Direction)) != TileGroupCellKind.Empty
-                        ? "has something built in front of it. Turn it to face open space, or clear the way." : null;
+                string wrong = DockSpace.ProblemAt(hull, new TileEdge(new TileCoord(TileMapRegistry.StationId, cell), dock.Direction),
+                    there => TileGroup.KindAt(map, there), evacuation, new List<Vector2Int>());
                 if (wrong == null)
                     continue;
 
