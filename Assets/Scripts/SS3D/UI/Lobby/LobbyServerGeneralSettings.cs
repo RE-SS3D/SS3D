@@ -26,7 +26,6 @@ namespace SS3D.UI.Lobby
         private readonly LobbyStepper _cap;
         private readonly LobbySegments _ooc;
         private readonly LobbySegments _stationAi;
-        private readonly LobbyStepper _stationAiCap;
         private ServerSettings _settings = ServerSettings.Default;
         private bool _loaded;
 
@@ -61,13 +60,6 @@ namespace SS3D.UI.Lobby
                     _settings.StationAi = value == On;
                     Changed?.Invoke(ServerSetting.StationAi, _settings);
                 });
-            _stationAiCap = new LobbyStepper("server-station-ai-cap", 1, ServerSettings.MaxStationAiCapCents, 10, string.Empty, textEntry);
-            _stationAiCap.Changed += value =>
-            {
-                _settings.StationAiCapCents = value;
-                Changed?.Invoke(ServerSetting.StationAiCapCents, _settings);
-            };
-            new LobbySettingRow(ai, "Spending cap", "US cents a round. Past it the AI goes offline until the next one.").Control.Add(_stationAiCap);
         }
 
         /// <summary>The admin changed one setting: which, and all of them as they are now.</summary>
@@ -86,7 +78,6 @@ namespace SS3D.UI.Lobby
             _capRow.SetNote(idle ? null : "Can change once the round is over");
             _ooc.Show(settings.OocMuted ? Muted : Open, loaded);
             _stationAi.Show(settings.StationAi ? On : Off, loaded);
-            _stationAiCap.Show(settings.StationAiCapCents, loaded);
         }
 
         private static string TextOf(in ServerSettings settings, ServerSetting field) =>

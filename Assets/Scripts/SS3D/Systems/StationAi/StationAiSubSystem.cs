@@ -8,6 +8,8 @@ using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data;
+using SS3D.Data.Persistence;
+using SS3D.Data.Management;
 using SS3D.Logging;
 using SS3D.Systems.Area;
 using SS3D.Systems.Comms;
@@ -46,11 +48,18 @@ namespace SS3D.Systems.StationAi
         private StationAiEyes _eyes;
         private AiCore _core;
         private StationAiRecord _record;
+        private StationAiDaySpending _today;
         private RoundState _round;
         private double _roundStarted;
         private string _reported;
         private bool _isSpeaking;
         private bool _isWanted;
+
+        /// <summary>US dollars the model may still cost today; the next round has no AI when there are none.</summary>
+        private double LeftToday => (_config.DayCapCents / 100d) - Today.Spent;
+
+        private StationAiDaySpending Today => _today ??= new StationAiDaySpending(
+            LocalStorage.TryReadRaw(PersistencePaths.StationAiSpending, out string saved) ? saved : null, SaveToday, () => DateTime.UtcNow);
 
         /// <summary>This round's AI; null when there is none.</summary>
         public StationAiMind Mind { get; private set; }
@@ -105,7 +114,7 @@ namespace SS3D.Systems.StationAi
             _isWanted = settings.StationAi;
             // The lobby tells players where their radio chat goes before they join, so a round that began without an AI
             // stays without one: those already in it were never told.
-            service.ServerSetChatService(settings.StationAi && _config.IsUsable ? _config.Service : string.Empty);
+            service.ServerSetChatService(settings.StationAi && _config.IsUsable && (Mind != null || LeftToday > 0d) ? _config.Service : string.Empty);
             if (!settings.StationAi)
             {
                 _reported = null;
@@ -115,7 +124,6 @@ namespace SS3D.Systems.StationAi
 
             ReportProblem();
             if (Mind == null) return;
-            Mind.Cap = settings.StationAiCapCents / 100d;
             Mind.Tick(Time.unscaledTimeAsDouble - _roundStarted);
         }
 
@@ -131,10 +139,11 @@ namespace SS3D.Systems.StationAi
         /// <summary>A sentence for the console: the AI's state, or why there is none.</summary>
         public string Describe()
         {
-            if (Mind != null) return Mind.Describe();
+            if (Mind != null) return FormattableString.Invariant($"{Mind.Describe()} ${Today.Spent:0.00} of ${_config.DayCapCents / 100d:0.00} today.");
             if (!SubSystems.TryGet(out ServerSettingsService service) || !service.Current.StationAi)
                 return "There is no AI: it is off in the server settings.";
             if (_config is { IsUsable: false }) return $"There is no AI: {_config.Problem}.";
+            if (_config != null && LeftToday <= 0d) return "There is no AI: today's spending cap is reached. It can join again after midnight, UTC.";
             return "There is no AI in this round. It joins when the next round starts.";
         }
 
@@ -170,7 +179,17 @@ namespace SS3D.Systems.StationAi
 
         void IStationAiBody.Record(string line) => _record.Write(line);
 
-        void IStationAiBody.Record(StationAiCallRecord call) => _record.Write(call);
+        void IStationAiBody.Record(StationAiCallRecord call)
+        {
+            Today.Add(call.cost);
+            _record.Write(call);
+        }
+
+        private void SaveToday(object day)
+        {
+            if (!LocalStorage.SaveObject(PersistencePaths.StationAiSpending, day, true))
+                Log.Warning(this, "Can't save what the station AI cost today; a restart forgets it", Logs.ServerOnly);
+        }
 
         /// <summary>Its own words come back through <see cref="HandleCommsLineSent"/>; it has them in its log already.</summary>
         private void Speak(Action send)
@@ -228,11 +247,16 @@ namespace SS3D.Systems.StationAi
                 || !SubSystems.TryGet(out CommsSubSystem comms) || !SubSystems.TryGet(out AreaSubSystem areas)
                 || !SubSystems.TryGet(out RoleSubSystem roles)) return;
 
+            if (LeftToday <= 0d)
+            {
+                Log.Warning(this, "No station AI this round: today's spending cap of {cents} cents is reached", Logs.ServerOnly, _config.DayCapCents);
+                return;
+            }
+
             _channelNames.Clear();
             foreach (string id in ChannelIds)
                 if (comms.TryGetChannel(id, out CommsChannel channel)) _channelNames[id] = channel.ResolveRadioHeader();
 
-            ServerSettings settings = service.Current;
             StationAiCharacter character = StationAiCharacter.Vesper;
             StationAiSurvey survey = new(areas, roles, character.Name);
             StationAiDoors doors = new(survey.Doors);
@@ -251,7 +275,7 @@ namespace SS3D.Systems.StationAi
             _roundStarted = Time.unscaledTimeAsDouble;
             if (_core != null) _core.ServerSetFace(AiCoreFace.Calm);
             Mind = new StationAiMind(new ChatApiModel(_config), this, brief, new StationAiWords(BlockedWords()), _config.Prices,
-                character, _channelNames.Values.ToArray(), _config.Model, settings.StationAiCapCents / 100d,
+                character, _channelNames.Values.ToArray(), _config.Model, Math.Min(_config.CapCents / 100d, LeftToday),
                 new IStationSense[] { core, alarms, apcs, air, doors, power, new StationAiMachines(survey.MachinesIn), announcements, cameras }.Where(sense => sense != null).ToArray(),
                 doors, air, cameras, announcements, new StationAiCompany(_eyes), core);
             _record.Write($"{Mind.Character.Name} joins, on {_config.Model} at {_config.Service}, with {survey.Rooms.Count} rooms, {survey.Doors.Count} doors and cameras in {cameras.Rooms.Count} rooms; its core: {core?.Room ?? "none on this map"}");

@@ -63,11 +63,9 @@ namespace SS3D.Systems.Rounds
         /// <summary>
         /// A language model plays the station AI, from the next round on (station-ai effort). Off by default: it costs
         /// money and sends radio chat to an outside service, which the lobby then tells players. The key for the service
-        /// is a file on the server and never part of these settings.
+        /// and the spending cap are in a file on the server and never part of these settings.
         /// </summary>
         public bool StationAi;
-        /// <summary>What the model may cost in one round, in US cents; past it the AI goes offline until the next round.</summary>
-        public int StationAiCapCents;
         /// <summary>
         /// The station events (round-config.md §2): a server rule too, applied at once in any round state and saved with
         /// the server info.
@@ -76,8 +74,6 @@ namespace SS3D.Systems.Rounds
 
         public const int DefaultCountdownSeconds = 120;
         public const int DefaultAutoEvacuationPercent = 20;
-        public const int DefaultStationAiCapCents = 50;
-        public const int MaxStationAiCapCents = 10000;
 
         public static ServerSettings Default => new()
         {
@@ -85,7 +81,6 @@ namespace SS3D.Systems.Rounds
             CountdownSeconds = DefaultCountdownSeconds, MinimumOperatives = 1, AutoEvacuationPercent = DefaultAutoEvacuationPercent,
             ServerName = ServerInfoText.DefaultName, Motd = ServerInfoText.DefaultMotd,
             RespawnCooldownSeconds = 30, MapPersistence = true, MinimumReadyForNukeOps = NukeOpsProfile.MinimumReadyPlayers,
-            StationAiCapCents = DefaultStationAiCapCents,
             EventDirector = EventDirectorSettings.Default,
         };
 
@@ -121,16 +116,7 @@ namespace SS3D.Systems.Rounds
             result.AntagonistOptInDefault = current.AntagonistOptInDefault;
             result.OocMuted = current.OocMuted;
             result.EventDirector = current.EventDirector;
-            return result.WithStationAiOf(current);
-        }
-
-        /// <summary>These settings with the station AI's of <paramref name="other"/>, cleaned up: an unusable value becomes the default.</summary>
-        public ServerSettings WithStationAiOf(ServerSettings other)
-        {
-            ServerSettings result = this;
-            result.StationAi = other.StationAi;
-            result.StationAiCapCents = other.StationAiCapCents <= 0
-                ? DefaultStationAiCapCents : Math.Min(other.StationAiCapCents, MaxStationAiCapCents);
+            result.StationAi = current.StationAi;
             return result;
         }
     }
@@ -139,7 +125,7 @@ namespace SS3D.Systems.Rounds
     public enum StationLoadState { NotLoaded, Loading, Initializing, Ready, Failed, Unplayable }
 
     /// <summary><see cref="EventOn"/> and <see cref="EventOff"/> carry the one event's id in <see cref="EventDirectorSettings.Disabled"/>.</summary>
-    public enum ServerSetting { Map, Mode, PlayerCap, RoundLengthMinutes, AllowLateJoin, ServerName, Motd, MinimumConnected, AutoStart, MinimumOperatives, CountdownSeconds, OocMuted, AutoEvacuationPercent, EventDirectorMode, EventStoryteller, EventFrequency, EventLargestSize, EventOn, EventOff, StationAi, StationAiCapCents }
+    public enum ServerSetting { Map, Mode, PlayerCap, RoundLengthMinutes, AllowLateJoin, ServerName, Motd, MinimumConnected, AutoStart, MinimumOperatives, CountdownSeconds, OocMuted, AutoEvacuationPercent, EventDirectorMode, EventStoryteller, EventFrequency, EventLargestSize, EventOn, EventOff, StationAi }
 
     /// <summary>
     /// <see cref="EditMapAnyway"/> starts a round on a map that failed the round-start check, so it can be fixed in the

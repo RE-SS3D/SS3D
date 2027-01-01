@@ -230,15 +230,49 @@ namespace EditorTests.StationAi
         }
 
         [Test]
-        public void TheSettingsAreOffAndCleanedUp()
+        public void TheAiIsOffUntilAnAdminTurnsItOn()
         {
             Assert.IsFalse(ServerSettings.Default.StationAi, "it costs money and sends chat to an outside service");
-            ServerSettings old = ServerSettings.Default.WithStationAiOf(new ServerSettings { StationAi = true });
-            Assert.IsTrue(old.StationAi);
-            Assert.AreEqual(ServerSettings.DefaultStationAiCapCents, old.StationAiCapCents);
-            Assert.AreEqual(ServerSettings.MaxStationAiCapCents,
-                ServerSettings.Default.WithStationAiOf(new ServerSettings { StationAiCapCents = int.MaxValue }).StationAiCapCents);
-            Assert.IsTrue(ServerSettings.Default.WithRulesOf(old).StationAi, "saving the whole form keeps it");
+            Assert.IsTrue(ServerSettings.Default.WithRulesOf(new ServerSettings { StationAi = true }).StationAi, "saving the whole form keeps it");
         }
+
+        [Test]
+        public void TheDaysSpendingOutlastsARestart_AndStartsAfreshTheNextDay()
+        {
+            string file = null;
+            DateTime now = new(2027, 1, 2, 23, 0, 0, DateTimeKind.Utc);
+            StationAiDaySpending Started() => new(file, day => file = UnityEngine.JsonUtility.ToJson(day), () => now);
+            StationAiDaySpending today = Started();
+            today.Add(0.5);
+            today.Add(0.25);
+            Assert.AreEqual(0.75, today.Spent, 1e-9);
+            Assert.AreEqual(0.75, Started().Spent, 1e-9, "after a restart");
+            now = now.AddDays(-1);
+            Assert.AreEqual(0.75, Started().Spent, 1e-9, "a clock set back gives nothing back");
+            now = now.AddDays(1).AddHours(2);
+            Assert.AreEqual(0, today.Spent, "a new day, while it runs");
+            Assert.AreEqual(0, Started().Spent, "and at a start");
+
+            file = "{\"day\": \"2027-01";
+            Assert.Greater(Started().Spent, 1000, "a broken file counts as a day that is used up");
+            now = now.AddDays(1);
+            Assert.AreEqual(0, Started().Spent, "but only that day");
+        }
+
+        [Test]
+        public void TheDaysCapIsTwoDollarsUnlessTheFileSaysOtherwise()
+        {
+            Assert.AreEqual(200, StationAiConfig.Parse(new[] { "key=abc", "cap-cents=20" }, NoVariables).DayCapCents);
+            Assert.AreEqual(75, StationAiConfig.Parse(new[] { "key=abc", "cap-cents-day=75" }, NoVariables).DayCapCents);
+        }
+
+        [TestCase(null, 50)]
+        [TestCase("20", 20)]
+        [TestCase("0", 0)]
+        [TestCase("-5", 50)]
+        [TestCase("0.80", 50)]
+        [TestCase("lots", 50)]
+        public void TheCapIsInTheFile_FiftyCentsUnlessItSaysOtherwise(string cap, int cents) =>
+            Assert.AreEqual(cents, StationAiConfig.Parse(new[] { "key=abc", cap == null ? "" : "cap-cents=" + cap }, NoVariables).CapCents);
     }
 }

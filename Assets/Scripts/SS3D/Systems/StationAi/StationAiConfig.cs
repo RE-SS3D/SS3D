@@ -29,14 +29,18 @@ namespace SS3D.Systems.StationAi
         public const string DefaultAddress = "https://api.deepseek.com";
         public const string DefaultService = "DeepSeek";
         public const string DefaultModel = "deepseek-flash";
+        public const int DefaultCapCents = 50;
+        public const int DefaultDayCapCents = 200;
 
-        private StationAiConfig(string key, Uri address, string service, string model, StationAiPrices prices, string problem)
+        private StationAiConfig(string key, Uri address, string service, string model, StationAiPrices prices, int capCents, int dayCapCents, string problem)
         {
             Key = key;
             Address = address;
             Service = service;
             Model = model;
             Prices = prices;
+            CapCents = capCents;
+            DayCapCents = dayCapCents;
             Problem = problem;
         }
 
@@ -54,6 +58,15 @@ namespace SS3D.Systems.StationAi
         public string Model { get; }
 
         public StationAiPrices Prices { get; }
+
+        /// <summary>
+        /// What the model may cost in one round, in US cents; past it the AI goes offline until the next round. Only in the
+        /// file, never in the lobby: whoever owns the key pays, and that needn't be the admin (owner, 2027-01-01).
+        /// </summary>
+        public int CapCents { get; }
+
+        /// <summary>The same for a day (UTC), over every round: see <see cref="StationAiDaySpending"/>.</summary>
+        public int DayCapCents { get; }
 
         /// <summary>Why there can be no AI, for the server's log and the console; null when it can run.</summary>
         public string Problem { get; }
@@ -110,16 +123,21 @@ namespace SS3D.Systems.StationAi
             StationAiPrices usual = StationAiPrices.Default;
             StationAiPrices prices = new(Price(values, "price-cached", usual.Cached), Price(values, "price-input", usual.Input),
                 Price(values, "price-output", usual.Output));
-            return new StationAiConfig(key, address, StationAiText.OneLine(service, 40), model, prices, null);
+            return new StationAiConfig(key, address, StationAiText.OneLine(service, 40), model, prices,
+                Cents(values, "cap-cents", DefaultCapCents), Cents(values, "cap-cents-day", DefaultDayCapCents), null);
         }
 
-        private static StationAiConfig Refused(string problem) => new(null, null, null, null, StationAiPrices.Default, problem);
+        private static StationAiConfig Refused(string problem) => new(null, null, null, null, StationAiPrices.Default, 0, 0, problem);
 
         private static string Pick(string variable, Dictionary<string, string> values, string name)
         {
             if (!string.IsNullOrWhiteSpace(variable)) return variable.Trim();
             return values.TryGetValue(name, out string value) && value.Length > 0 ? value : null;
         }
+
+        private static int Cents(Dictionary<string, string> values, string name, int usual) =>
+            values.TryGetValue(name, out string text)
+            && int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int cents) ? cents : usual;
 
         private static double Price(Dictionary<string, string> values, string name, double usual) =>
             values.TryGetValue(name, out string text)

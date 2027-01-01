@@ -133,10 +133,7 @@ namespace SS3D.Systems.Rounds
             _settings.ServerName = ServerInfoText.SanitizeName(saved?.serverName);
             _settings.Motd = ServerInfoText.SanitizeMotd(saved?.motd);
             _settings.OocMuted = saved != null && saved.oocMuted;
-            _settings = _settings.WithStationAiOf(new ServerSettings
-            {
-                StationAi = saved != null && saved.stationAi, StationAiCapCents = saved?.stationAiCapCents ?? 0,
-            });
+            _settings.StationAi = saved != null && saved.stationAi;
             _settings.EventDirector = saved?.EventDirector ?? EventDirectorSettings.Default;
             if (ScriptableSettings.GetOrFind<NetworkSettings>().NetworkType == NetworkType.DedicatedServer)
                 _settings = ServerSettings.ForDedicatedServer(_settings);
@@ -293,17 +290,13 @@ namespace SS3D.Systems.Rounds
                 SendServerSettings(sender, value.OocMuted ? "OOC is muted." : "OOC is on.");
                 return;
             }
-            if (field is ServerSetting.StationAi or ServerSetting.StationAiCapCents)
+            if (field == ServerSetting.StationAi)
             {
-                // A server rule as well; only the edited field is taken from the form.
-                ServerSettings edited = _settings;
-                if (field == ServerSetting.StationAi) edited.StationAi = value.StationAi;
-                else edited.StationAiCapCents = value.StationAiCapCents;
-                _settings = _settings.WithStationAiOf(edited);
+                // A server rule as well.
+                _settings.StationAi = value.StationAi;
                 _pushPending = true;
                 WriteServerInfo();
-                SendServerSettings(sender, field != ServerSetting.StationAi ? "Station AI settings saved."
-                    : value.StationAi ? "The station AI is on from the next round." : "The station AI is off.");
+                SendServerSettings(sender, value.StationAi ? "The station AI is on from the next round." : "The station AI is off.");
                 return;
             }
             if (_settings.EventDirector.TryMerge(field, value.EventDirector, out EventDirectorSettings events))
@@ -382,7 +375,7 @@ namespace SS3D.Systems.Rounds
                 new SavedServerInfo
                 {
                     serverName = _settings.ServerName, motd = _settings.Motd, oocMuted = _settings.OocMuted,
-                    stationAi = _settings.StationAi, stationAiCapCents = _settings.StationAiCapCents,
+                    stationAi = _settings.StationAi,
                     hasEventDirector = true, eventDirector = _settings.EventDirector,
                 },
                 overwrite: true);
