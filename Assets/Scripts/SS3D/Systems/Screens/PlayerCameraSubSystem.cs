@@ -3,6 +3,7 @@ using DG.Tweening;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
+using SS3D.Rendering.URP;
 using SS3D.Systems.Entities.Events;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Rounds.Events;
@@ -38,6 +39,8 @@ namespace SS3D.Systems.Screens
 
         /// <summary>The camera follows something other than the local player (a ghost following someone).</summary>
         public bool IsSpectating => _spectateTarget != null;
+
+        private bool _worldEmpty;
 
         /// <summary>The field of view the camera rests at, as its prefab has it.</summary>
         private float _restFieldOfView;
@@ -124,6 +127,26 @@ namespace SS3D.Systems.Screens
                 _cameraFollow.SetTarget(_playerTarget);
                 new CameraTargetChanged(GameObject).Invoke(this);
             }
+        }
+
+        /// <summary>
+        /// While no station is loaded there is nothing to shade, so the camera counts as unlit and skips ambient occlusion.
+        /// </summary>
+        public void SetWorldEmpty(bool empty)
+        {
+            if (empty == _worldEmpty || _camera == null)
+            {
+                return;
+            }
+
+            _worldEmpty = empty;
+            StationShadingFeature.SetUnlit(_camera, empty);
+        }
+
+        protected override void OnDestroyed()
+        {
+            SetWorldEmpty(false);
+            base.OnDestroyed();
         }
 
         private void HandleRoundStateUpdated(ref EventContext context, in RoundStateUpdated e)

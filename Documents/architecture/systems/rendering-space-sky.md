@@ -20,7 +20,9 @@ Tuning (star size, brightness and flicker depth, speed and share, body weights, 
 
 **Hyperspace.** `ShowHyperspace(amount, heading)` blends the sky into a tunnel of streaks running astern, with a flash halfway; `ShuttleDriveView` ([shuttles](shuttles.md)) calls it for a player aboard a shuttle in hyperspace. At 1 the round's sky isn't computed at all. The light on the station stays the round's.
 
-Not built: the lobby and other scenes keep Unity's default skybox; no performance capture of the sky shader yet (it only runs on sky pixels).
+**Cost.** The sky runs on every pixel nothing covers. Filling a 1080p screen it took about 25 ms on an Intel N100 (2026-12-31, v0.28.2), the same with or without a body. While no station is loaded (`TileMap.ChunkCount` 0, the lobby before a round) the shader stops at the plain space colour (`SpaceSkyMaterial.SetPlain`), and `PlayerCameraSubSystem.SetWorldEmpty` makes the camera skip ambient occlusion. In a round it still costs its full price per sky pixel.
+
+Not built: a cheaper sky for weak graphics cards in a round; scenes other than Game have no space sky.
 
 ## Start here
 

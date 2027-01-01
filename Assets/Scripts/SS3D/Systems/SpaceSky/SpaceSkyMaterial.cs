@@ -41,6 +41,11 @@ namespace SS3D.Systems.SpaceSky
         private static readonly int MoonColorId = Shader.PropertyToID("_MoonColor");
         private static readonly int HyperspaceId = Shader.PropertyToID("_Hyperspace");
 
+        private static readonly int SkyPlainId = Shader.PropertyToID("_SkyPlain");
+
+        /// <summary>Draws only the space colour, with no nebula, stars or body.</summary>
+        public static void SetPlain(Material material, bool plain) => material.SetFloat(SkyPlainId, plain ? 1f : 0f);
+
         /// <summary>A new sky material, or null when the shader is missing from the build.</summary>
         public static Material Create()
         {

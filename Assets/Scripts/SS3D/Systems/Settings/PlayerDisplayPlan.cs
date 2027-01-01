@@ -66,14 +66,28 @@ namespace SS3D.Systems.Settings
         /// <summary>
         /// The Display defaults for a graphics card: Low on a weak one, else the first-launch values as they are. Intel's
         /// (U)HD Graphics count as weak by name, because they may report shared system memory as their own.
+        /// The same goes for <see cref="IsIntegrated"/>.
         /// </summary>
         public static PlayerDisplaySettings FirstLaunch(string gpu, int vramMb)
         {
             PlayerDisplaySettings display = new();
             bool weak = vramMb is > 0 and < LowTierBelowVramMb
-                || (gpu != null && gpu.Contains("HD Graphics", StringComparison.OrdinalIgnoreCase));
+                || (gpu != null && (gpu.Contains("HD Graphics", StringComparison.OrdinalIgnoreCase) || IsIntegrated(gpu)));
             if (weak) ChangeTier(display, PlayerQualityTier.Low);
             return display;
+        }
+
+        /// <summary>
+        /// Integrated graphics that go by a bare name: "Intel(R) Graphics" (N-series), "AMD Radeon(TM) Graphics" and
+        /// "Vega 8 Graphics". Newer ones with a model number (Radeon 780M, Arc) and the Steam Deck are fast enough for High.
+        /// </summary>
+        private static bool IsIntegrated(string gpu)
+        {
+            string name = gpu.Replace("(R)", string.Empty).Replace("(TM)", string.Empty);
+            return name.Contains("Intel Graphics", StringComparison.OrdinalIgnoreCase)
+                || name.Contains("AMD Radeon Graphics", StringComparison.OrdinalIgnoreCase)
+                || (name.Contains("Vega", StringComparison.OrdinalIgnoreCase)
+                    && name.Contains("Graphics", StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>
