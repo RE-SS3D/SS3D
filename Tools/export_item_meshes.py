@@ -89,7 +89,8 @@ ITEMS = {
     # The graduated one of the blend's three, stood up as the other vessels are.
     'Dropper': ('Items/Functional/Tools/Medical/Dropper', 'DropperV2', [], []),
     'Syringe': ('Items/Functional/Tools/Medical/Syringe', 'Syringe', [], []),
-    'EpinephrineMedipen': ('Items/Consumable/Chemical/Medications/AutoinjectorPen', 'medipen_epi', [], []),
+    'EpinephrineMedipen': ('Items/Consumable/Chemical/Medications/AutoinjectorPen', 'Medipen', [], []),
+    'EpinephrineMedipenSpent': ('Items/Consumable/Chemical/Medications/AutoinjectorPen', 'Medipen_Used', [], []),
     'GeigerCounter': ('Items/Functional/Tools/Engineering/GeigerCounter', 'GeigerCounter', [], []),
     # The source object's name ends in a space.
     'TRayScanner': ('Items/Functional/Tools/Engineering/TRayScanner', 'TRayScanner ', [], []),
@@ -205,6 +206,8 @@ FRIES = (5, 4)
 # about the whole one's middle. A steak loses its parts in order and leaves its bone, a
 # mesh of its own; popcorn and fries leave their bucket, where it was.
 BITES = {'Popcorn': 8, 'SpaceFries': 4, 'SteakRaw': 3, 'SteakCooked': 3}
+# Another look of an item, beside it in the source: centred where that one is, so the two swap without a jump.
+LOOK_OF = {'EpinephrineMedipenSpent': 'Medipen'}
 # Items made this much smaller than their source.
 SCALED = {'ChocolateBar': 0.85}
 
@@ -517,6 +520,9 @@ for name in wanted:
             bpy.context.view_layer.update()
     points = [main.matrix_world @ v.co for v in main.data.vertices]
     centre = Vector([(min(p[i] for p in points) + max(p[i] for p in points)) / 2 for i in range(3)])
+    if name in LOOK_OF:
+        first = bpy.data.objects[LOOK_OF[name]]
+        centre = middle_of([first]) + main.matrix_world.translation - first.matrix_world.translation
     kept = [main] + [bpy.data.objects[n] for n in extras]
     if name in FILLED_CUPS:
         centre.x = centre.y = 0

@@ -123,6 +123,11 @@ namespace SS3D.Systems.Combat
         private void ServerHit(RaycastHit hit, HumanHealthController person, Vector3 velocity)
         {
             enabled = false;
+            if (person != null && ThrownCatch.ServerTry(_item, person, velocity))
+            {
+                return;
+            }
+
             Vector3 at = hit.collider.NearestPoint(Centre);
             // Paper glides into someone and falls: nothing to feel.
             if (ThrowFlight.For(_item).Gravity >= 1f)

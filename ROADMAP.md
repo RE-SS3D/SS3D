@@ -41,7 +41,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | **Seeing the works** | See pipes and cables under the floor, and walls through walls | ✅✅ |
 | ✅ | **Doors and hacking** | Open doors with your ID, pry them when the power is out, or open the panel and cut wires | ✅✅✅✅ |
 | 🟡 | **Liquids on the floor** | Blood, drinks and water pool on the floor, people slip in them and track them around, and a mop cleans them up | ✅✅✅✅✅✅🟡🟡 |
-| 🟡 | **Chemistry** | Join as a Chemist, mix and heat eight medicines, pack them in pills and bottles, and heal people with them (the machines aren't on the maps yet) | ✅✅🟡🟡⬜⬜ |
+| 🟡 | **Chemistry** | Join as a Chemist, mix and heat eight medicines, pack them in pills and bottles, and heal people with them (the machines aren't on the maps yet) | ✅✅✅🟡🟡🟡 |
 | ✅ | **Disposals** | Flush trash, or yourself, through the pipes | ✅✅ |
 | 🟡 | **Damage and explosions** | Bullets, bombs and pressure break walls, windows and furniture | — |
 
@@ -97,8 +97,8 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | Chemistry | Mix and heat reagents to make a medicine |
 | 🟡 | Chemistry | Package medicine into pills, bottles and syringes |
 | ✅ | Chemistry | Medicine acts in the patient's bloodstream (metabolism, overdose) |
-| ⬜ | Chemistry | Anyone: emergency medipen on a critical body |
-| ⬜ | Chemistry | Emergency medipen; painkiller and stimulant |
+| ✅ | Chemistry | Anyone: emergency medipen on a critical body |
+| 🟡 | Chemistry | Emergency medipen; painkiller and stimulant |
 | ✅ | Disposals | Disposal unit: put things in, pull the handle, flush them into the pipes |
 | ✅ | Disposals | Climb into a disposal unit, or put someone in, and ride the pipes |
 
@@ -115,7 +115,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | | Part | What it means for a player | |
 |---|---|---|---|
 | 🟡 | **Moving** | Walk, run, crawl, sit, climb onto tables, and push off and drift in zero-g | ✅✅✅✅🟡🟡 |
-| ✅ | **Hands and storage** | Pick up, use, throw, wear and stow things in bags, lockers and crates | ✅✅✅✅✅✅✅✅ |
+| ✅ | **Hands and storage** | Pick up, use, throw, wear and stow things in bags, lockers and crates | ✅✅✅✅✅✅✅✅✅ |
 | 🟡 | **Dragging and shoving** | Pull bodies, crates and furniture, and shove people into walls (breaking free is by walking off) | ✅✅✅✅✅🟡🟡🟡 |
 | 🟡 | **Fighting** | Shoot, swing and stun, with armor and limbs that matter (no spare magazines yet) | ✅✅✅🟡🟡🟡⬜⬜⬜⬜⬜ |
 | ✅ | **Wounds and dying** | Bleed, break bones, go into shock and die, unless someone treats you in time | ✅✅✅✅✅✅✅✅✅✅ |
@@ -143,6 +143,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | Hands and storage | Open backpack and belt |
 | ✅ | Hands and storage | Crates: open, close, drag |
 | ✅ | Hands and storage | Radial verb menu for extra actions |
+| ✅ | Hands and storage | Catch a thrown item: throw mode on, active hand empty |
 | ✅ | Dragging and shoving | Pull and drag a body or object |
 | 🟡 | Dragging and shoving | Shove: right-click in combat mode to push, knock down against a wall, make someone drop a held item |
 | 🟡 | Dragging and shoving | Grab: tighten a drag into a hold, then a choke; throw the person or slam them on a table |
@@ -387,7 +388,7 @@ job worth playing, **full shift** what an SS13 player expects of it.
 | Captain | ✅✅✅ | ✅✅🟡🟡⬜⬜⬜ |
 | Security Officer | ✅✅✅✅✅✅🟡 | ✅🟡🟡⬜⬜ |
 | Station Engineer | ✅✅✅✅✅✅ | ✅✅✅✅✅✅🟡🟡🟡⬜⬜⬜ |
-| Medical Doctor | ✅✅✅✅✅ | ✅✅⬜⬜⬜⬜⬜ |
+| Medical Doctor | ✅✅✅✅✅ | ✅✅🟡⬜⬜⬜⬜ |
 | Cargo Technician | ✅✅✅🟡🟡⬜ | ✅🟡⬜⬜⬜ |
 | Janitor | ✅✅🟡 | ✅✅✅✅✅✅✅✅🟡🟡 |
 | Assistant | ✅✅✅ | ✅✅✅✅✅🟡🟡⬜ |

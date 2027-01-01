@@ -59,7 +59,7 @@ Full list: [`art-available-for-import.json`](art-available-for-import.json)
 | Metric | Count |
 |--------|------:|
 | Already imported (in-game + SS3D-Art) | 450 |
-| In-game only | 5780 |
+| In-game only | 5781 |
 | Available for import | 1936 |
 | Promotional artwork (not game-ready) | 216 |
 

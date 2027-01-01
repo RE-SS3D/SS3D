@@ -15,7 +15,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | Domain | Design | Architecture | System map |
 |---|---|---|---|
 | action-messages | [action-messages](../design/action-messages.md) | [examine-and-action-feedback](2026-11_examine-and-action-feedback.md) — in-progress | [action-messages](systems/action-messages.md) — partial |
-| admin-tools | [admin-tools](../design/admin-tools.md) | [admin-inspector](2026-12_admin-inspector.md) — in-progress | [admin-inspector](systems/admin-inspector.md) — partial, [ingame-console](systems/ingame-console.md) — partial |
+| admin-tools | [admin-tools](../design/admin-tools.md) | [admin-inspector](2026-12_admin-inspector.md) — in-progress; [server-moderation plan](../plans/server-moderation.plan.md) — in-progress | [admin-inspector](systems/admin-inspector.md) — partial, [ingame-console](systems/ingame-console.md) — partial |
 | ai-cyborgs | [ai-cyborgs](../design/ai-cyborgs.md) | none yet | none yet |
 | antagonist-content | [antagonist-content](../design/antagonist-content.md) | [round-end-loop](../archive/architecture/2026-11_round-end-loop.md) — shipped | [gamemodes-roles-traits](systems/gamemodes-roles-traits.md) — partial |
 | area | [area](../design/area.md) | [area-foundation](../archive/architecture/2026-07_area-foundation.md) — shipped | [area](systems/area.md) — partial |
@@ -59,7 +59,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | player-accounts | [player-accounts](../design/player-accounts.md) | none yet | none yet |
 | rd-material-economy | none yet | none yet | none yet |
 | rendering-lighting | [rendering-lighting](../design/rendering-lighting.md) | [srp-batcher-gpu-instancing](2026-07_srp-batcher-gpu-instancing.md) — shipped; [urp-lighting-look-polish](2026-07_urp-lighting-look-polish.md) — in-progress | [rendering](systems/rendering.md) — partial |
-| round-config | [round-config](../design/round-config.md) | [lobby-uitk-redesign](../archive/architecture/2026-08_lobby-uitk-redesign.md) — shipped | [rounds-lobby](systems/rounds-lobby.md) — partial |
+| round-config | [round-config](../design/round-config.md) | [lobby-uitk-redesign](../archive/architecture/2026-08_lobby-uitk-redesign.md) — shipped; [server-moderation plan](../plans/server-moderation.plan.md) (player votes) — in-progress | [rounds-lobby](systems/rounds-lobby.md) — partial |
 | round-end | [round-end](../design/round-end.md) | [round-end-loop](../archive/architecture/2026-11_round-end-loop.md) — shipped | [rounds-lobby](systems/rounds-lobby.md) — partial; [evacuation](systems/evacuation.md) — shipped |
 | sandbox-server | [sandbox-server](../design/sandbox-server.md) | [sandbox-server](2026-11_sandbox-server.md) — in-progress | [rounds-lobby](systems/rounds-lobby.md), [map-editor-creative-hooks](systems/map-editor-creative-hooks.md), [entities](systems/entities.md) — partial |
 | shuttles | [shuttles](../design/shuttles.md) | [shuttle-grids plan](../plans/shuttle-grids.plan.md) — shipped; [shuttle-templates plan](../plans/shuttle-templates.plan.md) (hull art and templates) — planned; [evacuation-shuttle plan](../archive/plans/evacuation-shuttle.plan.md) — shipped | [shuttles](systems/shuttles.md) — partial; [evacuation](systems/evacuation.md) — shipped |
@@ -125,11 +125,11 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [networking-session](systems/networking-session.md) | partial | Session FSM, protocol gate, headless server, Windows/Linux client stable-release updaters; [Multiplayer testing](systems/networking-session-testing.md) |
 | [npcs](systems/npcs.md) | partial | Server-run creatures (space carp, Ian and the corgi): brain with hostile and pet temperaments, tile-grid A* navigation, flying and walking mover, walker footprints, petting, bad-air damage, creature health, bite, fleeing and healing, breaking through doors and windows, a player in one (`CreatureBody`), gib and dust (`CreatureGibbing`), the engineering borg, `spawnnpc`, map markers |
 | [paper](systems/paper.md) | partial | Two-sided writable paper on a networked canvas (edits, not pixels), handwriting by role, pens with Palette05 ink, page window; server rate and size limits, client draw budget |
-| [permissions](systems/permissions.md) | partial | Admin permission checks |
+| [permissions](systems/permissions.md) | partial | Admin permission checks, the ban list |
 | [persistence](systems/persistence.md) | partial | Station templates, server meta |
 | [player-control](systems/player-control.md) | partial | Connect/authorize/disconnect, reconnect-to-body |
 | [fov](systems/fov.md) | partial | Client fog of war: tile shadowcasting with rooms shown behind open doors, walls cut down the middle, rounded fading edge, whole-or-nothing people, items and wall mounts, `HasSight`; the occluder raycast view is kept as `fovmode sight` |
-| [rendering](systems/rendering.md) | partial | URP features, selection pick, decals, world-only health blackout (FOV: [fov](systems/fov.md)); [quality tiers](systems/rendering-quality-tiers.md) (AO and fixture-shadow cost per tier); [space sky](systems/rendering-space-sky.md) (the round's procedural sky, starlight on what is open to space) |
+| [rendering](systems/rendering.md) | partial | URP features, selection pick, hover silhouettes, decals, world-only health blackout (FOV: [fov](systems/fov.md)); [quality tiers](systems/rendering-quality-tiers.md) (AO and fixture-shadow cost per tier); [space sky](systems/rendering-space-sky.md) (the round's procedural sky, starlight on what is open to space) |
 | [rounds-lobby](systems/rounds-lobby.md) | partial | Round state machine, UITK lobby, character window and Join picker, Server Settings, pre-countdown map validation |
 | [scene-management](systems/scene-management.md) | partial | `SceneSubSystem`, scene transitions |
 | [screen-effects](systems/screen-effects.md) | partial | URP Volume overlays driven by health/atmos |
@@ -195,6 +195,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [thrown-hits.plan](../plans/thrown-hits.plan.md) | in-progress |
 | [health_implementation_plan](../plans/health_implementation_plan.md) | in-progress |
 | [persistence_architecture_design_2fe61864.plan](../plans/persistence_architecture_design_2fe61864.plan.md) | in-progress |
+| [server-moderation.plan](../plans/server-moderation.plan.md) | in-progress |
 | [shock-and-downed.plan](../plans/shock-and-downed.plan.md) | shipped (reference) |
 | [engineering-tools.plan](../plans/engineering-tools.plan.md) | in-progress |
 | [shuttle-grids.plan](../plans/shuttle-grids.plan.md) | shipped (reference) |

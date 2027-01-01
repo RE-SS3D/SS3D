@@ -1,9 +1,12 @@
 using System.Collections;
 using System.Linq;
+using FishNet.Object;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
@@ -287,6 +290,90 @@ namespace SS3D.Tests
             {
                 InputSystem.RemoveDevice(added);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator ThrowMode_WithAnEmptyHand_CatchesWhatComesFromAhead_AndEnds()
+        {
+            EmptyHands(Body);
+            Teleport(Body, new Vector3(Stand.x, Body.transform.position.y, Stand.z));
+            Body.transform.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
+            Combat.SetThrowMode(true);
+            yield return Hold(0.5f);
+            byte oneShots = state.OneShotsApplied;
+            Item glass = ThrowAt(Body, Items.DrinkingGlass, Vector3.left);
+            yield return WaitFor(() => hand.ItemInHand == glass, "the glass is caught in the active hand", 1f);
+
+            Assert.IsFalse(Combat.ThrowModeActive, "Catching ends throw mode");
+            yield return Hold(0.5f);
+            Assert.AreSame(glass, hand.ItemInHand, "It stays in the hand, whole");
+            Assert.AreEqual(oneShots, state.OneShotsApplied, "and jolts nobody");
+            glass.Delete();
+        }
+
+        [UnityTest]
+        public IEnumerator ACaughtStack_JoinsTheOneInTheOtherHand_AndTheLineNamesThat()
+        {
+            EmptyHands(Body);
+            Teleport(Body, new Vector3(Stand.x, Body.transform.position.y, Stand.z));
+            Body.transform.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
+            Hands hands = Body.GetComponent<Hands>();
+            Hand other = hands.PlayerHands.First(hand => hand != hands.SelectedHand);
+            Item held = SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Items.SteelSheet, other.Container);
+            held.SetStackCount(5);
+            Combat.SetThrowMode(true);
+            yield return Hold(0.5f);
+
+            NetworkObject named = null;
+            int lines = 0;
+            void Heard(InteractionNarration narration)
+            {
+                if (narration.Key == ActionMessageKeys.CaughtItem)
+                {
+                    (named, lines) = (narration.Item, lines + 1);
+                }
+            }
+
+            InteractionNarration.ServerNarrated += Heard;
+            try
+            {
+                Item thrown = ThrowAt(Body, Items.SteelSheet, Vector3.left);
+                thrown.SetStackCount(3);
+                yield return WaitFor(() => lines > 0, "the sheets are caught", 1f);
+                yield return Hold(0.3f);
+            }
+            finally
+            {
+                InteractionNarration.ServerNarrated -= Heard;
+            }
+
+            Assert.AreEqual(8, held.StackCount, "they join the stack in the other hand");
+            Assert.IsTrue(hands.SelectedHand.IsEmpty(), "and fill no second one");
+            Assert.AreEqual(1, lines);
+            Assert.AreSame(held.NetworkObject, named, "what is said to be caught is still there to be named");
+            Assert.IsFalse(Combat.ThrowModeActive, "Catching ends throw mode");
+            held.Delete();
+        }
+
+        [UnityTest]
+        public IEnumerator NobodyCatches_BehindTheirBack_NorOutOfThrowMode()
+        {
+            EmptyHands(Body);
+            // Clear of the wall behind, for the throw that comes from there.
+            Teleport(Body, new Vector3(Stand.x + 2f, Body.transform.position.y, Stand.z));
+            Body.transform.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            yield return Hold(0.5f);
+            yield return Strike(Body, Vector3.left);
+            Assert.IsTrue(hand.IsEmpty(), "Without throw mode the tank hits");
+
+            Combat.SetThrowMode(true);
+            yield return Hold(0.3f);
+            yield return Strike(Body, Vector3.right);
+            Assert.IsTrue(hand.IsEmpty(), "From behind it hits too");
+            Combat.SetThrowMode(false);
         }
 
         private CombatInteractionNetwork Combat => Body.GetComponent<CombatInteractionNetwork>();

@@ -47,7 +47,10 @@ namespace SS3D.Systems.Entities
         /// <summary>Where it stands on the floor: a ghost that leaves it starts there.</summary>
         public virtual Vector3 FeetPosition => transform.position;
 
-        /// <summary>Whether <see cref="SceneRegistry{T}"/> lists it: the bodies the field of view hides and locker doors meet.</summary>
+        /// <summary>
+        /// Whether <see cref="SceneRegistry{T}"/> lists it, on a client: the bodies the field of view hides. A dedicated server's
+        /// list is empty.
+        /// </summary>
         protected virtual bool ListedAsPerson => true;
 
         /// <summary>Whether this body sees through a field of view; a ghost sees everything (observer.md §2, fov.md §5).</summary>

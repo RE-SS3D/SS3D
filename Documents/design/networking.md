@@ -80,6 +80,9 @@ the server's although the version matches.
 server is full" — not a silent disconnect. No queueing system: a queue is a real feature with its
 own UX (position, estimated wait, cancel) that this pass doesn't need.
 
+**Not banned.** A banned player (`admin-tools.md` §7) is turned away before they get a character, and
+reads why, until when, and the ban's number. Trying again gives the same answer until the ban ends.
+
 ## 6. Losing the server
 
 If the client loses its connection to the server — the server restarts, or the network goes — the

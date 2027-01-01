@@ -24,6 +24,7 @@ using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Testing;
 using SS3D.Systems.Tile.FloorVisuals;
 using SS3D.Systems.Vision;
+using SS3D.Systems.Votes;
 using SS3D.Systems.WorldReadiness;
 using System;
 using UnityEngine;
@@ -126,6 +127,7 @@ namespace SS3D.Systems.Bootstrap
             EnsureSubSystem<StructuralDamageSubSystem>();
             // Server-run creatures; inert until a server runs (npcs.md).
             EnsureSubSystem<NpcSubSystem>();
+            EnsureSubSystem<VoteSubSystem>();
             if (BugReportSubSystem.IsSupported)
             {
                 EnsureSubSystem<BugReportSubSystem>();

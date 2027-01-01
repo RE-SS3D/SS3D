@@ -68,7 +68,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports and 
 - **The budget starts a shift at 0** and receives its first grant after the round-start spawns. A test that orders sets the budget first (`CargoScenarios.FundCargo`).
 - **Shape keys in SS3D-Art parts:** a mesh with shape keys imports into Unity as a `SkinnedMeshRenderer`, and `ImportedItemPrefab.BakeMesh` then finds no `MeshFilter` ("Sequence contains no matching element"). Blender also ignores vertex positions written under shape keys. Both export scripts clear them before baking.
 - **Secure lids in the blend are modelled beside their crates.** The export centres each one on its lid; the Unity recipe then rebases every lid on its base centre, so the pop and squash scale from where the lid sits.
-- **The contents preview copies an item's renderers, so it must skip the hover outline shells.** `InteractionOutlineView` adds them as child renderers of a hovered item (disabled until shown). The preview leaves out any renderer with `SelectionRenderingLayers.ExcludeFromSelectionPick`, or the copies draw green.
+- **The contents preview copies an item's renderers, so it must skip auxiliary ones.** It leaves out any renderer with `SelectionRenderingLayers.ExcludeFromSelectionPick`. The hover outline adds no renderers to an item ([interactions-runtime](interactions-runtime.md)).
 - **`SupplyCrate` must not name anything `Owner`:** `NetworkBehaviour.Owner` is FishNet's connection owner. The orderer is `OrdererRecord`.
 - **Folder cycles:** Cargo must not reference StructuralDamage (it already depends on Furniture and others), nor anything that depends on Cargo. `SystemsFolderCycleTests` ratchets the pair count.
 

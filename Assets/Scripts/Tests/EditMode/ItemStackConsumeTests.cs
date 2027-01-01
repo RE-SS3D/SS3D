@@ -49,6 +49,16 @@ namespace EditorTests
             Assert.AreEqual(expected, ItemStackRules.CanMerge(existing, incoming, max));
         }
 
+        [TestCase(true, 12, 8, 20, StackRefusal.None)] // fills it exactly
+        [TestCase(true, 12, 9, 20, StackRefusal.TooMany)] // no partial merges
+        [TestCase(true, 20, 1, 20, StackRefusal.TooMany)]
+        [TestCase(false, 1, 1, 20, StackRefusal.Different)]
+        [TestCase(false, 20, 20, 20, StackRefusal.Different)] // splitting one wouldn't help
+        public void Refusal_SaysWhyTwoStacksStayApart(bool sameItem, int existing, int incoming, int max, StackRefusal expected)
+        {
+            Assert.AreEqual(expected, ItemStackRules.Refusal(sameItem, existing, incoming, max));
+        }
+
         [TestCase(0, 50, 1)]
         [TestCase(80, 50, 50)]
         [TestCase(20, 50, 20)]

@@ -4,7 +4,7 @@
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6220
+      "file_count": 6221
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,11 +13,11 @@
     }
   },
   "summary": {
-    "in_game_files": 6220,
+    "in_game_files": 6221,
     "ss3d_art_files": 2612,
-    "unique_assets": 8382,
+    "unique_assets": 8383,
     "imported": 450,
-    "in_game_only": 5780,
+    "in_game_only": 5781,
     "ss3d_art_only": 2152,
     "available_for_import": 1936,
     "artwork_only": 216
@@ -73,10 +73,10 @@
     },
     {
       "path": "Models",
-      "in_game": 312,
+      "in_game": 313,
       "ss3d_art": 763,
       "imported": 169,
-      "in_game_only": 143,
+      "in_game_only": 144,
       "ss3d_art_only": 594
     },
     {
@@ -1675,10 +1675,10 @@
     },
     {
       "path": "Models/Items/Consumable/Chemical/Medications",
-      "in_game": 5,
+      "in_game": 6,
       "ss3d_art": 4,
       "imported": 1,
-      "in_game_only": 4,
+      "in_game_only": 5,
       "ss3d_art_only": 3
     },
     {
@@ -3582,7 +3582,7 @@
     "svg": 4260,
     "png": 2271,
     "blend": 599,
-    "fbx": 523,
+    "fbx": 524,
     "ogg": 417,
     "wav": 207,
     "ttf": 31,
@@ -74937,6 +74937,17 @@
       "extension": "fbx",
       "category": "Models/Items/Consumable/Chemical/Medications",
       "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Medications/EpinephrineMedipen.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "EpinephrineMedipenSpent.fbx",
+      "stem": "epinephrinemedipenspent",
+      "extension": "fbx",
+      "category": "Models/Items/Consumable/Chemical/Medications",
+      "in_game_path": "Assets/Art/Models/Items/Consumable/Chemical/Medications/EpinephrineMedipenSpent.fbx",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,

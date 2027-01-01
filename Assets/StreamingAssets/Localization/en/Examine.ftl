@@ -1856,6 +1856,10 @@ action-reset_fire_alarm = { $arg0 } resets the fire alarm.
 
 action-other_hand_busy = Your other hand needs to be free.
 
+action-stack_different = The { $arg2 } doesn't stack with the { $arg0 } in your hand.
+
+action-stack_too_many = That's too many: one stack holds { $arg0 }.
+
 action-point_at_person = { $arg0 } is pointing at { $arg1 }.
 
 action-point_at_thing = { $arg0 } is pointing at the { $arg1 }.
@@ -3546,9 +3550,19 @@ action-hug = { $arg0 } gives { $arg1 } a hug.
 
 action-pat_head = { $arg0 } gives { $arg1 } a pat on the head.
 
+action-medipen_self = { $arg0 } injects themselves with the { $arg2 }.
+
+action-medipen_other = { $arg0 } injects { $arg1 } with the { $arg2 }.
+
+examine-medipen-loaded = It's loaded.
+
+examine-medipen-spent = It's spent.
+
 action-shake = { $arg0 } tries to get { $arg1 } back up.
 
 action-helped_up = { $arg0 } helps { $arg1 } up.
+
+action-caught_item = { $arg0 } catches the { $arg2 }!
 
 action-climb_start = { $arg0 } starts climbing onto the { $arg1 }.
 

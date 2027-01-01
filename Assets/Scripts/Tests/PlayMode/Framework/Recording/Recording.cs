@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using Coimbra;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -40,6 +41,8 @@ namespace SS3D.Tests.Recording
 
         private readonly List<(string Name, Func<IEnumerator> Film)> _scenes = new();
         private readonly List<GameObject> _props = new();
+        /// <summary>What the close angles look at while the body stands over someone (<see cref="StandOver"/>).</summary>
+        private Transform _between;
         private readonly List<Beat> _beats = new();
         private readonly ScenarioConsole _console = new();
         private Vector3 _mark;
@@ -63,7 +66,7 @@ namespace SS3D.Tests.Recording
         protected virtual Shot[] Shots => new[] { Shot.Side, Shot.Front, Shot.GameView };
 
         /// <summary>What the close angles stay on and the studio's light hangs over: the body, unless a scene names a still point for one that jumps, falls or is hidden.</summary>
-        protected virtual Transform Subject => Body.transform;
+        protected virtual Transform Subject => _between != null ? _between : Body.transform;
 
         /// <summary>A light of the studio's own over the body. Off for a feature that is about light.</summary>
         protected virtual bool StudioLight => true;
@@ -126,6 +129,18 @@ namespace SS3D.Tests.Recording
             Entity person = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(_mark + (Forward * ahead), Quaternion.LookRotation(-Forward));
             _props.Add(person.gameObject);
             return person;
+        }
+
+        /// <summary>
+        /// Puts the body beside someone who lies there, on their far side, where the game's camera sees them and not its back. The close
+        /// angles look low between the two for the rest of the take, so neither is behind the hotbar.
+        /// </summary>
+        protected void StandOver(Entity lying)
+        {
+            TestHelpers.StandBeside(Body, lying, -0.8f);
+            _between = new GameObject("Between them").transform;
+            _between.position = Vector3.Lerp(Body.transform.position, lying.GetComponent<HumanoidRigReferences>().Chest.position, 0.6f);
+            _between.position = new Vector3(_between.position.x, Body.transform.position.y - 0.45f, _between.position.z);
         }
 
         /// <summary>Lays an item on the floor <paramref name="ahead"/> metres in front of the mark. Gone after the take.</summary>
@@ -204,6 +219,12 @@ namespace SS3D.Tests.Recording
             }
 
             _props.Clear();
+            if (_between != null)
+            {
+                _between.gameObject.Dispose(true);
+                _between = null;
+            }
+
             // The map's own clutter underfoot.
             foreach (Item item in SceneRegistry<Item>.All.Where(IsOnTheMark).ToList())
             {

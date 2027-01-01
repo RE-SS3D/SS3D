@@ -5,7 +5,7 @@ using UnityEngine.Rendering.Universal;
 namespace SS3D.Rendering.URP
 {
     /// <summary>
-    /// Fullscreen Dual Kawase blur gated by <see cref="UiBackdropBlurContext"/>.
+    /// Fullscreen Dual Kawase blur gated by <see cref="UiBackdropBlurContext"/>, and of the view's edges by <see cref="EdgeBlurVolume"/>.
     /// Registered on the Forward+ renderer; strength comes from screen-effects / machine UI.
     /// </summary>
     public sealed class UiBackdropBlurRendererFeature : ScriptableRendererFeature
@@ -31,7 +31,7 @@ namespace SS3D.Rendering.URP
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
             if (_material == null || (UiBackdropBlurContext.Intensity < 0.001f
-                && UiBackdropBlurContext.BlackoutIntensity < 0.001f))
+                && UiBackdropBlurContext.BlackoutIntensity < 0.001f && EdgeBlurVolume.Current < 0.001f))
             {
                 return;
             }

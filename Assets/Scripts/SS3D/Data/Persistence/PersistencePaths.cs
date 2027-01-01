@@ -41,6 +41,8 @@ namespace SS3D.Data.Persistence
         public const string RoundHistory = ServerMeta + "/round-history";
         public const string ServerInfo = ServerMeta + "/server-info";
         public const string ResetHealth = ServerMeta + "/reset-health";
+        /// <summary>The bans in force, written by <c>BanStore</c> (admin-tools.md §7). It may hold addresses, so it never leaves the server.</summary>
+        public const string Bans = ServerMeta + "/bans.jsonl";
         public const string BugReports = ServerMeta + "/bugs";
         /// <summary>Folder of JPEGs attached to dialog reports in <see cref="BugReports"/>.</summary>
         public const string BugScreenshots = ServerMeta + "/bug-screenshots";

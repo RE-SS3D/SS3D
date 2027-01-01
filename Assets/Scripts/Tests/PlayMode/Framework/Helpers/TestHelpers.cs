@@ -4,6 +4,8 @@ using SS3D.Core;
 using SS3D.Data;
 using SS3D.Data.Generated;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -39,6 +41,16 @@ namespace SS3D.Tests
             bool result = ((a - b) * (a - b)) < 0.001f;
 
             return result;
+        }
+
+        /// <summary>Puts <paramref name="body"/> at the side of someone who lies there, facing their middle from <paramref name="away"/> metres; less than 0 is their other side.</summary>
+        public static void StandBeside(Entity body, Entity lying, float away)
+        {
+            HumanoidRigReferences rig = lying.GetComponent<HumanoidRigReferences>();
+            Vector3 aside = Vector3.Cross(Vector3.up, rig.Head.position - rig.Chest.position).normalized;
+            Vector3 place = rig.Chest.position + (aside * away);
+            place.y = body.transform.position.y;
+            BodyMover.ServerTeleport(body.gameObject, place, Quaternion.LookRotation(-aside * Mathf.Sign(away)));
         }
 
         /// <summary>Waits until <paramref name="condition"/> holds; fails after <paramref name="timeout"/> seconds of game time.</summary>

@@ -85,6 +85,19 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public const int SmokeFromMouth = 20;
         public const int TakeCigarette = 21;
 
+        /// <summary>
+        /// The held injector into the body's own thigh (chemistry §9): the storage reach's move (<see cref="StorageSpot.Thigh"/>),
+        /// so it has no take.
+        /// </summary>
+        public const int IntoThigh = 23;
+
+        /// <summary>
+        /// The held injector into someone else (chemistry §9): the locker tap's take standing and the pickup's bend down to someone on
+        /// the floor, under their own indices as <see cref="Shove"/> is, so that peers know a needle goes in. The body points it.
+        /// </summary>
+        public const int Jab = 24;
+        public const int JabOnFloor = 25;
+
         /// <summary>Items and drop points lower than this above the feet use the floor clips.</summary>
         public const float FloorHeight = 0.5f;
 
@@ -255,7 +268,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// to the actual spot) instead of their clip. The clip's contact time still sets when the hand arrives, so
         /// the server's timing is unchanged.
         /// </summary>
-        public static bool UsesReachIk(int index) => index == Reach || index == Shove || index == FloorPickup || index == FloorPutDown;
+        public static bool UsesReachIk(int index) => index is Reach or Shove or FloorPickup or FloorPutDown or IntoThigh or JabOnFloor;
 
         /// <summary>A held loop (kneel, wall work): replicated state for a step's duration, not a oneshot.</summary>
         public static bool IsHold(int index) => TryGetClip(index, out Clip clip) && clip.HoldParameter != null;
@@ -267,7 +280,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 return true;
             }
 
-            index = index == Shove ? Reach : index;
+            index = index switch { Shove or IntoThigh => Reach, Jab => LockerTap, JabOnFloor => FloorPickup, _ => index };
             if (index >= 0 && index < All.Length)
             {
                 clip = All[index];
@@ -289,7 +302,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         /// <summary>Seconds the effect of an interaction playing <paramref name="index"/> waits; 0 when instant.</summary>
         public static float ContactSeconds(int index) =>
-            TryGetClip(index, out Clip clip) ? clip.ContactSeconds * (UsesReachIk(index) ? ReachPace : 1f) : 0f;
+            index == IntoThigh ? BodyStorageSpots.Of(StorageSpot.Thigh).ContactSeconds
+            : TryGetClip(index, out Clip clip) ? clip.ContactSeconds * (UsesReachIk(index) ? ReachPace : 1f) : 0f;
 
         /// <summary>
         /// The take for an interaction's declared <paramref name="clip"/>. <paramref name="heightAboveFeet"/> is the item's
@@ -306,6 +320,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             InteractionClip.LockerDoor => closesLocker ? LockerClose : LockerOpen,
             InteractionClip.LockerTap => LockerTap,
             InteractionClip.HoldOut => heightAboveFeet < FloorHeight ? FloorPickup : LockerTap,
+            InteractionClip.IntoThigh => IntoThigh,
+            InteractionClip.Jab => heightAboveFeet < FloorHeight ? JabOnFloor : Jab,
             InteractionClip.LightSwitch => LightSwitch,
             InteractionClip.Drink => Drink,
             InteractionClip.OpenCan => OpenCan,
