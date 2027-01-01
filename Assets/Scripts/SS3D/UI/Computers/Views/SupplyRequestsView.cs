@@ -131,7 +131,7 @@ namespace SS3D.UI.Computers.Views
                 page.AddRow(PrivateSwitch());
                 foreach (SupplyRequestsReport.Pack pack in _supply.Packs.Where(pack => pack.Category == _category))
                 {
-                    VisualElement row = ComputerParts.Row("crate", pack.Name, (_isPrivate ? pack.PrivatePrice : pack.Price) + " cr", () => Turn(_category, pack.Id));
+                    VisualElement row = ComputerParts.Row("crate", pack.Name, _isPrivate ? pack.PrivatePrice + " cr" : pack.IsGoody ? PrivateOnly : pack.Price + " cr", () => Turn(_category, pack.Id));
                     row.EnableInClassList("is-own", _isPrivate);
                     page.AddRow(row);
                 }
@@ -237,7 +237,11 @@ namespace SS3D.UI.Computers.Views
             Label price = ComputerParts.Text(_isPrivate ? $"{pack.PrivatePrice} cr from your account, paid when it ships" : $"{pack.Price} cr, paid when it ships",
                 "pda-about__size");
             price.EnableInClassList("is-own", _isPrivate);
-            words.Add(price);
+            if (_isPrivate || !pack.IsGoody)
+            {
+                words.Add(price);
+            }
+
             VisualElement top = ComputerParts.Box("pda-about__top");
             top.Add(ComputerParts.Icon("crate", "pda-about__icon"));
             top.Add(words);
