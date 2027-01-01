@@ -23,6 +23,9 @@ namespace SS3D.Systems.Combat.Interactions
             _weapon = weapon;
         }
 
+        /// <summary>It asks nothing of what was clicked, so anything a click does to that comes first, down to offering the gun to someone (-2).</summary>
+        public int Priority => -3;
+
         public string GetName(InteractionEvent interactionEvent) => "Reload";
 
         public Sprite GetIcon(InteractionEvent interactionEvent)

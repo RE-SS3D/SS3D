@@ -148,9 +148,16 @@ namespace SS3D.Systems.Inventory.Interactions
                 return false;
             }
 
+            // A stack that joins the one in the other hand is gone once it has: the line names the stack it joined.
+            Hands taker = interactionEvent.Source.GetActorComponent<Hands>();
+            Hand gathering = taker != null ? taker.GatheringHand(item) : null;
             _offering.ServerEndOffer();
             hand.Pickup(item);
-            _taken = _offering.ItemInHand == item ? null : item;
+            if (_offering.IsEmpty())
+            {
+                _taken = gathering != null ? gathering.ItemInHand : item;
+            }
+
             return false;
         }
 

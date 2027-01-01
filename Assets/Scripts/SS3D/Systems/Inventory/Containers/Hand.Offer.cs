@@ -3,6 +3,7 @@ using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
+using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Interactions;
@@ -79,6 +80,12 @@ namespace SS3D.Systems.Inventory.Containers
         /// </summary>
         void IInteractionSourceExtension.GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
         {
+            Hands body = Body;
+            if (body == null)
+            {
+                return;
+            }
+
             foreach (IInteractionTarget target in targets)
             {
                 InteractionEvent onTarget = context.WithTarget(target);
@@ -87,7 +94,7 @@ namespace SS3D.Systems.Inventory.Containers
                     continue;
                 }
 
-                Hand offering = IsEmpty() ? OfferingTo(other, Body.NetworkObject) : null;
+                Hand offering = IsEmpty() ? OfferingTo(other, body.NetworkObject) : null;
                 IInteraction interaction = offering != null ? new TakeOfferedInteraction(offering) : _offer ??= new OfferItemInteraction();
                 if (interaction.CanInteract(onTarget))
                 {
@@ -118,24 +125,39 @@ namespace SS3D.Systems.Inventory.Containers
             }
         }
 
-        private bool OfferStands(NetworkObject taker) =>
-            taker != null && taker.IsSpawned && taker.TryGetComponent(out Hands hands)
-            && OfferRules.Stands(_offeredItem != null && ItemInHand == _offeredItem, CanActNow(), OfferItemInteraction.HasUsableHand(hands),
-                Vector3.ProjectOnPlane(taker.transform.position - Body.transform.position, Vector3.up).magnitude);
+        /// <summary>A body that dies loses its <see cref="Hands"/> before its hands are gone, which ends the offer too.</summary>
+        private bool OfferStands(NetworkObject taker)
+        {
+            Hands body = Body;
+            return body != null && taker != null && taker.IsSpawned && taker.TryGetComponent(out Hands hands)
+                && OfferRules.Stands(_offeredItem != null && ItemInHand == _offeredItem, CanActNow(), BodyAttention.IsInHelp(body),
+                    OfferItemInteraction.HasUsableHand(hands), MetresBetween(body, hands));
+        }
 
-        /// <summary>The pointing arm, which keeps its grip on what the hand holds.</summary>
+        /// <summary>From the middle of the giver to the nearest part of the taker: one on the floor is clicked at the head or the feet.</summary>
+        private static float MetresBetween(Hands giver, Hands taker)
+        {
+            Vector3 from = giver.transform.position;
+            return Vector3.ProjectOnPlane(InteractionExtensions.NearestReachPoint(taker.gameObject, from) - from, Vector3.up).magnitude;
+        }
+
+        /// <summary>
+        /// The pointing arm, which keeps its grip on what the hand holds. It stays down when it could not point either (both
+        /// hands on a gun), and the gesture itself lets a point, a reach or a swing have it first.
+        /// </summary>
         private void HoldArmOut(NetworkObject taker)
         {
+            Hands body = Body;
             HumanoidPointGesture gesture = GetComponentInParent<HumanoidPointGesture>();
-            bool isOut = taker != null && gesture != null
+            bool isOut = taker != null && body != null && gesture != null && BodyAttention.MayRaiseArm(body, this, armFree: true)
                 && OfferRules.ArmIsOut(gesture.transform.forward, taker.transform.position - gesture.transform.position);
             if (isOut)
             {
-                gesture.Aim(Side, taker.transform.position + (Vector3.up * OfferRules.HandHeight));
+                gesture.HoldOut(Side, taker.transform.position + (Vector3.up * OfferRules.HandHeight));
             }
             else if (_isArmOut && gesture != null)
             {
-                gesture.Stop();
+                gesture.StopHoldingOut();
             }
 
             _isArmOut = isOut;

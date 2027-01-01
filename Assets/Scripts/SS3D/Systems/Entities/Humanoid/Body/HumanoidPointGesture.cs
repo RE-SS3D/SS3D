@@ -35,6 +35,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The spine takes this share of the upper body's turn, the chest the rest.</summary>
         private const float SpineShare = 0.45f;
 
+        /// <summary>At this weight (0 to 1) or less the arm is down.</summary>
+        private const float DownWeight = 0.01f;
+
         /// <summary>Another gesture holding the arm this much (0 to 1) means it is not free to point.</summary>
         private const float BlockedWeight = 0.05f;
 
@@ -107,6 +110,8 @@ namespace SS3D.Systems.Entities.Humanoid
         private HandSide _side;
         private Vector3 _point;
         private bool _active;
+        /// <summary>What has the arm up is <see cref="HoldOut"/>, not a point.</summary>
+        private bool _heldOut;
         private bool _bound;
         private float _elapsed;
         private float _weight;
@@ -156,7 +161,42 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public void Aim(HandSide side, Vector3 point)
         {
-            bool fresh = (!_active && _weight <= 0.01f) || side != _side;
+            _heldOut = false;
+            Raise(side, point);
+        }
+
+        /// <summary>The arm comes down.</summary>
+        public void Stop() => _active = false;
+
+        /// <summary>
+        /// Holds that side's hand out toward <paramref name="point"/> (world) with what it carries, for as long as this is called
+        /// every frame. Pointing comes first: the arm goes where the body points, then back here; the other arm is let down
+        /// before this one rises.
+        /// </summary>
+        public void HoldOut(HandSide side, Vector3 point)
+        {
+            bool isPointing = _active && !_heldOut;
+            if (isPointing || (side != _side && _weight > DownWeight))
+            {
+                return;
+            }
+
+            _heldOut = true;
+            Raise(side, point);
+        }
+
+        /// <summary>Ends <see cref="HoldOut"/>; a point goes on.</summary>
+        public void StopHoldingOut()
+        {
+            if (_heldOut)
+            {
+                _active = false;
+            }
+        }
+
+        private void Raise(HandSide side, Vector3 point)
+        {
+            bool fresh = (!_active && _weight <= DownWeight) || side != _side;
             _side = side;
             _point = point;
             _active = true;
@@ -169,9 +209,6 @@ namespace SS3D.Systems.Entities.Humanoid
                 ReleaseAll();
             }
         }
-
-        /// <summary>The arm comes down.</summary>
-        public void Stop() => _active = false;
 
         private void Start()
         {
@@ -300,7 +337,7 @@ namespace SS3D.Systems.Entities.Humanoid
             float bearing = PointRules.Bearing(transform.forward, _point - transform.position, PointRules.SideSign(_side));
             SpringShape swing = new(PointRules.SwingHz(bearing), 1f, 0f);
             _weight = Mathf.Clamp01(_raise.Update(raised ? 1f : 0f, dt, swing));
-            if (!raised && _weight < 0.01f)
+            if (!raised && _weight < DownWeight)
             {
                 _weight = 0f;
                 _raise.Reset(0f);

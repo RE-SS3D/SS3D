@@ -5,7 +5,7 @@ namespace SS3D.Systems.Inventory.Containers
     /// <summary>How long an offered item stays offered (inventory-storage.md §9). Pure, so EditMode tests can check it.</summary>
     public static class OfferRules
     {
-        /// <summary>The two bodies may be this far apart, metres, middle to middle: a step more than an arm reaches.</summary>
+        /// <summary>The taker may be this far from the middle of the giver, metres, to their nearest part: a step more than an arm reaches.</summary>
         public const float FarthestApart = 2f;
 
         /// <summary>How high above the feet of whoever it is offered to the arm goes, metres.</summary>
@@ -15,11 +15,11 @@ namespace SS3D.Systems.Inventory.Containers
         public const float WidestReach = 100f;
 
         /// <summary>
-        /// Whether the offer stands: the hand still holds what it offered, the body can act, whoever it is for is still there to
-        /// take it, and near enough.
+        /// Whether the offer stands: the hand still holds what it offered, the body can act and is in Help (in Harm the arms
+        /// fight), whoever it is for is still there to take it, and near enough.
         /// </summary>
-        public static bool Stands(bool holdsIt, bool canAct, bool takerCanTake, float metresApart) =>
-            holdsIt && canAct && takerCanTake && metresApart <= FarthestApart;
+        public static bool Stands(bool holdsIt, bool canAct, bool inHelp, bool takerCanTake, float metresApart) =>
+            holdsIt && canAct && inHelp && takerCanTake && metresApart <= FarthestApart;
 
         /// <summary>Whether the arm shows the offer: with their back turned, the giver lowers it until they turn round again.</summary>
         public static bool ArmIsOut(Vector3 facing, Vector3 toTaker) =>
