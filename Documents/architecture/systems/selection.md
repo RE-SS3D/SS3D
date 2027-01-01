@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Selection/, Assets/Scripts/SS3D/Rendering/URP/
 > Entry points: SelectionSubSystem, SelectionController, SelectionPickRendererFeature
 > Status: shipped
-> Verified: f481dc3b1 — 2026-11-05
+> Verified: 71bf5e3a1 — 2026-12-31
 
 # Selection
 
@@ -9,7 +9,7 @@
 
 Shader-ID mesh picking replaces screen raycasts for interaction targeting. Each `Selectable` gets a unique render color and registers as a `SelectionPickContext.ISelectionPickSource`; the URP pick pass draws each one with the pick shader (`DrawMesh`, or `DrawRenderer` for skinned meshes), its ID colour set as the shader global `_SelectionPickColor` just before the draw, so no renderer carries a property block for picking. Sources are indexed in a **4 m XZ pick grid**; with a live cursor ray, `CollectPickDraws` only walks cells along the ray (±1 Moore pad, and only down to the lowest fixed source, normally the floor), skips the fixed sources in them whose centre is over 5 m from the ray (near the camera it passes high over the floor; `SelectablePickReachTests` keeps every prefab within that), plus a small always-scan list for skinned/mobile sources — not every registered Selectable. Per-source collect still skips HashGrid-AOI-disabled renderers, frustum misses, and bounds the cursor ray does not hit (`Bounds.IntersectRay`, slight expand). Floors/walls stay examinable under the cursor without redrawing the view. `SelectionCamera` skips the whole pick request while the pointer is over UI. Readback identifies the hover target. `InteractionController` routes client interaction targeting through this system and drives `InteractionOutlineView` from the current hover; the server validates using `NetworkObject` and interaction point.
 
-Outline shells and other auxiliary meshes use `SelectionRenderingLayers.ExcludeFromSelectionPick` so they stay out of the ID pass (avoids hover flicker / z-fight and outline bleed into item icons). The pick pass depth-tests against the scene depth buffer, so auxiliary meshes must also not **write depth** in front of their owner (outline hull: `ZWrite Off`, see [interactions-runtime](interactions-runtime.md) Pitfalls). Clear outlines on inventory pickup so the green shell does not stick after Take.
+Auxiliary meshes use `SelectionRenderingLayers.ExcludeFromSelectionPick` to stay out of the ID pass. The [interaction silhouette](interactions-runtime.md#outline-feedback) also ignores those meshes. It reads scene depth without writing it.
 
 `SelectionCamera` clears the current selectable while `InputInterface.IsPointerOverInterface()` is true, so examine/hover/outlines do not target world objects through registered UI Toolkit panels (Main HUD, machine UI, radial).
 
@@ -24,6 +24,7 @@ Outline shells and other auxiliary meshes use `SelectionRenderingLayers.ExcludeF
 - `Assets/Scripts/SS3D/Rendering/URP/SelectionPickRendererFeature.cs` — URP render feature for ID pass
 - `Assets/Scripts/SS3D/Rendering/URP/SelectionPickContext.cs` — pick context, spatial index, ray/frustum cull
 - `Assets/Scripts/SS3D/Rendering/URP/SelectionRenderingLayers.cs` — pick-pass exclude bit (lives in Rendering.URP to avoid assembly cycles)
+- `Assets/Scripts/SS3D/Rendering/URP/InteractionSilhouettePass.cs` — runs through `SelectionPickRendererFeature` even while GPU picking rests. It draws the active renderers against scene depth after transparents, then restricts the rim filter to their projected bounds before vision and bloom.
 
 ## Extension points
 
@@ -49,7 +50,7 @@ Outline shells and other auxiliary meshes use `SelectionRenderingLayers.ExcludeF
 - **Nothing built into a shuttle could be clicked in flight:** its tile objects counted as fixed, so the index kept them where the hull was built, out in space. `Selectable.IsMovable` says true for whatever hangs under an `IMapRoot`; loose things aboard always worked, which hid it. Hit 2026-12-27, `EvacuationScenarios`.
 - **Inline ray test alone does not cut CPU:** `IsNearPickCursor` inside `Selectable.CollectPickDraws` still walks every registered source (~47k on Metastation) and pays Unity null-check marshalling. Keep the **4 m pick-grid spatial index** in `SelectionPickContext.CollectPickDraws` (ray DDA + Moore pad); the IntersectRay test is the final filter only. Hit 2026-07-29 (deep profile).
 - **Full-frustum pick was still ~300–1300 draws:** floors/walls emit one `DrawMesh` per submesh. World-lateral and screen-AABB culls still fail open or over-include (huge renderer bounds / missing mouse → draw everything). Require `Bounds.IntersectRay(cursorRay)` and **fail closed** when a pick request exists without a mouse ray. Pointer-over-UI must `ClearRequest`. Hit 2026-07-29 (Frame Debugger).
-- **Outline bleed into item icons:** `Item.GenerateIcon` clones the live item (including hover shells). Strip with `DestroyImmediate` before bake — deferred `Destroy` leaves enabled outline meshes in the same-frame preview pass. Hit 2026-07-26.
+- **Highlights in previews:** keep the silhouette pass restricted to the player camera. `SelectionCamera` supplies it before testing whether the next pick can rest, so the rim holds while the pointer is still.
 - **`SelectionCamera` must not `Get` Selection in Start.** It lives on `PlayerCamera` in Game, which loads before `NetworkSystemsHub` Online. Use `TryGet` and resolve lazily in the pick readback.
 - **`ClosestPoint` spam on hover:** ray-miss fallback must not call `Collider.ClosestPoint` on non-convex `MeshCollider` (or TerrainCollider). Unity warns every `LateUpdate`. Use `ClosestPointOnBounds` for unsupported shapes (`SelectionTargetUtility.GetClosestPoint`; same rule in [examine](examine.md) `ExamineRangeUtility`).
 - **Pickable without collider breaks range:** shader ID pick does not need colliders; interaction-point resolution does. Wall mounts missing colliders left `Point` at default zero and (historically) made `RangeCheck` a no-op — see [interactions-framework](interactions-framework.md) smells #3–4. Light switch / air alarm now carry `BoxCollider`s; keep that requirement for new wall mounts.

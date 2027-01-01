@@ -3,15 +3,20 @@
 
 float4 _SS3DStationFalloff;
 
+half Station_EmissionBoost()
+{
+    return _SS3DStationFalloff.z;
+}
+
 half3 Station_Emission(half3 emission)
 {
-    half boost = _SS3DStationFalloff.z;
+    half boost = Station_EmissionBoost();
     UNITY_BRANCH
     if (boost > 0.0h)
     {
         half peak = Max3(emission.r, emission.g, emission.b);
-        half gain = saturate((peak - 0.35h) * 2.0h) * boost;
-        emission += emission * (gain / max(1.0h, peak));
+        half gain = smoothstep(0.075h, 0.32h, peak) * boost;
+        emission += emission * (gain / max(0.24h, peak));
     }
     return emission;
 }
