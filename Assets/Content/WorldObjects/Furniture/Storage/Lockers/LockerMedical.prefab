@@ -27,6 +27,7 @@ GameObject:
   - component: {fileID: 4689643154089247846}
   - component: {fileID: 4454047964566158273}
   - component: {fileID: 2424509865378455685}
+  - component: {fileID: 5431216485091141448}
   m_Layer: 0
   m_Name: LockerMedical
   m_TagString: Untagged
@@ -435,6 +436,27 @@ MonoBehaviour:
   - {fileID: 869620141926570451}
   _noun: a note
   _clickTakesOff: 0
+--- !u!114 &5431216485091141448
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1234085976936318836}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c063fb479089794f892ee0aeeda3c0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerStartingContents
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7135474133816900097}
+  _networkObjectCache: {fileID: 0}
+  _container: {fileID: 4662359102887636975}
+  _items:
+  - {fileID: 11400000, guid: a734ce1536604b47ae216aa7332a422a, type: 2}
+  - {fileID: 11400000, guid: 4cc1691fd8fca4e7a840b0538053bab8, type: 2}
+  - {fileID: 11400000, guid: 89c2100626337884b85153a33b906e82, type: 2}
+  - {fileID: 11400000, guid: 1b596220649826b468b38972e2627ead, type: 2}
 --- !u!1 &1441867683224370793
 GameObject:
   m_ObjectHideFlags: 0

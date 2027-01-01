@@ -48,10 +48,13 @@ namespace SS3D.Systems.Construction
                     bool replace = ConstructionCellRules.ReplacesExisting(map, rule, grid);
                     using (tiles.KeepWreckage())
                     {
-                        if (!tiles.Construction.On(cell.MapId).TryPlaceTile(result, grid, direction, replace).Success)
+                        PlaceResult placed = tiles.Construction.On(cell.MapId).TryPlaceTile(result, grid, direction, replace);
+                        if (!placed.Success)
                         {
                             return false;
                         }
+
+                        ContainerStartingContents.ServerLeaveOut(placed.Instance);
                     }
 
                     break;

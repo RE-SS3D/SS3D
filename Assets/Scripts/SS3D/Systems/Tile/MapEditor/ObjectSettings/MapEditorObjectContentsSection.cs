@@ -4,6 +4,8 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using SS3D.Systems.Inputs;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Tile.MapEditor.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -11,7 +13,9 @@ using UnityEngine.UIElements;
 namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
 {
     /// <summary>
-    /// The Settings panel's Contents section (<see cref="ObjectContents"/>). The adding controls come first and stay put
+    /// The Settings panel's Contents section (<see cref="ObjectContents"/>). A locker type with a preset has its
+    /// <b>Preset contents</b> switch on top, on by default (owner, 2027-01-01); everything below it is what the mapper adds,
+    /// and the list marks the preset's own items, which only the switch takes out. The adding controls come first and stay put
     /// (owner, 2026-12-20): a search of the item palette whose matches are picked with a click, an amount and an
     /// ADD button. Below them, in a list of fixed height, each storage and what it holds, nested ones indented: − and +
     /// on a stack (Shift: ten), × to take an item out, EMPTY, and ADD to aim the adding at a bag or box inside. With the
@@ -40,6 +44,7 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
         private readonly Func<string, int, IReadOnlyList<(string AssetName, string Label)>> _searchItems;
         private readonly Action<ObjectContentsEdit> _send;
         private readonly Func<string, Sprite> _iconOf;
+        private readonly VisualElement _presets;
         private readonly Label _addTarget;
         private readonly TextField _search;
         private readonly ScrollView _matches;
@@ -68,6 +73,9 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
             Root = new VisualElement { name = "object-contents" };
             Root.AddToClassList("map-editor-object-contents");
             Root.style.display = DisplayStyle.None;
+
+            _presets = Element("object-contents-presets", "map-editor-object-contents__presets");
+            Root.Add(_presets);
 
             VisualElement add = Element("object-contents-add", "map-editor-object-contents__add");
             _addTarget = new Label { name = "object-contents-add-target" };
@@ -143,8 +151,14 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
             _renderedShape = shape;
             Vector2 scroll = _list.scrollOffset;
             _list.Clear();
+            _presets.Clear();
             foreach (ObjectContentsRow row in _rows)
+            {
+                if (row.IsStorage && row.Preset != (byte)ContainerContentsSetup.PresetUse.Unsaid)
+                    _presets.Add(PresetSwitch(row));
+
                 _list.Add(row.IsStorage ? StorageRow(row) : ItemRow(row));
+            }
 
             // A rebuilt list keeps its place, so taking an item out doesn't jump it back to the top.
             _list.scrollOffset = scroll;
@@ -184,6 +198,7 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
             _picked = null;
             _pickedLabel = null;
             _list.Clear();
+            _presets.Clear();
             _matches.Clear();
             _search.SetValueWithoutNotify(string.Empty);
             RefreshAddButton();
@@ -210,6 +225,18 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
             RefreshAddButton();
         }
 
+        private VisualElement PresetSwitch(ObjectContentsRow row)
+        {
+            string label = _rows.Count(other => other.IsStorage && other.Depth == 0) > 1 ? $"Preset contents ({row.Label})" : "Preset contents";
+            MapEditorView.SwitchRow toggle = new(label, row.Preset == (byte)ContainerContentsSetup.PresetUse.On)
+            {
+                name = "object-contents-" + row.Path + "-preset",
+                tooltip = "What this type of locker always comes with. Off: it holds only what you add below",
+            };
+            toggle.ValueChanged += on => Send(row, ObjectContentsAction.SetPreset, on ? 1 : 0);
+            return toggle;
+        }
+
         private VisualElement StorageRow(ObjectContentsRow row)
         {
             VisualElement line = Line(row, "map-editor-object-contents__storage");
@@ -218,8 +245,8 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
             if (_rows.Count(other => other.IsStorage && other.Depth == 0) > 1)
                 line.Add(RowButton(row, "add", "ADD", "Add items here", () => AimAddAt(row.AddPath)));
 
-            if (row.Count > 0)
-                line.Add(RowButton(row, "empty", "EMPTY", "Take everything out", () => Send(row, ObjectContentsAction.Empty, 0)));
+            if (_rows.Any(item => !item.IsStorage && StorageOf(item.Path) == row.Path && item.Count > item.PresetCount))
+                line.Add(RowButton(row, "empty", "EMPTY", "Take out everything you added", () => Send(row, ObjectContentsAction.Empty, 0)));
 
             return line;
         }
@@ -227,6 +254,7 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
         private VisualElement ItemRow(ObjectContentsRow row)
         {
             VisualElement line = Line(row, "map-editor-object-contents__item");
+            line.EnableInClassList("map-editor-object-contents__item--preset", row.PresetCount > 0);
             line.Add(Icon(row.AssetName));
             line.Add(Text(row.Label, "map-editor-object-contents__item-label"));
             if (row.Max > 1)
@@ -239,7 +267,10 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
             if (!string.IsNullOrEmpty(row.AddPath))
                 line.Add(RowButton(row, "add", "ADD", "Add items into this", () => AimAddAt(row.AddPath)));
 
-            line.Add(RowButton(row, "remove", "×", "Take it out", () => Send(row, ObjectContentsAction.Remove, 0)));
+            // The preset's own only come out with the switch.
+            line.Add(row.PresetCount > 0
+                ? Text("PRESET", "map-editor-object-contents__preset-mark")
+                : RowButton(row, "remove", "×", "Take it out", () => Send(row, ObjectContentsAction.Remove, 0)));
 
             // 1–9 with the pointer here puts more of the same beside it.
             string storage = StorageOf(row.Path);
@@ -407,7 +438,8 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
         {
             StringBuilder shape = new();
             foreach (ObjectContentsRow row in rows)
-                shape.Append(row.Path).Append(':').Append(row.Label).Append(':').Append(row.Count).Append(':').Append(row.AddPath).Append('|');
+                shape.Append(row.Path).Append(':').Append(row.Label).Append(':').Append(row.Count).Append(':').Append(row.AddPath)
+                    .Append(':').Append(row.Preset).Append(':').Append(row.PresetCount).Append('|');
 
             return shape.ToString();
         }

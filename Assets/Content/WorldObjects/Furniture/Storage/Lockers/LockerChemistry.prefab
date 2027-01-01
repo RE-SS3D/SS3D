@@ -789,6 +789,7 @@ GameObject:
   - component: {fileID: 2539408344669498744}
   - component: {fileID: 2157014456579602710}
   - component: {fileID: 1461906614646227994}
+  - component: {fileID: 1056234179828991166}
   m_Layer: 0
   m_Name: LockerChemistry
   m_TagString: Untagged
@@ -1197,3 +1198,25 @@ MonoBehaviour:
   - {fileID: 4151827034526474262}
   _noun: a note
   _clickTakesOff: 0
+--- !u!114 &1056234179828991166
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8418978367144641918}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c063fb479089794f892ee0aeeda3c0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerStartingContents
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3500457644059174434}
+  _networkObjectCache: {fileID: 0}
+  _container: {fileID: 7206300431872119839}
+  _items:
+  - {fileID: 11400000, guid: 325d68bec144aa576909f2fae9ca8b68, type: 2}
+  - {fileID: 11400000, guid: 325d68bec144aa576909f2fae9ca8b68, type: 2}
+  - {fileID: 11400000, guid: 325d68bec144aa576909f2fae9ca8b68, type: 2}
+  - {fileID: 11400000, guid: 325d68bec144aa576909f2fae9ca8b68, type: 2}
+  - {fileID: 11400000, guid: 6465679395c43b396b6812f4540d4276, type: 2}

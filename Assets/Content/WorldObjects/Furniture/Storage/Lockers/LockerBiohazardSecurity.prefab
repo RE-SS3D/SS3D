@@ -705,6 +705,7 @@ GameObject:
   - component: {fileID: 8018957447016612092}
   - component: {fileID: 5592667735903744229}
   - component: {fileID: 4226079767464519083}
+  - component: {fileID: 5623668367992703018}
   m_Layer: 0
   m_Name: LockerBiohazardSecurity
   m_TagString: Untagged
@@ -1113,6 +1114,25 @@ MonoBehaviour:
   - {fileID: 236065472783426182}
   _noun: a note
   _clickTakesOff: 0
+--- !u!114 &5623668367992703018
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7458083511878483041}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c063fb479089794f892ee0aeeda3c0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerStartingContents
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 8004748686012357639}
+  _networkObjectCache: {fileID: 0}
+  _container: {fileID: 1822018115010743082}
+  _items:
+  - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
+  - {fileID: 11400000, guid: b42f227c43baa2141938339b7dda3f71, type: 2}
 --- !u!1 &8740128600542938799
 GameObject:
   m_ObjectHideFlags: 0

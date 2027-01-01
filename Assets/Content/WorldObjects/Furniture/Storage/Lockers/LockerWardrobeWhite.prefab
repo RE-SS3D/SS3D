@@ -305,6 +305,7 @@ GameObject:
   - component: {fileID: 382742032793295465}
   - component: {fileID: 3632719450034626006}
   - component: {fileID: 8962273820703586062}
+  - component: {fileID: 8678278073985933369}
   m_Layer: 0
   m_Name: LockerWardrobeWhite
   m_TagString: Untagged
@@ -713,6 +714,26 @@ MonoBehaviour:
   - {fileID: 8986810492466498795}
   _noun: a note
   _clickTakesOff: 0
+--- !u!114 &8678278073985933369
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3540356351367452636}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c063fb479089794f892ee0aeeda3c0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerStartingContents
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 9068810451915772503}
+  _networkObjectCache: {fileID: 0}
+  _container: {fileID: 5765294615167388075}
+  _items:
+  - {fileID: 11400000, guid: 7ee84cf9ad32d4047a2f2d2223734550, type: 2}
+  - {fileID: 11400000, guid: 7ee84cf9ad32d4047a2f2d2223734550, type: 2}
+  - {fileID: 11400000, guid: 7ee84cf9ad32d4047a2f2d2223734550, type: 2}
 --- !u!1 &5813810923336421233
 GameObject:
   m_ObjectHideFlags: 0

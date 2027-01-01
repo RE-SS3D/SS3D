@@ -607,6 +607,7 @@ GameObject:
   - component: {fileID: 685388158148710751}
   - component: {fileID: 2194042352088400895}
   - component: {fileID: 4091210237949066574}
+  - component: {fileID: 3167113389201394264}
   m_Layer: 0
   m_Name: LockerRadiation
   m_TagString: Untagged
@@ -1015,3 +1016,23 @@ MonoBehaviour:
   - {fileID: 8784472965089193370}
   _noun: a note
   _clickTakesOff: 0
+--- !u!114 &3167113389201394264
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9198633194249563326}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c063fb479089794f892ee0aeeda3c0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerStartingContents
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 132041673948058080}
+  _networkObjectCache: {fileID: 0}
+  _container: {fileID: 5854532858545922}
+  _items:
+  - {fileID: 11400000, guid: 9f2e0820b5b726f86a720145c1a74bcf, type: 2}
+  - {fileID: 11400000, guid: 37deab86de74e00d6a9b96ffe418387f, type: 2}
+  - {fileID: 11400000, guid: 68a0ef9c207cd3b52b9f9cc4ccfce3ca, type: 2}

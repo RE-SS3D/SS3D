@@ -789,6 +789,7 @@ GameObject:
   - component: {fileID: 4831598989557617052}
   - component: {fileID: 7797234016754292563}
   - component: {fileID: 1871242822329283363}
+  - component: {fileID: 2107353507228808901}
   m_Layer: 0
   m_Name: LockerWarden
   m_TagString: Untagged
@@ -1197,3 +1198,28 @@ MonoBehaviour:
   - {fileID: 948237194330230193}
   _noun: a note
   _clickTakesOff: 0
+--- !u!114 &2107353507228808901
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7824095778392609487}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c063fb479089794f892ee0aeeda3c0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerStartingContents
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3010005125812462200}
+  _networkObjectCache: {fileID: 0}
+  _container: {fileID: 7854746844334523465}
+  _items:
+  - {fileID: 11400000, guid: 5e0824505970aa040a1780b6e80e4630, type: 2}
+  - {fileID: 11400000, guid: 8cb10197d4eb0434b87d950c5c005e1b, type: 2}
+  - {fileID: 11400000, guid: cb8a18ff6b582ec45a3aa1f689a18564, type: 2}
+  - {fileID: 11400000, guid: 7381205ef6eb45241af170cf2add3e04, type: 2}
+  - {fileID: 11400000, guid: 7381205ef6eb45241af170cf2add3e04, type: 2}
+  - {fileID: 11400000, guid: 711a5ee0617bbf3bc9a5029373a16fac, type: 2}
+  - {fileID: 11400000, guid: 46b8071d192f6504a957068a2926f9f8, type: 2}
+  - {fileID: 11400000, guid: 46b8071d192f6504a957068a2926f9f8, type: 2}

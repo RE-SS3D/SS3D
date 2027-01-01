@@ -117,6 +117,7 @@ GameObject:
   - component: {fileID: 27218091348517196}
   - component: {fileID: 5831752809061821977}
   - component: {fileID: 7008330219446527437}
+  - component: {fileID: 9066952220552377721}
   m_Layer: 0
   m_Name: LockerFire
   m_TagString: Untagged
@@ -525,6 +526,27 @@ MonoBehaviour:
   - {fileID: 6424777164618300068}
   _noun: a note
   _clickTakesOff: 0
+--- !u!114 &9066952220552377721
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1472513914762477888}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c063fb479089794f892ee0aeeda3c0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerStartingContents
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7498610759076353090}
+  _networkObjectCache: {fileID: 0}
+  _container: {fileID: 5834221766143713241}
+  _items:
+  - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
+  - {fileID: 11400000, guid: b42f227c43baa2141938339b7dda3f71, type: 2}
+  - {fileID: 11400000, guid: 70a6ae4c6128099aca27a07682e97478, type: 2}
+  - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
 --- !u!1 &1554777617222108991
 GameObject:
   m_ObjectHideFlags: 0

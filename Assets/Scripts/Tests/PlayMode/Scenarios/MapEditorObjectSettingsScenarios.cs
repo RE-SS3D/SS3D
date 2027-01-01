@@ -5,6 +5,7 @@ using System.Reflection;
 using FishNet;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Data.Persistence;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Electricity;
@@ -28,7 +29,8 @@ namespace SS3D.Tests
     // Guards: a Select-tool click on a placed vent opens its Settings panel, its focused number box holds the editor's hotkeys off, a change made there reaches the vent through
     // the server and undo takes it back; an airlock can be set to open only when used, or bolted open; a filter's gases,
     // an SMES's switches and charge and a generator's switch can be set; a locker's panel lists what it holds, and items
-    // go in (into a bag in it too), come out and change stack through the server as undo steps · Not cheaper because: the panel
+    // go in (into a bag in it too), come out and change stack through the server as undo steps; a locker type's preset is
+    // on until switched off, and a map saves the switch and only what was added · Not cheaper because: the panel
     // talks to the server by broadcast and records through the editor's setup tracker, which only a running host has
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.MapEditor)]
@@ -239,6 +241,100 @@ namespace SS3D.Tests
                 TearDownEditor();
             }
         }
+
+        [UnityTest]
+        public IEnumerator ALockersPreset_IsOnUntilSwitchedOff_AndOnlyWhatIsAddedSaves()
+        {
+            ChangesRoom = true;
+            GameObject locker = Place("LockerEngineeringElectrical", new Vector3(LockerTile.x, 0f, LockerTile.y));
+            AttachedContainer storage = ObjectContents.StoragesOf(locker).Single();
+            string path = storage.SetupKey;
+            int preset = ContainerStartingContents.Of(storage).Items.Count;
+            yield return WaitFor(() => storage.ItemCount > 0, "a new locker comes with its type's preset");
+            string packed = Listing(storage);
+            Assert.AreEqual(3, Count(storage, "Multitool"));
+            Assert.IsEmpty(ObjectSetup.Capture(locker), "which the map doesn't save: it is the default");
+
+            yield return SetUpEditor(LockerTile);
+            try
+            {
+                yield return MouseAt(LockerTile, pressed: true);
+                yield return MouseAt(LockerTile, pressed: false);
+                VisualElement root = PanelRoot();
+                MapEditorView.SwitchRow toggle = null;
+                yield return WaitFor(() => (toggle = root.Q<MapEditorView.SwitchRow>("object-contents-" + path + "-preset")) != null,
+                    "the panel has the preset's switch");
+                Assert.IsTrue(toggle.Value, "on by default");
+                VisualElement section = root.Q("object-contents");
+                Assert.Less(section.IndexOf(toggle.parent), section.IndexOf(root.Q("object-contents-list")), "above the items list");
+
+                int clientId = InstanceFinder.ClientManager.Connection.ClientId;
+                Item tool = storage.Items.First(item => item.name.StartsWith("Multitool"));
+                Assert.IsNotNull(Edit(locker, clientId, ObjectContents.ItemPath(path, storage.PositionOf(tool)), ObjectContentsAction.Remove, 0, null),
+                    "one of the preset's items doesn't come out on its own");
+
+                // A cable tops up the preset's coil where there is room; either way only the added one is saved.
+                int cable = Count(storage, "ElectricalCable");
+                Assert.IsNull(Edit(locker, clientId, path, ObjectContentsAction.Add, 2, "Wrench"));
+                Assert.IsNull(Edit(locker, clientId, path, ObjectContentsAction.Add, 1, "ElectricalCable"));
+                int addedCable = Count(storage, "ElectricalCable") - cable;
+                Assert.Greater(addedCable, 0);
+                string filled = Listing(storage);
+                SavedSetupEntry[] saved = ObjectSetup.Capture(locker);
+                ContainerContentsSetup.SavedContents contents =
+                    JsonUtility.FromJson<ContainerContentsSetup.SavedContents>(saved.Single(entry => entry.key == path).json);
+                Assert.AreEqual(ContainerContentsSetup.PresetUse.On, contents.preset);
+                CollectionAssert.AreEquivalent(new[] { "Wrench", "ElectricalCable" }, contents.items.Select(item => item.itemName).Distinct());
+                Assert.AreEqual(addedCable, contents.items.Where(item => item.itemName == "ElectricalCable").Sum(item => item.count));
+
+                // Loading it: the preset again, and the added items beside it.
+                GameObject loaded = Place("LockerEngineeringElectrical", new Vector3(LockerTile.x + 1f, 0f, LockerTile.y));
+                AttachedContainer loadedStorage = ObjectContents.StoragesOf(loaded).Single();
+                Assert.IsTrue(ObjectSetup.Restore(loaded, saved));
+                yield return WaitFor(() => Listing(loadedStorage) == filled, "a saved locker loads with its preset and what was added");
+                Assert.IsTrue(ObjectSetup.SameSetup(saved, ObjectSetup.Capture(loaded)), "and saves the same again");
+
+                // The switch, as a click on it: what was added stays.
+                toggle = root.Q<MapEditorView.SwitchRow>("object-contents-" + path + "-preset");
+                toggle.Value = false;
+                yield return WaitFor(() => Count(storage, "Multitool") == 0, "switched off, the preset is gone");
+                Assert.AreEqual(2, Count(storage, "Wrench"));
+                Assert.AreEqual(addedCable, Count(storage, "ElectricalCable"));
+
+                Assert.IsNull(Edit(locker, clientId, path, ObjectContentsAction.Empty, 0, null));
+                Assert.AreEqual(0, storage.ItemCount);
+                Assert.IsNotEmpty(ObjectSetup.Capture(locker), "an empty locker without its preset saves that");
+
+                Invoke("OnUndoRequested");
+                yield return WaitFor(() => Count(storage, "Wrench") == 2, "undo brings back what was added");
+                Invoke("OnUndoRequested");
+                yield return WaitFor(() => Listing(storage) == filled, "and then the preset");
+
+                Assert.IsNull(Edit(locker, clientId, path, ObjectContentsAction.Empty, 0, null));
+                Assert.AreEqual(packed, Listing(storage), "with the preset on, Empty takes out what was added only");
+
+                // A map from before presets: a locker its mapper filled holds just that.
+                GameObject old = Place("LockerEngineeringElectrical", new Vector3(LockerTile.x - 1f, 0f, LockerTile.y));
+                AttachedContainer oldStorage = ObjectContents.StoragesOf(old).Single();
+                Assert.IsTrue(ObjectSetup.Restore(old, new[] { new SavedSetupEntry(path,
+                    "{\"items\":[{\"id\":\"\",\"itemName\":\"Crowbar\",\"position\":{\"x\":0,\"y\":0},\"count\":1,\"setup\":[]}]}") }));
+                yield return Hold(0.3f);
+                Assert.AreEqual(1, oldStorage.ItemCount, "an older save's locker keeps exactly what was put in it");
+                Assert.Greater(preset, 1);
+            }
+            finally
+            {
+                TearDownEditor();
+            }
+        }
+
+        private static int Count(AttachedContainer storage, string asset) =>
+            storage.Items.Where(item => item != null && item.name.StartsWith(asset)).Sum(item => Mathf.Max(1, item.StackCount));
+
+        /// <summary>What a storage holds, in any order.</summary>
+        private static string Listing(AttachedContainer storage) =>
+            string.Join(", ", storage.Items.Where(item => item != null).GroupBy(item => item.name.Replace("(Clone)", string.Empty))
+                .OrderBy(group => group.Key).Select(group => $"{group.Sum(item => Mathf.Max(1, item.StackCount))} {group.Key}"));
 
         private static string Edit(GameObject root, int clientId, string path, ObjectContentsAction action, int amount, string asset) =>
             MapEditorObjectSettingsServer.ApplyContents(root, clientId,

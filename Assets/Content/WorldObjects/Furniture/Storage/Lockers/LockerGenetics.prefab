@@ -202,6 +202,7 @@ GameObject:
   - component: {fileID: 8198939984543847783}
   - component: {fileID: 4475892157452111530}
   - component: {fileID: 4192201146384689293}
+  - component: {fileID: 2166816995449274140}
   m_Layer: 0
   m_Name: LockerGenetics
   m_TagString: Untagged
@@ -610,6 +611,27 @@ MonoBehaviour:
   - {fileID: 6636681988947755970}
   _noun: a note
   _clickTakesOff: 0
+--- !u!114 &2166816995449274140
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2482035505975857764}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c063fb479089794f892ee0aeeda3c0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerStartingContents
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3770871369993378941}
+  _networkObjectCache: {fileID: 0}
+  _container: {fileID: 4967158074468659468}
+  _items:
+  - {fileID: 11400000, guid: 84b9ba17947fede4988d96302c154c9c, type: 2}
+  - {fileID: 11400000, guid: 84b9ba17947fede4988d96302c154c9c, type: 2}
+  - {fileID: 11400000, guid: 0bf5ab4155ebd25a4bf44ad848e0d953, type: 2}
+  - {fileID: 11400000, guid: 0bf5ab4155ebd25a4bf44ad848e0d953, type: 2}
 --- !u!1 &3171012757248535196
 GameObject:
   m_ObjectHideFlags: 0

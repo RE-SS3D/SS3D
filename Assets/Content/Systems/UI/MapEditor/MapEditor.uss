@@ -3120,6 +3120,11 @@
     margin: 7.5px 0 0 0;
 }
 
+.map-editor-object-contents__presets {
+    margin: 0 0 5px 0;
+    flex-shrink: 0;
+}
+
 .map-editor-object-contents__add {
     margin: 0 12.5px 5px 12.5px;
 }
@@ -3215,6 +3220,17 @@
 
 .map-editor-object-contents__item:hover {
     background-color: var(--ui-editor-button);
+}
+
+/* What the preset packed: listed, but only the switch takes it out. */
+.map-editor-object-contents__item--preset > .map-editor-object-contents__item-label {
+    color: var(--ui-text-dim);
+}
+
+.map-editor-object-contents__preset-mark {
+    margin: 0 5px 0 0;
+    font-size: 10px;
+    color: var(--ui-text-faint);
 }
 
 .map-editor-object-contents__icon {

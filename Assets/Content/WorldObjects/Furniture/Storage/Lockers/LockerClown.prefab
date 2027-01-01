@@ -58,6 +58,7 @@ GameObject:
   - component: {fileID: 2360459459757731930}
   - component: {fileID: 2734901496354260173}
   - component: {fileID: 3323077889176832446}
+  - component: {fileID: 3835428513553736359}
   m_Layer: 0
   m_Name: LockerClown
   m_TagString: Untagged
@@ -466,6 +467,27 @@ MonoBehaviour:
   - {fileID: 7065641179136242711}
   _noun: a note
   _clickTakesOff: 0
+--- !u!114 &3835428513553736359
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1726233939164505554}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c063fb479089794f892ee0aeeda3c0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerStartingContents
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 5319428014589496633}
+  _networkObjectCache: {fileID: 0}
+  _container: {fileID: 5306912174713836843}
+  _items:
+  - {fileID: 11400000, guid: 80f387d94c86aed42a4d69f354856809, type: 2}
+  - {fileID: 11400000, guid: 237431f936a04b94f9e087955c8f064e, type: 2}
+  - {fileID: 11400000, guid: 6ef218e5b1bef1a43a1e868635b921e4, type: 2}
+  - {fileID: 11400000, guid: 3747dddbc41cad94bbbfc43bfed384c3, type: 2}
 --- !u!1 &2046205145085166016
 GameObject:
   m_ObjectHideFlags: 0

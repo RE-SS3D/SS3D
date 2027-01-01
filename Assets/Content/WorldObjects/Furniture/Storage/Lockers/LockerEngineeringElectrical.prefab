@@ -233,6 +233,7 @@ GameObject:
   - component: {fileID: 4569776077022170804}
   - component: {fileID: 4615349764737326409}
   - component: {fileID: 6554960224893215352}
+  - component: {fileID: 3573578943520910729}
   m_Layer: 0
   m_Name: LockerEngineeringElectrical
   m_TagString: Untagged
@@ -641,6 +642,31 @@ MonoBehaviour:
   - {fileID: 5555863521318230169}
   _noun: a note
   _clickTakesOff: 0
+--- !u!114 &3573578943520910729
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3011839366465582515}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c063fb479089794f892ee0aeeda3c0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerStartingContents
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 1477328903604683286}
+  _networkObjectCache: {fileID: 0}
+  _container: {fileID: 4465475920751436716}
+  _items:
+  - {fileID: 11400000, guid: bd14f7dd0646a2240adf09ba61ce700a, type: 2}
+  - {fileID: 11400000, guid: bd14f7dd0646a2240adf09ba61ce700a, type: 2}
+  - {fileID: 11400000, guid: bd14f7dd0646a2240adf09ba61ce700a, type: 2}
+  - {fileID: 11400000, guid: 55deb25596d5d314b8b7dd58eafb8aec, type: 2}
+  - {fileID: 11400000, guid: 55deb25596d5d314b8b7dd58eafb8aec, type: 2}
+  - {fileID: 11400000, guid: 40f2a5ef12396ce469ae6fa7474a6bc6, type: 2}
+  - {fileID: 11400000, guid: 40f2a5ef12396ce469ae6fa7474a6bc6, type: 2}
+  - {fileID: 11400000, guid: 40f2a5ef12396ce469ae6fa7474a6bc6, type: 2}
 --- !u!1 &3032383511670078491
 GameObject:
   m_ObjectHideFlags: 0

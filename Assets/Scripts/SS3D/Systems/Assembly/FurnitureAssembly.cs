@@ -204,6 +204,7 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
+            ContainerStartingContents.ServerLeaveOut(placed.Instance);
             GiveReturns(step, actorHand, dropPosition);
             return true;
         }

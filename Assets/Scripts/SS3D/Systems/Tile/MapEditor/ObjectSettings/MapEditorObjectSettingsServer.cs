@@ -187,11 +187,10 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
             }
 
             string notice = null;
-            int cost = edit.Action == (byte)ObjectContentsAction.Add ? Mathf.Clamp(edit.Amount, 1, ObjectContents.MaxAdd) : 1;
             if (edit.Path == null || edit.Path.Length > ObjectContents.MaxPathLength
                 || (edit.AssetName != null && edit.AssetName.Length > MaxTextLength))
                 notice = "That can't be done to it.";
-            else if (!_contentsLimiter.TryConsume(conn.ClientId, cost, Time.realtimeSinceStartupAsDouble))
+            else if (!_contentsLimiter.TryConsume(conn.ClientId, ObjectContents.OperationCost(root, edit), Time.realtimeSinceStartupAsDouble))
                 notice = "Slow down: the server is still catching up.";
             else
                 notice = ApplyContents(root, conn.ClientId, edit, MapEditorPermissions.IsSandboxPlayer(conn));

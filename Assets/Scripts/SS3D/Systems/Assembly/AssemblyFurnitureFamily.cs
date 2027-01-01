@@ -118,7 +118,7 @@ namespace SS3D.Systems.Assembly
         private const string ReinforcedLockerBlocker =
             "Reinforced lockable locker requires ID-lock electronics and reinforced casing assembly not yet implemented; deconstructible when unlocked, open, empty, and unbolted.";
         private const string PackedLockerBlocker =
-            "Comes packed with the janitor's kit; one built from steel would hand out a free set, so it can only be taken apart.";
+            "A job's own closet, known by the kit it comes with; a built locker is empty, so a plain wardrobe does the same.";
         private const string SyndicateLockerBlocker =
             "Antagonist Syndicate locker is not craftable by standard crew from steel sheets; deconstructible when open, empty, and unbolted.";
 
@@ -221,7 +221,7 @@ namespace SS3D.Systems.Assembly
                     new FurnitureVariantSpec("LockerWardrobeRainbow", "LockerWardrobeRainbow", "Rainbow", LockersFolder + "LockerWardrobeRainbow.prefab",
                         AssemblyRadialCategories.BuildFurnitureWardrobesBright),
 
-                    // Non-secure utility closets (Hazard — 4 choices, lockable = false, zero starting stock).
+                    // Non-secure utility closets (Hazard — 4 choices, lockable = false; a built one comes without its preset contents).
                     new FurnitureVariantSpec("LockerBiohazard", "LockerBiohazard", "Biohazard", LockersFolder + "LockerBiohazard.prefab",
                         AssemblyRadialCategories.BuildFurnitureUtilityHazard),
                     new FurnitureVariantSpec("LockerFire", "LockerFire", "Fire", LockersFolder + "LockerFire.prefab",
@@ -231,7 +231,7 @@ namespace SS3D.Systems.Assembly
                     new FurnitureVariantSpec("LockerRadiation", "LockerRadiation", "Radiation", LockersFolder + "LockerRadiation.prefab",
                         AssemblyRadialCategories.BuildFurnitureUtilityHazard),
 
-                    // Non-secure utility closets (General — 4 choices, lockable = false, zero starting stock).
+                    // Non-secure utility closets (General — 4 choices, lockable = false; a built one comes without its preset contents).
                     new FurnitureVariantSpec("LockerTools", "LockerTools", "Tools", LockersFolder + "LockerTools.prefab",
                         AssemblyRadialCategories.BuildFurnitureUtilityGeneral),
                     new FurnitureVariantSpec("LockerFreezer", "LockerFreezer", "Freezer", LockersFolder + "LockerFreezer.prefab",
