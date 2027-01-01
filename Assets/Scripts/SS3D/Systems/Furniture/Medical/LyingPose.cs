@@ -8,7 +8,7 @@ namespace SS3D.Systems.Furniture.Medical
     /// The patient on a stasis bed, lying on their back: the procedural body's standing pose tipped over onto the mattress,
     /// as SS13 turns the standing sprite. Every peer writes it over whatever else posed the bones that frame, so a body looks
     /// the same awake, unconscious or dead. It eases in as they lie down, and out as a body that can stand gets up.
-    /// A body without the procedural body keeps its own pose.
+    /// A body without the procedural body, or whose rig lost a bone (it went back to its Animator), keeps its own pose.
     /// </summary>
     internal sealed class LyingPose
     {
@@ -30,7 +30,8 @@ namespace SS3D.Systems.Furniture.Medical
         {
             _lying = false;
             _rising = false;
-            if (!body.TryGetComponent(out _animator) || _animator.Rig == null || !TryGetStanding(out HumanoidKeyPose standing))
+            if (!body.TryGetComponent(out _animator) || _animator.Rig == null || _animator.Rig.FirstDestroyedBone() != null
+                || !TryGetStanding(out HumanoidKeyPose standing))
             {
                 _animator = null;
                 return;

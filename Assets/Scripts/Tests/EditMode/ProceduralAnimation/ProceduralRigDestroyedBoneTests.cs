@@ -3,6 +3,9 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using SS3D.Systems.Entities.Character;
 using SS3D.Systems.Entities.Humanoid.Procedural;
+using SS3D.Systems.Furniture.Medical;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -19,6 +22,8 @@ namespace EditorTests
         private const string HumanPath = "Assets/Content/WorldObjects/Entities/Humanoids/Human/Human.prefab";
         private const string KeyPosesPath = "Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanKeyPoses.asset";
         private const string ActionsPath = "Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanActions.asset";
+
+        private const string CardPath = "Assets/Content/WorldObjects/Items/Functional/Generic/Identification/CaptainPDA.prefab";
 
         private static readonly MethodInfo Awake =
             typeof(ProceduralHumanoidAnimator).GetMethod("Awake", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -116,6 +121,50 @@ namespace EditorTests
             Assert.IsNull(body.Rig.FirstDestroyedBone(), "the rig bound a style mesh");
             Assert.IsTrue(body.enabled, "the body still poses");
             LogAssert.NoUnexpectedReceived();
+        }
+
+        /// <summary>
+        /// A client that joins mid-round builds the rig of a body whose ID slot already shows a card (2027-01-01): the card's grip
+        /// pivot under <c>IDHold</c> goes when the card does. The rig leaves it out, with or without a grip, and keeps the slot itself.
+        /// </summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void AnItemInTheIdSlotWhenTheRigIsBuilt_IsNotBound_SoTakingItKeepsTheBody(bool withGrip)
+        {
+            _human = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(HumanPath));
+            Transform display = FindDeep(_human.transform, "IDHold");
+            Assert.IsNotNull(display, "Human.prefab has no IDHold");
+            GameObject card = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(CardPath));
+            Assert.IsNotNull(card, CardPath);
+            Item item = card.GetComponent<Item>();
+            ContainerItemDisplay.PlaceAtPoint(item, display, withGrip ? card.transform : null, false);
+            Transform shown = display.GetChild(display.childCount - 1);
+            Assert.AreEqual(withGrip, ContainerItemDisplay.TryGetPivot(item, out _), "the card's grip pivot");
+
+            Assert.IsTrue(ProceduralRig.TryCreate(_human.transform, out ProceduralRig rig, out string error), error);
+            CollectionAssert.Contains(rig.WholeBodyBones(), display, "the slot itself is the body's");
+            Object.DestroyImmediate(shown.gameObject);
+
+            Assert.IsNull(rig.FirstDestroyedBone(), "the rig bound what the slot showed");
+            Assert.DoesNotThrow(() => rig.WholeBodyBones());
+            Assert.DoesNotThrow(rig.ResetToRest);
+        }
+
+        /// <summary>A bed takes a body whose rig lost a bone anyway: it leaves the pose alone instead of throwing.</summary>
+        [Test]
+        public void ABodyWhoseRigLostABone_IsTakenByABed_WithoutPosingIt()
+        {
+            _human = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(HumanPath));
+            GameObject attachment = new("Attachment");
+            attachment.transform.SetParent(FindDeep(_human.transform, "chest"), false);
+            ProceduralHumanoidAnimator body = _human.AddComponent<ProceduralHumanoidAnimator>();
+            Awake.Invoke(body, null);
+            Object.DestroyImmediate(attachment);
+            Assert.IsNotNull(body.Rig.FirstDestroyedBone(), "the rig lost a bone");
+
+            LyingPose pose = new();
+            Assert.DoesNotThrow(() => pose.Take(_human));
+            Assert.DoesNotThrow(() => pose.Apply(_human.transform, 1f));
         }
 
         private static Transform FindDeep(Transform parent, string name)

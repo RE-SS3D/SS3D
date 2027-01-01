@@ -1,3 +1,4 @@
+using SS3D.Systems.Inventory.Containers;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -341,7 +342,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>
         /// The armature's own transforms, depth first. What hangs from the hand holds (a held item, the inventory's pivot for it)
         /// comes and goes in the game, so the holds are kept and their children left out: a bone list holding them broke the
-        /// rig the moment the item left the hand (put in a locker).
+        /// rig the moment the item left the hand (put in a locker). The same goes for an item shown anywhere else on the body
+        /// (the ID slot's on the hip), which is there already on a client that joins mid-round.
         /// </summary>
         private static Transform[] SkeletonOf(Transform armature)
         {
@@ -352,8 +354,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private static void CollectSkeleton(Transform bone, List<Transform> bones)
         {
-            // The style sockets' meshes are respawned whenever the appearance is applied again: not bones.
-            if (SS3D.Systems.Entities.Character.HumanoidStyleApplier.IsStyleSocket(bone.name))
+            // The style sockets' meshes are respawned whenever the appearance is applied again, and a displayed item leaves: not bones.
+            if (SS3D.Systems.Entities.Character.HumanoidStyleApplier.IsStyleSocket(bone.name) || ContainerItemDisplay.IsDisplayed(bone))
             {
                 return;
             }
