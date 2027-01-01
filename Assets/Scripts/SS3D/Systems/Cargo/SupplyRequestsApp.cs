@@ -352,7 +352,7 @@ namespace SS3D.Systems.Cargo
         private void Answer(CargoRefusal refusal, string done)
         {
             _isRefusal = refusal != CargoRefusal.None;
-            _answer = _isRefusal ? CargoLedger.Explain(refusal) : done;
+            _answer = _isRefusal ? CargoRefusals.Explain(refusal) : done;
             _answers++;
         }
     }

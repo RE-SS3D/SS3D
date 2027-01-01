@@ -142,14 +142,9 @@ namespace SS3D.Systems.Inventory.Items
                     return _name;
                 }
 
-                string objectName = gameObject.name;
                 const string cloneSuffix = "(Clone)";
-                if (objectName.EndsWith(cloneSuffix))
-                {
-                    objectName = objectName[..^cloneSuffix.Length].TrimEnd();
-                }
-
-                return objectName;
+                string objectName = gameObject.name;
+                return objectName.EndsWith(cloneSuffix) ? objectName[..^cloneSuffix.Length].TrimEnd() : objectName;
             }
         }
 

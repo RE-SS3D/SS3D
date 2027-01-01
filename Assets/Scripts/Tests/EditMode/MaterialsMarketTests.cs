@@ -110,19 +110,19 @@ namespace SS3D.Tests.EditMode
         public void SheetsAddUpInOneOrder_ThatOnlyTheMarketClears()
         {
             MarketGood silver = _market.Find("silver");
-            Assert.AreEqual(CargoRefusal.NoCard, _ledger.TryOrderSheets(silver, 5, null, default, true, 0, out _));
-            Assert.AreEqual(CargoRefusal.None, _ledger.TryOrderSheets(silver, 5, "Ada", new CrewRecordId(7), true, 0, out CargoOrder order));
+            Assert.AreEqual(CargoRefusal.NoCard, _ledger.Sheets.TryOrder(silver, 5, null, default, true, 0, out _));
+            Assert.AreEqual(CargoRefusal.None, _ledger.Sheets.TryOrder(silver, 5, "Ada", new CrewRecordId(7), true, 0, out CargoOrder order));
             Assert.AreEqual(450, order.Price, "Five sheets and the crate");
-            Assert.AreEqual(CargoRefusal.None, _ledger.TryOrderSheets(_market.Find("gold"), 10, "Bo", new CrewRecordId(8), true, 0, out CargoOrder same));
+            Assert.AreEqual(CargoRefusal.None, _ledger.Sheets.TryOrder(_market.Find("gold"), 10, "Bo", new CrewRecordId(8), true, 0, out CargoOrder same));
             Assert.AreSame(order, same, "Cargo has one");
             Assert.AreEqual(1700, order.Price);
-            Assert.AreEqual(CargoRefusal.NotInStock, _ledger.TryOrderSheets(silver, silver.Stock, "Ada", new CrewRecordId(7), true, 0, out _));
-            Assert.AreEqual(CargoRefusal.NoFunds, _ledger.TryOrderSheets(silver, 100, "Ada", new CrewRecordId(7), true, 0, out _));
+            Assert.AreEqual(CargoRefusal.NotInStock, _ledger.Sheets.TryOrder(silver, silver.Stock, "Ada", new CrewRecordId(7), true, 0, out _));
+            Assert.AreEqual(CargoRefusal.NoFunds, _ledger.Sheets.TryOrder(silver, 100, "Ada", new CrewRecordId(7), true, 0, out _));
 
             List<CargoOrder> removed = new();
             Assert.AreEqual(CargoRefusal.MarketsOwn, _ledger.TryRemove(order.Id, 1, "Ada", 0, removed));
             Assert.AreEqual(CargoRefusal.EmptyCart, _ledger.TryClearCart("Ada", 0, removed));
-            Assert.AreEqual(CargoRefusal.None, _ledger.TryClearSheets("Ada", new CrewRecordId(7), true, 0));
+            Assert.AreEqual(CargoRefusal.None, _ledger.Sheets.TryClear("Ada", new CrewRecordId(7), true, 0));
             Assert.AreEqual(CargoOrderState.Cancelled, order.State);
             Assert.AreEqual(5000, _ledger.Balance);
         }
@@ -134,9 +134,9 @@ namespace SS3D.Tests.EditMode
             BankAccount account = _bank.Open(ada, "Ada", Department.Engineering, PayGrade.Crew);
             _bank.Credit(ada, 1000, "Test");
             int before = account.Balance;
-            _ledger.TryOrderSheets(_market.Find("silver"), 10, "Ada", ada, false, 0, out CargoOrder order);
+            _ledger.Sheets.TryOrder(_market.Find("silver"), 10, "Ada", ada, false, 0, out CargoOrder order);
             Assert.AreEqual(750, order.Price);
-            Assert.IsNull(_ledger.FindSheetOrder(ada, true));
+            Assert.IsNull(_ledger.Sheets.Find(ada, true));
             _ledger.Ship(60, 60, 5, _market);
             Assert.AreEqual(CargoOrderState.Shipped, order.State);
             Assert.AreEqual(before - 750, account.Balance);
@@ -147,8 +147,8 @@ namespace SS3D.Tests.EditMode
         {
             MarketGood silver = _market.Find("silver");
             MarketGood gold = _market.Find("gold");
-            _ledger.TryOrderSheets(silver, 10, "Ada", new CrewRecordId(7), true, 0, out CargoOrder order);
-            _ledger.TryOrderSheets(gold, 10, "Ada", new CrewRecordId(7), true, 0, out _);
+            _ledger.Sheets.TryOrder(silver, 10, "Ada", new CrewRecordId(7), true, 0, out CargoOrder order);
+            _ledger.Sheets.TryOrder(gold, 10, "Ada", new CrewRecordId(7), true, 0, out _);
             _market.Bought(gold, gold.Stock);
             _market.Bought(silver, silver.Stock - 4);
             CargoDispatch dispatch = _ledger.Ship(60, 60, 5, _market);
@@ -158,7 +158,7 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(4600, _ledger.Balance);
             Assert.AreEqual(0, silver.Stock);
 
-            _ledger.TryOrderSheets(gold, 1, "Ada", new CrewRecordId(7), true, 0, out CargoOrder none);
+            _ledger.Sheets.TryOrder(gold, 1, "Ada", new CrewRecordId(7), true, 0, out CargoOrder none);
             Assert.IsNull(none, "Sold out");
         }
 

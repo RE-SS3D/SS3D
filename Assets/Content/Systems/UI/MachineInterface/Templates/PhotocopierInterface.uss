@@ -39,22 +39,22 @@
 
 .copier-row__value {
     width: 92px;
-    font-size: 12px;
+    font-size: var(--ui-type-body);
     -unity-text-align: middle-right;
     padding: 0;
-    background-color: rgba(0, 0, 0, 0);
+    background-color: transparent;
 }
 
 .copier-row__text {
     flex-grow: 1;
     flex-shrink: 1;
-    font-size: 12px;
+    font-size: var(--ui-type-body);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     -unity-text-align: middle-right;
     padding: 0;
-    background-color: rgba(0, 0, 0, 0);
+    background-color: transparent;
 }
 
 .copier-bar {
@@ -68,7 +68,7 @@
 .copier-bar__fill {
     height: 100%;
     width: 0;
-    background-color: rgb(214, 160, 62);
+    background-color: var(--ui-cat-trade);
 }
 
 .copier-buttons {
@@ -96,7 +96,7 @@
     border-radius: var(--ss3d-radius-sm);
     background-color: var(--ss3d-diegetic-inset);
     color: var(--ss3d-text-primary);
-    font-size: 12px;
+    font-size: var(--ui-type-body);
     -unity-text-align: middle-left;
 }
 
@@ -119,10 +119,10 @@
     height: 21px;
     margin: 0 4px 2px 0;
     padding: 0 6px;
-    font-size: 11px;
+    font-size: var(--ui-type-label);
     border-width: 1px;
     border-color: var(--ss3d-border-subtle);
-    background-color: rgba(0, 0, 0, 0);
+    background-color: transparent;
     color: var(--ss3d-text-secondary);
 }
 
@@ -135,16 +135,16 @@
 }
 
 .copier-choice:hover {
-    background-color: rgba(214, 160, 62, 0.18);
+    background-color: var(--ui-section);
 }
 
 .copier-choice--selected {
-    background-color: rgb(214, 160, 62);
-    color: rgb(10, 10, 10);
+    background-color: var(--ui-cat-trade);
+    color: var(--ui-text-on-light);
     -unity-font-style: bold;
 }
 
 .copier-none {
-    font-size: 12px;
+    font-size: var(--ui-type-body);
     color: var(--ss3d-text-tertiary);
 }

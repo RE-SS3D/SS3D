@@ -6,21 +6,6 @@ using SS3D.Systems.IdAccess;
 
 namespace SS3D.Systems.Cargo
 {
-    /// <summary>What CentCom shipped as the shuttle left, and what stayed in the cart for want of money.</summary>
-    public sealed class CargoDispatch
-    {
-        public List<CargoOrder> Shipped { get; } = new();
-
-        /// <summary>Each with what its payer needed to have.</summary>
-        public List<(CargoOrder Order, int Needed)> Unpaid { get; } = new();
-
-        /// <summary>The goodies whose buyers had to pay for a crate (<see cref="CargoLedger.GoodyCrateFee"/>).</summary>
-        public List<CargoOrder> Feed { get; } = new();
-
-        /// <summary>Orders the materials market could not fill, and what of them doesn't come.</summary>
-        public List<(CargoOrder Order, string What)> Adjusted { get; } = new();
-    }
-
     /// <summary>
     /// The cart (/tg/ <c>orderconsole.dm</c> and the supply shuttle's <c>buy()</c>): approved orders wait in it, unpaid and free to
     /// take out, until the shuttle leaves CentCom. Then each is charged to its payer and ships, or stays when they can't pay or it is full.
@@ -35,6 +20,8 @@ namespace SS3D.Systems.Cargo
 
         /// <summary>/tg/ <c>CRATE_TAX</c>: what a buyer of more pays once, for the crate.</summary>
         public const int GoodyCrateFee = 700;
+
+        internal const string CentCom = "CentCom";
 
         private const int AnnouncementSeconds = 30;
 
@@ -145,7 +132,7 @@ namespace SS3D.Systems.Cargo
             return order == null ? new List<CargoOrder>() : _orders.FindAll(other => AreAlike(order, other));
         }
 
-        private static void Cancel(CargoOrder order, string by)
+        internal static void Cancel(CargoOrder order, string by)
         {
             order.State = CargoOrderState.Cancelled;
             order.DecidedBy = Who(by);
@@ -167,7 +154,7 @@ namespace SS3D.Systems.Cargo
                     break;
                 }
 
-                if (order.IsSheets && !TrySettleSheets(order, market, roundSeconds, dispatch))
+                if (order.IsSheets && !Sheets.TrySettle(order, market, roundSeconds, dispatch))
                 {
                     continue;
                 }

@@ -48,8 +48,7 @@ namespace SS3D.Systems.Roles
         private readonly Dictionary<string, HashSet<string>> _antagonistOptOuts = new();
         private readonly Dictionary<string, JobFallback> _fallbacks = new();
 
-        /// <summary>Players whose role is fixed for the session, whatever they prefer (<see cref="ForceRole"/>).</summary>
-        private readonly Dictionary<string, RoleData> _forcedRoles = new();
+        private readonly ForcedRoles _forcedRoles = new();
         private readonly Dictionary<Player, RoleData> _rolePlayers = new();
 
         /// <summary>Loadouts whose <see cref="RoleLoadout.FirstHolderContents"/> went out this round.</summary>
@@ -196,7 +195,7 @@ namespace SS3D.Systems.Roles
         /// <see cref="ServerSettings.AntagonistOptInDefault"/>: off, except on the <c>-nukeops</c> profile.
         /// </summary>
         public bool IsAntagonistOptedIn(string ckey, string category) =>
-            ckey != null && _forcedRoles.TryGetValue(ckey, out RoleData forced)
+            _forcedRoles.TryGet(ckey, out RoleData forced)
                 ? forced.AntagonistCategory == category
                 : ckey != null && AntagonistCategories.IsOptedIn(_antagonistOptIns.GetValueOrDefault(ckey),
                 _antagonistOptOuts.GetValueOrDefault(ckey), category, AntagonistOptInDefault);
@@ -229,19 +228,7 @@ namespace SS3D.Systems.Roles
         public bool ForceRole(string ckey, string role)
         {
             if (this.RefuseOnClient()) return false;
-            if (role == null)
-            {
-                _forcedRoles.Remove(ckey);
-                return true;
-            }
-
-            if (!_roleData.TryGetValue(role, out RoleData data))
-            {
-                return false;
-            }
-
-            _forcedRoles[ckey] = data;
-            return true;
+            return _forcedRoles.TrySet(ckey, role, _roleData);
         }
 
         /// <summary>
@@ -411,9 +398,9 @@ namespace SS3D.Systems.Roles
         /// </summary>
         private void AssignForcedRoles(Dictionary<string, Player> byCkey)
         {
-            foreach (string ckey in byCkey.Keys.Where(_forcedRoles.ContainsKey).ToList())
+            foreach (string ckey in byCkey.Keys.Where(_forcedRoles.Has).ToList())
             {
-                RoleData role = _forcedRoles[ckey];
+                _forcedRoles.TryGet(ckey, out RoleData role);
                 if (role.AntagonistCategory == AntagonistCategories.NuclearOperative)
                 {
                     _operatives.Add(byCkey[ckey]);
@@ -489,7 +476,7 @@ namespace SS3D.Systems.Roles
                 return true;
             }
 
-            if (_forcedRoles.TryGetValue(player.Ckey, out RoleData forced))
+            if (_forcedRoles.TryGet(player.Ckey, out RoleData forced))
             {
                 Assign(player, forced.Name);
                 RefreshJobCounts();

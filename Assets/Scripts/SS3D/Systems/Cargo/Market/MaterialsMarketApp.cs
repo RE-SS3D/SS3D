@@ -49,7 +49,7 @@ namespace SS3D.Systems.Cargo.Market
 
         public override void Write(BinaryWriter data)
         {
-            CargoOrder order = Ledger.FindSheetOrder(Owner, ForCargo);
+            CargoOrder order = Ledger.Sheets.Find(Owner, ForCargo);
             MaterialsMarketReport report = new()
             {
                 Card = Owner.IsNone ? string.Empty : CargoLedger.NameOf(OwnerName),
@@ -78,10 +78,10 @@ namespace SS3D.Systems.Cargo.Market
             switch (input.Action)
             {
                 case Buy:
-                    refusal = Ledger.TryOrderSheets(Market.Find(input.Text), input.Value, OwnerName, Owner, ForCargo, RoundSeconds, out _);
+                    refusal = Ledger.Sheets.TryOrder(Market.Find(input.Text), input.Value, OwnerName, Owner, ForCargo, RoundSeconds, out _);
                     break;
                 case Clear:
-                    refusal = Ledger.TryClearSheets(OwnerName, Owner, ForCargo, RoundSeconds);
+                    refusal = Ledger.Sheets.TryClear(OwnerName, Owner, ForCargo, RoundSeconds);
                     break;
                 case PayWith:
                     _wantsBudget = input.Value != 0;
@@ -90,7 +90,7 @@ namespace SS3D.Systems.Cargo.Market
                     return;
             }
 
-            _refusal = CargoLedger.Explain(refusal);
+            _refusal = CargoRefusals.Explain(refusal);
             Changed();
         }
 
@@ -104,7 +104,7 @@ namespace SS3D.Systems.Cargo.Market
                 return;
             }
 
-            CargoOrder order = Ledger.FindSheetOrder(Owner, ForCargo);
+            CargoOrder order = Ledger.Sheets.Find(Owner, ForCargo);
             int now = HashCode.Combine(Market.Revision, Funds(), order?.Id, order?.Price, MayUseBudget);
             if (now != _shown)
             {

@@ -17,7 +17,7 @@ namespace SS3D.Systems.Cargo
         public const int MaxWords = 80;
 
         // /tg/'s private_order_cost_modifier of a player's account, 1.1, in tenths; it rounds down.
-        private const int PrivatePriceTenths = 11;
+        internal const int PrivatePriceTenths = 11;
 
         /// <summary>What a pack of this price costs out of your own pocket; Cargo keeps what is above the price. A goody costs no more.</summary>
         public static int PrivatePrice(int cost, bool isGoody = false) => PriceOf(cost, isGoody, true, 0);

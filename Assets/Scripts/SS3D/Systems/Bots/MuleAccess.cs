@@ -26,7 +26,6 @@ namespace SS3D.Systems.Bots
             && idAccess.CheckAccess(inventory, Controls, null, needsAll: false).Passed;
 
         private static bool CanOpenDoor(Vector2Int tile) =>
-            SubSystems.TryGet(out TileSubSystem tiles) && tiles.CurrentMap != null
-            && AirLockPassers.CanPass(new TileCoord(tiles.CurrentMap.MapId, tile), Doors);
+            AirLockPassers.CanPass(new TileCoord(TileMapRegistry.StationId, tile), Doors);
     }
 }

@@ -84,10 +84,10 @@ namespace SS3D.Systems.Cargo
             switch (input.Action)
             {
                 case Order:
-                    _refusal = CargoLedger.Explain(MayOrder ? Place(input.Text) : CargoRefusal.NotForDepartment);
+                    _refusal = CargoRefusals.Explain(MayOrder ? Place(input.Text) : CargoRefusal.NotForDepartment);
                     break;
                 case Cancel:
-                    _refusal = CargoLedger.Explain(Ledger.TryCancelForDepartment(input.Value, Department, Device.Card != null ? Device.Card.OwnerName : null,
+                    _refusal = CargoRefusals.Explain(Ledger.TryCancelForDepartment(input.Value, Department, Device.Card != null ? Device.Card.OwnerName : null,
                         MayCancel, RoundSeconds));
                     break;
                 default:

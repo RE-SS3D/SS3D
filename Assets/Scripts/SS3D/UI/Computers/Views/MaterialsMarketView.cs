@@ -142,9 +142,9 @@ namespace SS3D.UI.Computers.Views
         {
             int all = good.Ordered + amount;
             int cost = good.Price * amount;
-            int after = _market.OrderPrice == 0 ? CargoLedger.SheetPrice(cost, !_market.ForCargo)
-                : _market.OrderPrice + CargoLedger.SheetPrice(cost, !_market.ForCargo) - CargoLedger.SheetCrateFee;
-            return _market.Card.Length > 0 && all <= good.Stock && all <= CargoLedger.MaxSheets && after <= _market.Funds;
+            int after = _market.OrderPrice == 0 ? CargoSheetOrders.PriceOf(cost, !_market.ForCargo)
+                : _market.OrderPrice + CargoSheetOrders.PriceOf(cost, !_market.ForCargo) - CargoSheetOrders.CrateFee;
+            return _market.Card.Length > 0 && all <= good.Stock && all <= CargoSheetOrders.Max && after <= _market.Funds;
         }
 
         private void FillOrder(ComputerPane pane)
@@ -166,7 +166,7 @@ namespace SS3D.UI.Computers.Views
 
             if (ordered.Count == 0)
             {
-                lines.Add(ShopParts.Empty($"Nothing ordered. The crate adds {ShopParts.Credits(CargoLedger.SheetCrateFee)}"
+                lines.Add(ShopParts.Empty($"Nothing ordered. The crate adds {ShopParts.Credits(CargoSheetOrders.CrateFee)}"
                     + $"{(_market.ForCargo ? string.Empty : ", and buying privately a tenth")}."));
             }
 
@@ -180,8 +180,8 @@ namespace SS3D.UI.Computers.Views
             sums.Add(ShopParts.Sum(Payer, _market.Funds >= 0 ? ShopParts.Credits(_market.Funds) : "None", _market.Funds < 0));
             if (_market.OrderPrice > 0)
             {
-                sums.Add(ShopParts.Sum("Sheets", ShopParts.Credits(_market.OrderPrice - CargoLedger.SheetCrateFee)));
-                sums.Add(ShopParts.Sum("Crate", ShopParts.Credits(CargoLedger.SheetCrateFee)));
+                sums.Add(ShopParts.Sum("Sheets", ShopParts.Credits(_market.OrderPrice - CargoSheetOrders.CrateFee)));
+                sums.Add(ShopParts.Sum("Crate", ShopParts.Credits(CargoSheetOrders.CrateFee)));
                 sums.Add(ShopParts.Sum("To pay", ShopParts.Credits(_market.OrderPrice)));
                 sums.Add(ComputerParts.Text("Nothing is paid yet. The order is in the supply console's cart, and is paid when the cargo shuttle leaves CentCom with it.",
                     "pda-side__words", "pda-trade__terms"));

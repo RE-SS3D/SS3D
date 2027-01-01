@@ -5,7 +5,6 @@ using SS3D.Systems.Cargo;
 using SS3D.Systems.Cargo.Shuttle;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Rounds;
-using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace SS3D.UI.Computers.Views
@@ -19,8 +18,6 @@ namespace SS3D.UI.Computers.Views
     public sealed partial class SupplyRequestsView
     {
         private const long SaidMs = 5000;
-        private const long FlashMs = 60;
-        private const float FlashSeconds = 0.3f;
 
         /// <summary>What a pack costs, where it says so, to show what the budget doesn't cover.</summary>
         private readonly List<(Label Label, int Cost)> _costs = new();
@@ -32,8 +29,7 @@ namespace SS3D.UI.Computers.Views
         /// <summary>How many of the server's answers were shown, so each is told once; null before the first data.</summary>
         private int? _heard;
 
-        /// <summary>What was just put in the shipment, and until when its line is lit up.</summary>
-        private (string Name, float Until) _lit;
+        private SupplyShipmentColumn _shipment;
 
         private VisualElement _program;
         private TextField _find;
@@ -62,13 +58,6 @@ namespace SS3D.UI.Computers.Views
         private static string KeyOf(IEnumerable<SupplyDeskReport.Line> lines) => string.Join("\n", lines.Select(line =>
             $"{line.Id}\t{line.Amount}\t{line.Name}\t{line.Price}\t{line.By}\t{line.PaidBy}\t{line.Reason}"));
 
-        private static ComputerTap IconPush(string icon, System.Action tapped)
-        {
-            ComputerTap push = new(tapped, "pda-push", "pda-side__step");
-            push.Add(ComputerParts.Icon(icon, "pda-side__sign"));
-            return push;
-        }
-
         private void DrawProgram(ComputerPage page)
         {
             _program = ComputerProgramParts.Program(page);
@@ -92,6 +81,7 @@ namespace SS3D.UI.Computers.Views
             _shelves = new ComputerPane("pda-shop__shelves");
             _list = new ComputerPane("pda-shop__list");
             _side = new ComputerPane("pda-side");
+            _shipment = new SupplyShipmentColumn(Fill, Send);
             _own = new ComputerPane("pda-shop__own");
             _left = ComputerParts.Box("pda-shop__left");
             _left.Add(_shelves);
@@ -149,7 +139,7 @@ namespace SS3D.UI.Computers.Views
 
             if (Desk != null)
             {
-                _side.Show((KeyOf(Desk.Cart), KeyOf(Desk.Aboard), _supply.CentComMessage, _supply.ShuttlePlace, Desk.Balance), FillShipment);
+                _side.Show((KeyOf(Desk.Cart), KeyOf(Desk.Aboard), _supply.CentComMessage, _supply.ShuttlePlace, Desk.Balance), pane => _shipment.Fill(pane, _supply));
             }
             else
             {
@@ -397,102 +387,6 @@ namespace SS3D.UI.Computers.Views
             }
         }
 
-        /// <summary>The next shipment, what is aboard or what CentCom said of it, and what it all comes to.</summary>
-        private void FillShipment(ComputerPane pane)
-        {
-            ComputerTap clear = null;
-            if (Desk.Cart.Exists(line => !line.IsFixed))
-            {
-                clear = ComputerParts.AskingPush("Clear", "Sure?", () => Send(SupplyRequestsApp.ClearCart));
-            }
-
-            pane.Add(ShopParts.ColumnHead("Next shipment", clear));
-            PullList lines = new();
-            pane.Add(lines);
-            foreach (SupplyDeskReport.Line line in Desk.Cart)
-            {
-                lines.Add(ShipmentLine(line));
-            }
-
-            if (Desk.Cart.Count == 0)
-            {
-                lines.Add(ShopParts.Empty($"Add packs from the shop. They come when {(AtConsole ? "you call" : "Cargo calls")} the shuttle."));
-            }
-
-            FillNews(pane);
-            int cost = Desk.CartCost;
-            VisualElement sums = ComputerParts.Box("pda-side__end");
-            sums.Add(ShopParts.Sum(AtConsole ? "Budget" : DepartmentDisplay.GetName(Desk.Department) + " budget", ShopParts.Credits(Desk.Balance)));
-            sums.Add(ShopParts.Sum("Shipment", ShopParts.Credits(cost)));
-            sums.Add(ShopParts.Sum("Left after", ShopParts.Credits(Desk.Balance - cost), Desk.Balance < cost));
-            pane.Add(sums);
-        }
-
-        private VisualElement ShipmentLine(SupplyDeskReport.Line line)
-        {
-            VisualElement box = ComputerParts.Box("pda-side__line");
-            box.Add(ComputerParts.Text(line.Name, "pda-side__name"));
-            string who = line.PaidBy.Length > 0 ? $"{line.By}, {line.PaidBy}" : line.By == _supply.Card ? string.Empty : line.By;
-            if (who.Length > 0)
-            {
-                box.Add(ComputerParts.Text(who, "pda-side__dim"));
-            }
-
-            VisualElement row = ComputerParts.Box("pda-side__row");
-            box.Add(row);
-            row.Add(ComputerParts.Text(line.IsDepartments ? "Free" : ShopParts.Credits(line.Price * line.Amount), "pda-side__dim"));
-            VisualElement steps = ComputerParts.Box("pda-side__steps");
-            row.Add(steps);
-            if (!line.IsFixed)
-            {
-                ComputerTap less = IconPush("minus", () => Step(line.Id, -1));
-                less.SetEnabled(line.Id != 0);
-                steps.Add(less);
-            }
-
-            steps.Add(ComputerParts.Text(line.Amount.ToString(CultureInfo.InvariantCulture), "pda-side__amount"));
-            if (line.TakesMore)
-            {
-                ComputerTap more = IconPush("plus", () => Step(line.Id, 1));
-                more.SetEnabled(line.Id != 0);
-                steps.Add(more);
-            }
-
-            if (line.Name == _lit.Name && Time.realtimeSinceStartup < _lit.Until)
-            {
-                box.AddToClassList("is-new");
-                box.schedule.Execute(() => box.RemoveFromClassList("is-new")).StartingIn(FlashMs);
-            }
-
-            return box;
-        }
-
-        private void FillNews(ComputerPane pane)
-        {
-            bool isBack = _supply.ShuttlePlace is CargoShuttlePlace.CentCom or CargoShuttlePlace.LeavingCentCom;
-            if (isBack ? _supply.CentComMessage.Length == 0 : Desk.Aboard.Count == 0)
-            {
-                return;
-            }
-
-            VisualElement news = ComputerParts.Box("pda-side__news");
-            news.Add(ComputerParts.Text(isBack ? "From CentCom" : _supply.ShuttlePlace == CargoShuttlePlace.ToStation ? "On board" : "Arrived, unload it",
-                "pda-side__name"));
-            PullList lines = new();
-            news.Add(lines);
-            pane.Add(news);
-            if (isBack)
-            {
-                lines.Add(ComputerParts.Text(_supply.CentComMessage, "pda-side__words"));
-                return;
-            }
-
-            foreach (SupplyDeskReport.Line line in Desk.Aboard)
-            {
-                lines.Add(ShopParts.Sum(line.Name, "×" + line.Amount));
-            }
-        }
-
         /// <summary>What was ordered with this card.</summary>
         private void FillOwn(ComputerPane pane)
         {
@@ -571,7 +465,7 @@ namespace SS3D.UI.Computers.Views
                     Desk.Cart.Add(new SupplyDeskReport.Line { Name = pack.Name, Amount = 1, Price = pack.Price, By = _supply.Card, PaidBy = paidBy, TakesMore = AtConsole });
                 }
 
-                _lit = (pack.Name, Time.realtimeSinceStartup + FlashSeconds);
+                _shipment.LightUp(pack.Name);
                 Fill();
             }
 
@@ -580,32 +474,6 @@ namespace SS3D.UI.Computers.Views
         }
 
         private void Buy(SupplyRequestsReport.Pack pack) => Send(SupplyRequestsApp.Buy, 0, pack.Id);
-
-        // A line on the screen may be of an earlier report than the one held now, so what is pressed on it goes by its number.
-        private void Step(int order, int by)
-        {
-            SupplyDeskReport.Line line = Desk.Cart.Find(line => line.Id == order);
-            if (line == null)
-            {
-                return;
-            }
-
-            int amount = line.Amount + by;
-
-            // More of what somebody else ordered is a line of one's own, which the server makes.
-            if (by < 0 || line.By == _supply.Card)
-            {
-                line.Amount = amount;
-                if (amount == 0)
-                {
-                    Desk.Cart.Remove(line);
-                }
-
-                Fill();
-            }
-
-            Send(SupplyRequestsApp.SetAmount, order, amount.ToString(CultureInfo.InvariantCulture));
-        }
 
         private void Decide(int order, byte action)
         {

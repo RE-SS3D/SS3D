@@ -51,7 +51,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md).
 
 **The materials market (cargo.md §7b).** `Assets/Scripts/SS3D/Systems/Cargo/Market/`:
 - `MaterialsMarket.cs`: the rules, plain C#: trends, events, news, and what a purchase or sale does to a price. The station's is `ExportMarket.Shared.Materials`, opened by `ExportMarket.Sync` and ticked by `CargoShuttleSubSystem` once the round runs. What is traded, its first price, stock and lowest price are on the rows of `ExportCatalog.asset` (`ExportRow.IsTraded`); `ExportMarket.PriceOf` gives the price the appraiser uses.
-- `CargoLedger.Materials.cs` (in the folder above): the one open order of each buyer (`CargoOrder.Sheets`), settled against the market when it ships (`TrySettleSheets`). `SupplyPack.OfSheets` makes the pack the shuttle loads.
+- `CargoSheetOrders.cs` (in the folder above; `CargoLedger.Sheets`): the one open order of each buyer (`CargoOrder.Sheets`), settled against the market when it ships (`TrySettle`). `SupplyPack.OfSheets` makes the pack the shuttle loads.
 - `MarketTerminal.cs`, on `StationComputer.prefab`: the mapper's *Market terminal* setting, and using sheets on it. `MaterialsMarketApp.cs`, `MaterialsMarketReport.cs` and `UI/Computers/Views/MaterialsMarketView.cs`: its app.
 - `StockBlock.cs`: the item, which `ExportAppraiser` asks for its price. It and the six new sheets are the steel sheet's model in other colours.
 
@@ -59,7 +59,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md).
 
 ## Start here
 
-- `Assets/Scripts/SS3D/Systems/Cargo/CargoLedger.cs`: the rules, plain C#.
+- `Assets/Scripts/SS3D/Systems/Cargo/CargoLedger.cs`: the rules, plain C#. Its lines and the budget behind them are in `CargoBooks.cs`, why it refuses in `CargoRefusal.cs`.
   - Covers orders (Pending → Approved, which is in the cart → Shipped → Delivered; or Denied, Cancelled) and ledger lines. The money is a `DepartmentBudget` handed to `Sync`; the ledger copies the lines the bank posted on it (grant, payroll) in the order the money moved.
   - One `Shared` instance per server, reset when the round id changes.
   - `Tick()` copies the bank's new lines. `Ship` is the shuttle's.
@@ -71,7 +71,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md).
   - An order from outside Cargo is announced on the Supply channel (`CommsSubSystem.SendDeviceRadio`), heard on the headsets that carry it ([comms.md](../../design/comms.md) §6).
 - `SupplyRequestsApp.cs`: the Supply app's server half, on PDAs and every computer. With a `CargoConsole` on the device it goes through that; elsewhere it requests and buys, and for a head of staff or a cargo technician (`CargoCustomer.HoldsBudget`) orders and decides. `SupplyRequestsReport` is what the screen is sent, and its `Desk` (`SupplyDeskReport`) the cart and requests, for the console and those two; the ledger is the console's.
 - `UI/Computers/Views/ShuttleTrack.cs`: the shuttle between its two stops, placed by the seconds left of its flight's whole length (`ShuttleTripSeconds`), so it is where it was when the screen is opened again.
-- `UI/Computers/Views/SupplyRequestsView.cs`: the PDA's pages; `SupplyRequestsView.Computer.cs`: the shop on a computer. What Cargo adds or takes out shows at once and the server's report then corrects it. `_isPrivate` is the Buy privately switch, in the view only: it picks the prices shown and sends `Buy` instead of `Request`. A view is made anew for each opening and each card, which turns it off. `ShopParts.cs` is shared with Department orders; `ShuttleTrack.cs` is the shuttle's strip.
+- `UI/Computers/Views/SupplyRequestsView.cs`: the PDA's pages; `SupplyRequestsView.Computer.cs`: the shop on a computer, and `SupplyShipmentColumn.cs` the next shipment beside it. What Cargo adds or takes out shows at once and the server's report then corrects it. `_isPrivate` is the Buy privately switch, in the view only: it picks the prices shown and sends `Buy` instead of `Request`. A view is made anew for each opening and each card, which turns it off. `ShopParts.cs` is shared with Department orders; `ShuttleTrack.cs` is the shuttle's strip.
 - `Assets/Scripts/SS3D/Systems/Cargo/SupplyCrate.cs`: the crate. `ServerAdminSetLocked` locks or unlocks a closed secure crate without an ID (the [admin inspector](admin-inspector.md)).
   - A tile object with storage, gated by `IStorageAccessGate` until it's opened. One prefab (`Furniture/Storage/Crates`), the one-tile crate; the large models are exported but not built into a crate yet.
   - Its look is a SyncVar style (`SupplyCrateStyle`, 14 of Eiko's crate models) and a `secure` flag that swaps in the lid with the lock topper. `SupplyCrateLook[]` on the prefab holds each style's meshes.

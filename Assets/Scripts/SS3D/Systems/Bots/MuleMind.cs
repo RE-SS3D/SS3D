@@ -200,8 +200,8 @@ namespace SS3D.Systems.Bots
         /// <summary>What it could take from <paramref name="cell"/>, or null.</summary>
         private GameObject CrateOn(Vector2Int cell)
         {
-            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null
-                || !tiles.CurrentMap.TryGetTileLocation(TileLayer.FurnitureBase, new Vector3(cell.x, 0f, cell.y), out ITileLocation place))
+            if (TileMaps.MapWithId(TileMapRegistry.StationId) is not { } station
+                || !station.TryGetTileLocation(TileLayer.FurnitureBase, new Vector3(cell.x, 0f, cell.y), out ITileLocation place))
             {
                 return null;
             }

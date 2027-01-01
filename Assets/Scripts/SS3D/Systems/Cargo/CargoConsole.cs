@@ -174,7 +174,7 @@ namespace SS3D.Systems.Cargo
                 ConsoleAudio.ServerPlay(ConsoleAudio.BuzzSigh, transform.position);
             }
 
-            ServerAnswer = (!no ? done : IsPowered ? CargoLedger.Explain(refusal) : "The console has no power.", no, ServerAnswer.Number + 1);
+            ServerAnswer = (!no ? done : IsPowered ? CargoRefusals.Explain(refusal) : "The console has no power.", no, ServerAnswer.Number + 1);
             Computer.ServerChanged();
             return refusal;
         }
