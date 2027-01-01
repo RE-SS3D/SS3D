@@ -94,6 +94,31 @@ namespace SS3D.Tests
             }
         }
 
+        // Guards: a save from before the quick equip keys, with Emotes on U, leaves the belt key unbound instead of both on one press
+        // · Not cheaper because: which rows are live together comes from the running input contexts
+        [UnityTest]
+        public IEnumerator ASavedKey_KeepsItsJob_WhenALaterDefaultWantsIt()
+        {
+            InputSubSystem input = SubSystems.Get<InputSubSystem>();
+            string asset = input.SaveBindingOverrides();
+            string system = input.SaveSystemBindingOverrides();
+            try
+            {
+                input.LoadBindingOverrides(null, "{\"bindings\":[{\"action\":\"System/Emotes\",\"path\":\"<Keyboard>/u\"}]}");
+                yield return null;
+                Assert.AreEqual("<Keyboard>/u", input.Emotes.bindings[0].effectivePath, "the player's key stays");
+                Assert.IsEmpty(input.QuickEquipBelt.bindings[0].effectivePath, "the new default gives way");
+                Assert.AreEqual(InputSubSystem.QuickEquipBagKey, input.QuickEquipBag.bindings[0].effectivePath, "the others keep theirs");
+
+                input.ResetBindingOverrides();
+                Assert.AreEqual(InputSubSystem.QuickEquipBeltKey, input.QuickEquipBelt.bindings[0].effectivePath, "a reset brings it back");
+            }
+            finally
+            {
+                input.LoadBindingOverrides(asset, system);
+            }
+        }
+
         [UnityTest]
         public IEnumerator PointAndMouseRotation_FollowARebind()
         {

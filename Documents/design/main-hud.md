@@ -99,6 +99,7 @@ SS13's four-way intent selector (help / harm / disarm / grab) collapses to a two
 | Middle click | Point at the spot under the cursor, in help or harm |
 | Tap R, then click | Throw the active hand's item at the clicked point, or, in harm with that hand empty, the person you hold |
 | Tap R with an empty hand | Ready to catch: the next item that flies at you from ahead lands in that hand (`combat.md` §3) |
+| Y / U / I | Put on what you hold / belt: stow it or take the last thing out / the same for the backpack (`inventory-storage.md` §9) |
 | Hold right mouse, with a gun wielded | Aim: the gun is raised and fires, in harm, for as long as it's held; letting go lowers it and returns to help, unless harm was already on |
 | Hold right mouse, in help with no gun wielded | Look at the spot under the cursor for as long as it's held; let go on a verb of the interaction menu to run it |
 

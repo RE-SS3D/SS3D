@@ -94,6 +94,15 @@ namespace SS3D.Systems.Inputs
             return new KeybindResult { Accepted = true, Changes = changes.ToArray(), Notice = notice };
         }
 
+        /// <summary>
+        /// After saved keys are restored: a row still on its default, whose key the player gave another row before that default
+        /// existed, goes unbound. The player's own choice stays.
+        /// </summary>
+        public static KeybindChange[] YieldToRebinds(IReadOnlyList<KeybindRow> rows) => rows
+            .Where(row => !row.ReadOnly && SamePath(row.Path, row.DefaultPath)
+                && rows.Any(r => !SamePath(r.Path, r.DefaultPath) && Clash(r, row, row.Path) && Overlaps(r.Path, row.Path)))
+            .Select(row => new KeybindChange(row.Id, string.Empty)).ToArray();
+
         /// <summary>Both rows on <paramref name="path"/> would act on one press, and do not share it by default.</summary>
         private static bool Clash(KeybindRow a, KeybindRow b, string path) =>
             (a.ContextMask & b.ContextMask) != 0 && SamePath(a.ModifierPath, b.ModifierPath)

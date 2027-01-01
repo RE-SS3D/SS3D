@@ -69,6 +69,7 @@ namespace SS3D.Systems.ActionMessages
         {
             base.OnStartClient();
             PointAim.OwnerPointed += HandleOwnerPointed;
+            QuickEquip.Refused += HandleQuickEquipRefused;
             if (SubSystems.TryGet(out _clientGhostEvents))
             {
                 _clientGhostEvents.OwnerGhostPointed += HandleOwnerPointed;
@@ -80,6 +81,7 @@ namespace SS3D.Systems.ActionMessages
         public override void OnStopClient()
         {
             PointAim.OwnerPointed -= HandleOwnerPointed;
+            QuickEquip.Refused -= HandleQuickEquipRefused;
             if (_clientGhostEvents != null)
             {
                 _clientGhostEvents.OwnerGhostPointed -= HandleOwnerPointed;
@@ -225,6 +227,9 @@ namespace SS3D.Systems.ActionMessages
             if (this.RefuseOffClient()) return;
             ClientWarningReceived?.Invoke(Format(key, word, string.Empty, Name(item)));
         }
+
+        /// <summary>Owner: a quick equip key did nothing, which their own client already knows.</summary>
+        private void HandleQuickEquipRefused(string key, NetworkObject item) => WarnLocal(key, null, item);
 
         // The actor isn't read; taking it out would change the message older clients know.
         [TargetRpc]
