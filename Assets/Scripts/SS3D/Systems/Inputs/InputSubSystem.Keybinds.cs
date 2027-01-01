@@ -158,14 +158,19 @@ namespace SS3D.Systems.Inputs
         public KeybindResult Rebind(string rowId, string path)
         {
             KeybindResult result = KeybindRules.Rebind(BuildKeybindRows(), rowId, path);
-            foreach (KeybindChange change in result.Changes)
+            Apply(result.Changes);
+            return result;
+        }
+
+        private void Apply(KeybindChange[] changes)
+        {
+            foreach (KeybindChange change in changes)
             {
                 if (!_rowTargets.TryGetValue(change.RowId, out RowTarget target) || target.Action == null) continue;
                 target.Action.ApplyBindingOverride(target.KeyIndex, change.Path);
                 // One key per action (Decision 11): extra plain bindings (Square Drag's right Shift beside its left) go unbound.
                 foreach (int extra in target.ExtraIndices) target.Action.ApplyBindingOverride(extra, string.Empty);
             }
-            return result;
         }
 
         public string SaveBindingOverrides() => Inputs.asset.SaveBindingOverridesAsJson();
@@ -200,13 +205,17 @@ namespace SS3D.Systems.Inputs
             public string path;
         }
 
-        /// <summary>Restores saved overrides; overrides for actions that no longer exist are dropped (Decision 16).</summary>
+        /// <summary>
+        /// Restores saved overrides; overrides for actions that no longer exist are dropped (Decision 16), and a default newer than
+        /// them gives way to the key the player chose.
+        /// </summary>
         public void LoadBindingOverrides(string assetJson, string systemJson)
         {
             Inputs.asset.RemoveAllBindingOverrides();
             _systemMap.RemoveAllBindingOverrides();
             if (!string.IsNullOrEmpty(assetJson)) Inputs.asset.LoadBindingOverridesFromJson(assetJson);
             if (!string.IsNullOrEmpty(systemJson)) RestoreOverridesByName(_systemMap, systemJson);
+            Apply(KeybindRules.YieldToRebinds(BuildKeybindRows()));
         }
 
         public void ResetBindingOverrides() => LoadBindingOverrides(null, null);

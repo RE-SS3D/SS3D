@@ -14,10 +14,10 @@ namespace SS3D.Systems.Inventory.Containers
     /// <summary>
     /// The owner's quick equip keys (inventory-storage.md §9; /tg/ <c>quick_equip</c>, <c>smart_equip_belt</c>,
     /// <c>smart_equip_bag</c>). One puts the held item where it belongs on the body; the other two put it in the belt or the
-    /// bag, or with an empty hand take the last thing out. Each is the click on the slot it picks
-    /// (<see cref="HumanInventory.ClientInteractWithContainerSlot"/>), so the server sees nothing new.
+    /// bag, or with an empty hand take the last thing out. Each is the move a click on that slot makes
+    /// (<see cref="HumanInventory.ClientTransferItem"/>), so the server sees nothing new.
     /// </summary>
-    internal sealed class QuickEquip
+    public sealed class QuickEquip
     {
         /// <summary>
         /// Owner: a key did nothing, with the line that says why and the item it is about. The action message system shows it;
@@ -60,6 +60,11 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>Puts on or stows what the selected hand holds: the first slot that takes it, else the belt's or the bag's storage.</summary>
         public void Equip()
         {
+            if (HandIsOnItsWay)
+            {
+                return;
+            }
+
             Item held = Held;
             if (held == null)
             {
@@ -71,7 +76,7 @@ namespace SS3D.Systems.Inventory.Containers
             {
                 foreach (AttachedContainer slot in _inventory.ContainersOnPlayer)
                 {
-                    if (slot != null && slot.Type == type && TryClick(slot, held))
+                    if (slot != null && slot.Type == type && TryPut(held, slot))
                     {
                         return;
                     }
@@ -96,29 +101,40 @@ namespace SS3D.Systems.Inventory.Containers
         /// <param name="missing">What to say with nothing worn there and nothing to put on.</param>
         public void UseWorn(ContainerType slot, string missing)
         {
+            if (HandIsOnItsWay)
+            {
+                return;
+            }
+
             Item held = Held;
             Item worn = Worn(slot);
             if (worn == null)
             {
-                if (held == null || !_inventory.TryGetTypeContainer(slot, 0, out AttachedContainer empty) || !TryClick(empty, held))
+                if (held == null)
                 {
                     Say(missing);
+                }
+                else if (!_inventory.TryGetTypeContainer(slot, 0, out AttachedContainer empty) || !TryPut(held, empty))
+                {
+                    Say(QuickEquipLines.WontGo, held);
                 }
 
                 return;
             }
 
+            bool stores = ItemStorage.TryGetStorageOn(worn, out AttachedContainer storage);
             if (held != null)
             {
                 if (!TryStore(held, worn))
                 {
-                    Say(QuickEquipLines.NoRoom, worn);
+                    bool full = stores && storage.ItemCount >= storage.Size.x * storage.Size.y;
+                    Say(full ? QuickEquipLines.NoRoom : QuickEquipLines.WontTake, worn);
                 }
 
                 return;
             }
 
-            if (!ItemStorage.TryGetStorageOn(worn, out AttachedContainer storage))
+            if (!stores)
             {
                 // A belt that holds nothing itself comes off.
                 Take(worn);
@@ -133,19 +149,26 @@ namespace SS3D.Systems.Inventory.Containers
             }
         }
 
+        /// <summary>
+        /// The last move hasn't landed: the hand already counts as empty but the bag doesn't list the item yet, so the same key again
+        /// would take out an older one.
+        /// </summary>
+        private bool HandIsOnItsWay => _inventory.Pending.Any;
+
         private Item Held => _inventory.HeldAfterPending(_inventory.Hands.SelectedHand);
 
         private Item Worn(ContainerType slot) =>
             _inventory.TryGetTypeContainer(slot, 0, out AttachedContainer container) ? container.Items.FirstOrDefault() : null;
 
-        private bool TryClick(AttachedContainer slot, Item held)
+        /// <summary>Into the first cell that takes it; one that holds its like takes a stack.</summary>
+        private bool TryPut(Item held, AttachedContainer slot)
         {
             if (!slot.TryFindPositionFor(held, out Vector2Int position))
             {
                 return false;
             }
 
-            _inventory.ClientInteractWithContainerSlot(slot, position);
+            _inventory.ClientTransferItem(held, position, slot);
             return true;
         }
 
@@ -156,11 +179,23 @@ namespace SS3D.Systems.Inventory.Containers
                 return false;
             }
 
-            _inventory.ClientInteractWithContainerSlot(storage, position);
+            _inventory.ClientTransferItem(held, position, storage);
             return true;
         }
 
-        private void Take(Item item) => _inventory.ClientInteractWithContainerSlot(item.Container, item.Container.PositionOf(item));
+        private void Take(Item item)
+        {
+            // Where the click sends it: a stack to its like in another hand, the rest to this one, which may be dragging somebody.
+            Hand gathering = _inventory.Hands.GatheringHand(item);
+            Hand hand = gathering != null ? gathering : _inventory.Hands.SelectedHand;
+            if (!hand.Container.CanContainItem(item))
+            {
+                Say(QuickEquipLines.HandTaken);
+                return;
+            }
+
+            _inventory.ClientInteractWithContainerSlot(item.Container, item.Container.PositionOf(item));
+        }
 
         /// <summary>The action message system takes its handler off when the client stops.</summary>
         [SessionReset(StateScope.Session)]

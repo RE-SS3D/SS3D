@@ -3580,6 +3580,12 @@ action-equip_nowhere = There's nowhere to put the { $arg2 }.
 
 action-equip_no_room = The { $arg2 } has no room for it.
 
+action-equip_wont_take = The { $arg2 } won't take that.
+
+action-equip_wont_go = The { $arg2 } won't go there.
+
+action-equip_hand_taken = Your hand isn't free.
+
 action-equip_no_belt = You have no belt to take anything from.
 
 action-equip_no_bag = You have no bag to take anything from.
