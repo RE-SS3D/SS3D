@@ -64,7 +64,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md).
   - One `Shared` instance per server, reset when the round id changes.
   - `Tick()` copies the bank's new lines. `Ship` is the shuttle's.
 - `Assets/Scripts/SS3D/Systems/Cargo/SupplyCatalog.cs` and `SupplyPack.cs`: the catalog asset. It holds the packs. `SupplyPack.Picks` packs that many of the contents at random.
-- `Assets/Content/Data/Cargo/SupplyCatalog.asset`: the shipped catalog (41 packs, 8 of them goodies, at /tg/'s prices). Balancing data: edit the asset. `SupplyCatalogSetup` only seeds it when it is missing; nothing rebuilds an existing one.
+- `Assets/Content/Data/Cargo/SupplyCatalog.asset`: the shipped catalog (40 packs, 8 of them goodies, at /tg/'s prices). Balancing data: edit the asset. `SupplyCatalogSetup` only seeds it when it is missing; nothing rebuilds an existing one.
 - `Assets/Scripts/SS3D/Systems/Cargo/CargoConsole.cs`, on `CargoOrderingConsole.prefab`: makes that station computer the ordering console ([computers](computers.md)). It holds the catalog and opens the computer on the Supply app.
   - `ServerOrder`, `ServerDecide`, `ServerSetAmount`, `ServerClearCart`, `ServerDenyAll`, `ServerSendShuttle` take the ID card the computer goes by and check its access; an order without Cargo's becomes a request. `ServerAnswer` is what came of the last one.
   - Its server `Update` ticks the ledger, and has the screen sent again when the ledger or the shuttle's `ServerRevision` changes.
