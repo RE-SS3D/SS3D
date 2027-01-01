@@ -58,6 +58,10 @@ namespace SS3D.Systems.Cargo
         private int _picks;
 
         [SerializeField]
+        [Tooltip("What is listed after a toolbox comes inside it, rather than loose beside it.")]
+        private bool _fillsBoxes;
+
+        [SerializeField]
         [Tooltip("A creature delivered beside the crate, by its NPC catalog id: a MULEbot. Empty for none.")]
         private string _creature;
 
@@ -105,6 +109,12 @@ namespace SS3D.Systems.Cargo
         /// <summary>How many of <see cref="Contents"/> are packed, picked at random for each crate; 0 for all of them.</summary>
         public int Picks => _picks;
 
+        /// <summary>What is listed after something that holds things comes inside it: a toolbox with its tools.</summary>
+        public bool FillsBoxes => _fillsBoxes;
+
+        /// <summary>The goodies this is made of (<see cref="Together"/>), which are packed one after the other; empty for a pack of its own.</summary>
+        public IReadOnlyList<SupplyPack> Goodies { get; private set; } = System.Array.Empty<SupplyPack>();
+
         /// <summary>The <see cref="SS3D.Systems.Npc.NpcCatalog"/> id of what is delivered beside the crate, alive; empty for nothing.</summary>
         public string Creature => _creature ?? string.Empty;
 
@@ -128,7 +138,7 @@ namespace SS3D.Systems.Cargo
             IEnumerable<ObjectAssetReference> contents, AccessLevel lockAccess = AccessLevel.None, string description = null,
             SupplyCrateStyle crateStyle = SupplyCrateStyle.Plain, bool secure = false,
             Department department = Department.None, string creature = null, bool goody = false,
-            AccessLevel buyAccess = AccessLevel.None, CouponRarity coupons = CouponRarity.None, int picks = 0)
+            AccessLevel buyAccess = AccessLevel.None, CouponRarity coupons = CouponRarity.None, int picks = 0, bool fillsBoxes = false)
         {
             return new SupplyPack
             {
@@ -147,6 +157,7 @@ namespace SS3D.Systems.Cargo
                 _buyAccessBits = (ulong)buyAccess,
                 _coupons = coupons,
                 _picks = picks,
+                _fillsBoxes = fillsBoxes,
             };
         }
 
@@ -162,7 +173,9 @@ namespace SS3D.Systems.Cargo
             }
 
             string name = goodies.Count == 1 ? goodies[0].Name : $"Goodies ×{goodies.Count}";
-            return Create("goodies", goodies[0].Category, name, cost, contents, crateStyle: SupplyCrateStyle.Personal, goody: true);
+            SupplyPack together = Create("goodies", goodies[0].Category, name, cost, contents, crateStyle: SupplyCrateStyle.Personal, goody: true);
+            together.Goodies = new List<SupplyPack>(goodies);
+            return together;
         }
     }
 }

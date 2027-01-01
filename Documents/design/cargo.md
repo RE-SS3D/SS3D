@@ -22,7 +22,7 @@ Two rules fall out of this:
 A station computer (`pda.md` §2) in the cargo bay that opens on the **Supply** app. Whoever is at it can do everything on it, with no ID card at all, as in /tg/: the bay's door is what keeps others out. Only buying privately takes a card.
 
 - **The shop:** one category of packs at a time, a search that also looks inside the crates, and what is in a pack when its line is opened.
-- **Buy privately:** one switch under the categories, off until it is turned on, as in /tg/. On, every order is paid from the account behind the ID card: the prices turn yellow and show what the buyer pays, and every button says **Buy**. Off, nothing can be bought by mistake: goodies show "Private only" and can't be ordered. It turns itself off when the app is closed or the card changes, so the next person at the console doesn't pay without knowing (/tg/'s stays on). The PDA has the same switch.
+- **Buy privately:** one switch under the categories, off until it is turned on, as in /tg/. On, every order is paid from the account behind the ID card: the prices turn yellow and show what the buyer pays, and every button says **Buy**. Off, nothing can be bought by mistake: goodies show "Private only" in place of a price on a computer, and can't be ordered. It turns itself off when the app is closed or the card changes, so the next person at the console doesn't pay without knowing (/tg/'s stays on). The PDA has the same switch.
 - **The shuttle:** where it is between CentCom and the cargo bay, and how long until it arrives.
 - **The next shipment** beside the shop with what it costs and what the budget has left, the crew's requests, the ledger (§4), and the button that sends the shuttle.
 - **On any other computer or a PDA** the crew see their own orders and how far each has come, instead of the shipment. A head of staff sees the shipment and the requests there too (§3).
@@ -111,6 +111,8 @@ Catching a wrong slip earns a refund; approving one, or denying a correct one, c
 **A crate a department ordered free (§3) has a delivery lock on top of that.** Outside the department's rooms it buzzes "Access denied until delivery!", whoever tries and with whatever tool, and the shuttle won't leave with it. In any of those rooms anyone opens it as they would any other crate, and the lock burns out in a shower of sparks. A cryptographic sequencer burns it out anywhere, and then Cargo isn't paid. On a station without a room for that department the crate comes without the lock. Its slip is never wrong.
 
 **Goodies come together.** Up to five that one person bought come in one **order case**: a briefcase with a keypad, carried in a hand, that opens for its buyer's ID only and says "Incorrect bank account!" to anybody else's. A cryptographic sequencer breaks the lock. Its slip is inside. From the sixth on the buyer pays 700 credits for a crate, once a shipment, and everything comes in that; what doesn't fit one crate comes in another. Nothing is ever missing from goodies.
+
+**A toolbox comes with its tools in it,** as in /tg/, in the Toolbox crate and as a goody.
 
 ## 6. The cargo shuttle
 

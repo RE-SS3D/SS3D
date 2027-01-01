@@ -6,7 +6,7 @@
 /* ── The desktop ── */
 .pda-desktop { flex-grow: 1; margin: 18px; }
 .pda-app.pda-app--small { width: 16.66%; height: 20%; padding-top: 4px; }
-.pda-app--small .pda-app__picture { width: 47px; height: 47px; }
+.pda-app--small .pda-app__picture { width: 64px; height: 64px; }
 .pda .pda-app--small .pda-app__name { height: 24px; padding: 0 5px; font-size: var(--pda-type-label); }
 .pda-app--small .pda-app__news { right: -3px; top: -3px; width: 15px; height: 15px; border-width: 2px; border-radius: 8px; }
 .pda-app--small.is-on { background-color: var(--pda-picked); }
@@ -21,7 +21,7 @@
 .pda-window__cross { flex-grow: 1; -unity-background-image-tint-color: var(--pda-bg); }
 .pda-window__close.is-touched { background-color: var(--pda-bg); }
 .pda-window__close.is-touched .pda-window__cross { -unity-background-image-tint-color: var(--pda-ink); }
-.pda--mouse .pda-window--settings { flex-grow: 0; align-self: center; width: 540px; height: 436px; margin: auto; }
+.pda--mouse .pda-window--settings { flex-grow: 0; align-self: center; width: 640px; height: 520px; margin: auto; }
 .pda--mouse .pda-window--settings, .pda--mouse .pda-window--notes, .pda--mouse .pda-window--messaging, .pda--mouse .pda-window--hub, .pda--mouse .pda-window--manifest { background-color: var(--pda-bg); }
 .pda-program { padding: 6px; }
 
@@ -30,14 +30,14 @@
 .pda-window--settings .pda-program { padding: 10px; }
 
 /* ── The PDA's lines, smaller ── */
-.pda--mouse .pda-row, .pda--mouse .pda-fact { height: 38px; padding: 0 12px; }
+.pda--mouse .pda-row, .pda--mouse .pda-fact { height: 44px; padding: 0 12px; }
 .pda--mouse .pda-fact--crew { height: 30px; }
 .pda--mouse .pda-head { height: 26px; padding: 0 12px; }
 .pda--mouse .pda-row__icon { width: 22px; height: 22px; margin-right: 10px; }
 .pda--mouse .pda-row__more { width: 16px; height: 16px; }
-.pda.pda--mouse .pda-fact__name { width: 110px; }
-.pda.pda--mouse .pda-fact__name--long { width: 160px; }
-.pda.pda--mouse .pda-fact__figure { width: 70px; }
+.pda.pda--mouse .pda-fact__name { width: 130px; }
+.pda.pda--mouse .pda-fact__name--long { width: 185px; }
+.pda.pda--mouse .pda-fact__figure { width: 84px; }
 .pda--mouse .pda-tick { width: 18px; height: 18px; margin-right: 10px; border-width: 1px; }
 .pda--mouse .pda-tick__mark { width: 10px; height: 10px; }
 .pda--mouse .pda-gauge { height: 14px; }
@@ -82,9 +82,9 @@
 .pda-table__down { width: 14px; height: 14px; margin-right: 8px; }
 .pda .pda-cell { flex-grow: 1; flex-basis: 0; overflow: hidden; text-overflow: ellipsis; margin-right: 8px; }
 .pda .pda-cell--mark { flex-grow: 0; flex-shrink: 0; flex-basis: auto; width: 20px; height: 20px; margin-right: 8px; }
-.pda .pda-cell--name { flex-grow: 0; flex-shrink: 0; flex-basis: auto; width: 170px; }
+.pda .pda-cell--name { flex-grow: 0; flex-shrink: 0; flex-basis: auto; width: 220px; }
 .pda .pda-cell--time, .pda .pda-cell--size { flex-grow: 0; flex-shrink: 0; flex-basis: auto; width: 60px; margin-right: 0; -unity-text-align: middle-right; }
-.pda .pda-cell--state { flex-grow: 0; flex-shrink: 0; flex-basis: auto; width: 150px; margin-right: 0; padding-left: 14px; }
+.pda .pda-cell--state { flex-grow: 0; flex-shrink: 0; flex-basis: auto; width: 180px; margin-right: 0; padding-left: 14px; }
 
 .pda-group { flex-grow: 1; padding: 18px 12px 12px 12px; border-width: 1px; border-color: var(--pda-line); }
 .pda .pda-group__name { position: absolute; left: 8px; top: -11px; padding: 0 5px; background-color: var(--pda-bg); font-size: var(--pda-type-row); }
@@ -165,15 +165,15 @@
 .pda-program.pda-shop { padding: 0; }
 .pda-shop__top { flex-direction: row; align-items: center; flex-shrink: 0; height: 62px; padding: 0 12px; border-bottom-width: 1px; border-bottom-color: var(--pda-line); background-color: var(--pda-field); }
 .pda-shop__send { flex-shrink: 0; }
-.pda-shop__send > .pda-push { min-width: 142px; margin-left: 12px; }
-.pda .pda-shop__way { min-width: 142px; margin-left: 12px; -unity-text-align: middle-center; font-size: var(--pda-type-row); color: var(--pda-dim); }
+.pda-shop__send > .pda-push { min-width: 172px; margin-left: 12px; }
+.pda .pda-shop__way { min-width: 172px; margin-left: 12px; -unity-text-align: middle-center; font-size: var(--pda-type-row); color: var(--pda-dim); }
 .pda-shop__bar { flex-direction: row; align-items: flex-end; flex-shrink: 0; height: 36px; padding: 0 8px; border-bottom-width: 1px; border-bottom-color: var(--pda-line); }
 .pda-shop__tabs { flex-grow: 1; }
-.pda .pda-field.pda-shop__find { flex-grow: 0; flex-shrink: 0; width: 220px; height: 28px; margin-bottom: 3px; border-width: 1px; border-color: var(--pda-line); background-color: var(--pda-field); }
+.pda .pda-field.pda-shop__find { flex-grow: 0; flex-shrink: 0; width: 300px; height: 28px; margin-bottom: 3px; border-width: 1px; border-color: var(--pda-line); background-color: var(--pda-field); }
 .pda.pda--mouse .pda-shop__find .unity-base-text-field__input, .pda.pda--mouse .pda-pack__reason .unity-base-text-field__input { padding: 2px 8px; font-size: var(--pda-type-now); }
 .pda-shop__columns { flex-direction: row; flex-grow: 1; flex-basis: 0; }
 .pda-shop__shelves { flex-shrink: 0; width: 122px; padding: 4px 0; border-right-width: 1px; border-right-color: var(--pda-line); }
-.pda-shop__left { flex-shrink: 0; width: 164px; border-right-width: 1px; border-right-color: var(--pda-line); }
+.pda-shop__left { flex-shrink: 0; width: 196px; border-right-width: 1px; border-right-color: var(--pda-line); }
 .pda-shop__left > .pda-shop__shelves { flex-grow: 1; flex-basis: 0; width: auto; border-right-width: 0; }
 .pda-shop__own { flex-shrink: 0; padding-bottom: 8px; border-top-width: 1px; border-top-color: var(--pda-line); }
 .pda--mouse .pda-shop__own > .pda-own { height: 32px; padding: 0 8px; border-bottom-width: 0; }
@@ -207,12 +207,12 @@
 .pda-fly__flame { position: absolute; right: 36px; top: 10px; width: 9px; height: 6px; background-color: var(--pda-live); opacity: 0; }
 .pda-fly__flame.is-lit { opacity: 0.9; }
 .pda-fly__flame.is-long { width: 16px; }
-.pda .pda-fly__words { flex-shrink: 0; width: 176px; padding-left: 20px; -unity-text-align: middle-right; white-space: normal; font-size: var(--pda-type-row); }
+.pda .pda-fly__words { flex-shrink: 0; width: 206px; padding-left: 20px; -unity-text-align: middle-right; white-space: normal; font-size: var(--pda-type-row); }
 
 /* ── A pack in the shop ── */
 .pda-pack { flex-shrink: 0; border-bottom-width: 1px; border-bottom-color: var(--pda-line); }
 .pda-pack.is-open { background-color: var(--pda-card); }
-.pda-pack__line { flex-direction: row; align-items: center; min-height: 38px; padding-right: 8px; }
+.pda-pack__line { flex-direction: row; align-items: center; min-height: 44px; padding-right: 8px; }
 .pda-pack__head { flex-direction: row; align-items: center; flex-grow: 1; flex-basis: 0; align-self: stretch; padding-left: 8px; }
 .pda-pack__head.is-touched { background-color: var(--pda-head); }
 .pda-pack__icon { flex-shrink: 0; width: 16px; height: 16px; margin-right: 8px; }
@@ -220,7 +220,7 @@
 .pda .pda-pack__cost { flex-shrink: 0; margin: 0 10px; font-size: var(--pda-type-now); }
 .pda-pack__price { flex-direction: row; }
 .pda .pda-shop__list.is-own .pda-pack__price .pda-pack__was { margin-right: 8px; color: var(--pda-dim); }
-.pda--mouse .pda-pack__button { height: 28px; min-width: 78px; padding: 0 8px; }
+.pda--mouse .pda-pack__button { height: 32px; min-width: 112px; padding: 0 8px; }
 .pda-pack__more { padding: 0 12px 10px 32px; }
 .pda .pda-pack__text, .pda .pda-pack__note { white-space: normal; font-size: var(--pda-type-now); }
 .pda .pda-pack__note { margin-top: 5px; color: var(--pda-dim); }
@@ -233,7 +233,7 @@
 .pda .pda-pack__terms Label { font-size: var(--pda-type-now); }
 
 /* ── The column at the right ── */
-.pda-side { flex-shrink: 0; width: 232px; border-left-width: 1px; border-left-color: var(--pda-line); background-color: var(--pda-field); }
+.pda-side { flex-shrink: 0; width: 300px; border-left-width: 1px; border-left-color: var(--pda-line); background-color: var(--pda-field); }
 .pda-side__head { flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; height: 32px; padding: 0 6px 0 12px; border-bottom-width: 1px; border-bottom-color: var(--pda-line); background-color: var(--pda-head); }
 .pda .pda-side__head Label { font-size: var(--pda-type-row); }
 .pda--mouse .pda-side__head > .pda-push { height: 24px; min-width: 64px; padding: 0 8px; }

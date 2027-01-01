@@ -275,10 +275,15 @@ namespace SS3D.UI.Computers.Views
             return button;
         }
 
-        /// <summary>What it costs whoever pays now. Privately, what it costs Cargo is struck out before it.</summary>
+        /// <summary>What it costs whoever pays now: nothing where it can't be had. Privately, what it costs Cargo is struck out before it.</summary>
         private VisualElement PriceOf(SupplyRequestsReport.Pack pack)
         {
             VisualElement price = ComputerParts.Box("pda-pack__price");
+            if (pack.IsGoody && !_isPrivate)
+            {
+                return price;
+            }
+
             int paid = _isPrivate ? pack.PrivatePrice : pack.Price;
             if (paid != pack.Price)
             {
@@ -289,11 +294,7 @@ namespace SS3D.UI.Computers.Views
 
             Label cost = ComputerParts.Text(ShopParts.Credits(paid));
             price.Add(cost);
-            if (_isPrivate || !pack.IsGoody)
-            {
-                _costs.Add((cost, paid));
-            }
-
+            _costs.Add((cost, paid));
             return price;
         }
 

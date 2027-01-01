@@ -71,42 +71,43 @@ MonoBehaviour:
     _description: Three mechanical and three electrical toolboxes, with the tools for them.
     _contents:
     - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
-    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
-    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
-    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
-    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
-    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
     - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
-    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
-    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
-    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
-    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
-    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
-    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
-    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
-    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
-    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
-    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
-    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
-    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
-    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
-    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
-    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
-    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
-    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
-    - {fileID: 11400000, guid: fd8e3cf550cdc704281d3b94b5c8d631, type: 2}
-    - {fileID: 11400000, guid: fd8e3cf550cdc704281d3b94b5c8d631, type: 2}
     - {fileID: 11400000, guid: fd8e3cf550cdc704281d3b94b5c8d631, type: 2}
     - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
+    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
+    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
+    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
+    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
+    - {fileID: 11400000, guid: fd8e3cf550cdc704281d3b94b5c8d631, type: 2}
     - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
+    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
+    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
+    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
+    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
+    - {fileID: 11400000, guid: fd8e3cf550cdc704281d3b94b5c8d631, type: 2}
     - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
+    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
+    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
+    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
+    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
+    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
     - {fileID: 11400000, guid: a30b28aad0e932646840f8eae651ef53, type: 2}
-    - {fileID: 11400000, guid: a30b28aad0e932646840f8eae651ef53, type: 2}
-    - {fileID: 11400000, guid: a30b28aad0e932646840f8eae651ef53, type: 2}
+    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
     - {fileID: 11400000, guid: 40f2a5ef12396ce469ae6fa7474a6bc6, type: 2}
+    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
+    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
+    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
+    - {fileID: 11400000, guid: a30b28aad0e932646840f8eae651ef53, type: 2}
+    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
     - {fileID: 11400000, guid: 40f2a5ef12396ce469ae6fa7474a6bc6, type: 2}
+    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
+    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
+    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
+    - {fileID: 11400000, guid: a30b28aad0e932646840f8eae651ef53, type: 2}
+    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
     - {fileID: 11400000, guid: 40f2a5ef12396ce469ae6fa7474a6bc6, type: 2}
     _picks: 0
+    _fillsBoxes: 1
     _creature: 
     _lockAccessBits: 0
     _buyAccessBits: 4
@@ -828,6 +829,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
     - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
     - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
+    _fillsBoxes: 1
     _creature: 
     _lockAccessBits: 0
     _buyAccessBits: 0

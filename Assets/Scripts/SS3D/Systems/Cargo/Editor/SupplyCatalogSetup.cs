@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
+using System.Linq;
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Containers.Editor;
@@ -66,7 +67,7 @@ namespace SS3D.Systems.Cargo.Editor
                 Pack("engineering-tools", Engineering, "Toolbox crate", 1000, SupplyCrateStyle.Engineering,
                     "Three mechanical and three electrical toolboxes, with the tools for them.",
                     AccessLevel.None, AccessLevel.Engineering, 0,
-                    ("ToolboxBlue", 6), ("ScrewdriverBlue", 6), ("Wirecutters", 6), ("Crowbar", 6), ("Wrench", 3), ("Welder", 3), ("TRayScanner", 3), ("ElectricalCable", 3)),
+                    Mechanical.Concat(Mechanical).Concat(Mechanical).Concat(Electrical).Concat(Electrical).Concat(Electrical).ToArray()),
                 Pack("engineering-gear", Engineering, "Engineering gear crate", 800, SupplyCrateStyle.Engineering,
                     "Three toolbelts, welding masks and hard hats, and two pairs of meson goggles.",
                     AccessLevel.None, AccessLevel.Engineering, 0,
@@ -196,7 +197,7 @@ namespace SS3D.Systems.Cargo.Editor
                 Goody("goody-medkit", "First aid kit", 150, "A medkit, for healing most types of bodily harm.",
                     AccessLevel.None, ("Medkit", 1)),
                 Goody("goody-toolbox", "Mechanical toolbox", 150, "A fully stocked mechanical toolbox, for when you are too lazy to just print them out.",
-                    AccessLevel.None, ("ToolboxBlue", 1), ("ScrewdriverBlue", 1), ("Wrench", 1), ("Welder", 1), ("Crowbar", 1), ("Wirecutters", 1)),
+                    AccessLevel.None, Mechanical),
                 Goody("goody-medipens", "Medipen two-pak", 100, "Two epinephrine medipens, for a friend in need.",
                     AccessLevel.None, ("EpinephrineMedipen", 2)),
                 Goody("goody-mug", "Coffee mug", 25, "A plain mug to drink your coffee from.",
@@ -212,12 +213,19 @@ namespace SS3D.Systems.Cargo.Editor
             return SupplyCatalog.Create(categories, packs);
         }
 
+        /// <summary>A toolbox and what comes in it, in that order (<see cref="SupplyPack.FillsBoxes"/>).</summary>
+        private static (string Item, int Count)[] Mechanical =>
+            new (string Item, int Count)[] { ("ToolboxBlue", 1), ("ScrewdriverBlue", 1), ("Wrench", 1), ("Welder", 1), ("Crowbar", 1), ("Wirecutters", 1) };
+
+        private static (string Item, int Count)[] Electrical =>
+            new (string Item, int Count)[] { ("ToolboxBlue", 1), ("ScrewdriverBlue", 1), ("Wirecutters", 1), ("TRayScanner", 1), ("Crowbar", 1), ("ElectricalCable", 1) };
+
         private static SupplyPack Pack(string id, string category, string name, int cost, SupplyCrateStyle style,
             string description, AccessLevel lockAccess, AccessLevel buyAccess, int picks, params (string Item, int Count)[] contents)
         {
             // Of /tg/'s goods with coupons that aren't goodies, Cargo sells one.
             return SupplyPack.Create(id, category, name, cost, References(contents), lockAccess, description, style,
-                department: DepartmentOf(id, category), buyAccess: buyAccess, picks: picks,
+                department: DepartmentOf(id, category), buyAccess: buyAccess, picks: picks, fillsBoxes: id == "engineering-tools",
                 coupons: id == "supplies-oxygen" ? CouponRarity.Uncommon : CouponRarity.None);
         }
 
@@ -240,7 +248,7 @@ namespace SS3D.Systems.Cargo.Editor
             params (string Item, int Count)[] contents)
         {
             return SupplyPack.Create(id, Goodies, name, cost, References(contents), description: description, goody: true, buyAccess: buyAccess,
-                coupons: CouponRarity.Standard);
+                coupons: CouponRarity.Standard, fillsBoxes: id == "goody-toolbox");
         }
 
         /// <summary>Who may have it free: /tg/'s <c>associated_cargo_groups</c>, where its lights and janitor's packs are Service's.</summary>

@@ -22,12 +22,12 @@
 
 /* A computer's, whose mouse can pick out smaller things. */
 .pda--mouse {
-    --pda-type-row: 17px;
-    --pda-type-push: 17px;
-    --pda-type-now: 15px;
-    --pda-type-head: 15px;
-    --pda-type-label: 19px;
-    --pda-type-title: 21px;
+    --pda-type-row: 19px;
+    --pda-type-push: 18px;
+    --pda-type-now: 17px;
+    --pda-type-head: 16px;
+    --pda-type-label: 21px;
+    --pda-type-title: 23px;
 }
 
 .pda-theme--nanotrasen {

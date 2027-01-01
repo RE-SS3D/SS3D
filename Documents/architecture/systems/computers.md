@@ -95,6 +95,10 @@ Devices that run apps ([pda.md](../../design/pda.md) §2–4): the PDA and the s
 - **Another item that takes things without being storage:** implement `IInventoryUseTarget` (a click runs its target verb) and `IInventoryDropTarget` (a drag asks the server). Its verb reads the held item through `HeldItems` and its reach through `HeldBy.CanReach`, which work from the world and from a slot.
 - **A new PDA:** a variant of `PDA.prefab` inherits the slots. `SecurityPDA.prefab` isn't a variant, so a change to the slots goes in both.
 
+## Screen size
+
+A PDA's screen is always 762×562. A computer's takes 68% of the game window's width and 74% of its height, from 762×562 up to 1400×860 (`ComputerBinder.Fit`), so a program there must fill what it is given.
+
 ## Depends on / Used by
 
 - **Depends on:** [inventory](inventory.md), [electricity](electricity.md) (`PowerCellItem`, the tick), [id-access](id-access.md) (the card's record), [area](area.md) (signal), [machine-interface](machine-interface.md) (the window and the SMES's typing and glow), action messages

@@ -53,6 +53,17 @@ namespace SS3D.Systems.Cargo
         public static void Fill(ItemSubSystem items, SupplyPack pack, List<ObjectAssetReference> contents, AttachedContainer storage,
             Transform holder, ManifestError error, List<ObjectAssetReference> furniture = null)
         {
+            // Each goody by itself, so that one's tools don't end up in another's toolbox. Nothing is ever missing from them.
+            if (pack.Goodies.Count > 0)
+            {
+                foreach (SupplyPack goody in pack.Goodies)
+                {
+                    Fill(items, goody, Draw(goody), storage, holder, ManifestError.None, furniture);
+                }
+
+                return;
+            }
+
             List<ObjectAssetReference> packed = new(contents);
             for (int lost = (error & ManifestError.MissingItem) != 0 ? PackingSlipAudit.Lost(packed.Count) : 0; lost > 0; lost--)
             {
@@ -68,6 +79,7 @@ namespace SS3D.Systems.Cargo
             int overflow = 0;
             string lastId = null;
             Item last = null;
+            AttachedContainer box = null;
             foreach (ObjectAssetReference reference in packed)
             {
                 if (reference == null || string.IsNullOrEmpty(reference.Id))
@@ -88,7 +100,12 @@ namespace SS3D.Systems.Cargo
                     continue;
                 }
 
-                last = Pack(items, reference.Id, places);
+                last = Pack(items, reference.Id, places, box);
+                if (pack.FillsBoxes && last != null && last.TryGetComponent(out AttachedContainer opened))
+                {
+                    box = opened;
+                }
+
                 lastId = last != null ? reference.Id : null;
                 if (last != null)
                 {
@@ -178,9 +195,14 @@ namespace SS3D.Systems.Cargo
             }
         }
 
-        /// <summary>In the first of <paramref name="places"/> that takes it; what can hold things itself is another place from then on. Null when none does.</summary>
-        private static Item Pack(ItemSubSystem items, string id, List<AttachedContainer> places)
+        /// <summary>In <paramref name="box"/> if it is given and takes it, else in the first of <paramref name="places"/> that takes it; what can hold things itself is another place from then on. Null when none does.</summary>
+        private static Item Pack(ItemSubSystem items, string id, List<AttachedContainer> places, AttachedContainer box)
         {
+            if (box != null && items.SpawnItemInContainer(id, box) is { } boxed)
+            {
+                return boxed;
+            }
+
             foreach (AttachedContainer place in places)
             {
                 Item item = items.SpawnItemInContainer(id, place);

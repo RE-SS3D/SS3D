@@ -63,6 +63,18 @@ namespace SS3D.Tests.EditMode
             }
         }
 
+        // Guards: letters that couldn't be spawned, since the game's item list didn't have them.
+        [Test]
+        public void TheItemList_HasAllTheMail()
+        {
+            SS3D.Data.AssetDatabases.AssetDatabase items =
+                AssetDatabase.LoadAssetAtPath<SS3D.Data.AssetDatabases.AssetDatabase>("Assets/Content/Data/Databases/Items.asset");
+            foreach (string id in new[] { Items.MailLetter, Items.MailEnvelope, Items.SpaceCash })
+            {
+                Assert.IsTrue(items.TryGet(id, out SS3D.Systems.Inventory.Items.Item _), AssetDatabase.GUIDToAssetPath(id));
+            }
+        }
+
         [TestCase("MailLetter")]
         [TestCase("MailEnvelope")]
         public void Letters_HaveAColourForEveryDepartment(string prefab)

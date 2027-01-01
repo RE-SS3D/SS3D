@@ -102,6 +102,8 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md).
 
 - **New packs or prices:** edit `SupplyCatalog.asset`. Every pack's contents must be real items (`SupplyCatalog.Validate`, checked in `CargoScenarios`). Each pack picks its crate style and whether it ships secure.
 - **A pack a department may have free:** set its *Department* in the catalog asset.
+- **A pack whose toolboxes come filled:** tick *Fills Boxes* and list each toolbox with its contents right after it.
+- **A new item that is spawned by id** needs to be in `Databases/Items.asset` as well as the Addressables group, or it spawns as nothing ("Container does not found!").
 - **A pack that brings a machine:** list its asset reference in the contents like an item. It needs a `Draggable`, or nobody can move it from where it came out.
 - **A pack that brings a creature:** put its NPC prefab in the pack's *Creature* (`SupplyPack.Creature`). Such a pack may have no items. `SupplyCrate` has `SupplyCrateSpawner.ServerSpawnBeside` set it down next to the crate, and the manifest counts it. The MULEbot crate is the one example ([bots](bots.md)).
 - **A new bounty:** add a row to `BountyCatalog.asset` (`BountyCatalog.Validate`). Its goods must be items, or furniture that can be dragged: nothing else gets onto the pad. Tick *Found only* when nobody can make or buy them.
