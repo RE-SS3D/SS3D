@@ -125,6 +125,7 @@ namespace SS3D.Tests
         public IEnumerator SomeoneOnTheFloor_IsOfferedTo_FromAsFarAsTheClickReaches()
         {
             Entity other = Other();
+            yield return Hold(0.5f);
             HumanHealthController health = other.GetComponent<HumanHealthController>();
             health.ApplyDamage(BodyZone.LeftLeg, 80f, 0f, bruteType: BruteType.Blunt);
             health.ApplyDamage(BodyZone.RightLeg, 80f, 0f, bruteType: BruteType.Blunt);
@@ -134,10 +135,15 @@ namespace SS3D.Tests
             SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Items.Wrench, Hand.Container);
 
             Animator bones = other.GetComponent<Animator>();
+            Vector3 middle = new(ScenarioAtmos.MainRoom.center.x - 0.5f, Body.transform.position.y, ScenarioAtmos.MainRoom.center.y - 0.5f);
             foreach (HumanBodyBones end in new[] { HumanBodyBones.Head, HumanBodyBones.LeftFoot })
             {
-                Vector3 at = bones.GetBoneTransform(end).position;
-                Vector3 outward = Vector3.ProjectOnPlane(at - bones.GetBoneTransform(HumanBodyBones.Hips).position, Vector3.up).normalized;
+                Transform bone = bones.GetBoneTransform(end);
+                Vector3 outward = Vector3.ProjectOnPlane(bone.position - bones.GetBoneTransform(HumanBodyBones.Hips).position, Vector3.up).normalized;
+                // That end of them in the middle of the room, or whoever stands beyond it would be through the hull.
+                Teleport(other, other.transform.position + Vector3.ProjectOnPlane(middle - bone.position, Vector3.up));
+                yield return Hold(0.5f);
+                Vector3 at = bone.position;
                 // As far off as the click still reaches, in 5 cm steps.
                 float metres = 1.8f;
                 string refusal = Offer;
@@ -145,7 +151,7 @@ namespace SS3D.Tests
                 {
                     metres -= 0.05f;
                     Vector3 stand = at + (outward * metres);
-                    Teleport(Body, new Vector3(stand.x, Body.transform.position.y, stand.z));
+                    Teleport(Body, new Vector3(stand.x, middle.y, stand.z));
                     Body.transform.rotation = Quaternion.LookRotation(-outward);
                     yield return Hold(0.2f);
                     refusal = Controller.RunInteractionForTesting(other.gameObject, at, Offer, IntentType.Help);
