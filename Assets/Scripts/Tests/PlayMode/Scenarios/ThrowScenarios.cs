@@ -17,8 +17,10 @@ using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Inventory.Restraints;
+using SS3D.Systems.Liquids;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Substances;
+using SS3D.Systems.Tile;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
@@ -307,6 +309,38 @@ namespace SS3D.Tests
             Assert.Greater(height, 0.7f, "on them, not on the floor at their feet");
         }
 
+        // A station wall's thin face lies inside its own tile, which has no floor to pour on; testroom's own walls fill theirs.
+        [UnityTest]
+        public IEnumerator LiquidProduce_ThrownAtAWall_LeavesItsPuddleAtTheFoot()
+        {
+            ChangesRoom = true;
+            Teleport(Body, new Vector3(2f, Body.transform.position.y, 1f));
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            for (int x = -1; x <= 1; x++)
+            {
+                Assert.IsTrue(tiles.CurrentMap.PlaceTileObject((TileObjectSo)tiles.GetAsset("DualGridSteelWall"), new Vector3(x, 0f, -2f),
+                    Direction.North, true, true, false, out _), "a wall goes up across the room");
+            }
+
+            yield return Hold(0.5f);
+            Item thrown = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.Banana, new Vector3(0f, 1.3f, -0.2f), Quaternion.identity);
+            Produce fruit = Breed(thrown.GetComponent<Produce>(), PlantTrait.LiquidContents);
+            float litres = fruit.Contents.LooseVolumeMl * 0.001f;
+            Assert.Greater(litres, 0.001f, "It holds something that pours");
+            yield return null;
+            // Another test's spill may still lie there.
+            float before = LitresBeforeTheWall();
+            Assert.IsTrue(thrown.ServerLaunch(new Vector3(0f, 1.5f, -7f), Vector3.zero, continuous: true));
+            ThrownItem.ServerBegin(thrown, null, null);
+
+            yield return WaitFor(() => fruit == null, "it bursts on the wall", 2f);
+            yield return Hold(0.5f);
+            Assert.Greater(LitresBeforeTheWall() - before, litres * 0.5f, "and its liquid lies at the foot of the wall, on this side");
+        }
+
+        private static float LitresBeforeTheWall() => Enumerable.Range(-1, 3)
+            .Sum(x => SubSystems.Get<FloorLiquidSubSystem>().ServerLitresAt(new Vector3(x, 0f, -1f)));
+
         [UnityTest]
         public IEnumerator ThrowMode_ReadiesTheThrow_UntilAThrow()
         {
@@ -434,7 +468,12 @@ namespace SS3D.Tests
         /// <summary>A banana full of its reagents, with <paramref name="gene"/>, flying at a person.</summary>
         private static Produce ThrowProduce(Component person, PlantTrait gene)
         {
-            Produce fruit = ThrowAt(person, Items.Banana, Vector3.right).GetComponent<Produce>();
+            return Breed(ThrowAt(person, Items.Banana, Vector3.right).GetComponent<Produce>(), gene);
+        }
+
+        /// <summary>Fills <paramref name="fruit"/> with all its reagents, and gives it <paramref name="gene"/>.</summary>
+        private static Produce Breed(Produce fruit, PlantTrait gene)
+        {
             SeedGenome genome = fruit.Genome;
             genome.Potency = 100;
             genome.Traits |= gene;

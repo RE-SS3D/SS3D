@@ -21,6 +21,9 @@ namespace SS3D.Systems.Botany
         /// <summary>mL a prick injects, at most.</summary>
         private const float PrickMl = 10f;
 
+        /// <summary>How far off what it hit its liquid leaves it, metres: from inside a wall it would fly on through.</summary>
+        private const float OffTheSurface = 0.05f;
+
         [SerializeField] private PlantSpecies _species;
 
         private readonly SyncVar<SeedGenome> _genome = new();
@@ -98,20 +101,30 @@ namespace SS3D.Systems.Botany
                 blood.ServerInjectFrom(Contents, PrickMl);
             }
 
-            Land();
+            Land(transform.position, Vector3.zero);
         }
 
         // Never a person: loose items and bodies don't collide, so that is ServerOnHitBody's.
         private void OnCollisionEnter(Collision collision)
         {
-            if (IsServerInitialized)
+            if (!IsServerInitialized || !_thrown)
             {
-                Land();
+                return;
             }
+
+            // It has bounced by now, so its own velocity points away from what it hit.
+            ContactPoint contact = collision.GetContact(0);
+            Vector3 incoming = collision.relativeVelocity;
+            if (Vector3.Dot(incoming, contact.normal) > 0f)
+            {
+                incoming = -incoming;
+            }
+
+            Land(contact.point + (contact.normal * OffTheSurface), incoming);
         }
 
-        // The throw is over, on someone or on the floor or a wall.
-        private void Land()
+        // The throw is over, on someone or on the floor or a wall. Its liquid leaves from there, going the way it came in.
+        private void Land(Vector3 from, Vector3 velocity)
         {
             if (!_thrown || Item.Container != null)
             {
@@ -121,7 +134,7 @@ namespace SS3D.Systems.Botany
             _thrown = false;
             if (_genome.Value.Has(PlantTrait.LiquidContents))
             {
-                Burst();
+                Burst(from, velocity);
             }
         }
 
@@ -139,11 +152,12 @@ namespace SS3D.Systems.Botany
             }
         }
 
-        // Spills what it holds where it is, and is gone.
-        private void Burst()
+        // Spills what it holds where that comes down, at a wall's foot if it hit one, and is gone.
+        private void Burst(Vector3 from, Vector3 velocity)
         {
             float ml = Contents.CurrentVolumeMl;
-            if (!SubSystems.TryGet(out FloorLiquidSubSystem liquids) || !liquids.Moves.PourOut(transform.position, Contents, ml))
+            if (!SubSystems.TryGet(out FloorLiquidSubSystem liquids) || !liquids.Moves.TryLand(from, velocity, out Vector3 landed)
+                || !liquids.Moves.PourOut(landed, Contents, ml))
             {
                 Contents.RemoveVolume(MatterAccount.Space, ml);
             }
