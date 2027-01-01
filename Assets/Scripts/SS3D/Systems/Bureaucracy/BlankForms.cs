@@ -38,10 +38,17 @@ namespace SS3D.Systems.Bureaucracy
         private static readonly Color32 Rule = new(160, 156, 148, 255);
         private static readonly Color32 OnBand = new(244, 241, 232, 255);
 
-        [ProcessScoped("the forms' text file, the same for every session")]
+        [SessionScoped]
         private static BlankForm[] Loaded;
 
         public static IReadOnlyList<BlankForm> All => Loaded ??= Load();
+
+        [SessionReset(StateScope.Session)]
+        private static int Forget()
+        {
+            Loaded = null;
+            return 0;
+        }
 
         public static bool TryGet(int index, out BlankForm form)
         {
