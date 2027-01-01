@@ -391,11 +391,13 @@ namespace SS3D.Tests
             yield return Hold(0.5f);
             Assert.IsTrue(_locker.People.ServerTryShutIn(second.gameObject), "Someone else is put in");
             yield return WaitFor(() => StowRegistry.IsHidden(second.gameObject), "out of sight", 5f);
+            int ashBefore = Ash();
             Assert.IsTrue(second.TryServerDust(out refusal), refusal);
             yield return Hold(0.5f);
             Assert.IsEmpty(Object.FindObjectsByType<HumanSkeleton>(FindObjectsSortMode.None), "No skeleton stands through the locker");
-            Assert.IsTrue(Object.FindObjectsByType<Item>(FindObjectsSortMode.None).Any(item => item.name.StartsWith("AshPile")),
-                "Ash is left");
+            Assert.AreEqual(ashBefore + 1, Ash(), "Only ash is left");
+
+            static int Ash() => Object.FindObjectsByType<Item>(FindObjectsSortMode.None).Count(item => item.name.StartsWith("AshPile"));
         }
 
         [UnityTest]

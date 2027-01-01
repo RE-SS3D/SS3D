@@ -8,6 +8,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Selection;
 using SS3D.Systems.Tile;
 using SS3D.Tests.Recording;
@@ -19,7 +20,7 @@ namespace SS3D.Tests.Recordings
 {
     /// <summary>
     /// Dusting a person (health.md §4): they turn to ash where they stand, clothes and all, and their skeleton is left in
-    /// their pose, drops, and lies there as a body to examine and drag.
+    /// their pose, drops onto a pile of the ash, and lies there as a body to examine and drag.
     /// </summary>
     public sealed class HumanSkeletonRecording : Recording.Recording
     {
@@ -118,7 +119,7 @@ namespace SS3D.Tests.Recordings
         private IEnumerator Dusts()
         {
             yield return Hold(0.6f);
-            Say("They turn to ash, and their skeleton drops", replay: true);
+            Say("They turn to ash, and their skeleton drops onto it", replay: true);
             Dust();
             yield return Hold(3.6f);
         }
@@ -200,12 +201,20 @@ namespace SS3D.Tests.Recordings
             _skeleton = Object.FindObjectsByType<HumanSkeleton>(FindObjectsSortMode.None).Single();
         }
 
-        /// <summary>What the take before left: its skeleton and the crystal.</summary>
+        /// <summary>What the take before left: its skeleton, its ash and the crystal.</summary>
         private static void Clear()
         {
             foreach (HumanSkeleton skeleton in Object.FindObjectsByType<HumanSkeleton>(FindObjectsSortMode.None))
             {
                 skeleton.ServerManager.Despawn(skeleton.NetworkObject);
+            }
+
+            foreach (Item item in Object.FindObjectsByType<Item>(FindObjectsSortMode.None))
+            {
+                if (item.name.StartsWith("AshPile", StringComparison.Ordinal))
+                {
+                    item.Delete();
+                }
             }
 
             SubSystems.Get<TileSubSystem>().CurrentMap.ClearTileObject(CrystalCell, TileLayer.FurnitureBase, Direction.North);

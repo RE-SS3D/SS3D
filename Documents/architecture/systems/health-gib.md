@@ -22,14 +22,14 @@ root) scales the drops, chunks (count and size), spatter reach and the burst sou
 A person's broadcast carries 1, and 0 reads as 1. A bot or the borg doesn't burst: it falls apart into its parts.
 
 **Dust** (`HumanDusting`) is not a gib: brain death, carried items destroyed (station-bound ones moved), and the
-body swapped for its skeleton while it turns to ash. A pile of ash instead for a burnt corpse and for someone hidden in a
+body swapped for its skeleton, and a pile of ash, while it crumbles. Only the ash for a burnt corpse and for someone hidden in a
 locker or pipe. `DestroyCarried` and `LeaveAsh` are shared with `CreatureGibbing`. In order, all in one server call:
 
 1. The body dies. If its player can't leave it, the dusting is refused.
 2. `HumanSkeleton.ServerStandIn` makes the skeleton in the body's place, with its height, its pose bone by bone and without
    its lost limbs, and spawns it.
-3. The skeleton holds that pose (`BodyPhysics.SetStanding`) and drops after `DustCatalog.StandSeconds`. Keep that under the
-   1.5 s after which a still ragdoll is put to rest.
+3. The skeleton holds that pose (`BodyPhysics.SetStanding`) and drops after `DustCatalog.StandSeconds`, when the pile of ash
+   is spawned under it. Keep that under the 1.5 s after which a still ragdoll is put to rest.
 4. `DustBroadcast` goes out **before** the carried items are destroyed, or the clothes would vanish first. Each client copies
    everything drawn of the body (`DustAway`), covers it in flakes (`DustFlakes`) and hides it. A host does this directly.
 5. The items are destroyed, and the body is despawned a few ticks later.

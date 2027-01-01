@@ -18,7 +18,7 @@ namespace SS3D.Systems.Health
     /// Dusting a body (health.md §4, /tg/ <c>mob/living/death.dm</c> <c>dust</c>): it dies the ordinary way, so its player
     /// becomes a ghost; everything it carries is destroyed, except what is <see cref="StationBound"/>, which moves to a
     /// random floor tile; the body turns to ash where it stands (<see cref="DustAway"/>) and its skeleton drops out of it
-    /// (<see cref="HumanSkeleton"/>), or a pile of ash is left if it burnt. Nothing is left to revive or gib.
+    /// (<see cref="HumanSkeleton"/>) onto a pile of ash, or the ash is left alone if it burnt. Nothing is left to revive or gib.
     /// </summary>
     public static class HumanDusting
     {

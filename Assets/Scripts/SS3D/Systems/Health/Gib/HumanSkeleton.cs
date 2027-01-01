@@ -13,7 +13,7 @@ namespace SS3D.Systems.Health
     /// stuffed into a locker and blown about like a corpse, and can't be revived, searched, cut up or played.
     /// <para>
     /// It starts where and as its person stood, their height, without the limbs they had lost, holds that pose while they turn to
-    /// ash around it (<see cref="DustAway"/>), then drops. The pose goes to every client as any ragdoll's does
+    /// ash around it (<see cref="DustAway"/>), then drops, onto a pile of that ash. The pose goes to every client as any ragdoll's does
     /// (<see cref="BodyTimeline"/>).
     /// </para>
     /// </summary>
@@ -130,6 +130,8 @@ namespace SS3D.Systems.Health
             BodyPhysics.Of(GameObject).SetStanding(false);
             // It lay still all that time, which may have put it to rest.
             GetComponent<Ragdoll>().ServerWakeRagdoll();
+            // Under the hips: the root needn't be under someone who lay down.
+            HumanDusting.LeaveAsh(new Vector3(Hips.position.x, transform.position.y, Hips.position.z));
         }
 
         // Its height, and the limbs it lacks.

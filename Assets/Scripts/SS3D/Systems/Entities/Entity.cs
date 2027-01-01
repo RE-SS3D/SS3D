@@ -239,7 +239,7 @@ namespace SS3D.Systems.Entities
 
         /// <summary>
         /// Server: it is dusted (/tg/ <c>dust</c>). It dies first, as for <see cref="TryServerGib"/>; what it carried is
-        /// destroyed, and a person's skeleton or a pile of ash is left where it was. False, with <paramref name="refusal"/> saying
+        /// destroyed, and a pile of ash is left where it was, under a person's skeleton. False, with <paramref name="refusal"/> saying
         /// why, when it can't.
         /// </summary>
         public virtual bool TryServerDust(out string refusal)

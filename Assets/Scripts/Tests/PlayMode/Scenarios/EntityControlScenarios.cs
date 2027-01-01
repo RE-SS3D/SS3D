@@ -28,7 +28,7 @@ namespace SS3D.Tests
     // Guards: a player in a creature drives and bites with it, and its death leaves them a ghost; transform and control from
     // the console and the admin inspector carry the player's mind along, drop what the old body held and take it away; spawn
     // makes people and creatures; a beheaded player is a ghost; any body is gibbed or dusted into its own remains, a creature's
-    // blood, a bot's parts, ash, a person's skeleton in the pose they stood in; the engineering borg is a body a player walks and talks with and that breaks into its arms (observer.md §5,
+    // blood, a bot's parts, ash, and a person's skeleton in the pose they stood in; the engineering borg is a body a player walks and talks with and that breaks into its arms (observer.md §5,
     // admin-tools.md §5, npcs.md §6, bots.md) · Not cheaper because: the mind, ownership, the creature's mover and bite, the
     // bots' falling apart and the despawns only meet on a running host with spawned bodies
     [Category(TestCategories.Scenarios)]
@@ -260,9 +260,10 @@ namespace SS3D.Tests
             yield return WaitFor(() => body == null, "the body is taken away", 1f);
             Assert.IsTrue(skeleton.IsStanding, "The skeleton still stands");
             Assert.Less(Vector3.Distance(head, bones.Head.position), 0.05f, "as they stood");
+            Assert.IsFalse(LiesNear("AshPile", head), "with no ash under it yet");
             yield return WaitFor(() => bones.Head.position.y < head.y - 1f, "it drops to the floor", 5f);
             Assert.Less(Planar(bones.Head.position - head), 2.2f, "where they stood");
-            Assert.IsFalse(LiesNear("AshPile", head), "and no ash lies there");
+            Assert.AreEqual(1, CountNear("AshPile", head), "onto a pile of ash");
             yield return Console.Expect("dust me", "no body to dust");
         }
 
@@ -283,6 +284,8 @@ namespace SS3D.Tests
                 Assert.Less(Vector3.Distance(theirFoot, bones.FootLeft.position), 0.05f, "and its foot where their foot lay");
                 yield return null;
             }
+
+            yield return WaitFor(() => CountNear("AshPile", bones.Hips.position) == 1, "a pile of ash is left under it", 2f);
         }
 
         [UnityTest]
