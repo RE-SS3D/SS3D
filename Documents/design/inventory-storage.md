@@ -91,7 +91,7 @@ Personal worn containers (a backpack, pockets, a belt) aren't lockable this pass
 
 ### What a locker comes with
 
-**Each type of locker has preset contents** (owner, 2027-01-01), the kit its job or purpose needs, the same on every station: an engineering locker has a headset, a toolbox, an emergency tank, a gas mask and meson goggles. The lists are /tg/'s (`code/game/objects/structures/crates_lockers/closets`, each type's `PopulateContents`), cut to the items this game has. Where /tg/ rolls dice (oxygen and tool closets), the likeliest roll is the kit: random contents are a design of their own (§14). A map's author can switch a locker's preset off and add items of their own (`creative-mode.md` §3).
+**Each type of locker has preset contents** (owner, 2027-01-01), the kit its job or purpose needs, the same on every station: an engineering locker has a headset, a toolbox, an emergency tank, a gas mask and meson goggles. The lists are /tg/'s (`code/game/objects/structures/crates_lockers/closets`, each type's `PopulateContents`), kept whole, with what this game has of them packed: an item made later turns up in every locker /tg/ keeps it in. Where /tg/ rolls dice (oxygen and tool closets), whatever is there at least half the time is in the kit: random contents are a design of their own (§14). A map's author can switch a locker's preset off and add items of their own (`creative-mode.md` §3).
 
 Plain, secure, evidence, freezer and Syndicate lockers are empty, as /tg/'s base types are. Surgery, mime, blue and purple lockers are empty until the game has something for them. The armory locker is empty until its guns are decided (catalog row C10).
 

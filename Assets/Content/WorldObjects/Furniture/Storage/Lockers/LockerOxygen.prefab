@@ -454,8 +454,6 @@ MonoBehaviour:
   _container: {fileID: 1580574231590739380}
   _items:
   - {fileID: 11400000, guid: 4f4a376e135b3e46dbe041dbca673357, type: 2}
-  - {fileID: 11400000, guid: 4f4a376e135b3e46dbe041dbca673357, type: 2}
-  - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
   - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
 --- !u!1 &1902909749415351376
 GameObject:

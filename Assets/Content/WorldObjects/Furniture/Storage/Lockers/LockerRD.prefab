@@ -950,8 +950,9 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 0}
   _container: {fileID: 7273293957248359244}
   _items:
+  - {fileID: 11400000, guid: e545befd26768334cb219335d3b0b51c, type: 2}
+  - {fileID: 11400000, guid: 7514f2bc5fd84a14095929761da0a4dd, type: 2}
   - {fileID: 11400000, guid: af6dee99503f472bba18d48251764eee, type: 2}
-  - {fileID: 11400000, guid: 0bf5ab4155ebd25a4bf44ad848e0d953, type: 2}
 --- !u!1 &7173607090623305540
 GameObject:
   m_ObjectHideFlags: 0
