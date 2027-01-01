@@ -70,10 +70,14 @@
     justify-content: center;
 }
 
+/* One line: the look of someone with no ID ("Unknown crew member in …") can be longer than the chip is wide. */
 .comms-subtitle__name {
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
     margin: 0;
     padding: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
     -unity-text-align: middle-center;
     font-size: 11.2px;

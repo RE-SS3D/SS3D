@@ -21,7 +21,6 @@
  */
 
 @import url("../../Tokens/ui-tokens.uss");
-@import url("../../Tokens/ui-heard.uss");
 
 .ooc-column {
     position: absolute;
@@ -333,27 +332,23 @@
     background-color: var(--ui-hud-panel);
 }
 
-/* A heard line: speech in its colour, a radio line in its channel's, as in the feed (ui-heard.uss). */
-.ooc-line--local,
-.ooc-line--radio {
-    border-right-color: var(--heard);
+/* What was said around you. A radio line takes its channel's colour from the channel's asset, as in the feed
+   (CommsFeedView.TintLine). */
+.ooc-line--local {
+    border-right-color: var(--ui-cat-medical);
 }
 
-.ooc-column--left .ooc-line--local,
-.ooc-column--left .ooc-line--radio {
-    border-left-color: var(--heard);
+.ooc-column--left .ooc-line--local {
+    border-left-color: var(--ui-cat-medical);
 }
 
 .ooc-line--local .ooc-icon,
-.ooc-line--radio .ooc-icon,
-.ooc-chip--local .ooc-icon,
-.ooc-chip--radio .ooc-icon {
-    -unity-background-image-tint-color: var(--heard);
+.ooc-chip--local .ooc-icon {
+    -unity-background-image-tint-color: var(--ui-cat-medical);
 }
 
-.ooc-line--local .ooc-line__tag-label,
-.ooc-line--radio .ooc-line__tag-label {
-    color: var(--heard-text);
+.ooc-line--local .ooc-line__tag-label {
+    color: var(--ui-cat-medical);
 }
 
 /* An action line, in the action feed's pink: its icon and the words on one quiet line, so a busy room leaves space for
@@ -457,14 +452,24 @@
     color: var(--tone);
 }
 
-.ooc-chip--local,
-.ooc-chip--radio {
-    background-color: var(--heard-wash);
+.ooc-chip--local {
+    background-color: var(--ui-cat-medical-wash);
 }
 
-.ooc-chip--local .ooc-chip__label,
+.ooc-chip--local .ooc-chip__label {
+    color: var(--ui-cat-medical);
+}
+
+.ooc-chip--radio {
+    background-color: var(--ui-ok-wash);
+}
+
+.ooc-chip--radio .ooc-icon {
+    -unity-background-image-tint-color: var(--ui-ok);
+}
+
 .ooc-chip--radio .ooc-chip__label {
-    color: var(--heard-text);
+    color: var(--ui-ok);
 }
 
 .ooc-chip--action {

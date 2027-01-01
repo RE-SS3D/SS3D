@@ -4,6 +4,7 @@ using System.Text;
 using FishNet.Broadcast;
 using FishNet.CodeGenerating;
 using SS3D.Permissions;
+using UnityEngine;
 
 namespace SS3D.Systems.Comms
 {
@@ -90,9 +91,9 @@ namespace SS3D.Systems.Comms
         /// <summary>A heard line's tag when it isn't its channel's: the radio channel's name, or how a voice was used. Never sent.</summary>
         [ExcludeSerialization]
         public string Heading;
-        /// <summary>A radio line's <see cref="CommsChannel.Id"/>, which colours it; null for a feed line on no channel. Never sent.</summary>
+        /// <summary>A radio line's colour, the one it had in the feed (<see cref="CommsChannel.Color"/>). Never sent.</summary>
         [ExcludeSerialization]
-        public string RadioId;
+        public Color RadioColour;
     }
 
     /// <summary>Client → server chat request; the server resolves the sender from the connection.</summary>
@@ -220,15 +221,6 @@ namespace SS3D.Systems.Comms
         /// <c>local</c>, <c>radio</c>.
         /// </summary>
         public static string ClassSuffix(OocChannel channel) => Tag(channel).ToLowerInvariant();
-
-        /// <summary>The classes that colour a heard line, speech's or its radio channel's (Tokens/ui-heard.uss); none for any other line.</summary>
-        public static string[] HeardClasses(OocChatMessage message) => message.Channel switch
-        {
-            OocChannel.Local => new[] { "heard--local" },
-            OocChannel.Radio when string.IsNullOrEmpty(message.RadioId) => new[] { "heard--radio" },
-            OocChannel.Radio => new[] { "heard--radio", "heard--radio-" + message.RadioId.ToLowerInvariant() },
-            _ => Array.Empty<string>(),
-        };
 
         /// <summary>
         /// The account name for OOC and admin chat, so OOC can't casually tie a player to who they're playing;

@@ -76,6 +76,7 @@ The box shows which one's about to fire: its look changes while the modifier is 
 
 - **A key works like a slash word:** it sends that one message, leaves the selection alone, and the box shows the channel as soon as the key is typed. A space after it is optional.
 - **`:h` picks Command on a headset with several departments**, the Captain's and the Head of Personnel's, and the first channel on one with none (General on a Civilian's). /tg/'s Head of Personnel gets Service, the one department they have there.
+- **Spaces before a key or a slash word don't count.** The box reads past them as the send does.
 - **Only in character.** While the box is on OOC or LOOC, `;)` is a smile. In character it goes out on General, as in /tg/.
 - **Any other `:`** (`:x`, `:)`) is ordinary speech.
 
@@ -153,7 +154,7 @@ Every headset is in the game. Most of these jobs aren't yet; each takes its head
 - **Binary is for robots and the AI**, whose radio is part of them, so they need no headset. They also have General, every department and Command, but not Syndicate or CentCom. /tg/'s silicons share a binary channel and hear the station's too.
 - **Announcements** (§8) reach every headset but the Syndicate's, and robots.
 - **The compose box offers only the channels your headset carries.** A line for a channel it lacks, typed with a slash word or a radio key (§5) or sent after the headset came off, isn't sent, and you're told why. It is never spoken aloud instead: that would give away a private message.
-- **The deafened hear no radio**, announcements included, and miss what was said meanwhile: it isn't in their log either (`health.md` §5a). They can still talk on it.
+- **Who hears no speech hears no radio** (§3): the deafened (`health.md` §5a), the unconscious, those in cardiac arrest and the dead, announcements included. What was said meanwhile is missed for good: it isn't in their log either (§9). The deafened can still talk on it.
 - **Ghosts hear every channel and talk on none** (`observer.md` §2).
 
 ## 7. Non-diegetic channels

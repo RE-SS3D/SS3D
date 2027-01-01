@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SS3D.Permissions;
 using SS3D.Systems.Comms;
+using SS3D.Systems.Comms.UI;
 using SS3D.Systems.Inputs;
 using SS3D.UI.Shell;
 using UnityEngine;
@@ -386,7 +387,7 @@ namespace SS3D.UI.Lobby
                 {
                     Label channel = LobbyUi.Text(OocChatFormat.Tag(message), "lobby-chat__channel");
                     channel.AddToClassList("lobby-chat__channel--" + OocChatFormat.ClassSuffix(message.Channel));
-                    foreach (string each in OocChatFormat.HeardClasses(message)) channel.AddToClassList(each);
+                    if (message.Channel == OocChannel.Radio) CommsFeedView.TintText(channel, CommsFeedView.AsText(message.RadioColour));
                     body.Add(channel);
                 }
 

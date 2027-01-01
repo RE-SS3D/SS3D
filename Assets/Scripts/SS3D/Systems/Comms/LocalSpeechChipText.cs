@@ -1,6 +1,8 @@
 using System;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Examine;
 using SS3D.Systems.IdAccess;
+using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 
 namespace SS3D.Systems.Comms
@@ -107,8 +109,18 @@ namespace SS3D.Systems.Comms
             return Mathf.Clamp01(remaining / FadeOutTailSeconds);
         }
 
+        /// <summary>
+        /// Who a body is to those around it, as examine and action lines name it: the ID it presents, else its look
+        /// (<see cref="PresentedIdentity"/>). Never the character's own name, which a disguise hides; only a body with no
+        /// inventory (a robot, a ghost) goes by that.
+        /// </summary>
         internal static string ResolveSpeakerName(Entity speaker)
         {
+            if (speaker.TryGetComponent(out HumanInventory inventory))
+            {
+                return PresentedIdentity.DisplayName(inventory);
+            }
+
             Mind mind = speaker.Mind;
             if (mind != null && !string.IsNullOrEmpty(mind.DisplayName))
             {

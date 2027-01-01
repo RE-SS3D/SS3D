@@ -110,10 +110,11 @@ namespace SS3D.Systems.Comms
 
         /// <summary>
         /// Where <paramref name="draft"/> goes. <paramref name="radioWord"/> names the radio a slash word or a radio key opens,
-        /// or null.
+        /// or null. Spaces before the first word don't count: the send drops them, so the box must read past them too.
         /// </summary>
         public ComposeRoute Route(string draft, Func<string, CommsChannel> radioWord)
         {
+            draft = draft?.TrimStart();
             if (CommsComposePrefix.TrySplit(draft, out string token, out string rest))
             {
                 if (OocChatFormat.TrySplitPm(token, rest, out string target, out string text))

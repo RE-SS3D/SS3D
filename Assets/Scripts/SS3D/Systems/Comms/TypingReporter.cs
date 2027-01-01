@@ -44,7 +44,7 @@ namespace SS3D.Systems.Comms
             }
 
             // An emote is no talk: the body does it, and no line is being written.
-            return draft == null || route.IsEmote || IsCommand(draft)
+            return draft == null || route.IsEmote || IsCommand(draft.TrimStart())
                 ? TypingState.None
                 : StateFor(route, now - _draftChangedAt >= PauseSeconds);
         }

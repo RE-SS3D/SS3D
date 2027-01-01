@@ -574,7 +574,6 @@ namespace SS3D.Systems.Comms.UI
                 OocColumnFilter each = channel;
                 Button chip = Chip(() => FilterToggled?.Invoke(each), ChannelIcons[suffix], tag, $"Show or hide {tag} in this column");
                 chip.AddToClassList("ooc-chip--" + suffix);
-                if (channel is OocColumnFilter.Local or OocColumnFilter.Radio) chip.AddToClassList("heard--" + suffix);
                 _chips[channel] = chip;
                 chips.Add(chip);
             }
@@ -725,7 +724,6 @@ namespace SS3D.Systems.Comms.UI
             row.AddToClassList("ooc-line");
             row.AddToClassList(message.IsSystem ? "ooc-line--system" : "ooc-line--" + OocChatFormat.ClassSuffix(message.Channel));
             row.EnableInClassList("ooc-line--persistent", pinned);
-            foreach (string each in OocChatFormat.HeardClasses(message)) row.AddToClassList(each);
             // Dismissed, an admin's message to you stays marked as yours in the history.
             row.EnableInClassList("ooc-line--direct", !pinned && message.Persistent);
 
@@ -741,7 +739,15 @@ namespace SS3D.Systems.Comms.UI
             VisualElement content = new() { pickingMode = PickingMode.Ignore };
             content.AddToClassList("ooc-line__content");
             string tag = message.IsSystem ? "SERVER" : OocChatFormat.Tag(message);
-            VisualElement header = Group("ooc-line__header", Group("ooc-line__tag", Icon(IconFor(message, tag)), Text(tag, "ooc-line__tag-label")));
+            VisualElement icon = Icon(IconFor(message, tag));
+            Label tagLabel = Text(tag, "ooc-line__tag-label");
+            if (message.Channel == OocChannel.Radio)
+            {
+                CommsFeedView.TintLine(row, icon, message.RadioColour);
+                CommsFeedView.TintText(tagLabel, CommsFeedView.AsText(message.RadioColour));
+            }
+
+            VisualElement header = Group("ooc-line__header", Group("ooc-line__tag", icon, tagLabel));
             string name = OocChatFormat.SenderName(message);
             if (name.Length > 0) header.Add(Text(name, "ooc-line__name"));
             content.Add(header);

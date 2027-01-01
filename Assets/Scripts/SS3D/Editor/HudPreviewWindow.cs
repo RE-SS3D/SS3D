@@ -352,7 +352,7 @@ namespace SS3D.Editor
                 {
                     Pointed => new OocChatMessage { Channel = OocChannel.Action, Text = Pointed },
                     Spoken => new OocChatMessage { Channel = OocChannel.Local, Character = "Lena Grimaldi", Text = Spoken },
-                    Radioed => HeardLines.Radio(new CommsMessage { Sender = "Marcus Voss", Text = Radioed }, "Engineering", AssetDatabase.LoadAssetAtPath<CommsChannel>(RadioChannel)),
+                    Radioed => HeardLines.Radio(new CommsMessage { Sender = "Marcus Voss", Text = Radioed }, "Engineering", AssetDatabase.LoadAssetAtPath<CommsChannel>(RadioChannel).Color),
                     _ => new OocChatMessage { Channel = channels[i % channels.Length], Sender = names[i % names.Length], Text = said[i] },
                 };
                 message.Id = i + 1;

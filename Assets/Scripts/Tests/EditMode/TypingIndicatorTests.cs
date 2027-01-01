@@ -55,6 +55,7 @@ namespace EditorTests
         [TestCase("/")]
         [TestCase(":")]
         [TestCase("/oo")]
+        [TestCase(" /oo")]
         [TestCase("/bug")]
         [TestCase("/bug the door ate me")]
         public void Draft_CommandOrUnfinishedWord_ShowsNothing(string draft)

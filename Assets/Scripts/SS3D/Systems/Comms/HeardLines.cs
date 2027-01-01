@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace SS3D.Systems.Comms
 {
     /// <summary>
@@ -38,14 +40,14 @@ namespace SS3D.Systems.Comms
             return true;
         }
 
-        /// <summary>A line of the radio feed, under the header it has there. <paramref name="channel"/> is null for one on no channel.</summary>
-        public static OocChatMessage Radio(CommsMessage message, string header, CommsChannel channel) => new()
+        /// <summary>A line of the radio feed, under the header and in the colour it has there.</summary>
+        public static OocChatMessage Radio(CommsMessage message, string header, Color colour) => new()
         {
             Channel = OocChannel.Radio,
             Character = message.Sender,
             Text = message.Text,
             Heading = header,
-            RadioId = channel != null ? channel.Id : null,
+            RadioColour = colour,
         };
     }
 }

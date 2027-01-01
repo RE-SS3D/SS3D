@@ -178,7 +178,7 @@ namespace SS3D.Systems.Comms
                 : message.ChannelId ?? "Radio";
             Color accent = channel != null ? channel.Color : new Color(0.37f, 0.53f, 0.7f);
             _view.PushRadio(header, message.Sender, message.Text, accent);
-            _comms?.ClientLog.AddOwn(HeardLines.Radio(message, header, channel));
+            _comms?.ClientLog.AddOwn(HeardLines.Radio(message, header, accent));
             PlayAnnounceCue(message.SoundId);
         }
 

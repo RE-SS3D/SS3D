@@ -1,6 +1,5 @@
 @import url("../Tokens/ui-tokens.uss");
 @import url("../Tokens/ui-controls.uss");
-@import url("../Tokens/ui-heard.uss");
 @import url("CharacterSwitcher.uss");
 @import url("LobbyJoin.uss");
 @import url("LobbyPlayers.uss");
@@ -2130,10 +2129,9 @@
     color: var(--ui-cat-sweet);
 }
 
-/* Heard in the world: speech, and each radio channel in its own colour (ui-heard.uss). */
-.lobby .lobby-chat__channel--local,
-.lobby .lobby-chat__channel--radio {
-    color: var(--heard-text);
+/* What was said around you; a radio line's tag takes its channel's colour (CommsFeedView.TintText). */
+.lobby .lobby-chat__channel--local {
+    color: var(--ui-cat-medical);
 }
 
 .lobby .lobby-chat__channel-button--active,

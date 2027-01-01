@@ -2,6 +2,11 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Comms;
+using SS3D.Systems.Entities;
+using SS3D.Systems.Examine;
+using SS3D.Systems.IdAccess;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items.Generic;
 using SS3D.Systems.Settings;
 using UnityEngine;
 
@@ -44,21 +49,41 @@ namespace EditorTests
         }
 
         [Test]
-        public void ARadioLineHasItsChannelsNameAndColour_AndAFeedLineOnNoChannelItsHeader()
+        public void ARadioLineHasTheHeaderAndColourOfItsFeedLine()
         {
-            CommsChannel engineering = ScriptableObject.CreateInstance<CommsChannel>();
-            engineering.name = "Engineering";
-            OocChatMessage line = HeardLines.Radio(new CommsMessage { Sender = Speaker, Text = "plasma leak" }, "Engineering", engineering);
+            OocChatMessage line = HeardLines.Radio(new CommsMessage { Sender = Speaker, Text = "plasma leak" }, "Engineering", Color.red);
             Assert.AreEqual("Engineering", OocChatFormat.Tag(line));
             Assert.AreEqual(Speaker, OocChatFormat.SenderName(line));
-            CollectionAssert.AreEqual(new[] { "heard--radio", "heard--radio-engineering" }, OocChatFormat.HeardClasses(line));
-            Object.DestroyImmediate(engineering);
+            Assert.AreEqual(Color.red, line.RadioColour);
 
             line = Radio("You were paid.");
             line.Character = null;
             Assert.AreEqual("Payroll", OocChatFormat.Tag(line));
             Assert.AreEqual(string.Empty, OocChatFormat.SenderName(line), "nobody said it");
-            CollectionAssert.AreEqual(new[] { "heard--radio" }, OocChatFormat.HeardClasses(line));
+        }
+
+        // Guards: a disguise holds in the bubble and in the log (comms.md §3, §9) · Not cheaper because: needs a body with an ID slot
+        [Test]
+        public void ASpeakerGoesByTheIdTheyPresent_OrTheirLook()
+        {
+            IDCard card = new GameObject("IDCard").AddComponent<IDCard>();
+            card.ServerBind(new CrewRecord { Id = new CrewRecordId(7), Name = "Ana Ruiz", JobName = "Engineer", Department = Department.Engineering });
+            AttachedContainer idSlot = IdAccessTestFixtures.CreateContainer(ContainerType.Identification);
+            idSlot.AddItem(card);
+            HumanInventory inventory = IdAccessTestFixtures.CreateInventory(new[] { idSlot });
+            try
+            {
+                Entity body = inventory.gameObject.AddComponent<Entity>();
+                Assert.AreEqual("Ana Ruiz", LocalSpeechChipText.ResolveSpeakerName(body), "the card they wear, whoever they are");
+                Assert.AreEqual("Ana Ruiz", new LocalSpeechSpeakerLooks().NameOf(body, 0f), "the same over their head");
+
+                idSlot.RemoveItem(card);
+                Assert.AreEqual(PresentedIdentity.ShortLook(inventory), LocalSpeechChipText.ResolveSpeakerName(body), "no card: how they look");
+            }
+            finally
+            {
+                IdAccessTestFixtures.DestroyObjects(inventory.gameObject, idSlot.gameObject, card.gameObject);
+            }
         }
 
         [Test]
@@ -101,7 +126,7 @@ namespace EditorTests
         private static bool Keep(SpeechMode mode, AudibilityTier heard, out OocChatMessage line) =>
             HeardLines.TryKeepSpeech(Speaker, new SpeechEvent { Text = "the disk is gone", Mode = mode }, heard, Seed, out line);
 
-        private static OocChatMessage Radio(string text) => HeardLines.Radio(new CommsMessage { Sender = Speaker, Text = text }, "Payroll", null);
+        private static OocChatMessage Radio(string text) => HeardLines.Radio(new CommsMessage { Sender = Speaker, Text = text }, "Payroll", Color.white);
 
         private static string[] Recalled(OocColumnModel column, ClientChatLog log, bool withInWorld)
         {

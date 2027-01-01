@@ -454,7 +454,7 @@ namespace EditorTests
             System.Func<string, CommsChannel> radioWord = token => token == "eng" ? eng : null;
 
             targets.Select(OocChannel.Looc);
-            ComposeRoute route = targets.Route("/ooc hi all", radioWord);
+            ComposeRoute route = targets.Route(" /ooc hi all", radioWord);
             Assert.AreEqual(OocChannel.Ooc, route.Ooc);
             Assert.AreEqual("hi all", route.Body);
 
@@ -475,6 +475,7 @@ namespace EditorTests
 
         // Guards: comms.md §5's radio keys open the channel they name, :h the headset's own department, and a line meant for a radio is never said aloud · Not cheaper because: already pure
         [TestCase("Engineering", ";hello", "Public")]
+        [TestCase("Engineering", "  ;hello", "Public")]
         [TestCase("Engineering", ":c hello", "Command")]
         [TestCase("Engineering", ":h hello", "Engineering")]
         [TestCase("Command,Engineering", ":h hello", "Engineering")]

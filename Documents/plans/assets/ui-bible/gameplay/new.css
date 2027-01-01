@@ -929,7 +929,7 @@
 .gp .gn.n-ooc--dead { --tone: var(--ui-cat-access); --name-tone: rgb(193, 203, 255); }
 .gp .gn.n-ooc--system { --tone: var(--ui-text-dim); }
 .gp .gn.n-ooc--action { --tone: var(--ui-cat-sweet); --name-tone: var(--ui-text); }
-/* Heard in the world: speech, the radio's filter, and a radio line in its channel's own colour (Tokens/ui-heard.uss). */
+/* Heard in the world: speech, the radio's filter, and a radio line in its channel's own colour (from its asset, in game). */
 .gp .gn.n-ooc--local { --tone: var(--ui-cat-medical); }
 .gp .gn.n-ooc--radio { --tone: var(--ui-ok); }
 .gp .gn.n-ooc--eng { --tone: rgb(251, 86, 19); }

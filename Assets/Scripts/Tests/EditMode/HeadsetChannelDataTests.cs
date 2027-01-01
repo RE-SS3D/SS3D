@@ -136,18 +136,6 @@ namespace EditorTests
             Assert.AreEqual(channel is not ("Public" or "Command" or "Syndicate" or "CentCom" or "Binary"), asset.IsDepartment, "what :h may open");
         }
 
-        // The chat window colours a radio line by class, the feed by the asset: one colour, in two places.
-        [Test]
-        public void EveryRadioChannel_HasItsFeedColour_InTheChatWindow()
-        {
-            string sheet = System.IO.File.ReadAllText("Assets/Content/Systems/UI/Tokens/ui-heard.uss");
-            foreach (string channel in TabOrder)
-            {
-                Color32 colour = Load<CommsChannel>(Channels + channel + ".asset").Color;
-                StringAssert.Contains($".heard--radio-{channel.ToLowerInvariant()} {{ --heard: rgb({colour.r}, {colour.g}, {colour.b});", sheet);
-            }
-        }
-
         [Test]
         public void Robot_HasBinaryAndTheStationsChannels_ButNotTheSyndicatesOrCentComs()
         {

@@ -679,8 +679,8 @@ namespace SS3D.Systems.Comms
                         continue;
                     }
 
-                    string speakerName = LocalSpeechChipText.ResolveSpeakerName(speaker);
-                    // The department of the job on the ID they show colours the chip.
+                    // The ID they show names them, and the department of its job colours the chip.
+                    string speakerName = _speakerLooks.NameOf(speaker, now);
                     Department speakerDepartment = _speakerLooks.DepartmentOf(speaker, now);
 
                     // While the local player is drafting, reserve the head slot so existing
