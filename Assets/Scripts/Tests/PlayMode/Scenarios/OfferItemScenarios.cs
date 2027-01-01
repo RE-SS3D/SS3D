@@ -70,7 +70,7 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator AnOfferedItem_IsTaken_WithAnEmptyHand()
+        public IEnumerator AnOfferedItem_IsTaken_WithAnEmptyHand_AndTheLineNamesTheGiver()
         {
             Entity other = Other();
             Hand giving = other.GetComponent<Hands>().SelectedHand;
@@ -82,10 +82,23 @@ namespace SS3D.Tests
             giving.ServerOffer(Body.GetComponent<Hands>());
             yield return null;
             Assert.AreEqual(Take, Controller.ClickForTesting(other.gameObject, Chest(other)), "a plain click takes what they offer");
-            yield return Run(other, Take);
-            yield return WaitFor(() => Hand.ItemInHand == wrench, "it is in your hand");
-            Assert.IsTrue(giving.IsEmpty(), "and out of theirs");
-            Assert.IsFalse(giving.IsOfferedTo(Body.NetworkObject), "which ends the offer");
+            NetworkObject from = null;
+            Action<InteractionNarration> heard = narration => from = narration.Key == OfferLines.Takes ? narration.Target : from;
+            InteractionNarration.ServerNarrated += heard;
+            try
+            {
+                // On the item itself: a click on them is how the stack below is taken.
+                yield return Run(wrench.gameObject, () => wrench.transform.position, Take);
+                yield return WaitFor(() => Hand.ItemInHand == wrench, "it is in your hand");
+                Assert.IsTrue(giving.IsEmpty(), "and out of theirs");
+                Assert.IsFalse(giving.IsOfferedTo(Body.NetworkObject), "which ends the offer");
+                yield return WaitFor(() => from != null, "the line is said");
+                Assert.AreSame(other.NetworkObject, from, "and says who gave it");
+            }
+            finally
+            {
+                InteractionNarration.ServerNarrated -= heard;
+            }
         }
 
         [UnityTest]
@@ -171,11 +184,13 @@ namespace SS3D.Tests
 
         private static Vector3 Chest(Entity body) => body.transform.position + (Vector3.up * 1.2f);
 
+        private IEnumerator Run(Entity on, string interaction) => Run(on.gameObject, () => Chest(on), interaction);
+
         /// <summary>Retries while the last use of the hand is still in flight.</summary>
-        private IEnumerator Run(Entity on, string interaction)
+        private IEnumerator Run(GameObject on, Func<Vector3> at, string interaction)
         {
             string refusal = null;
-            yield return WaitFor(() => (refusal = Controller.RunInteractionForTesting(on.gameObject, Chest(on), interaction, IntentType.Help)) == null,
+            yield return WaitFor(() => (refusal = Controller.RunInteractionForTesting(on, at(), interaction, IntentType.Help)) == null,
                 $"{interaction} runs", 3f);
         }
     }

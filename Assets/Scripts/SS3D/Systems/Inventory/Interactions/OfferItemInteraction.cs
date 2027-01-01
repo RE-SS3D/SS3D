@@ -104,6 +104,7 @@ namespace SS3D.Systems.Inventory.Interactions
 
         private readonly Hand _offering;
         private Item _taken;
+        private Hands _giver;
 
         public TakeOfferedInteraction(Hand offering)
         {
@@ -151,6 +152,7 @@ namespace SS3D.Systems.Inventory.Interactions
             // A stack that joins the one in the other hand is gone once it has: the line names the stack it joined.
             Hands taker = interactionEvent.Source.GetActorComponent<Hands>();
             Hand gathering = taker != null ? taker.GatheringHand(item) : null;
+            _giver = _offering.GetComponentInParent<Hands>();
             _offering.ServerEndOffer();
             hand.Pickup(item);
             if (_offering.IsEmpty())
@@ -163,11 +165,12 @@ namespace SS3D.Systems.Inventory.Interactions
 
         public bool TryGetNarration(InteractionEvent interactionEvent, out InteractionNarration narration)
         {
-            narration = _taken == null
+            // The giver, not what was clicked: that may be the item itself.
+            narration = _taken == null || _giver == null
                 ? default
                 : new InteractionNarration(OfferLines.Takes, Public,
-                    InteractionNarration.ActorOf(interactionEvent), InteractionNarration.TargetOf(interactionEvent), _taken.NetworkObject);
-            return _taken != null;
+                    InteractionNarration.ActorOf(interactionEvent), _giver.NetworkObject, _taken.NetworkObject);
+            return !string.IsNullOrEmpty(narration.Key);
         }
     }
 }

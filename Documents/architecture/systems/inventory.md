@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Inventory/, Assets/Scripts/SS3D/UI/MainHud/, Assets/Scripts/SS3D/UI/StoragePanel/, Assets/Scripts/SS3D/Systems/Stamina/, Assets/Scripts/SS3D/Utils/IconFraming.cs
 > Entry points: ItemSubSystem, MainHudSubSystem, StoragePanelHost, StaminaController
 > Status: partial
-> Verified: d4c5dd89b — 2027-01-01
+> Verified: 5f2305a97 — 2027-01-01
 
 # Inventory
 
