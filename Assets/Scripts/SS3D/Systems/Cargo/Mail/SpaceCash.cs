@@ -5,6 +5,7 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data;
 using SS3D.Data.Generated;
+using SS3D.Data.Persistence;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
@@ -23,9 +24,10 @@ namespace SS3D.Systems.Cargo.Mail
     /// A bill (economy.md §7, /tg/ <c>spacecash</c>): used on an ID card it is paid into the account behind the card. A PDA or
     /// computer with a card in it takes it too (<see cref="SS3D.Systems.Computers.DeviceSlots"/>). It comes in the mail.
     /// </summary>
-    public sealed class SpaceCash : NetworkActor, ICash, IInteractionSourceExtension, IExamineNameProvider
+    public sealed class SpaceCash : NetworkActor, ICash, IInteractionSourceExtension, IExamineNameProvider, IPersistentSetup
     {
         private const int SmallBill = 50;
+        private const int UsualBill = 100;
 
         [SerializeField] private MeshFilter _shown;
 
@@ -35,7 +37,7 @@ namespace SS3D.Systems.Cargo.Mail
         [SerializeField, Tooltip("Any bigger bill.")]
         private Mesh _big;
 
-        private readonly SyncVar<int> _credits = new(100);
+        private readonly SyncVar<int> _credits = new(UsualBill);
 
         private bool _spent;
 
@@ -84,12 +86,28 @@ namespace SS3D.Systems.Cargo.Mail
         string IExamineNameProvider.ExamineName(string name) =>
             ExamineText.Get(ExamineCargoKeys.Cash, ExamineCargoKeys.CashFallback, Credits);
 
+        string IPersistentSetup.SetupKey => "cash.credits";
+
+        string IPersistentSetup.CaptureSetup() => Credits == UsualBill ? null : JsonUtility.ToJson(new BillSetup { credits = Credits });
+
+        void IPersistentSetup.RestoreSetup(string json)
+        {
+            if (this.RefuseOnClient()) return;
+            ServerSetCredits(string.IsNullOrEmpty(json) ? UsualBill : JsonUtility.FromJson<BillSetup>(json).credits);
+        }
+
         private void ApplyLook()
         {
             if (_shown != null)
             {
                 _shown.sharedMesh = Credits <= SmallBill ? _small : _big;
             }
+        }
+
+        [System.Serializable]
+        private sealed class BillSetup
+        {
+            public int credits;
         }
 
         private sealed class DepositInteraction : IInteraction

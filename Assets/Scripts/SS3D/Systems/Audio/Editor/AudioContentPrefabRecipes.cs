@@ -256,6 +256,7 @@ namespace SS3D.Systems.Audio.Editor
             { "BountyCube", ItemCollisionMaterial.Plastic },
             { "HandLabelerRefill", ItemCollisionMaterial.Plastic },
             { "TonerCartridge", ItemCollisionMaterial.Plastic },
+            { "UniversalScanner", ItemCollisionMaterial.Plastic },
             { "PackageWrapper", ItemCollisionMaterial.Plastic },
             { "Parcel", ItemCollisionMaterial.Plastic },
             { "ParcelSmall", ItemCollisionMaterial.Plastic },

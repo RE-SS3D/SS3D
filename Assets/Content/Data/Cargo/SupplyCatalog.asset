@@ -944,6 +944,7 @@ MonoBehaviour:
     _description: It's an empty crate, for all your storage needs.
     _contents: []
     _picks: 0
+    _shipsEmpty: 1
     _creature: 
     _lockAccessBits: 0
     _buyAccessBits: 0

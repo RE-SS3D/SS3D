@@ -12,6 +12,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Gamemodes;
 using SS3D.Systems.Roles;
+using SS3D.Systems.Rounds.Events;
 using SS3D.Systems.ScreenEffects;
 using SS3D.Systems.Rounds.Messages;
 namespace SS3D.Systems.Rounds
@@ -109,7 +110,8 @@ namespace SS3D.Systems.Rounds
             RoundOutcome outcome = RoundOutcomeBuilder.Build(request, _roundId.Value, Settings.Mode, RoundEndSupport.ModeDisplayName(mode),
                 _stationName.Value, RoundSeconds, RoundEndSupport.CollectRoster(), "Operatives", objectives);
             outcome.ServerRestarts = RestartsAfterThisRound;
-            return RoundEndSupport.WithCrewNote(outcome);
+            new RoundOutcomeBuilt(outcome).Invoke(this);
+            return outcome;
         }
 
         private void PublishOutcome(RoundOutcome outcome) => RpcRoundOutcome(outcome);

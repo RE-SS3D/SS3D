@@ -330,7 +330,7 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 3258417366846669140}
   _asset: {fileID: 11400000, guid: 41f93036f3854e57a44cfc26e20ed310, type: 2}
   _name: Order lockbox
-  _weight: 2
+  _weight: 5
   _sizeClass: 4
   _tooHeavyToLift: 0
   _maxStackSize: 1

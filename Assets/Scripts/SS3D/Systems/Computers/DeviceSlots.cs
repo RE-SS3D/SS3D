@@ -10,7 +10,6 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Electricity;
-using SS3D.Systems.Economy;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;

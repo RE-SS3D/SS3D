@@ -33,7 +33,7 @@ namespace SS3D.Systems.Cargo.Shuttle
     public sealed class CargoShuttleSubSystem : NetworkSubSystem
     {
         /// <summary>The official template (<see cref="TileGroupStore"/>) it is built from.</summary>
-        public const string Template = "Cargo";
+        public const string Template = TileGroupStore.CargoShuttle;
 
         /// <summary>What CentCom says until the first sale.</summary>
         public const string FirstMessage = "Remember to stamp and send back the supply manifests.";
@@ -99,6 +99,7 @@ namespace SS3D.Systems.Cargo.Shuttle
             TimeManager.OnTick += ServerTick;
             AddHandle(RoundStateUpdated.AddListener(HandleRoundStateUpdated));
             AddHandle(RoundTickUpdated.AddListener(HandleRoundTick));
+            AddHandle(RoundOutcomeBuilt.AddListener((ref EventContext _, in RoundOutcomeBuilt e) => e.Outcome.CrewNote = ServerMail.Summary));
             SubSystems.WhenRegistered<PersistenceSubSystem>(this, WatchMapLoads);
         }
 

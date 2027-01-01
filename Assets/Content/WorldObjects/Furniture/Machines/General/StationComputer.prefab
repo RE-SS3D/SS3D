@@ -161,6 +161,9 @@ MonoBehaviour:
   - {fileID: 3412979695547193612}
   - {fileID: 3062650835923066702}
   - {fileID: 3391340486556148899}
+  - {fileID: 7889568317377600152}
+  - {fileID: 7119748651767183353}
+  - {fileID: 5206618837709914452}
   - {fileID: 4308219731378313592}
   - {fileID: 7436686101062987416}
   InitializedParentNetworkBehaviour: {fileID: 0}
@@ -391,9 +394,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fdabb432201cae64ea2c9c726a79bf85, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cargo.DepartmentConsole
-  _componentIndexCache: 255
+  _componentIndexCache: 6
   _addedNetworkObject: {fileID: 1871071288925904272}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: 1871071288925904272}
 --- !u!114 &7119748651767183353
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -406,9 +409,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b644459b8df9e734ea3a00ac4bcf6cc7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cargo.Bounties.BountyTerminal
-  _componentIndexCache: 255
+  _componentIndexCache: 7
   _addedNetworkObject: {fileID: 1871071288925904272}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: 1871071288925904272}
 --- !u!114 &5206618837709914452
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -421,9 +424,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: afc03fc3130d4b67b447b1f79bb2187c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cargo.Market.MarketTerminal
-  _componentIndexCache: 255
+  _componentIndexCache: 8
   _addedNetworkObject: {fileID: 1871071288925904272}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: 1871071288925904272}
 --- !u!1 &8862586764928999050
 GameObject:
   m_ObjectHideFlags: 0
@@ -468,7 +471,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 25696236470760b41b375e9b6939444c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.AttachedContainer
-  _componentIndexCache: 6
+  _componentIndexCache: 9
   _addedNetworkObject: {fileID: 1871071288925904272}
   _networkObjectCache: {fileID: 1871071288925904272}
   _saveContents: 0
@@ -539,7 +542,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 25696236470760b41b375e9b6939444c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.AttachedContainer
-  _componentIndexCache: 7
+  _componentIndexCache: 10
   _addedNetworkObject: {fileID: 1871071288925904272}
   _networkObjectCache: {fileID: 1871071288925904272}
   _saveContents: 0

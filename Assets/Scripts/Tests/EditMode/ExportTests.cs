@@ -46,6 +46,19 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(1f, market.ShareOf(vests), "A new round, a fresh market");
         }
 
+        // Guards: round ids start again in the next hosted session, so the same id used to keep the last session's prices.
+        [Test]
+        public void ANewSession_StartsAFreshMarket_ThoughItsRoundHasTheSameId()
+        {
+            ExportMarket market = new();
+            ExportRow vests = Row("vests", 100f, 0.05f);
+            market.Sync(1, 900);
+            market.Sold(vests, 10);
+            market.Reset();
+            market.Sync(1, 0);
+            Assert.AreEqual(1f, market.ShareOf(vests));
+        }
+
         [Test]
         public void AQuote_LeavesTheMarketAlone()
         {

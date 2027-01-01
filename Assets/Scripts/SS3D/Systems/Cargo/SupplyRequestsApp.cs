@@ -123,6 +123,7 @@ namespace SS3D.Systems.Cargo
             {
                 report.ShuttlePlace = shuttle.ServerPlace;
                 report.ShuttleSeconds = shuttle.ServerSecondsToArrival;
+                report.ShuttleTripSeconds = shuttle.ServerTripSeconds;
                 report.CentComMessage = shuttle.ServerMessage;
             }
 

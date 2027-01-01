@@ -6,6 +6,7 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data;
 using SS3D.Data.Generated;
+using SS3D.Data.Persistence;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
@@ -26,7 +27,8 @@ namespace SS3D.Systems.Cargo.Mail
     /// whatever ID they carry. In the colour of the department that pays them. A destination tagger works on it, and disposals
     /// route it, as a parcel.
     /// </summary>
-    public sealed class MailPiece : NetworkActor, IInteractionTarget, IExamineNameProvider, IExamineContentProvider, IDisposalDelivery
+    public sealed class MailPiece : NetworkActor, IInteractionTarget, IExamineNameProvider, IExamineContentProvider, IDisposalDelivery,
+        IPersistentSetup
     {
         [SerializeField] private AttachedContainer _contents;
 
@@ -164,6 +166,23 @@ namespace SS3D.Systems.Cargo.Mail
             }
         }
 
+        string IPersistentSetup.SetupKey => "mail.address";
+
+        string IPersistentSetup.CaptureSetup() => Title.Length == 0 && Destination == DisposalDestination.None ? null
+            : JsonUtility.ToJson(new AddressSetup { title = Title, addressee = _addressee.Value, colour = _colour.Value, destination = _destination.Value });
+
+        /// <summary>What is written on it. Whoever it was for isn't in this round, so anybody may open it, and it counts for nothing.</summary>
+        void IPersistentSetup.RestoreSetup(string json)
+        {
+            if (this.RefuseOnClient()) return;
+            AddressSetup saved = string.IsNullOrEmpty(json) ? new AddressSetup() : JsonUtility.FromJson<AddressSetup>(json);
+            _title.Value = saved.title;
+            _addressee.Value = saved.addressee;
+            _colour.Value = saved.colour;
+            _destination.Value = saved.destination;
+            ApplyColour();
+        }
+
         private Item ServerPut(string id)
         {
             if (this.RefuseOnClient()) return null;
@@ -176,6 +195,15 @@ namespace SS3D.Systems.Cargo.Mail
             {
                 _paper.sharedMaterial = _colours[_colour.Value < _colours.Length ? _colour.Value : 0];
             }
+        }
+
+        [System.Serializable]
+        private sealed class AddressSetup
+        {
+            public string title = string.Empty;
+            public string addressee = string.Empty;
+            public byte colour;
+            public byte destination;
         }
 
         /// <summary>Held, it is opened by using it (/tg/ <c>mail/attack_self</c>). Whose it is only the server knows, so that waits for Start.</summary>

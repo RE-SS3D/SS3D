@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Logging;
-using SS3D.Systems.Cargo.Shuttle;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Roles;
@@ -51,13 +50,6 @@ namespace SS3D.Systems.Rounds
             }
 
             return roster;
-        }
-
-        /// <summary>Adds what the crew got done besides: the mail it delivered.</summary>
-        public static RoundOutcome WithCrewNote(RoundOutcome outcome)
-        {
-            outcome.CrewNote = SubSystems.TryGet(out CargoShuttleSubSystem cargo) ? cargo.ServerMail.Summary : "";
-            return outcome;
         }
 
         /// <summary>Logs <paramref name="notice"/> and posts it to Admin chat.</summary>

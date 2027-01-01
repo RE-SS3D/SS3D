@@ -197,6 +197,11 @@ namespace SS3D.Systems.Entities.Dragging
 
         private bool TryFindSidestep(Transform target, Vector3 ahead, out Vector3 aside)
         {
+            if (TryFindLane(target, ahead, out aside))
+            {
+                return true;
+            }
+
             Vector3 side = Vector3.Cross(Vector3.up, ahead);
             for (float off = SidestepBy; off <= HalfTile; off += SidestepBy)
             {
@@ -212,6 +217,19 @@ namespace SS3D.Systems.Entities.Dragging
 
             aside = Vector3.zero;
             return false;
+        }
+
+        // To the middle of its row of tiles: a crate all but fills a tile, so nowhere else does it go through a gap of one.
+        private bool TryFindLane(Transform target, Vector3 ahead, out Vector3 aside)
+        {
+            MapFrame frame = TileMaps.FrameHolding(target);
+            Vector3 tile = frame.ToMap(target.position);
+            Vector3 off = frame.ToWorld(new Vector3(Mathf.Round(tile.x), tile.y, Mathf.Round(tile.z))) - target.position;
+            bool alongX = Mathf.Abs(ahead.x) > Mathf.Abs(ahead.z);
+            aside = alongX ? new Vector3(0f, 0f, off.z) : new Vector3(off.x, 0f, 0f);
+            Vector3 straight = alongX ? new Vector3(Mathf.Sign(ahead.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(ahead.z));
+            return !Turns && !Squeezing && aside.sqrMagnitude > 1e-6f && !TrySweep(target, aside, out _)
+                && IsClearAhead(target, target.position + aside, straight);
         }
 
         private bool IsClearAhead(Transform target, Vector3 from, Vector3 ahead) =>

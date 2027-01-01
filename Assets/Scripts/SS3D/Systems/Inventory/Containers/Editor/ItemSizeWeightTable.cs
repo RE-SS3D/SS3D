@@ -344,7 +344,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Functional/Storage/Objects/Medkits/Medkit", SizeClass.Normal, 0.6f),
             new("Functional/Storage/Objects/SurvivalBox", SizeClass.Normal, 0.5f),
             // Huge, so that a toolbox or a medkit goes in it.
-            new("Functional/Storage/Objects/OrderCase", SizeClass.Huge, 2f),
+            new("Functional/Storage/Objects/OrderCase", SizeClass.Huge, 5f),
             new("Consumable/Chemical/Medications/EpinephrineMedipen", SizeClass.Tiny, 0.1f),
             new("Consumable/Chemical/Medications/Pill", SizeClass.Tiny, 0.1f),
             new("Consumable/Chemical/Medications/PillBottle", SizeClass.Small, 0.1f),

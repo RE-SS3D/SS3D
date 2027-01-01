@@ -1,9 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using SS3D.Systems.Cargo.Shuttle;
-using SS3D.Systems.Evacuation;
-using SS3D.Systems.Shuttles;
 using SS3D.Systems.Tile.MapEditor.TileGroups;
 using SS3D.Systems.Tile.SpawnPoints;
 using UnityEngine;
@@ -12,7 +9,7 @@ namespace SS3D.Systems.Tile.Validation
 {
     /// <summary>
     /// The space a shuttle takes at a dock marker, and what is wrong with it. A shuttle removes whatever is built where it docks
-    /// (<see cref="EvacDockClearing"/>), so the map editor's outline and Map Check both ask here before it does.
+    /// (<c>EvacDockClearing</c>), so the map editor's outline and Map Check both ask here before it does.
     /// </summary>
     public static class DockSpace
     {
@@ -22,16 +19,32 @@ namespace SS3D.Systems.Tile.Validation
         /// <summary>The shuttle that docks at a marker of this kind; null for other markers, or when its template is missing.</summary>
         public static TileGroup HullFor(SpawnPointKind kind) => kind switch
         {
-            SpawnPointKind.EvacDock => TileGroupStore.Load(EvacShuttleBuilder.Template),
-            SpawnPointKind.CargoDock => TileGroupStore.Load(CargoShuttleSubSystem.Template),
+            SpawnPointKind.EvacDock => TileGroupStore.Load(TileGroupStore.EvacuationShuttle),
+            SpawnPointKind.CargoDock => TileGroupStore.Load(TileGroupStore.CargoShuttle),
             _ => null,
         };
 
         /// <summary>The station's tiles the hull covers when it is docked there.</summary>
         public static IEnumerable<Vector2Int> CellsOf(TileGroup hull, TileEdge dock)
         {
-            GridFrame place = DockFit.Pose(new TileEdge(new TileCoord(TileMapRegistry.StationId, hull.dock.cell), hull.dock.outward), dock);
-            return hull.cells.Select(cell => TileCoord.At(place.PointToWorld(new Vector3(cell.cell.x, 0f, cell.cell.y)), TileMapRegistry.StationId).Grid);
+            (Vector2Int origin, int yaw) = PlaceAgainst(new TileEdge(new TileCoord(TileMapRegistry.StationId, hull.dock.cell), hull.dock.outward), dock);
+            return hull.cells.Select(cell => origin + Turned(cell.cell, yaw));
+        }
+
+        /// <summary>
+        /// Where a map's own origin comes to lie, and its clockwise turn in degrees, with its <paramref name="hatch"/> against the
+        /// station's <paramref name="dock"/>: whole tiles and quarter turns.
+        /// </summary>
+        public static (Vector2Int Origin, int Yaw) PlaceAgainst(TileEdge hatch, TileEdge dock)
+        {
+            int yaw = TileHelper.GetRotationAngle(TileHelper.GetOpposite(dock.Outward)) - TileHelper.GetRotationAngle(hatch.Outward);
+            return (dock.Beyond.Grid - Turned(hatch.Tile.Grid, yaw), yaw);
+        }
+
+        private static Vector2Int Turned(Vector2Int cell, int yaw)
+        {
+            Vector3 turned = Quaternion.Euler(0f, yaw, 0f) * new Vector3(cell.x, 0f, cell.y);
+            return new Vector2Int(Mathf.RoundToInt(turned.x), Mathf.RoundToInt(turned.z));
         }
 
         public static bool IsInLane(Vector2Int cell, TileEdge evacuation)

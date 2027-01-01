@@ -94,6 +94,7 @@ namespace SS3D.Systems.Evacuation
             }
 
             _hatch.SetBolted(true);
+            Grid.ServerBoundFor = _parts.Place;
             if (!Built)
                 return;
 
@@ -168,7 +169,7 @@ namespace SS3D.Systems.Evacuation
             _leaving = false;
             _leftSeconds = 0f;
             AtDock = false;
-            Grid.ServerBoundFor = _parts.Place;
+            Grid.ServerBoundFor = null;
         }
 
         /// <summary>

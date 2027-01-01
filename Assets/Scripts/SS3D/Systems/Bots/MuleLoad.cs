@@ -92,6 +92,13 @@ namespace SS3D.Systems.Bots
             SceneRegistry<ILiftedLoad>.Register(this);
         }
 
+        public override void OnStopServer()
+        {
+            // Deleted or blown up with a crate on it: left off its tile, nothing could save, move or carry that again.
+            ServerPutDown();
+            base.OnStopServer();
+        }
+
         public override void OnStopNetwork()
         {
             SceneRegistry<ILiftedLoad>.Unregister(this);

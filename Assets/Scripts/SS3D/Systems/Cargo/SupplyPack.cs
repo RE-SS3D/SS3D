@@ -62,6 +62,10 @@ namespace SS3D.Systems.Cargo
         private bool _fillsBoxes;
 
         [SerializeField]
+        [Tooltip("The crate itself is what is ordered: nothing is packed in it.")]
+        private bool _shipsEmpty;
+
+        [SerializeField]
         [Tooltip("A creature delivered beside the crate, by its NPC catalog id: a MULEbot. Empty for none.")]
         private string _creature;
 
@@ -112,6 +116,9 @@ namespace SS3D.Systems.Cargo
         /// <summary>What is listed after something that holds things comes inside it: a toolbox with its tools.</summary>
         public bool FillsBoxes => _fillsBoxes;
 
+        /// <summary>The crate itself is what is ordered, so having no <see cref="Contents"/> is no mistake.</summary>
+        public bool ShipsEmpty => _shipsEmpty;
+
         /// <summary>The goodies this is made of (<see cref="Together"/>), which are packed one after the other; empty for a pack of its own.</summary>
         public IReadOnlyList<SupplyPack> Goodies { get; private set; } = System.Array.Empty<SupplyPack>();
 
@@ -141,7 +148,8 @@ namespace SS3D.Systems.Cargo
             IEnumerable<ObjectAssetReference> contents, AccessLevel lockAccess = AccessLevel.None, string description = null,
             SupplyCrateStyle crateStyle = SupplyCrateStyle.Plain, bool secure = false,
             Department department = Department.None, string creature = null, bool goody = false,
-            AccessLevel buyAccess = AccessLevel.None, CouponRarity coupons = CouponRarity.None, int picks = 0, bool fillsBoxes = false)
+            AccessLevel buyAccess = AccessLevel.None, CouponRarity coupons = CouponRarity.None, int picks = 0, bool fillsBoxes = false,
+            bool shipsEmpty = false)
         {
             return new SupplyPack
             {
@@ -161,6 +169,7 @@ namespace SS3D.Systems.Cargo
                 _coupons = coupons,
                 _picks = picks,
                 _fillsBoxes = fillsBoxes,
+                _shipsEmpty = shipsEmpty,
             };
         }
 

@@ -60,7 +60,7 @@ namespace SS3D.Systems.Cargo.Shuttle
             List<Vector3> hiding = HidingPlaces();
             foreach (Draggable piece in SceneRegistry<Draggable>.All)
             {
-                if (piece == null || piece.IsLocked || !_grid.HasDeckUnder(piece.transform.position)
+                if (piece == null || !_grid.HasDeckUnder(piece.transform.position)
                     || (piece.TryGetComponent(out PlacedTileObject placed) && placed.IsLifted))
                 {
                     continue;
@@ -74,9 +74,10 @@ namespace SS3D.Systems.Cargo.Shuttle
 
                 if (!ExportSale.MaySend(piece.gameObject) || hiding.Any(place => IsInside(place, piece)))
                 {
+                    // Bolted down too, or a locker wrenched to the deck would smuggle whoever is in it.
                     _bannedFurniture.Add(piece);
                 }
-                else
+                else if (!piece.IsLocked)
                 {
                     _goods.Add(piece.gameObject);
                 }

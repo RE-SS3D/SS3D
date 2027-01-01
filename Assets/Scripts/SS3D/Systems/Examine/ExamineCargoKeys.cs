@@ -35,7 +35,7 @@ namespace SS3D.Systems.Examine
         public const string DeliverySale = "examine.cargo.crate_delivery_sale";
         public const string DeliverySaleFallback = "This crate cannot be sold until it is opened.";
         public const string DepartmentComputer = "examine.cargo.department_computer";
-        public const string DepartmentComputerFallback = "It is set up to order supplies for <k=info>{0}</k>.";
+        public const string DepartmentComputerFallback = "It is set up to order supplies for <k=amount>{0}</k>.";
 
         public const string OrderCase = "examine.cargo.order_case";
         public const string OrderCaseFallback = "goody case - purchased by {0}";
@@ -43,7 +43,7 @@ namespace SS3D.Systems.Examine
         public const string CouponFallback = "coupon - {0}% off {1}";
 
         public const string Mail = "examine.cargo.mail";
-        public const string MailFallback = "Certified NT mail for <k=info>{0}</k>. Distribute by hand, or with a destination tagger and the disposal system.";
+        public const string MailFallback = "Certified NT mail for <k=amount>{0}</k>. Distribute by hand, or with a destination tagger and the disposal system.";
         public const string Cash = "examine.cargo.cash";
         public const string CashFallback = "{0} credit bill";
 

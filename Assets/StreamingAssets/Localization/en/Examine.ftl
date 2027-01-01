@@ -1538,7 +1538,7 @@ examine-cargo-crate_delivery = An electronic delivery lock prevents this from op
 
 examine-cargo-crate_delivery_sale = This crate cannot be sold until it is opened.
 
-examine-cargo-department_computer = It is set up to order supplies for <k=info>{ $arg0 }</k>.
+examine-cargo-department_computer = It is set up to order supplies for <k=amount>{ $arg0 }</k>.
 
 examine-cargo-bounty_terminal = It assigns civilian bounties to inserted ID cards, and controls the bounty pad.
 examine-cargo-market_terminal = It trades sheets on the galactic materials market. Use a stack of them on it to turn it into a stock block.
@@ -1612,7 +1612,7 @@ examine-cargo-order_case = goody case - purchased by { $arg0 }
 
 examine-cargo-coupon = coupon - { $arg0 }% off { $arg1 }
 
-examine-cargo-mail = Certified NT mail for <k=info>{ $arg0 }</k>. Distribute by hand, or with a destination tagger and the disposal system.
+examine-cargo-mail = Certified NT mail for <k=amount>{ $arg0 }</k>. Distribute by hand, or with a destination tagger and the disposal system.
 
 examine-cargo-cash = { $arg0 } credit bill
 

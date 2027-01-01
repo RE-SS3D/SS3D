@@ -58,7 +58,7 @@ namespace SS3D.Systems.Cargo
                 if (string.IsNullOrEmpty(pack.Name)) problems.Add(where + ": no name");
                 if (pack.Cost <= 0) problems.Add(where + ": costs nothing");
                 if (!_categories.Contains(pack.Category)) problems.Add($"{where}: unknown category '{pack.Category}'");
-                if (pack.Contents.Count == 0 && pack.Creature.Length == 0) problems.Add(where + ": ships an empty crate");
+                if (pack.Contents.Count == 0 && pack.Creature.Length == 0 && !pack.ShipsEmpty) problems.Add(where + ": ships an empty crate");
                 for (int j = 0; j < pack.Contents.Count; j++)
                 {
                     if (pack.Contents[j] == null) problems.Add($"{where}: item {j} is empty");

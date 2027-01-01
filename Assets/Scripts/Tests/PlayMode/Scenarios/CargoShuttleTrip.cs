@@ -19,6 +19,9 @@ namespace SS3D.Tests
         /// <summary>Long enough for it to come out of hyperspace and brake.</summary>
         private const float ShortTransit = 8f;
 
+        /// <summary>Long enough for it to back off from the dock, charge and jump, or it would "reach CentCom" beside the station.</summary>
+        private const float ShortWayBack = 13f;
+
         public static CargoShuttleSubSystem Shuttle => SubSystems.Get<CargoShuttleSubSystem>();
 
         /// <summary>The ID card the player of <paramref name="connection"/> goes by, as a computer finds it; null without one.</summary>
@@ -35,7 +38,7 @@ namespace SS3D.Tests
             }
 
             Assert.AreEqual(CargoRefusal.None, console.ServerSendShuttle(), "It is called");
-            yield return Arrive(CargoShuttlePlace.LeavingCentCom, CargoShuttlePlace.ToStation);
+            yield return Arrive(CargoShuttlePlace.LeavingCentCom, CargoShuttlePlace.ToStation, ShortTransit);
             yield return Until(() => Shuttle.ServerPlace == CargoShuttlePlace.Station && Shuttle.ServerAtDock, 20f, "it docks");
         }
 
@@ -48,17 +51,17 @@ namespace SS3D.Tests
         /// <summary>From the press of the button to CentCom.</summary>
         public static IEnumerator Leave(Action onTheWay = null)
         {
-            yield return Arrive(CargoShuttlePlace.LeavingStation, CargoShuttlePlace.ToCentCom);
+            yield return Arrive(CargoShuttlePlace.LeavingStation, CargoShuttlePlace.ToCentCom, ShortWayBack);
             yield return new WaitForSeconds(1f);
             onTheWay?.Invoke();
             yield return Until(() => Shuttle.ServerPlace == CargoShuttlePlace.CentCom, 20f, "it gets to CentCom");
         }
 
-        private static IEnumerator Arrive(CargoShuttlePlace leaving, CargoShuttlePlace going)
+        private static IEnumerator Arrive(CargoShuttlePlace leaving, CargoShuttlePlace going, float seconds)
         {
             Assert.AreEqual(leaving, Shuttle.ServerPlace);
             yield return Until(() => Shuttle.ServerPlace == going, 20f, "its engines light up and it goes");
-            Shuttle.ServerHurry(ShortTransit);
+            Shuttle.ServerHurry(seconds);
         }
 
         private static IEnumerator Until(Func<bool> met, float seconds, string what)

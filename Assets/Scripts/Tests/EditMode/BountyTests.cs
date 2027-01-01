@@ -57,35 +57,53 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void APatrol_CountsItsAreaOnly()
         {
-            PatrolWalk walk = new(3, 20);
+            PatrolWalk walk = new(3, 50);
             for (int i = 0; i < 40; i++)
             {
                 walk.Step(new Vector2Int(i, 0), inArea: i % 2 == 0);
             }
 
-            Assert.LessOrEqual(walk.Walked, 20);
-            for (int i = 100; i < 121; i++)
+            Assert.AreEqual(20, walk.Walked, "Every other tile was somewhere else");
+            for (int i = 100; i < 130; i++)
             {
                 walk.Step(new Vector2Int(i, 0), inArea: true);
             }
 
-            Assert.GreaterOrEqual(walk.Walked, 20);
+            Assert.AreEqual(50, walk.Walked);
         }
 
         [Test]
         public void AFinishedStationBounty_LeavesTheList_AndClosesItsHelpersOwn()
         {
-            BountyBoard board = Board(1);
-            HashSet<BountyList> drawn = new();
-            while (board.Station.Count < 5 && board.TryAddToStation(drawn, mayBePriority: true))
+            // The first draw where a helper can pick for themselves what the station wants too.
+            BountyBoard board = null;
+            Bounty done = null;
+            for (int seed = 0; seed < 300 && done == null; seed++)
             {
+                board = Board(seed);
+                HashSet<BountyList> drawn = new();
+                while (board.Station.Count < 5 && board.TryAddToStation(drawn, mayBePriority: true))
+                {
+                }
+
+                Assert.IsTrue(board.TryOffer(Holder, "Engineer", 0, 0));
+                IReadOnlyList<Bounty> choices = board.ChoicesOf(Holder);
+                int own = Enumerable.Range(0, choices.Count).Where(i => board.Station.Any(wanted => wanted.Row == choices[i].Row)).DefaultIfEmpty(-1).First();
+                if (own >= 0)
+                {
+                    done = board.Station.First(wanted => wanted.Row == choices[own].Row);
+                    Assert.IsTrue(board.TryPick(Holder, own));
+                }
             }
 
-            Bounty done = board.Station[0];
+            Assert.IsNotNull(done, "No draw had the same bounty on both lists");
+            string ownName = board.CurrentOf(Holder).Name;
             done.Ship(Holder, done.Required);
             Assert.IsTrue(done.IsDone);
             List<(uint, string)> helpers = new();
             CollectionAssert.AreEqual(new[] { done }, board.FinishStation(helpers));
+            CollectionAssert.AreEqual(new[] { (Holder, ownName) }, helpers);
+            Assert.IsNull(board.CurrentOf(Holder), "The helper is done with theirs");
             Assert.AreEqual(1, board.Served);
             Assert.AreEqual(5, board.Station.Count, "Topped up");
             CollectionAssert.DoesNotContain(board.Station, done);

@@ -5,6 +5,7 @@ using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
+using SS3D.Systems.Bureaucracy;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Engineering;
 using SS3D.Systems.Entities;
@@ -227,9 +228,8 @@ namespace SS3D.Systems.Bots
                 case MuleOrder.Report:
                     Brain.ReportDelivery = !Brain.ReportDelivery;
                     return true;
-                case MuleOrder.Rename when !string.IsNullOrWhiteSpace(word):
-                    word = word.Trim();
-                    _number.Value = word.Length > MaxIdLength ? word[..MaxIdLength] : word;
+                case MuleOrder.Rename when HandLabeler.TryReadText(word, out string id): // it is read out over the radio
+                    _number.Value = id.Length > MaxIdLength ? id[..MaxIdLength] : id;
                     return true;
                 default:
                     return false;

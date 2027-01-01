@@ -304,7 +304,7 @@ namespace SS3D.Systems.Cargo.Editor
         {
             // Of /tg/'s goods with coupons that aren't goodies, Cargo sells two.
             return SupplyPack.Create(id, category, name, cost, References(contents), lockAccess, description, style,
-                department: DepartmentOf(category), buyAccess: buyAccess, picks: picks, fillsBoxes: id == "engineering-tools",
+                department: DepartmentOf(category), buyAccess: buyAccess, picks: picks, fillsBoxes: id == "engineering-tools", shipsEmpty: id == "supplies-empty",
                 coupons: id is "supplies-oxygen" or "service-carpet" ? CouponRarity.Uncommon : CouponRarity.None);
         }
 

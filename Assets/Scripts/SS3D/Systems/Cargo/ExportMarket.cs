@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Systems.Cargo.Market;
 
 namespace SS3D.Systems.Cargo
@@ -12,6 +13,7 @@ namespace SS3D.Systems.Cargo
     /// </summary>
     public sealed class ExportMarket
     {
+        [SessionScoped]
         public static readonly ExportMarket Shared = new();
 
         /// <summary>/tg/ <c>EXPORT_BOOST_MULT</c>.</summary>
@@ -55,11 +57,8 @@ namespace SS3D.Systems.Cargo
         {
             if (roundId != _roundId)
             {
+                Reset();
                 _roundId = roundId;
-                _standings.Clear();
-                _boosted.Clear();
-                _boostTick = 0;
-                Materials.Close();
             }
 
             if (rows != null && !Materials.IsOpen)
@@ -74,6 +73,16 @@ namespace SS3D.Systems.Cargo
                 _boostTick = tick;
                 PickBoosts(rows);
             }
+        }
+
+        /// <summary>Full prices and no boosts, as at the start of a round. Round ids start again with each session, so the id alone doesn't tell.</summary>
+        public void Reset()
+        {
+            _roundId = int.MinValue;
+            _standings.Clear();
+            _boosted.Clear();
+            _boostTick = 0;
+            Materials.Close();
         }
 
         /// <summary>How many times its price <paramref name="row"/> pays now, whatever it has fallen to.</summary>
@@ -114,6 +123,13 @@ namespace SS3D.Systems.Cargo
             }
 
             return copy;
+        }
+
+        [SessionReset(StateScope.Session)]
+        private static int Forget()
+        {
+            Shared.Reset();
+            return 0;
         }
 
         private void PickBoosts(IReadOnlyList<ExportRow> rows)
