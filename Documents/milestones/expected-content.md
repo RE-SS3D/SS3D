@@ -118,10 +118,11 @@ This is the backlog the milestones draw from: the gap between what SS3D does tod
 | U46 | Vote to restart the round, or for the next map | expected | done | — | `code/datums/votes/restart_vote.dm` `/datum/vote/restart_vote`; `code/datums/votes/map_vote.dm` `/datum/vote/map_vote`; `code/controllers/subsystem/vote.dm` | /tg/: a vote panel; a passed restart does nothing while an admin is on. SS3D: `/vote` in chat, with /tg/'s minute, ten-minute wait and majority of everyone connected ([round-config.md](../design/round-config.md) §7a; owner, 2026-12-30) |
 | U47 | Hide in a locker, or put or shove someone in; break out of a locked one | expected | done | — | `code/game/objects/structures/crates_lockers/closets.dm` `take_contents`, `mouse_drop_receive`, `locker_living`, `container_resist_act` | /tg/: whoever stands on a closet's tile goes in when it shuts; three people fit; Resist breaks out of a locked one in two minutes and ruins the lock. SS3D does the same (owner, 2026-12-30). Not in the game: welding one shut. Left: a check with a second client. Plan: [locker-hiding](../plans/locker-hiding.plan.md) |
 | U48 | Catch a thrown item: throw mode on, active hand empty | expected | done | — | `code/modules/mob/living/carbon/carbon_defense.dm` `/mob/living/carbon/hitby` | SS3D: not from behind ([combat.md](../design/combat.md) §3) |
+| U52 | Split a stack | expected | done | — | `code/game/objects/items/stacks/stack.dm` `/obj/item/stack/proc/split_stack` | Accepted by the owner 2026-12-31 (`later` before). 1, 5, 10 or half from the menu ([inventory-storage.md](../design/inventory-storage.md) §5) |
 
 ## Later
 
-Held back, so agents don't start them without the owner: door remote, Captain's antique laser, mindshield implant; criminal records, forensics; cryo, surgery; radio jammer, implants, reinforcements, lone operative, the station's self-destruct nuke; AI and cyborgs (bolting doors, cameras); PDA messaging; sleeping, temperature; encryption-key swaps; stack splitting. Source: /tg/station features outside the minimum Nuke Ops round.
+Held back, so agents don't start them without the owner: door remote, Captain's antique laser, mindshield implant; criminal records, forensics; cryo, surgery; radio jammer, implants, reinforcements, lone operative, the station's self-destruct nuke; AI and cyborgs (bolting doors, cameras); PDA messaging; sleeping, temperature; encryption-key swaps. Source: /tg/station features outside the minimum Nuke Ops round.
 
 ## Where /tg/ differs
 
