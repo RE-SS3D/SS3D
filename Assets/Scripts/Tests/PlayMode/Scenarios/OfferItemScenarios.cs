@@ -240,38 +240,49 @@ namespace SS3D.Tests
 
             Animator bones = other.GetComponent<Animator>();
             Vector3 middle = new(ScenarioAtmos.MainRoom.center.x - 0.5f, Body.transform.position.y, ScenarioAtmos.MainRoom.center.y - 0.5f);
-            foreach (HumanBodyBones end in new[] { HumanBodyBones.Head, HumanBodyBones.LeftFoot })
+            bool isMade = false;
+            Action<InteractionNarration> heard = narration => isMade |= narration.Key == OfferLines.Offers;
+            InteractionNarration.ServerNarrated += heard;
+            try
             {
-                Transform bone = bones.GetBoneTransform(end);
-                Vector3 outward = Vector3.ProjectOnPlane(bone.position - bones.GetBoneTransform(HumanBodyBones.Hips).position, Vector3.up).normalized;
-                // That end of them in the middle of the room, or whoever stands beyond it would be through the hull.
-                Teleport(other, other.transform.position + Vector3.ProjectOnPlane(middle - bone.position, Vector3.up));
-                yield return Hold(0.5f);
-                Vector3 at = bone.position;
-                // As far off as the click still reaches, in 5 cm steps. Right on the edge the server may refuse what the click
-                // allowed a moment before, which is a step too far as well.
-                NetworkObject taker = other.NetworkObject;
-                float metres = 1.8f;
-                string refusal = Offer;
-                while (!Hand.IsOfferedTo(taker) && metres > 0.8f)
+                foreach (HumanBodyBones end in new[] { HumanBodyBones.Head, HumanBodyBones.LeftFoot })
                 {
-                    metres -= 0.05f;
-                    Vector3 stand = at + (outward * metres);
-                    Teleport(Body, new Vector3(stand.x, middle.y, stand.z));
-                    Body.transform.rotation = Quaternion.LookRotation(-outward);
-                    yield return Hold(0.2f);
-                    refusal = Controller.RunInteractionForTesting(other.gameObject, at, Offer, IntentType.Help);
-                    float heardBy = Time.time + 1f;
-                    while (refusal == null && !Hand.IsOfferedTo(taker) && Time.time < heardBy)
+                    Transform bone = bones.GetBoneTransform(end);
+                    Vector3 outward = Vector3.ProjectOnPlane(bone.position - bones.GetBoneTransform(HumanBodyBones.Hips).position, Vector3.up).normalized;
+                    // That end of them in the middle of the room, or whoever stands beyond it would be through the hull.
+                    Teleport(other, other.transform.position + Vector3.ProjectOnPlane(middle - bone.position, Vector3.up));
+                    yield return Hold(0.5f);
+                    Vector3 at = bone.position;
+                    // As far off as the click still reaches, in 5 cm steps. Right on the edge the server may refuse what the click
+                    // allowed a moment before, which is a step too far as well. An offer it did make has to stand from there.
+                    isMade = false;
+                    float metres = 1.8f;
+                    string refusal = Offer;
+                    while (!isMade && metres > 0.8f)
                     {
-                        yield return null;
+                        metres -= 0.05f;
+                        Vector3 stand = at + (outward * metres);
+                        Teleport(Body, new Vector3(stand.x, middle.y, stand.z));
+                        Body.transform.rotation = Quaternion.LookRotation(-outward);
+                        yield return Hold(0.2f);
+                        refusal = Controller.RunInteractionForTesting(other.gameObject, at, Offer, IntentType.Help);
+                        float heardBy = Time.time + 1f;
+                        while (refusal == null && !isMade && Time.time < heardBy)
+                        {
+                            yield return null;
+                        }
                     }
-                }
 
-                Assert.IsTrue(Hand.IsOfferedTo(taker), $"offered to someone clicked at the {end}, at last from {metres:0.00} m ({refusal ?? "the server refused"})");
-                yield return Hold(0.5f);
-                Assert.IsTrue(Hand.IsOfferedTo(taker), $"and it stands, {Vector3.Distance(Body.transform.position, other.transform.position):0.00} m from their middle");
-                Hand.ServerEndOffer();
+                    Assert.IsTrue(isMade, $"offered to someone clicked at the {end}, at last from {metres:0.00} m ({refusal ?? "the server refused"})");
+                    yield return Hold(0.5f);
+                    Assert.IsTrue(Hand.IsOfferedTo(other.NetworkObject), $"an offer made {metres:0.00} m from the {end} stands, "
+                        + $"{Vector3.Distance(Body.transform.position, other.transform.position):0.00} m from their middle");
+                    Hand.ServerEndOffer();
+                }
+            }
+            finally
+            {
+                InteractionNarration.ServerNarrated -= heard;
             }
 
             EmptyHands(Body);
