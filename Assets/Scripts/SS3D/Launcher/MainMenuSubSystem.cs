@@ -725,8 +725,8 @@ namespace SS3D.Launcher
 
         private void BackToServers()
         {
-            // A first-time address has no row to carry the reason.
-            if (_state.Find(_join.Id) == null)
+            // A first-time address has no row to carry the reason; an official server's Public row takes it from _join.
+            if (MainMenuServers.Find(_state, _join.Id) == null)
             {
                 _addressError = _model.OperationReason;
             }
@@ -918,7 +918,7 @@ namespace SS3D.Launcher
             _model.AddressError = _addressError;
             _model.LocalError = _localError;
             _model.PublicList = MainMenuPublicListState.Populated;
-            _model.Public = MainMenuServers.PresentOfficial(_results, ProtocolVersion.Current);
+            _model.Public = MainMenuServers.PresentOfficial(_results, ProtocolVersion.Current, _join);
 
             bool checking = _query != null && MainMenuServers.Listed(_state).Exists(s => _query.IsPending(s.Id));
             _model.CheckedText = checking ? "Checking…" : _checkedAt is { } at ? $"Checked {at:HH:mm}" : "";

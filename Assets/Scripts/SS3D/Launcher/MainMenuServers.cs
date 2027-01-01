@@ -37,9 +37,19 @@ namespace SS3D.Launcher
         public static RecentServer Find(MainMenuState state, string id) => Listed(state).Find(server => server.Id == id);
 
         /// <summary>The Public section's rows.</summary>
-        public static MainMenuServerPresentation[] PresentOfficial(IReadOnlyDictionary<string, ServerStatusResult> results, int localProtocol) =>
-            Array.ConvertAll(Official(), server => Present(server,
-                results.TryGetValue(server.Id, out ServerStatusResult result) ? result : null, false, localProtocol));
+        /// <param name="lastJoin">The latest join, or null: its refusal shows on the row it was for.</param>
+        public static MainMenuServerPresentation[] PresentOfficial(IReadOnlyDictionary<string, ServerStatusResult> results, int localProtocol,
+            MainMenuJoinAttempt lastJoin) =>
+            Array.ConvertAll(Official(), server =>
+            {
+                if (lastJoin?.Id == server.Id)
+                {
+                    server.Refusal = lastJoin.Refusal;
+                    server.RefusalTime = lastJoin.RefusalTime;
+                }
+
+                return Present(server, results.TryGetValue(server.Id, out ServerStatusResult result) ? result : null, false, localProtocol);
+            });
 
         /// <param name="result">Latest reply, or null before the first check finished.</param>
         public static MainMenuServerPresentation Present(RecentServer server, ServerStatusResult? result, bool expanded, int localProtocol)

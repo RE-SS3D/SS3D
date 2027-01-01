@@ -298,6 +298,27 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void JoinAttempt_RefusedByAnOfficialServer_ShowsTheReasonOnItsPublicRow_AndSavesNothing()
+        {
+            MainMenuState state = new();
+            RecentServer[] official = MainMenuServers.Official();
+            System.Collections.Generic.Dictionary<string, ServerStatusResult> results = new();
+            MainMenuJoinAttempt join = new(official[0].Host, (ushort)official[0].Port, official[0].Name, "");
+
+            Assert.IsFalse(join.RecordRefusal(state, "The server is full.", "21:00"));
+            MainMenuServerPresentation[] rows = MainMenuServers.PresentOfficial(results, 1, join);
+            Assert.AreEqual("The server is full.", rows[0].Refusal);
+            Assert.AreEqual("21:00", rows[0].RefusalTime);
+            Assert.AreEqual("", rows[1].Refusal, "only on the server that refused");
+            Assert.IsNotNull(MainMenuServers.Find(state, join.Id), "so the address field does not show it");
+            Assert.IsEmpty(state.Recent, "a refused join saves nothing");
+
+            join.Complete(state, "");
+            Assert.AreEqual("", MainMenuServers.PresentOfficial(results, 1, join)[0].Refusal, "cleared once a join works");
+            Assert.AreEqual("", MainMenuServers.PresentOfficial(results, 1, null)[0].Refusal, "nothing joined yet");
+        }
+
+        [Test]
         public void JoinAttempt_OnAKnownServer_SavesRefusalAndTokenToItsRow_AndSuccessClearsTheRefusal()
         {
             MainMenuState state = new();
