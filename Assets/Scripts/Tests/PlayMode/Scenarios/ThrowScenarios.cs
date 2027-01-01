@@ -23,11 +23,12 @@ using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: throw mode's server path (humanoid animation pass Phase 3): the item stays in hand until the clip's release frame, lands where it was aimed or at its weight's range, arms a minibomb at release, stays in hand when a knockdown interrupts the wind-up, and jolts whoever it hits without hurting them, stopping what they do or flying on past them, while glass breaks and bred produce pricks or bursts on them · Not cheaper because: the launch runs through the live hand container, rigidbody flight against the room's colliders, the networked trigger and the ragdoll together
+    // Guards: throw mode's server path (humanoid animation pass Phase 3): the item stays in hand until the clip's release frame, lands where it was aimed or at its weight's range, arms a minibomb at release, stays in hand when a knockdown interrupts the wind-up, and jolts and bruises a little whoever it hits without flooring them, stopping what they do or flying on past them, while a grenade only jolts, while glass breaks and bred produce pricks or bursts on them · Not cheaper because: the launch runs through the live hand container, rigidbody flight against the room's colliders, the networked trigger and the ragdoll together
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Combat)]
     public class ThrowScenarios : ScenarioFixture
@@ -147,16 +148,18 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator Toolbox_HitsSomeone_WhoFlinchesAndGivesWay_Unhurt_AndDropsAtTheirFeet()
+        public IEnumerator Toolbox_HitsSomeone_WhoFlinchesAndGivesWay_HurtALittle_AndDropsAtTheirFeet()
         {
             Entity person = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(
                 new Vector3(Stand.x + 2.5f, Body.transform.position.y, Stand.z), Quaternion.Euler(0f, 270f, 0f));
+            TakeOffArmor(person);
             Item toolbox = GiveActiveHand(Items.ToolboxBlue, out Hand hand);
             HumanoidBodyStateMachine state = person.GetComponent<HumanoidBodyStateMachine>();
             HumanHealthController health = person.GetComponent<HumanHealthController>();
             yield return Hold(0.5f);
             Vector3 stood = person.transform.position;
-            float brute = health.Snapshot.WorstZoneBrute;
+            float brute = ThrownHitRules.Brute(ThrowRules.ThrownWeight(toolbox));
+            Assert.AreEqual(0f, health.Snapshot.WorstZoneBrute, "They start unhurt");
             byte oneShots = state.OneShotsApplied;
 
             Assert.IsTrue(Combat.TryThrowAt(stood + (Vector3.up * 1.2f)), "The toolbox can be thrown");
@@ -170,14 +173,16 @@ namespace SS3D.Tests
             Assert.That(pushed, Is.InRange(0.05f, 0.4f), "They give way a little, along the throw");
             Assert.Less(toolbox.transform.position.x, person.transform.position.x, "It bounced off rather than flying through them");
             Assert.Less(lies, 1.5f, "and lies near their feet");
-            Assert.AreEqual(brute, health.Snapshot.WorstZoneBrute, "It doesn't hurt them");
+            Assert.Greater(brute, 0f, "A toolbox is heavy enough to hurt");
+            Assert.AreEqual(brute, health.Snapshot.WorstZoneBrute, 0.01f, "It hurts them by its weight");
             Assert.AreEqual(BodyPresentationState.Locomotion, person.GetComponent<Ragdoll>().Presentation, "nor floor them");
             toolbox.Delete();
         }
 
         [UnityTest]
-        public IEnumerator Toolbox_HitsThePlayer_WhoFlinches_Unhurt()
+        public IEnumerator Toolbox_HitsThePlayer_WhoFlinches_HurtALittle()
         {
+            TakeOffArmor(Body);
             yield return Hold(0.5f);
             HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
             byte oneShots = state.OneShotsApplied;
@@ -186,7 +191,68 @@ namespace SS3D.Tests
             yield return Hold(1f);
 
             Assert.Greater(toolbox.transform.position.x, Body.transform.position.x, "It bounced off rather than flying through them");
+            Assert.Greater(Body.GetComponent<HumanHealthController>().Snapshot.WorstZoneBrute, 0f, "and hurt them");
+            Assert.AreEqual(BodyPresentationState.Locomotion, Body.GetComponent<Ragdoll>().Presentation, "but floored nobody");
             toolbox.Delete();
+        }
+
+        // Anything else that hits a wounded leg trips a runner (health.md §5), which the last hit here shows this one is.
+        [UnityTest]
+        public IEnumerator AThrownItemsHit_OnAWoundedLeg_DoesNotTripARunner()
+        {
+            EmptyHands(Body);
+            TakeOffArmor(Body);
+            Teleport(Body, new Vector3(Stand.x, Body.transform.position.y, Stand.z));
+            Ragdoll ragdoll = Body.GetComponent<Ragdoll>();
+            HumanHealthController health = Body.GetComponent<HumanHealthController>();
+            HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
+            health.ApplyDamage(BodyZone.LeftLeg, HealthConstants.WoundThreshold, 0f);
+            yield return Hold(0.5f);
+
+            InputSettings.BackgroundBehavior background = InputSystem.settings.backgroundBehavior;
+            InputSettings.EditorInputBehaviorInPlayMode editor = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>("ThrowScenarioKeyboard");
+            try
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W, Key.Space));
+                InputSystem.Update();
+                keyboard.MakeCurrent();
+                yield return WaitFor(() => HitReaction.IsSprinting(state.Snapshot.MovementSpeed), "they run", 2f);
+
+                health.ServerNoteHitFrom(Body.transform.position + Vector3.right, thrown: true);
+                health.ApplyDamage(BodyZone.LeftLeg, ThrownHitRules.MostBrute, 0f);
+                Assert.IsFalse(ragdoll.IsKnockedDown, "A thrown item leaves them running");
+                yield return null;
+                Assert.IsTrue(HitReaction.IsSprinting(state.Snapshot.MovementSpeed), "They still run");
+                health.ServerNoteHitFrom(Body.transform.position + Vector3.right);
+                health.ApplyDamage(BodyZone.LeftLeg, 1f, 0f);
+                Assert.IsTrue(ragdoll.IsKnockedDown, "Any other hit there trips them");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.settings.backgroundBehavior = background;
+                InputSystem.settings.editorInputBehaviorInPlayMode = editor;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator AFlashbang_JoltsThePersonItHits_Unhurt()
+        {
+            Entity person = Bystander();
+            TakeOffArmor(person);
+            HumanoidBodyStateMachine state = person.GetComponent<HumanoidBodyStateMachine>();
+            yield return Hold(0.5f);
+            byte oneShots = state.OneShotsApplied;
+            Item flashbang = ThrowAt(person, Items.Flashbang, Vector3.right);
+            yield return WaitFor(() => state.OneShotsApplied != oneShots, "it hits them", 1f);
+            yield return Hold(0.3f);
+
+            Assert.AreEqual(0f, person.GetComponent<HumanHealthController>().Snapshot.WorstZoneBrute, "A grenade does its own thing, later");
+            flashbang.Delete();
         }
 
         // One tank pushes them further than a timed action lets them move, and a second adds to it.
@@ -453,6 +519,16 @@ namespace SS3D.Tests
         /// <summary>Someone who just stands there, in the room's open floor east of <see cref="Stand"/>.</summary>
         private Entity Bystander() => SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(
             new Vector3(Stand.x + 2.5f, Body.transform.position.y, Stand.z), Quaternion.Euler(0f, 270f, 0f));
+
+        /// <summary>So that a hit does its full damage: the dummy wears a security jumpsuit, and the host's job is drawn.</summary>
+        private static void TakeOffArmor(Component person)
+        {
+            foreach (Item worn in person.GetComponent<HumanInventory>().Containers.SelectMany(container => container.Items)
+                .Where(item => item.GetComponent<ArmorItemExtension>() != null).ToList())
+            {
+                worn.Delete();
+            }
+        }
 
         /// <summary>An item flying at a person's chest along <paramref name="way"/>, thrown by nobody.</summary>
         private static Item ThrowAt(Component person, string asset, Vector3 way)
