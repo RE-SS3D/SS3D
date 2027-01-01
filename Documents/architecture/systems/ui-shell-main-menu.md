@@ -13,9 +13,10 @@ a build started without command-line args, `-forceLauncher`, or the editor **Lau
 toggle. Launches with args, and editor Play with the toggle off, still go through Intro and `ServerConnectionView`, which keeps that scene's own failure screen (see Pitfalls). The lobby's **Quit to
 menu** returns here from any session (`NetworkSessionSubSystem.LeaveToMainMenu`).
 
-What is live: name (defaults to the OS user name), join a recent server or a pasted
+What is live: name (defaults to the OS user name), join a recent server, one of the project's own under Public
+(`MainMenuServers.Official`; first on the list on a first launch) or a pasted
 `host[:port]` / `[ipv6]:port`, play locally on the port the Port button shows under its name (default 1151; the button opens the port field), per-server label
-and admin token, Remove, a status query per recent server (version, players/cap, ping), the
+and admin token, Remove, a status query per listed server (version, players/cap, ping), the
 Connecting / Starting local session / Update dialogs with real progress steps, one dialog for joining,
 refusals and lost connections (Retry, Back to servers, a token field on an admin-token refusal), refusal rows and
 direct-connect errors, the GitHub update banner and **Update and restart**, Quit, the music bar
@@ -62,7 +63,8 @@ The set has 40 stills and 6 videos that rotate, with no seasonal filtering ([mai
 
 - The view never acts on its own: add a `MainMenuCommand` / `MainMenuField`, raise it from the view and handle it in `MainMenuSubSystem.HandleCommand` / `HandleField`.
 - Status reply fields: extend `ServerStatus` and bump the `SS3D-STATUS?1` / `!1` magic, so older clients stop decoding instead of misreading. The query is outside FishNet, so it needs no `ProtocolVersion` bump. Servers answer both the original `?1` request and the `?2` + nonce probe (reply `!2` + nonce); keep answering `?1`, because older clients and the client's fallback for pre-probe servers still send it.
-- A public list backend fills `MainMenuPresentation.Public` and `PublicList`; the rows reuse `MainMenuServers.Present`.
+- Another official server: add it to `MainMenuServers.Official`, by host name. Shipped builds keep the list, so a server that moves keeps its DNS name.
+- A public list backend adds to `MainMenuPresentation.Public` and `PublicList`; the rows reuse `MainMenuServers.Present`.
 - New wallpaper: drop it in the folder and rebuild the catalogs. Stills are 1920×1080 with no transparency. Videos need the encode below.
 - Encode a video as VP8 `.webm` with no audio, converting the matrix: `-an -vf scale=in_color_matrix=bt709:out_color_matrix=bt601,format=yuv420p -c:v libvpx -b:v 6M -crf 6`. Check the seam first: compare the last frame with the first, and trim to a matching pair if they differ. `Bug_Animation` keeps source frames 5–154 and `Bug_Pandemic` 18–217 for this reason.
 - Rebuild assets through **SS3D → Data → Rebuild All UI Catalogs** (`UiCatalogRebuildAll.TryRebuildAll` for automation).

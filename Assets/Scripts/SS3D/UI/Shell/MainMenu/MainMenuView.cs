@@ -281,7 +281,7 @@ namespace SS3D.UI.Shell.MainMenu
             Root.Q<Button>("local").SetEnabled(hasName);
             string joinSubtitle = "Recent, public or direct connect";
             if (!hasName) joinSubtitle = "Needs a name";
-            else if (model.FirstLaunch) joinSubtitle = "Paste an address from Discord";
+            else if (model.FirstLaunch) joinSubtitle = HasPublic(model) ? "Public servers or direct connect" : "Paste an address from Discord";
             else if (model.Recent.Count > 0) joinSubtitle = $"Last played: {model.Recent[0].Name}";
             Root.Q<Label>("join-subtitle").text = joinSubtitle;
             Label localSubtitle = Root.Q<Label>("local-subtitle");
@@ -319,9 +319,12 @@ namespace SS3D.UI.Shell.MainMenu
             if (servers)
             {
                 if (previous != MainMenuScreen.Servers) _listOpenedAt = UiMotion.Time;
+                // A first launch has no server to return to: one to join comes before a field to paste an address in.
+                bool publicFirst = model.FirstLaunch && HasPublic(model);
+                if (publicFirst) Section(content, "Public", "public", model.Public, false, model);
                 DirectConnect(content, model);
                 Section(content, "Recent", "recent", model.Recent, true, model);
-                Section(content, "Public", "public", model.Public, false, model);
+                if (!publicFirst) Section(content, "Public", "public", model.Public, false, model);
                 StaggerList(content);
             }
 
@@ -342,6 +345,9 @@ namespace SS3D.UI.Shell.MainMenu
                 _progressFill.style.width = 0;
             }
         }
+
+        private static bool HasPublic(MainMenuPresentation model) =>
+            model.PublicList == MainMenuPublicListState.Populated && model.Public.Count > 0;
 
         private static bool IsOperation(MainMenuScreen screen) =>
             screen is MainMenuScreen.Connecting or MainMenuScreen.Hosting or MainMenuScreen.Updating;
@@ -414,11 +420,12 @@ namespace SS3D.UI.Shell.MainMenu
             }
         }
 
-        /// <summary>While a recent server is being asked, the refresh glyph spins (<see cref="Animate"/>) in the info colour.</summary>
+        /// <summary>While a listed server is being asked, the refresh glyph spins (<see cref="Animate"/>) in the info colour.</summary>
         private void PresentRefreshSpin(bool servers, MainMenuPresentation model)
         {
             bool checking = false;
             foreach (MainMenuServerPresentation server in model.Recent) checking |= server.State == MainMenuServerState.Checking;
+            foreach (MainMenuServerPresentation server in model.Public) checking |= server.State == MainMenuServerState.Checking;
             VisualElement icon = Root.Q("refresh-icon");
             bool spin = servers && checking;
             icon.EnableInClassList(SpinClass, spin);
@@ -533,7 +540,7 @@ namespace SS3D.UI.Shell.MainMenu
             bool primary = false;
             foreach (MainMenuServerPresentation server in servers)
             {
-                bool accent = recent && !primary && server.State == MainMenuServerState.Compatible;
+                bool accent = (recent || model.FirstLaunch) && !primary && server.State == MainMenuServerState.Compatible;
                 Server(section, server, recent, accent, !string.IsNullOrWhiteSpace(model.PlayerName));
                 if (accent) primary = true;
             }

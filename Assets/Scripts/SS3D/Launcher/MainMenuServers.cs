@@ -1,11 +1,46 @@
+using System;
+using System.Collections.Generic;
 using SS3D.Networking.Status;
 using SS3D.UI.Shell.MainMenu;
 
 namespace SS3D.Launcher
 {
-    /// <summary>Turns a remembered server and its latest status reply into a server-list row.</summary>
+    /// <summary>The servers the menu lists, and their rows: a server and its latest status reply.</summary>
     public static class MainMenuServers
     {
+        /// <summary>
+        /// The project's own servers, listed under Public in every build. Use a host name, never an IP address:
+        /// shipped builds keep this list, so a server that moves must keep its name.
+        /// </summary>
+        public static RecentServer[] Official() => new[]
+        {
+            new RecentServer { Name = "SS3D Official – US East", Host = "play.ss3d.space", Port = 1151 },
+            new RecentServer { Name = "SS3D Test – EU West", Host = "ss3d.duckdns.org", Port = 1151 },
+        };
+
+        /// <summary>Every server on the list once: the remembered ones, then the official ones not among them.</summary>
+        public static List<RecentServer> Listed(MainMenuState state)
+        {
+            List<RecentServer> servers = new(state.Recent);
+            foreach (RecentServer official in Official())
+            {
+                if (state.Find(official.Id) == null)
+                {
+                    servers.Add(official);
+                }
+            }
+
+            return servers;
+        }
+
+        /// <summary>A server on the list, or null. The remembered row wins: it holds the player's admin token.</summary>
+        public static RecentServer Find(MainMenuState state, string id) => Listed(state).Find(server => server.Id == id);
+
+        /// <summary>The Public section's rows.</summary>
+        public static MainMenuServerPresentation[] PresentOfficial(IReadOnlyDictionary<string, ServerStatusResult> results, int localProtocol) =>
+            Array.ConvertAll(Official(), server => Present(server,
+                results.TryGetValue(server.Id, out ServerStatusResult result) ? result : null, false, localProtocol));
+
         /// <param name="result">Latest reply, or null before the first check finished.</param>
         public static MainMenuServerPresentation Present(RecentServer server, ServerStatusResult? result, bool expanded, int localProtocol)
         {
