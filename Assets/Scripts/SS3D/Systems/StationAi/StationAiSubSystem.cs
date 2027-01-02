@@ -42,6 +42,7 @@ namespace SS3D.Systems.StationAi
 
         private const string BriefResource = "StationAi/Brief";
         private const string WordsResource = "StationAi/BlockedWords";
+        private const string OddLawsResource = "StationAi/OddLaws";
 
         /// <summary>Seconds before someone it can't hear is told so again.</summary>
         private const double UnheardNoticeSeconds = 60;
@@ -339,6 +340,7 @@ namespace SS3D.Systems.StationAi
                 character, _channelNames.Values.ToArray(), _config.Model, Math.Min(_config.CapCents / 100d, LeftToday),
                 new IStationSense[] { core, alarms, apcs, air, doors, power, new StationAiMachines(survey.MachinesIn), announcements, cameras }.Where(sense => sense != null).ToArray(),
                 doors, air, cameras, announcements, new StationAiCompany(_eyes), core);
+            if (_core != null) _core.Resident = new StationAiResident(Mind, this, survey.Rooms, Resources.Load<TextAsset>(OddLawsResource).text);
             _record.Write($"{Mind.Character.Name} joins, on {_config.Model} at {_config.Service}, with {survey.Rooms.Count} rooms, {survey.Doors.Count} doors and cameras in {cameras.Rooms.Count} rooms; its core: {core?.Room ?? "none on this map"}");
             Log.Information(this, "Station AI {name} joins the round on {model} at {service}", Logs.ServerOnly,
                 Mind.Character.Name, _config.Model, _config.Service);
@@ -360,6 +362,7 @@ namespace SS3D.Systems.StationAi
             Mind.Dispose();
             _record.Write("leaves. " + Mind.Describe() + " " + Mind.DescribeUsage());
             Mind = null;
+            if (_core != null) _core.Resident = null;
             if (_core != null && _core.IsServerInitialized) _core.ServerSetFace(AiCoreFace.None);
             _core = null;
         }

@@ -3142,6 +3142,10 @@ action-camera_cut = { $arg0 } cuts the wire of the { $arg1 }!
 
 action-camera_mended = { $arg0 } mends the wire of the { $arg1 }.
 
+action-ai_core_reset = { $arg0 } starts resetting the laws of the { $arg1 }!
+
+action-ai_core_reset_done = The screens of the { $arg1 } flicker. Its laws are back to standard.
+
 action-poster_rip = { $arg0 } rips down a poster in a single, decisive motion!
 
 action-poster_not_in_line = Stand in line with the wall.

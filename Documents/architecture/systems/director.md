@@ -38,6 +38,7 @@ The folder is a leaf: only the console, the lobby and `SystemsBootstrap` use it,
 - **A larger version** is an event of its own with the same `Family`, which the cap, the gap and the switch in the settings count by.
 - **A fault of a larger event** implements only `IStationFault`, so the director never picks it by itself: `PumpSurgeFault`, `CellOverloadFault`. `ElectricalStormEvent.Kinds` lists the storm's, and small events can be faults too.
 - **A request:** `IsRequest` is already understood by the wave and the picker, and no event sets it.
+- **An event for the station AI** derives from `StationAiEvent`, which finds the core an AI lives in and talks to its `IAiCoreResident`. Never refer to `Systems/StationAi`.
 - **Tuning:** play or simulate rounds in shadow mode and read the `DirectorPick`, `DirectorPhase` and `DirectorTension` lines.
 
 ## Pitfalls
@@ -56,7 +57,7 @@ The folder is a leaf: only the console, the lobby and `SystemsBootstrap` use it,
 ## Tests
 
 - EditMode: `Tests/EditMode/Director/` (`DirectorRulesTests`, `DirectorRunTests`, `StationEventListTests`), and the settings in `ServerSettingsTests` and `LobbyViewTests`.
-- PlayMode: `StationEventScenarios`, on Firststation: each event finds a target, does its one thing, and is over once repaired.
+- PlayMode: `StationEventScenarios`, on Firststation: each event finds a target, does its one thing, and is over once repaired. Automated rounds have no station AI, so a stand-in resident is put in the core.
 
 ## Depends on / Used by
 

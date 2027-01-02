@@ -3,13 +3,16 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Interactions;
 using SS3D.Systems.Area;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Director;
 using SS3D.Systems.Director.Events;
 using SS3D.Systems.Electricity;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Gravity;
+using SS3D.Systems.Interactions;
 using SS3D.Systems.Npc;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.StructuralDamage;
@@ -31,6 +34,9 @@ namespace SS3D.Tests
     [Category(TestCategories.Environment)]
     public class StationEventScenarios : ScenarioFixture
     {
+        /// <summary>No scenario asks a real AI: this one stands in for it in Firststation's core.</summary>
+        private StandInAi _ai;
+
         private const int Draws = 10;
         private const int Rounds = 12;
 
@@ -43,10 +49,32 @@ namespace SS3D.Tests
 
         protected override bool FreshBodyPerScenario => false;
 
+        [SetUp]
+        public void MoveAnAiIn() => _ai = new StandInAi();
+
+        [TearDown]
+        public void MoveTheAiOut()
+        {
+            foreach (AiCore core in SceneRegistry<AiCore>.All)
+            {
+                core.Resident = null;
+                if (core.IsServerInitialized) core.ServerSetFace(AiCoreFace.None);
+            }
+        }
+
+        private AiCore Core()
+        {
+            AiCore core = SceneRegistry<AiCore>.All.Single();
+            core.Resident = _ai;
+            core.ServerSetFace(AiCoreFace.Calm);
+            return core;
+        }
+
         // Guards: an event whose target is gone from the map would silently never come.
         [UnityTest]
         public IEnumerator EveryEvent_FindsATargetInARoom()
         {
+            Core();
             StationReading reading = FullCrew();
             foreach (IStationEvent stationEvent in StationEvents.All)
             {
@@ -73,6 +101,7 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator WholeShadowRounds_PickEveryEvent_AndTouchNothing()
         {
+            Core();
             yield return null;
             int creatures = SceneRegistry<NpcActor>.All.Count;
             HashSet<string> picked = new();
@@ -138,6 +167,54 @@ namespace SS3D.Tests
             yield return WaitFor(() => !areas.IsAreaEquipmentPowered(room.Id), "the room goes dark");
             Assert.IsFalse(trip.IsOver(plan));
             Assert.IsNotNull(trip.Start(plan), "it is dark already");
+        }
+
+        // Guards: without an AI in the core its events never come; both kinds of ion storm sound the same to the crew, and hands at
+        // the core end them (ai-cyborgs.md §4)
+        [UnityTest]
+        public IEnumerator IonStorms_ChangeTheAi_UntilSomeoneResetsItsCore()
+        {
+            yield return null;
+            string[] ids = { "ion-storm", "ai-malfunction", "ai-link-lost" };
+            foreach (string id in ids) Assert.AreEqual("no station AI is answering", StationEvents.Find(id).WhyNot(FullCrew()));
+
+            AiCore core = Core();
+            yield return WaitFor(() => core.IsInhabited, "the core runs", 20f);
+            (IStationEvent storm, EventPlan stormPlan) = Begin("ion-storm");
+            Assert.AreEqual(new[] { "odd" }, _ai.Laws);
+            Assert.IsFalse(storm.IsOver(stormPlan));
+            Assert.IsNotNull(StationEvents.Find("ai-malfunction").WhyNot(FullCrew()), "changed laws are left alone");
+            Assert.AreEqual("AI Core", stormPlan.Where);
+
+            InteractionController hands = Body.GetComponent<InteractionController>();
+            string Reset() => hands.RunInteractionForTesting(core.gameObject, core.transform.position + Vector3.up, nameof(AiCoreResetInteraction), IntentType.Help);
+            Vector3 before = core.transform.position + core.transform.forward;
+            Teleport(Body, new Vector3(before.x, Body.transform.position.y, before.z));
+            Body.transform.rotation = Quaternion.LookRotation(-core.transform.forward);
+            Physics.SyncTransforms();
+            yield return Hold(0.3f);
+            Assert.IsNull(Reset());
+            yield return WaitFor(() => _ai.Warned == 1, "the AI notices at once");
+            yield return Hold(1f);
+            hands.CancelActiveDelayedInteraction();
+            yield return Hold(AiCoreResetInteraction.Seconds);
+            Assert.IsFalse(storm.IsOver(stormPlan), "work broken off does nothing");
+
+            Assert.IsNull(Reset());
+            yield return WaitFor(() => storm.IsOver(stormPlan), "its laws are standard again", AiCoreResetInteraction.Seconds + 3f);
+            Assert.AreEqual(2, _ai.Warned);
+
+            (IStationEvent malfunction, EventPlan malfunctionPlan) = Begin("ai-malfunction");
+            Assert.AreEqual(new[] { "odd", "murder" }, _ai.Laws, "with a silly law to admit to");
+            Assert.AreSame(storm.AnnouncementOf(stormPlan), malfunction.AnnouncementOf(malfunctionPlan));
+            _ai.ResetLaws();
+            Assert.IsTrue(malfunction.IsOver(malfunctionPlan));
+
+            (IStationEvent lost, EventPlan lostPlan) = Begin("ai-link-lost");
+            Assert.That(_ai.CutOffFor, Is.InRange(120f, 240f));
+            Assert.IsFalse(lost.IsOver(lostPlan));
+            _ai.CutOffFor = 0f;
+            Assert.IsTrue(lost.IsOver(lostPlan));
         }
 
         // Guards: fixtures hang on walls, whose tiles are in no room or another one; and a room relit must end the event.
@@ -390,6 +467,41 @@ namespace SS3D.Tests
             Assert.IsNull(fault.Start(plan), plan.ToString());
             Debug.Log($"[Scenario] {fault.GetType().Name}: {plan}");
             return plan;
+        }
+
+        private sealed class StandInAi : IAiCoreResident
+        {
+            public List<string> Laws { get; } = new();
+
+            public int Warned { get; private set; }
+
+            public float CutOffFor { get; set; }
+
+            public bool IsAnswering => CutOffFor <= 0f;
+
+            public bool HasStandardLaws => Laws.Count == 0;
+
+            public string GiveOddLaw(Random random)
+            {
+                Laws.Add("odd");
+                return null;
+            }
+
+            public string Malfunction()
+            {
+                Laws.Add("murder");
+                return null;
+            }
+
+            public string CutOff(float seconds)
+            {
+                CutOffFor = seconds;
+                return null;
+            }
+
+            public void NoticeReset() => Warned++;
+
+            public void ResetLaws() => Laws.Clear();
         }
 
         private static StationReading FullCrew() => new()

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 
 namespace SS3D.Systems.StationAi
@@ -135,6 +136,9 @@ namespace SS3D.Systems.StationAi
         };
 
         public IReadOnlyList<string> All => _laws;
+
+        /// <summary>They are the ones it starts a round with.</summary>
+        public bool IsStandard => _laws.SequenceEqual(Standard);
 
         /// <summary>Puts a law at <paramref name="place"/> (1 is first), moving the rest down; past the end adds it last.</summary>
         public bool Add(string law, int place)

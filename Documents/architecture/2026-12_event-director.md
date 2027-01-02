@@ -151,6 +151,7 @@ Every main event gets a cause, a warning and something the crew can do (design Â
 - [x] **Meteor shower**, for space dust. `HazardSubSystem` throws the rocks: 2.5 s of flight that every client sees, then the hull tile breaks and a small blast goes off behind it. 4 rocks, or 9 bigger ones.
 - [x] **Electrical storm**, for the breaker trip and burst pipe as main events; both stay as rare surprises. A runaway pump can't reach a pipe's 9,000 kPa rating: it stalls 450 kPa above its inlet, and Firststation's main line would take about 800,000 mol. So it hammers one pipe within 6 tiles (`PipeFaults.Hammer`), which strains and creaks as an overpressured one does.
 - [x] **Gas leak** removed, with `PipeFaults.RuptureWithCharge`.
+- [x] **Ion storm, AI malfunction, AI connection lost** (2027-01-02, with the station AI's own PR): `StationAiEvent` and its three kinds.
 - [ ] Vendor recall. Check first whether food or drink from a vendor can carry a reagent.
 - [ ] Toilet overflow. SS3D-Art has `Toilet.blend` and `Plunger.blend`; neither is imported, and no map has a toilet.
 - [ ] Solar flare (then the grid check goes), rats (scratching, dirt), heart attack.

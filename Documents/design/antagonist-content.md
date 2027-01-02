@@ -144,7 +144,7 @@ outline by `id-access.md` §8 — this doc just gives it a place to be sold from
 
 ## 5. Malfunctioning AI
 
-**Later pass.** Malf needs the AI role (`ai-cyborgs.md`). An admin can already turn the language-model AI against one crew member, to try it out (owner, 2027-01-01): it has only the doors, air, cameras and voice it always had, and none of the abilities below. It may silence a room's air alarm before it empties the room (owner, 2027-01-01); the alarm's panel shows that its warnings are off. On a map with a core the crew can stop it there (`ai-cyborgs.md` §2).
+**Later pass.** Malf needs the AI role (`ai-cyborgs.md`). A rare station event (`event-director.md` §5) or an admin can already turn the language-model AI against one crew member (owner, 2027-01-02): it has only the doors, air, cameras and voice it always had, and none of the abilities below. It may silence a room's air alarm before it empties the room (owner, 2027-01-01); the alarm's panel shows that its warnings are off. On a map with a core the crew can stop it there (`ai-cyborgs.md` §2).
 
 **The AI's baseline is unchanged** (`ai-cyborgs.md` §2–§4) — laws, subversion tiers, the driver
 interface all apply exactly as that doc already specifies. What Malf-AI adds is a small, named

@@ -18,6 +18,9 @@ namespace SS3D.Systems.Director
         /// <summary>What comes in from outside. Apart from <see cref="Vents"/>: a few rats mustn't keep a school of carp away.</summary>
         Space,
         Gravity,
+
+        /// <summary>The station AI, in its core.</summary>
+        Ai,
     }
 
     /// <summary>Something Central Command tells the station.</summary>

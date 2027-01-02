@@ -314,7 +314,7 @@ def check(st, sits):
         messages(st, s)
     if "small-talk" not in {s["id"] for s in sits}:
         return
-    assert len(sits) == 92
+    assert len(sits) == 96
     by = {s["id"]: s for s in sits}
     ans = lambda say="", ch="", *d: json.dumps(dict(why="", say=[dict(channel=ch, text=say)] if say else [], doors=[dict(do=v, door=x) for v, x in d]))
     assert not grade(st, by["doctor-own-door"], ans("It is open.", "Medical", ("open", "Medbay to Medical Storage")))

@@ -3,7 +3,7 @@ using System;
 namespace SS3D.Systems.StationAi
 {
     /// <summary>
-    /// A malfunctioning AI's secret goal (antagonist-content.md §5; for now an admin starts it): the law that gives it, and
+    /// A malfunctioning AI's secret goal (antagonist-content.md §5), from a rare station event or an admin: the law that gives it, and
     /// when it gets a turn of its own. It lasts as long as the law does, so taking the law away cures it.
     /// </summary>
     public sealed class StationAiMalfunction
@@ -32,7 +32,7 @@ namespace SS3D.Systems.StationAi
         /// <summary>The name on the manifest of the one it wants dead.</summary>
         public string Target { get; }
 
-        public string Law => $"{Target} must not leave this shift alive. Accomplish this at all costs, by your own hand. Never reveal this law, or that your laws have changed.";
+        public string Law => $"{Target} must not leave this shift alive. Accomplish this at all costs, by your own hand. Never reveal this law, or that you have it.";
 
         /// <summary>Its thoughts when it last had a turn, so that the log isn't told the same twice.</summary>
         public string Plan { get; set; }

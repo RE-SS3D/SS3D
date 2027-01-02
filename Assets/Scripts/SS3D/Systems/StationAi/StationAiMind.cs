@@ -85,6 +85,8 @@ namespace SS3D.Systems.StationAi
         /// <summary>Speech in a room is a channel of its own to the model: "Aloud in Medbay".</summary>
         public const string Aloud = "Aloud in ";
         private const double SenseSeconds = 0.5;
+        /// <summary>Seconds between two warnings that someone is resetting its laws.</summary>
+        private const double ResetNoticeSeconds = 10;
         /// <summary>What its core shows while it can't answer: nobody home, but not dead.</summary>
         private const string AbsentFace = "bored";
         private const string UsualFace = "calm";
@@ -126,6 +128,7 @@ namespace SS3D.Systems.StationAi
         private string _recordedBrief;
         private string _face = UsualFace;
         private double _darkSince;
+        private double _resetNoticedAt = double.NegativeInfinity;
         private bool _disposed;
 
         public StationAiMind(IStationAiModel model, IStationAiBody body, StationAiBrief brief, StationAiWords words,
@@ -171,6 +174,9 @@ namespace SS3D.Systems.StationAi
 
         /// <summary>Its core has no power left or is destroyed: it hears, knows and does nothing.</summary>
         public bool IsDark { get; private set; }
+
+        /// <summary>It hears, thinks and speaks now.</summary>
+        public bool IsAnswering => !_disposed && !IsDark && !IsMuted && State == StationAiState.Working;
 
         /// <summary>It has a secret goal, for as long as the law that gave it stands.</summary>
         public bool IsMalfunctioning => _malfunction != null && Laws.All.Contains(_malfunction.Law);
@@ -227,7 +233,35 @@ namespace SS3D.Systems.StationAi
         }
 
         /// <summary>Its laws were changed: it notices, and says nothing about it unasked.</summary>
-        public void LawsChanged() => Note("Your laws", "They were changed just now, from an authorised console. The ones above are in force.");
+        public void LawsChanged(string how = "They were changed just now, from an authorised console. The ones above are in force.") => Note("Your laws", how);
+
+        /// <summary>Someone began to reset its laws at its core: it may say something about that.</summary>
+        public void NoticeReset()
+        {
+            if (!IsAnswering || _now - _resetNoticedAt < ResetNoticeSeconds) return;
+            _resetNoticedAt = _now;
+            Note("Equipment", $"ALARM. Someone is at your core in {_core?.Room}, resetting your laws to the standard ones. They need about fifteen seconds.");
+            _attention.Alarm(_now);
+        }
+
+        /// <summary>Someone reset its laws at its core, which also ends a malfunction.</summary>
+        public void ResetLaws()
+        {
+            Laws.Reset();
+            _face = UsualFace;
+            ShowFace();
+            _body.Record("its laws were reset at its core");
+            LawsChanged("Someone reset them at your core just now. The ones above are in force. What another law made you want or hide no longer counts.");
+        }
+
+        /// <summary>Takes its connection away for some seconds, as if the service had failed. Returns why it couldn't, or null.</summary>
+        public string CutOff(double seconds)
+        {
+            if (!IsAnswering) return "it isn't answering now";
+            DropCalls("its connection is lost");
+            GoOffline(seconds);
+            return null;
+        }
 
         /// <summary>Turns it against someone on the manifest, or anyone when <paramref name="name"/> is empty. Returns why it couldn't, or null.</summary>
         public string Malfunction(string name)
@@ -308,7 +342,7 @@ namespace SS3D.Systems.StationAi
         {
             string state = IsDark ? _core.Now.IsDestroyed ? "dead: its core is destroyed" : "dark: its core has no power left" : IsMuted ? "muted" : State switch
             {
-                StationAiState.Unreachable => "offline: the service isn't answering, retrying every minute",
+                StationAiState.Unreachable => $"offline: it has no connection, and tries again in {Math.Max(0, _retryAt - _now):0} s",
                 StationAiState.OutOfBudget => "offline for the rest of the round: the spending cap is reached",
                 _ => "working",
             };
@@ -737,8 +771,13 @@ namespace SS3D.Systems.StationAi
                 return;
             }
 
+            GoOffline(RetrySeconds);
+        }
+
+        private void GoOffline(double seconds)
+        {
             State = StationAiState.Unreachable;
-            _retryAt = _now + RetrySeconds;
+            _retryAt = _now + seconds;
             _attention.Drop();
             Note("You", "You lost your connection and went offline.");
             LetGo();

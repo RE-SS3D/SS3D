@@ -59,7 +59,9 @@ key=…
 
 **Record:** `Logs/StationAi.txt` on the server holds the brief, everything heard and said, refusals, lines left unanswered, reasons, times and costs, and each round's totals. **Every call to the model** is a line of JSON in `Logs/StationAiCalls/<time>-R<round>.jsonl` (`StationAiCallRecord`, newest 20 rounds): its cause, result, prompt sizes, tokens (cached, new, output, thinking), time, cost, and the whole question and answer, so it can be replayed against another model or brief. `StationAiMeter` adds them up. `python3 Testing/station-ai/usage.py <folder>` reports what caused the calls and what the money went to. **A new reason to call the model needs its own `StationAiCause`.** **Console:** `stationai status | usage | off | mute | unmute | laws | addlaw | removelaw | resetlaws | malf`.
 
-**A malfunctioning AI** (prototype, admins only: `stationai malf [name]`; `StationAiMalfunction`) gets a first law to kill someone on the manifest and the brief's `[[malfunctioning]]` part, which lifts the habits that stand in its way. It lasts as long as that law: `resetlaws` or `removelaw 1` cures it. Every 30 s while a camera sees the target, else every 90 s, it gets a turn of its own (`StationAiCause.OwnTurn`): 25 s to think, free to speak unasked, and its reason stays in its log as "Your plan". Anyone who speaks to it takes the turn over, and a turn that fails doesn't count as the service failing.
+**Hands and events reach it through its core.** `AiCore.Resident` (`IAiCoreResident`, in `Furniture/`) is null until `StartMind` puts a `StationAiResident` there, which passes on to the mind. `AiCoreResetInteraction` (15 s, bare hands) calls `NoticeReset` and `ResetLaws`. The director's AI events call `GiveOddLaw` (a line of `Resources/StationAi/OddLaws.txt`, put second), `Malfunction` and `CutOff`. Cut off, the mind is `Unreachable` as after three failures, but asks nothing until the time is up. A map without a core has no AI events.
+
+**A malfunctioning AI** (the `ai-malfunction` event, or an admin's `stationai malf [name]`; `StationAiMalfunction`) gets a first law to kill someone on the manifest and the brief's `[[malfunctioning]]` part, which lifts the habits that stand in its way. It lasts as long as that law: a reset at the core, `resetlaws` or `removelaw 1` cures it. Every 30 s while a camera sees the target, else every 90 s, it gets a turn of its own (`StationAiCause.OwnTurn`): 25 s to think, free to speak unasked, and its reason stays in its log as "Your plan". Anyone who speaks to it takes the turn over, and a turn that fails doesn't count as the service failing.
 
 ## Start here
 
@@ -77,11 +79,12 @@ key=…
 - **Another service or model:** set the address, the model and its prices in `station-ai.txt`, and run the trial on it (`Testing/station-ai/`). A different API: a new `IStationAiModel`.
 - **Something new it should know:** a new `IStationSense` in its own file, added in `StationAiSubSystem.StartMind`: news as it happens, and a line on how things stand.
 - **What it is told:** edit `Brief.txt`, then run the trial in `Testing/station-ai/`, which reads the same file. `[[no doors]]` and `[[no cameras]]` parts are for a map without them, `[[core]]` for one with a core.
+- **Odd laws of an ion storm:** `Resources/StationAi/OddLaws.txt`, one a line, `{crew}` and `{room}` filled in. Never redefine who is crew.
 - **Blocked words:** `Resources/StationAi/BlockedWords.txt`; a server owner's own go in `Config/station-ai-blocked-words.txt`.
 
 ## Pitfalls
 
-- **Nothing outside this folder but the bootstrap and the console may refer to `StationAi`** (`SystemsFolderCycleTests` is at its cap). Give another system a neutral event or setter instead, like `CommsLineSent` and `ServerSetChatService`.
+- **Nothing outside this folder but the bootstrap and the console may refer to `StationAi`** (`SystemsFolderCycleTests` is at its cap). Give another system a neutral event or setter instead, like `CommsLineSent`, `ServerSetChatService` and `IAiCoreResident`.
 - **Account names must not reach the model.** A nameless character's display name is its account name, so every name goes through `StationAiText.PublicName`: character names have two words, and anything with one becomes "Someone unnamed".
 - **The brief decides whether it feels like someone.** Rules such as "a few words are enough" made it answer like a form. Read `play_talks.py`'s conversations before and after a change; the graded trial doesn't notice.
 - **An air alarm with its warning switched off raises no alarm but still measures.** The room list judges the reading itself (`AirHazard.Evaluate`), so the two can differ.
@@ -93,7 +96,7 @@ key=…
 ## Depends on / Used by
 
 - Depends on [chat-audio-screens](chat-audio-screens.md) (the radio), [rounds-lobby](rounds-lobby.md) (settings, round state), [gamemodes-roles-traits](gamemodes-roles-traits.md) (the crew manifest, jobs' access), [area](area.md) (rooms, marks, power), `AirLockOpener` and `MachineWiring` (doors), `AirAlarmController` and `FireAlarmController`, [examine](examine.md) (names and looks), [fov](fov.md) (`VisionLineOfSight`).
-- Used by nothing yet but the [console](ingame-console.md).
+- Used by nothing but the [console](ingame-console.md); the [event director](director.md) reaches it through `AiCore`.
 
 ## Related docs
 

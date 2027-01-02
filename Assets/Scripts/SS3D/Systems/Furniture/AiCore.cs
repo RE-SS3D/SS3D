@@ -3,6 +3,8 @@ using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Examine;
@@ -31,7 +33,7 @@ namespace SS3D.Systems.Furniture
     /// </summary>
     [RequireComponent(typeof(PlacedTileObject))]
     [RequireComponent(typeof(BasicPowerConsumer))]
-    public sealed class AiCore : NetworkBehaviour, IDeviceMouth, IExamineContentProvider
+    public sealed class AiCore : NetworkBehaviour, IDeviceMouth, IExamineContentProvider, IInteractionTarget, IGameObjectProvider
     {
         /// <summary>How long a full battery lasts; /tg/'s lasts 400 s (<c>ai/life.dm</c>), a long time to hold a room.</summary>
         public const float BatterySeconds = 180f;
@@ -70,6 +72,14 @@ namespace SS3D.Systems.Furniture
         private float _brightness = -1f;
         private float _glowIntensity;
         private bool _isSpeaking;
+
+        public GameObject GameObject => gameObject;
+
+        /// <summary>Server: the AI that lives in it this round; null when none does, and on clients.</summary>
+        public IAiCoreResident Resident { get; set; }
+
+        /// <summary>An AI lives in it and can be reached, as every client knows.</summary>
+        public bool IsInhabited => IsRunning && Face != AiCoreFace.None;
 
         public Vector3 Mouth => transform.position + (Vector3.up * MouthHeight);
 
@@ -134,6 +144,8 @@ namespace SS3D.Systems.Furniture
             if (this.RefuseOnClient()) return;
             _face.Value = face;
         }
+
+        public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => new IInteraction[] { new AiCoreResetInteraction(this) };
 
         public void BeginSpeaking(Vector3? toward) => _isSpeaking = true;
 

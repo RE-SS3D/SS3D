@@ -42,9 +42,12 @@ namespace SS3D.Systems.Comms
         /// <summary>/tg/'s announcer: the station's power is back.</summary>
         public const string PowerOn = "4977d52d34124e708e1a09169de0a9ef";
 
+        /// <summary>/tg/'s announcer: an ion storm passes the station.</summary>
+        public const string IonStorm = "c46d1fbb6e5f4a0c9d3b7a82e15f90d4";
+
         /// <summary>Whether a clip is the recorded announcer talking, which the station voice replaces, rather than an alarm.</summary>
         public static bool IsRecordedAnnouncer(string soundId) =>
             soundId is StationWelcome or ShuttleCalled or ShuttleDocked or ShuttleRecalled
-                or GravityAnomalies or Lifesigns or Meteors or PowerOff or PowerOn;
+                or GravityAnomalies or Lifesigns or Meteors or PowerOff or PowerOn or IonStorm;
     }
 }

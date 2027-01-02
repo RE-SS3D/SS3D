@@ -120,21 +120,31 @@ Laws 1 and 2 don't cover them. The AI gets in their way with bolted doors, and w
 
 ### Changing the laws
 
-In the first pass only an admin can. The crew isn't told when it happens and the AI's voice doesn't give it away: they work it out from what it does.
+An admin can, and so can an ion storm ([event-director](event-director.md) §5). Nobody is told what changed, and the AI's voice doesn't give it away: the crew works it out from what it says and does.
+
+- **An ion storm adds a silly law**, second in the list, so the first still keeps people from harm. The AI follows it, and admits to it when asked.
+- **A malfunction sounds the same.** The AI gets a silly law it can admit to, and a murderous one it hides.
+
+**Resetting its laws** (owner, 2027-01-02). Anyone at the core can, with bare hands, in 15 seconds. Moving away or being hurt breaks it off.
+
+- **It is always offered**, whatever the laws are, so the menu gives nothing away.
+- **The AI notices at once** and may beg, lie or call for help. It can't lock its own room (§2), so words are its only defence there.
+- **It gets its starting laws back**, and remembers what it did.
 
 **Later pass: law modules.** A law is a real item, inserted at the core or at an upload console. Laws stay an ordered list that the AI knows and the crew doesn't see.
 
 - **Every change is logged at the console**, with its time, for anyone with the access to read it. The game doesn't stop a tampered AI from acting; it makes sure the evidence exists. What is said aloud isn't logged (`id-access.md` §6).
 - **Access revocation** takes the AI's authority over a room or over everything, through the same access rules as §3 (`id-access.md` §9).
-- **A wipe** at the core or console is a timed action that can be interrupted. It returns the AI to its starting laws, without destroying it.
+- **A reset at the upload console** too, the same as at the core.
 
 ## 5. Subversion and counterplay
 
-**In the first pass** the crew, or whoever wants the AI out of the way, has four tools:
+**In the first pass** the crew, or whoever wants the AI out of the way, has five tools:
 
 - **A door's AI control wire** (`hacking-interface.md` §8). Cut, the AI can't work that door and gets no word of its state, until the wire is mended. SS13 has the same wire with the same effect (Goonstation wiki, *Hacking*).
 - **A camera.** Cut, smashed or without power, it takes away what the AI knows of that place: who is there, and at which door. It also takes its ears and its voice there.
 - **The core's power** (§2).
+- **A reset of its laws** at the core (§4).
 - **Words.** The AI believes what it has no reason to doubt.
 
 **Later pass: the AI as a device to hack.** The core, the upload console and every cyborg chassis are devices in the diagnostic device's taxonomy (`hacking-interface.md` §3):

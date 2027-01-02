@@ -1,7 +1,10 @@
+using System;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.StationAi;
+using UnityEngine;
+using Random = System.Random;
 
 namespace EditorTests.StationAi
 {
@@ -686,6 +689,80 @@ namespace EditorTests.StationAi
             _mind.Tick(10);
             Assert.IsTrue(_vents.Warns);
             Assert.AreNotEqual(AirAlarmPresetMode.Panic, _vents.Mode);
+        }
+
+        [Test]
+        public void AnIonStorm_GivesItAnOddLaw_BehindTheFirst_UntilSomeoneResetsItsCore()
+        {
+            StationAiResident resident = new(_mind, _body, new[] { "Medbay" }, "# a note\n\n{crew} haunts {room}.\n");
+            Assert.IsTrue(resident.HasStandardLaws);
+            Assert.IsNull(resident.GiveOddLaw(new Random(1)));
+            Assert.IsFalse(resident.HasStandardLaws);
+            StringAssert.IsMatch("^(Ana Reyes|Milo Finch) haunts Medbay\\.$", _mind.Laws.All[1]);
+            StringAssert.Contains("An ion storm added one", _mind.Log.Write());
+
+            _mind.Tick(1);
+            resident.NoticeReset();
+            resident.NoticeReset();
+            _mind.Tick(2);
+            Assert.AreEqual(1, _model.Open, "it may beg unasked");
+            StringAssert.Contains("Someone is at your core in Core Room, resetting your laws", _model.Last.Situation);
+            Assert.AreEqual(1, _mind.Log.Write().Split("Someone is at your core").Length - 1);
+            resident.ResetLaws();
+            Assert.IsTrue(resident.HasStandardLaws);
+            StringAssert.Contains("Someone reset them at your core", _mind.Log.Write());
+        }
+
+        [Test]
+        public void AResetAtItsCore_EndsAMalfunction()
+        {
+            StationAiResident resident = new(_mind, _body, new[] { "Medbay" }, "An odd one.");
+            Assert.IsNull(resident.GiveOddLaw(new Random(1)));
+            Assert.IsNull(resident.Malfunction());
+            Assert.IsTrue(_mind.IsMalfunctioning);
+            Assert.AreEqual("An odd one.", _mind.Laws.All[2], "where it stands after a storm alone, when the secret one is left out");
+            resident.ResetLaws();
+            Assert.IsFalse(_mind.IsMalfunctioning);
+            Assert.IsTrue(_mind.Laws.IsStandard);
+        }
+
+        [Test]
+        public void CutOff_ItLetsGoOfItsBolts_AndComesBackByItself()
+        {
+            _mind.Hear("Medical", "acc", "Ana Reyes", "AI, bolt the storage");
+            _mind.Tick(1);
+            _mind.Tick(2);
+            _model.Work(null, ("Medbay to Storage", "bolt"));
+            Assert.IsTrue(_storage.IsBolted);
+
+            Assert.IsNull(_mind.CutOff(150));
+            Assert.IsFalse(_mind.IsAnswering);
+            Assert.IsFalse(_storage.IsBolted);
+            StringAssert.Contains("has gone offline", _body.Announced.Single());
+            Assert.IsNotNull(_mind.CutOff(150), "it is cut off already");
+            int asked = _model.Requests.Count;
+            _mind.Hear("Medical", "acc", "Ana Reyes", "AI, are you there?");
+            _mind.Tick(151);
+            Assert.AreEqual(asked, _model.Requests.Count, "nothing is asked, so nothing is paid");
+            _mind.Tick(153);
+            _model.Say();
+            Assert.IsTrue(_mind.IsAnswering);
+            StringAssert.Contains("back online", _body.Announced.Last());
+        }
+
+        // Guards: a law that redefines crew or runs past the cap would turn a joke into a danger, or into half a sentence.
+        [Test]
+        public void TheOddLaws_AreShortAndLeaveCrewAlone()
+        {
+            string[] laws = StationAiResident.ReadLaws(Resources.Load<TextAsset>("StationAi/OddLaws").text);
+            Assert.GreaterOrEqual(laws.Length, 15);
+            CollectionAssert.AllItemsAreUnique(laws);
+            foreach (string law in laws)
+            {
+                Assert.LessOrEqual(law.Length, 120, law);
+                StringAssert.DoesNotMatch("(?i)(is|are|only|not) crew", law);
+                StringAssert.DoesNotMatch("[{}]", law.Replace("{crew}", "").Replace("{room}", ""));
+            }
         }
 
         [Test]

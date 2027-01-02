@@ -169,6 +169,8 @@ namespace SS3D.Systems.ActionMessages
         public const string CableCut = "action.cable_cut";
         public const string CameraCut = "action.camera_cut";
         public const string CameraMended = "action.camera_mended";
+        public const string AiCoreReset = "action.ai_core_reset";
+        public const string AiCoreResetDone = "action.ai_core_reset_done";
         public const string CableRead = "action.cable_read";
         public const string PipeNoPlating = "action.pipe_no_plating";
         public const string PipeInWall = "action.pipe_in_wall";
@@ -498,6 +500,8 @@ namespace SS3D.Systems.ActionMessages
             { CableCut, "{0} starts cutting the {1}." },
             { CameraCut, "{0} cuts the wire of the {1}!" },
             { CameraMended, "{0} mends the wire of the {1}." },
+            { AiCoreReset, "{0} starts resetting the laws of the {1}!" },
+            { AiCoreResetDone, "The screens of the {1} flicker. Its laws are back to standard." },
             { CableRead, "{0}" },
             { PipeNoPlating, "There's no plating here to fasten the pipe to." },
             { PipeInWall, "A pipe can't go in a wall or under a door." },
