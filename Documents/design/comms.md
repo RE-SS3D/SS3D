@@ -41,7 +41,7 @@ The muffled tier is worth keeping deliberately even though it's the more complex
 
 **Speaker attribution is free.** The bubble originates at the speaker and sits near their nameplate, so there's no "Name: message" prefix to parse the way a scrolling log needs — position and the character model already answer "who's talking" the way they would in person.
 
-**The chip reads the speaker the way their ID does.** The speaker's name on the chip and the chip's edge take the colour of the department on the ID they present: a card in the ID slot, bare or in a worn PDA, or a card in a hand (`examine.md` §5). A speaker with no card shows no colour and is named by their look. Because it is the presented ID, a stolen or forged card carries through here as it does on examine. /tg/'s runechat colours a speaker by their name instead; department colour is the 3D addition, so a crowd reads as "who is who" at a glance (`vision.md` §3).
+**The chip reads the speaker the way their ID does.** The speaker's name on the chip and the chip's edge take the colour of the department on the ID they present: a card in the ID slot, bare or in a worn PDA, or a card in a hand (`examine.md` §5). A speaker with no card shows no colour. The name follows the face and the ID, as examine's does (`examine.md` §5): a visible face gives the real name, a hidden one the card's, and with neither they are named by their look. Because it is the presented ID, a stolen or forged card carries through here as it does on examine. /tg/'s runechat colours a speaker by their name instead; department colour is the 3D addition, so a crowd reads as "who is who" at a glance (`vision.md` §3).
 
 ## 4. Crowd handling
 

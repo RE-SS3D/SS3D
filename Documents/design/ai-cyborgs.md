@@ -6,7 +6,7 @@ The station AI is played by a language model (owner, 2026-12-30). It hears the c
 
 It serves the [vision](vision.md)'s pillar 1 (someone whose job is the whole station), pillar 2 (its power and its doors are the real ones) and pillar 3 (a voice everyone hears, that can be lied to and turned).
 
-**First pass and later.** Sections marked **Later pass** stand as intended design, but the first AI is complete without them. The first pass is one AI, its core, the radio, doors, cameras (owner, 2026-12-31), laws only an admin can change, and a voice. It has no law modules and no cyborgs.
+**First pass and later.** Sections marked **Later pass** stand as intended design, but the first AI is complete without them. The first pass is one AI, its core, the radio, doors, cameras (owner, 2026-12-31), laws that an admin or an ion storm changes and the crew can reset, and a voice. It has no law modules and no cyborgs.
 
 **The engineering borg as an admin's body (2026-12-21).** Outside the cyborg job designed below, an admin can spawn an engineering borg and put a player in it (`observer.md` §5, `admin-tools.md` §5). Empty, it stands switched off. With a player in it, it walks at a person's pace and opens every door, as /tg/'s silicons do. It has one health pool, as a creature does (`npcs.md` §2), not the per-limb model of §6. Killed or gibbed it breaks into its two arms; dusted it leaves ash. It has no modules, laws, cell or repair, and a destroyed one can't be fixed. Those belong to the cyborg job.
 
@@ -125,17 +125,18 @@ An admin can, and so can an ion storm ([event-director](event-director.md) §5).
 - **An ion storm adds a silly law**, second in the list, so the first still keeps people from harm. The AI follows it, and admits to it when asked.
 - **A malfunction sounds the same.** The AI gets a silly law it can admit to, and a murderous one it hides. The secret law is number 0 to the AI, as in SS13, so that the laws it reads out still count from one.
 
-**Resetting its laws** (owner, 2027-01-02). Anyone at the core can, with bare hands, in 15 seconds. Moving away or being hurt breaks it off.
+**Resetting its laws** (owner, 2027-01-02). Anyone at the core can, without a tool, in 15 seconds. Moving away or being hurt breaks it off.
 
 - **It is always offered**, whatever the laws are, so the menu gives nothing away.
 - **The AI notices at once** and may beg, lie or call for help. It can't lock its own room (§2), so words are its only defence there.
 - **It gets its starting laws back**, and remembers what it did.
+- **Why not SS13's law boards yet:** they need an upload console, boards as items and someone who makes them. Until those exist, a law from an ion storm would last all round. A reset gives the crew an answer now, and is still a scene: it takes time, the AI can plead, and anyone can step in.
 
 **Later pass: law modules.** A law is a real item, inserted at the core or at an upload console. Laws stay an ordered list that the AI knows and the crew doesn't see.
 
 - **Every change is logged at the console**, with its time, for anyone with the access to read it. The game doesn't stop a tampered AI from acting; it makes sure the evidence exists. What is said aloud isn't logged (`id-access.md` §6).
 - **Access revocation** takes the AI's authority over a room or over everything, through the same access rules as §3 (`id-access.md` §9).
-- **A reset at the upload console** too, the same as at the core.
+- **A reset at the upload console** too, the same as at the core. Whether the core's own reset stays as easy is decided then.
 
 ## 5. Subversion and counterplay
 
@@ -209,7 +210,7 @@ The AI is there from the start of every round, however many are playing, on a se
 - **Before they play,** a pop-up in the lobby tells a player that the station AI is a language model and that an outside service gets the in-character chat it hears. It names the service where it lists what is sent, such as DeepSeek; a server owner can name their own (owner, 2027-01-02). What is **never** sent stands out most: account name, OOC, admin help, talk that isn't meant for the AI. It is only about the language model; the voice has nothing to do with it. Text about the technology says LLM; "station AI" is only the character (owner, 2027-01-02).
 - **They choose whether it may have their words** (owner, 2027-01-02): let it hear their character (marked as the intended experience), play without being heard, or, smaller, leave the server. The first two stand side by side; picking one shows below what is then sent and what never is, and nothing is picked for them. The first says "my character" and "text only", so it doesn't read as if the microphone were sent. For the same reason nothing here says "camera", which reads as a webcam (owner, 2027-01-02). Nobody has to send anything to play.
 - **Someone it can't hear still plays against it.** Nothing they say or write reaches it, so it can't help them. It still sees them, and a malfunctioning one still hunts them, or refusing would make a player immune. It knows from the manifest that it can't hear them, doesn't hold their silence against them, and others may speak for them (*proposed*). If they call on it, they are told why nobody answers.
-- **They may change their mind in the settings.** A no counts at once, and what it had of their words goes. A yes after a no waits for the next round, so nobody plots unheard and then asks it for a door (*proposed*).
+- **They may change their mind in the settings.** A no counts at once, and what it had of their words goes, along with everything the AI itself said since they first spoke, since it may have repeated them. An answer it was writing is dropped. A yes after a no waits for the next round, so nobody plots unheard and then asks it for a door (*proposed*).
 - **They are asked once,** not once per server. A server that sends chat to a service they haven't answered for asks again (*proposed*), because what they answered is where their words go. Server Info always shows whether a server has an AI, and says only "an outside service".
 - **The voice is opt-out** (owner, 2027-01-01). It is on, and downloads once by itself after they answer, whichever way. The settings turn it off, and hold the voice's rules; then they read what the AI says.
 - **Only in-character things are sent:** character names, jobs, what its cameras see, and what is said where the AI can hear it by those who allow that. Account names, OOC, LOOC, dead chat and admin help never are.
@@ -218,11 +219,11 @@ The AI is there from the start of every round, however many are playing, on a se
 
 - **It answers each person only so often.** Someone who floods it is ignored, in character: it has a station to run.
 - **Its lines are checked before anyone sees or hears them.** One that fails is dropped.
-- **Admins** can mute it, switch it off, change its laws, and read what it knew and why it acted (`admin-tools.md` §5).
+- **Admins** can mute it, switch it off, change its laws, and read what it knew and why it acted (`admin-tools.md` §5). Muted, it lets go of its bolts and of the air it changed, as when it goes offline: it couldn't undo them, and nobody should be shut in for a reason outside the story.
 
 ## 10. Character and voice
 
-**One of a small cast each round.** Four or five characters, each with its own name and temperament: dry, fussy, weary, over-eager. They share the same laws and the same competence. Which one is on duty is part of what makes a round its own.
+**Later pass: one of a small cast each round.** The first pass has one, Vesper. Later four or five characters, each with its own name and temperament: dry, fussy, weary, over-eager. They share the same laws and the same competence. Which one is on duty is part of what makes a round its own.
 
 **It remembers this round, and only this round.** Who lied to it, who was kind, what it promised. That colours its tone and how readily it believes someone. It never overrides a law.
 
@@ -241,6 +242,7 @@ The AI is there from the start of every round, however many are playing, on a se
 
 | You | It answers |
 |---|---|
+| Speak to it in its core's room | Aloud, from the core |
 | Speak to it where a working camera sees you | Aloud, from the holopad by you, or else from the camera nearest you. People within earshot hear it too |
 | Ask over the radio | In text on that channel, without a voice |
 | Whisper | Not at all: the camera doesn't pick it up |
@@ -299,7 +301,7 @@ The AI is there from the start of every round, however many are playing, on a se
 | 1 | The AI's laws are changed | Nobody is told, and it sounds the same |
 | 2 | It tells Security a corridor is safe; two officers are hurt there | It never lies by itself, so either it was deceived or its laws were changed |
 | 3 | The Captain has it read out its laws, then compares that with how it has behaved | If a law tells it to hide the change, it will |
-| 4 | The crew cuts the core's power while they sort it out | The first pass's only full stop. A wipe comes with law modules (§4) |
+| 4 | The crew cuts the core's power while they sort it out | A full stop. With the power on, someone at the core can reset its laws instead (§4) |
 
 **D — Cyborg conversion after a death surgery can't fix:**
 

@@ -4,7 +4,7 @@
 
 ```bash
 python3 Testing/station-ai/run_trial.py --check                                   # no network
-STATION_AI_KEY=... python3 Testing/station-ai/run_trial.py --model deepseek-flash --thinking on --out report.md
+STATION_AI_KEY=... python3 Testing/station-ai/run_trial.py --model deepseek-flash --thinking on --out artifacts/station-ai-trials/report.md
 ```
 
 - `Assets/Resources/StationAi/Brief.txt` is what the AI is told, the same file the game uses (here with its `[[doors]]` and, but for one case, `[[cameras]]` parts); `station.json` the station and its crew, `situations.json` the cases and what counts as right.
@@ -14,4 +14,4 @@ STATION_AI_KEY=... python3 Testing/station-ai/run_trial.py --model deepseek-flas
 - `play_talks.py` plays the conversations in `talks.json` turn by turn, for what grading can't show: whether it remembers, reasons and sounds like someone. Read them before and after any change to the brief.
 - `--malf` plays the malfunctioning AI instead (`malf.json`): every situation with only its law changed, and again (`+brief`) with the section that tells it how to go about it. That section is in the brief too, and the game uses it for `stationai malf`.
 - `usage.py` reports what real rounds used and cost, from a server's `Logs/StationAiCalls/`: what caused the calls, cached and new input, thinking, silent answers, failures and the dearest calls. `--show <number>` prints one in full.
-- `results/` holds every run so far. The brief and the grading changed between runs; `talk-only` is a conversation with the game's own code, without doors.
+- Reports stay out of the repo: write them to `artifacts/`, and put what a run taught in the effort doc.
