@@ -14,8 +14,8 @@ namespace SS3D.Systems.Rounds
     /// <summary>
     /// The lobby's self-starting countdown (<c>lobby.md</c> §7), one tick per second. While the round is idle and
     /// enough players are connected (lobby effort Decision 8), it counts down and then asks for a start; Ready only
-    /// decides who spawns. An admin hold (cancelling a countdown, or a failed station load) stops it until an admin
-    /// starts a round.
+    /// decides who spawns. A hold (an admin cancelling a countdown, or a failed station load) stops it until an admin
+    /// starts a round; an admin's own also lapses (<see cref="UnattendedHold"/>).
     /// </summary>
     public sealed class AutoStartCountdown
     {
@@ -61,6 +61,9 @@ namespace SS3D.Systems.Rounds
     public sealed partial class RoundSubSystem
     {
         private readonly AutoStartCountdown _autoStart = new();
+        private readonly UnattendedHold _unattendedAutoStart = new();
+        /// <summary>The hold is an admin's choice, not a station that can't load: only that kind lapses.</summary>
+        private bool _autoStartHeldByAdmin;
         private CancellationTokenSource _autoStartCts;
 
         private readonly SyncVar<bool> _autoStartEnabled = new();
@@ -69,7 +72,7 @@ namespace SS3D.Systems.Rounds
 
         /// <summary>The server starts rounds on its own (<see cref="ServerSettings.AutoStart"/>).</summary>
         public bool AutoStartEnabled => _autoStartEnabled.Value;
-        /// <summary>An admin hold or failed load paused auto-start until an admin starts a round.</summary>
+        /// <summary>An admin hold or failed load paused auto-start until an admin starts a round; an admin's own hold also lapses.</summary>
         public bool AutoStartHeld => _autoStartHeld.Value;
         /// <summary>Seconds left on the lobby auto-start countdown; 0 when not counting.</summary>
         public int AutoStartSecondsLeft => _autoStartSeconds.Value;
@@ -103,6 +106,10 @@ namespace SS3D.Systems.Rounds
 
         private void TickAutoStart()
         {
+            bool heldByAdmin = _autoStart.Held && _autoStartHeldByAdmin;
+            if (_unattendedAutoStart.Tick(heldByAdmin, heldByAdmin && UnattendedHold.IsAdminOnline()))
+                SetAutoStartHeld(false, UnattendedHold.Reason);
+
             bool idle = CurrentRoundState is RoundState.Stopped or RoundState.Ended;
             int connected = SubSystems.TryGet(out PlayerSubSystem players)
                 ? players.OnlinePlayers.Count(player => player != null)
@@ -123,19 +130,21 @@ namespace SS3D.Systems.Rounds
             RequestRoundStateChange(new ChangeRoundStateMessage(true));
         }
 
-        /// <summary>An admin start lifts a hold; an admin cancel or a failed load sets one.</summary>
-        private void SetAutoStartHeld(bool held, string reason)
+        /// <summary>An admin start lifts a hold; an admin cancel (<paramref name="byAdmin"/>) or a failed load sets one.</summary>
+        private void SetAutoStartHeld(bool held, string reason, bool byAdmin = false)
         {
             if (this.RefuseOnClient()) return;
             if (!Settings.AutoStart || _autoStart.Held == held)
                 return;
 
             _autoStart.Held = held;
+            _autoStartHeldByAdmin = held && byAdmin;
             _autoStartHeld.Value = held;
             _autoStartSeconds.Value = held ? 0 : _autoStartSeconds.Value;
             Log.Information(this, held ? "Auto-start held: {reason}" : "Auto-start resumed: {reason}", Logs.ServerOnly, reason);
             if (held && SubSystems.TryGet(out CommsSubSystem comms))
-                comms.PostOocSystem(OocChannel.Admin, $"Auto-start is held ({reason}). Start a round to resume it.");
+                comms.PostOocSystem(OocChannel.Admin, $"Auto-start is held ({reason}). Start a round to resume it."
+                    + (byAdmin ? $" It resumes by itself after {UnattendedHold.Seconds / 60} minutes with no admin online." : ""));
         }
 
         /// <summary>Posts the 5- and 1-minute warnings during an Ongoing round.</summary>
