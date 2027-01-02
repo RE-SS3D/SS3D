@@ -23,6 +23,9 @@ namespace SS3D.Systems.Comms
         /// </summary>
         public string SoundId;
 
+        /// <summary><see cref="SoundId"/> is a recorded announcer talking, which the station voice replaces, rather than an alarm.</summary>
+        public bool IsSoundSpeech;
+
         /// <summary>
         /// A player's announcement: the job on the ID they present, which signs the banner after their name
         /// (<see cref="AnnouncementSignature"/>). Empty with no ID, and on radio and station messages.

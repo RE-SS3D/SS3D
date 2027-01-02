@@ -13,6 +13,7 @@ namespace SS3D.Systems.StationAi
         /// <summary>What its alarm measures; 0 while it measures nothing.</summary>
         float PressureKpa { get; }
 
+        /// <summary>Setting it, or <see cref="Warns"/>, works without power too, so that the AI can always let go; its orders need <see cref="HasPower"/>.</summary>
         AirAlarmPresetMode Mode { get; set; }
 
         /// <summary>Its alarms light up and sound for bad air; the same switch as on the alarm's panel.</summary>
@@ -161,38 +162,35 @@ namespace SS3D.Systems.StationAi
     /// <summary>Server: the AI's line to one room's air alarms.</summary>
     public sealed class StationAiAirAlarm : IStationAiAir
     {
-        private readonly StationAiSurvey _survey;
-        private readonly string _room;
+        private readonly Func<IEnumerable<AirAlarmController>> _alarms;
 
-        public StationAiAirAlarm(StationAiSurvey survey, string room)
+        /// <param name="alarms">The room's alarms as they are now.</param>
+        public StationAiAirAlarm(Func<IEnumerable<AirAlarmController>> alarms)
         {
-            _survey = survey;
-            _room = room;
+            _alarms = alarms;
         }
 
-        public bool HasPower => _survey.AirAlarmsIn(_room).Any(alarm => alarm.IsReporting);
+        public bool HasPower => _alarms().Any(alarm => alarm.IsReporting);
 
-        public float PressureKpa => _survey.AirAlarmsIn(_room).Where(alarm => alarm.HasSample && alarm.IsReporting)
+        public float PressureKpa => _alarms().Where(alarm => alarm.HasSample && alarm.IsReporting)
             .Select(alarm => alarm.SamplePressureKpa).FirstOrDefault();
 
         /// <summary>The alarms of one room work the same vents, so they are all set alike.</summary>
         public AirAlarmPresetMode Mode
         {
-            get => _survey.AirAlarmsIn(_room).Select(alarm => alarm.ActiveMode).FirstOrDefault();
+            get => _alarms().Select(alarm => alarm.ActiveMode).FirstOrDefault();
             set
             {
-                foreach (AirAlarmController alarm in _survey.AirAlarmsIn(_room))
-                    if (alarm.IsReporting) alarm.ServerSetPresetMode(value);
+                foreach (AirAlarmController alarm in _alarms()) alarm.ServerSetPresetMode(value);
             }
         }
 
         public bool Warns
         {
-            get => _survey.AirAlarmsIn(_room).Any(alarm => alarm.WarnsOnUnsafeAir);
+            get => _alarms().Any(alarm => alarm.WarnsOnUnsafeAir);
             set
             {
-                foreach (AirAlarmController alarm in _survey.AirAlarmsIn(_room))
-                    if (alarm.IsReporting) alarm.ServerSetWarnsOnUnsafeAir(value);
+                foreach (AirAlarmController alarm in _alarms()) alarm.ServerSetWarnsOnUnsafeAir(value);
             }
         }
     }

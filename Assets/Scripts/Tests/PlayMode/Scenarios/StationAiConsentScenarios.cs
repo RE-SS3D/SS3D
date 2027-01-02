@@ -27,6 +27,9 @@ namespace SS3D.Tests
     {
         private const string Reply = "{\"choices\":[{\"message\":{\"content\":\"{\\\"why\\\":\\\"a reason\\\",\\\"say\\\":[]}\"}}],\"usage\":{\"prompt_tokens\":0,\"completion_tokens\":0}}";
 
+        /// <summary>A name of its own: this player's saved settings may hold an answer for this computer's address, which the game then sends.</summary>
+        private const string Service = "Consent test";
+
         private readonly ConcurrentQueue<string> _requests = new();
         private readonly Stack<Action> _undo = new();
 
@@ -63,18 +66,24 @@ namespace SS3D.Tests
             SetVariable(StationAiConfig.SwitchVariable, "on");
             SetVariable(StationAiConfig.AddressVariable, address);
             SetVariable(StationAiConfig.KeyVariable, "stand-in");
+            SetVariable(StationAiConfig.ServiceVariable, Service);
             SwitchAi(false);
             yield return Hold(0.2f);
             SwitchAi(true);
-            yield return WaitFor(() => SubSystems.Get<ServerSettingsService>().ChatService == "127.0.0.1", "players are told of the stand-in");
+            yield return WaitFor(() => SubSystems.Get<ServerSettingsService>().ChatService == Service, "players are told of the stand-in");
             Join(station);
             Assert.IsNotNull(station.Mind);
 
             Say(comms, account, "AI, plum");
             yield return WaitFor(() => told == 1, "no answer yet is a no, and they are told");
-            InstanceFinder.ClientManager.Broadcast(new StationAiConsentMessage { Allows = false });
+            InstanceFinder.ClientManager.Broadcast(new StationAiConsentMessage { Service = "elsewhere.example", Allows = true });
             yield return Hold(0.5f);
-            InstanceFinder.ClientManager.Broadcast(new StationAiConsentMessage { Allows = true });
+            Say(comms, account, "AI, medlar");
+            yield return Hold(2f);
+            Assert.IsFalse(_requests.Any(request => request.Contains("medlar")), "a yes to another service isn't one to this");
+            InstanceFinder.ClientManager.Broadcast(new StationAiConsentMessage { Service = Service, Allows = false });
+            yield return Hold(0.5f);
+            InstanceFinder.ClientManager.Broadcast(new StationAiConsentMessage { Service = Service, Allows = true });
             yield return Hold(0.5f);
             Say(comms, account, "AI, quince");
             yield return Hold(2f);
@@ -83,7 +92,7 @@ namespace SS3D.Tests
             Join(station);
             Say(comms, account, "AI, cherry");
             yield return WaitFor(() => _requests.Any(request => request.Contains("cherry")), "heard after their yes", 10f);
-            InstanceFinder.ClientManager.Broadcast(new StationAiConsentMessage { Allows = false });
+            InstanceFinder.ClientManager.Broadcast(new StationAiConsentMessage { Service = Service, Allows = false });
             yield return WaitFor(() => !station.Mind.Log.Write().Contains("cherry"), "what it had of them is gone");
             Assert.IsTrue(station.Crew.All(member => !member.IsHeard), "and it knows that it can't hear them");
             Say(comms, account, "AI, mango");

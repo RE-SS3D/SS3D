@@ -227,7 +227,7 @@ namespace SS3D.Systems.Comms
 
                 // Reveal + optional follow-up (welcome.ogg) start together after the announce chime.
                 if (!string.IsNullOrEmpty(followUpSoundId)
-                    && !(spokenSeconds > 0f && CommsAudioTrackIds.IsRecordedAnnouncer(followUpSoundId))
+                    && !(spokenSeconds > 0f && message.IsSoundSpeech)
                     && followUpSoundId != CommsAudioTrackIds.StationAnnounce)
                 {
                     PlayAnnounceCue(followUpSoundId);

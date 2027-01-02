@@ -87,6 +87,93 @@ namespace EditorTests.StationAi
         }
 
         [Test]
+        public void WhatItRepeatedOfThem_GoesAsWell_AndSoDoesTheAnswerBeingWritten()
+        {
+            _mind.Hear("General", "other", "Milo Finch", "AI, hello");
+            _mind.Tick(1);
+            _mind.Tick(2);
+            _model.Say(("General", "Good morning."));
+            _mind.Hear("Medical", "acc", "Ana Reyes", "AI, the code is plum");
+            _mind.Hear("General", "other", "Milo Finch", "AI, what did she say?");
+            _mind.Tick(3);
+            _mind.Tick(4);
+            _model.Say(("Medical", "Plum, then."), ("General", "She said plum."));
+            StringAssert.Contains("plum", _mind.Log.Write());
+
+            _mind.Hear("Medical", "acc", "Ana Reyes", "AI, plum again");
+            _mind.Hear("General", "other", "Milo Finch", "AI, and now?");
+            _mind.Tick(5);
+            _mind.Tick(6);
+            Assert.AreEqual(1, _model.Open);
+            _mind.Forget("acc");
+            StringAssert.DoesNotContain("plum", _mind.Log.Write().ToLowerInvariant());
+            StringAssert.Contains("Good morning.", _mind.Log.Write(), "from before they spoke");
+            StringAssert.Contains("what did she say?", _mind.Log.Write());
+            Assert.AreEqual(2, _model.Open, "asked again for the other one");
+            StringAssert.DoesNotContain("plum", _model.Last.Situation.ToLowerInvariant());
+            StringAssert.Contains("Waiting for you: Assistant Finch (Milo Finch) on General.", _model.Last.Situation);
+            int said = _body.Said.Count;
+            _model.Say(("Medical", "Plum."));
+            Assert.AreEqual(said, _body.Said.Count, "the first answer comes too late");
+            _model.Say(("General", "Nothing."));
+            Assert.AreEqual(("General", "Nothing."), _body.Said.Last());
+        }
+
+        [Test]
+        public void AloneInWaiting_TheyGetNoAnswerAfterTheirNo()
+        {
+            Wake();
+            _mind.Forget("acc");
+            _model.Say(("Medical", "Hello."));
+            _mind.Tick(5);
+            Assert.IsEmpty(_body.Said);
+            Assert.AreEqual(1, _model.Requests.Count);
+        }
+
+        [Test]
+        public void ALongAnnouncement_IsSentInParts_NotCutOff()
+        {
+            string sentence = new string('a', 200) + ".";
+            _mind.Hear("General", "acc", "Ana Reyes", "AI, tell everyone");
+            _mind.Tick(1);
+            _mind.Tick(2);
+            _model.Say(("announcement", sentence + " " + sentence));
+            Assert.AreEqual(new[] { sentence, sentence }, _body.AnnouncedAsItself);
+        }
+
+        [Test]
+        public void AMalfunction_PicksSomeoneAliveAndPlaying()
+        {
+            _body.Crew = new[] { new StationAiCrewMember("Ana Reyes", "Doctor", isAround: false), new StationAiCrewMember("Milo Finch", "Assistant") };
+            for (int i = 0; i < 20; i++)
+            {
+                Assert.IsNull(_mind.Malfunction(null));
+                StringAssert.StartsWith("Milo Finch", _mind.Laws.All[0]);
+            }
+
+            Assert.IsNotNull(_mind.Malfunction("reyes"));
+            _body.Crew = new[] { new StationAiCrewMember("Ana Reyes", "Doctor", isAround: false) };
+            Assert.IsNotNull(_mind.Malfunction(null));
+        }
+
+        [Test]
+        public void Muted_ItLetsGo_AndAsksNothingMore()
+        {
+            _mind.Hear("Medical", "acc", "Ana Reyes", "AI, bolt the storage");
+            _mind.Tick(1);
+            _mind.Tick(2);
+            _model.Work(null, ("Medbay to Storage", "bolt"));
+            Assert.IsTrue(_storage.IsBolted);
+            _mind.Hear("Medical", "acc", "Ana Reyes", "AI, hello");
+            _mind.Tick(3);
+            _mind.Tick(4);
+            _mind.SetMuted(true);
+            Assert.IsFalse(_storage.IsBolted, "it couldn't lift them itself");
+            _model.Reply(StationAiReply.Fail("the service's reply is empty"));
+            Assert.AreEqual(0, _model.Open, "a call that fails at once isn't repeated");
+        }
+
+        [Test]
         public void ASummaryThatCoversThem_GoesAsWell()
         {
             StationAiLog log = new();

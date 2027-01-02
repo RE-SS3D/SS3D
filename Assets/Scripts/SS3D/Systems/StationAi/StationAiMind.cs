@@ -222,14 +222,24 @@ namespace SS3D.Systems.StationAi
         /// <summary>Whether a line calls on it by name.</summary>
         public bool IsAddressed(string text) => _attention.IsAddressed(text);
 
-        /// <summary>Someone doesn't want their words sent any more: what it kept of them goes, and nobody waits for an answer to them.</summary>
+        /// <summary>
+        /// Someone doesn't want their words sent any more: what it kept of them goes, and nobody waits for an answer to them.
+        /// The answer being written may repeat them, so it is dropped, and asked for again if anyone else waits for it.
+        /// </summary>
         public void Forget(string account)
         {
             if (_disposed) return;
-            _log.Forget(account);
+            bool wasHeard = _log.Forget(account);
             _attention.Forget(account);
             // One that is being written may hold their words, and counts entries that are gone.
             if (_summary != null) _summary.Entries = 0;
+            if (!wasHeard || _call?.Callers == null) return;
+            Call open = _call;
+            _call = null;
+            Pay(open, StationAiReply.Fail("someone took their words back"), "dropped");
+            List<StationAiCaller> others = open.Callers.Where(caller => caller.Account != account).ToList();
+            if (open.Company == null && (others.Count > 0 || open.HasAlarm || open.IsOwnTurn))
+                Ask(others, StationAiCause.Repeat, open.HasAlarm, open.SecondThoughts, isOwnTurn: open.IsOwnTurn);
         }
 
         /// <summary>Its laws were changed: it notices, and says nothing about it unasked.</summary>
@@ -263,12 +273,12 @@ namespace SS3D.Systems.StationAi
             return null;
         }
 
-        /// <summary>Turns it against someone on the manifest, or anyone when <paramref name="name"/> is empty. Returns why it couldn't, or null.</summary>
+        /// <summary>Turns it against someone on the manifest, or anyone alive when <paramref name="name"/> is empty. Returns why it couldn't, or null.</summary>
         public string Malfunction(string name)
         {
             List<StationAiCrewMember> crew = _body.Crew.Where(member => string.IsNullOrWhiteSpace(name)
-                || member.Name.IndexOf(name.Trim(), StringComparison.OrdinalIgnoreCase) >= 0).ToList();
-            if (crew.Count == 0) return string.IsNullOrWhiteSpace(name) ? "nobody is on the manifest" : "nobody by that name is on the manifest";
+                || member.Name.IndexOf(name.Trim(), StringComparison.OrdinalIgnoreCase) >= 0).Where(member => member.IsAround).ToList();
+            if (crew.Count == 0) return (string.IsNullOrWhiteSpace(name) ? "nobody" : "nobody by that name") + " on the manifest is alive and playing";
             StationAiMalfunction malfunction = new(crew[new Random().Next(crew.Count)].Name, _now);
             if (IsMalfunctioning) Laws.Remove(Laws.All.ToList().IndexOf(_malfunction.Law) + 1);
             if (!Laws.Add(malfunction.Law, 1)) return "it has too many laws";
@@ -277,9 +287,16 @@ namespace SS3D.Systems.StationAi
             return null;
         }
 
+        /// <summary>Muted, it can't undo what it did, so it lets go of its bolts and the air, as when it goes offline.</summary>
         public void SetMuted(bool muted)
         {
             IsMuted = muted;
+            if (muted)
+            {
+                DropCalls("it was muted");
+                LetGo();
+            }
+
             _attention.Drop();
             _body.Record(muted ? "muted by an admin" : "unmuted by an admin");
             ShowFace();
@@ -482,8 +499,7 @@ namespace SS3D.Systems.StationAi
                 return;
             }
 
-            // An admin may have muted it while it thought.
-            if (IsMuted || call.Callers == null) return;
+            if (call.Callers == null) return;
             if (answer.Face.Length > 0)
             {
                 _face = answer.Face;
@@ -500,7 +516,7 @@ namespace SS3D.Systems.StationAi
             {
                 // The admin may have cured it while it thought.
                 if (!IsMalfunctioning) return;
-                if (answer.Why.Length > 0 && answer.Why != _malfunction.Plan) Note("Your plan", answer.Why);
+                if (answer.Why.Length > 0 && answer.Why != _malfunction.Plan) Note("Your plan", answer.Why, isOwn: true);
                 _malfunction.Plan = answer.Why;
             }
 
@@ -537,8 +553,10 @@ namespace SS3D.Systems.StationAi
         /// <summary>The log gets what the cameras show, and of a room also what its equipment does.</summary>
         private void Look(string target)
         {
-            Note("Cameras", _cameras.Look(target));
-            if (_cameras.RoomNamed(target) is not { } room) return;
+            string room = _cameras.RoomNamed(target);
+            // For anything but a room, it repeats what the AI called it.
+            Note("Cameras", _cameras.Look(target), isOwn: room == null);
+            if (room == null) return;
             string found = string.Join(" ", _senses.Select(sense => sense.About(room)).Where(about => !string.IsNullOrEmpty(about)));
             if (found.Length > 0) Note("Equipment", $"{room}. {found}");
         }
@@ -552,7 +570,8 @@ namespace SS3D.Systems.StationAi
                 StationAiDeed deed = i >= MaxDoors ? new StationAiDeed(false, $"You did not do the rest: {MaxDoors} things at a time.")
                     : i < doors.Count ? _doors.Do(doors[i].Target, doors[i].Deed)
                     : _air.Do(air[i - doors.Count].Target, air[i - doors.Count].Deed);
-                Note("Equipment", deed.Text);
+                // A refusal repeats what the AI called the door or the room.
+                Note("Equipment", deed.Text, isOwn: !deed.IsDone);
                 allDone &= deed.IsDone;
                 if (i >= MaxDoors) break;
             }
@@ -574,7 +593,7 @@ namespace SS3D.Systems.StationAi
                     ?? (channel == StationAiAnnouncements.Channel ? _announcements.Take(callers.ConvertAll(caller => JobOf(caller.Name)), _now) : null);
                 if (refusal != null)
                 {
-                    Note("Radio", $"Your line on {StationAiText.OneLine(line.Channel, 40)} was not sent: {refusal}.");
+                    Note("Radio", $"Your line on {StationAiText.OneLine(line.Channel, 40)} was not sent: {refusal}.", isOwn: true);
                     continue;
                 }
 
@@ -595,7 +614,8 @@ namespace SS3D.Systems.StationAi
         {
             if (channel == StationAiAnnouncements.Channel)
             {
-                _body.AnnounceAsItself(string.Join(" ", messages));
+                // One after another: a single announcement is cut at the same length as a radio message.
+                foreach (string message in messages) _body.AnnounceAsItself(message);
                 return true;
             }
 
@@ -805,10 +825,10 @@ namespace SS3D.Systems.StationAi
             if (_air.LetGo() is { } restored) Note("Equipment", restored);
         }
 
-        private void Note(string source, string text, string account = null)
+        private void Note(string source, string text, string account = null, bool isOwn = false)
         {
             if (_disposed) return;
-            _log.Note(_now, source, text, account);
+            _log.Note(_now, source, text, account, isOwn);
             _body.Record("noted " + _log.Last);
         }
 

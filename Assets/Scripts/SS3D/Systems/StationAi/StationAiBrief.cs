@@ -91,11 +91,12 @@ namespace SS3D.Systems.StationAi
     /// <summary>One line of the crew manifest as the AI reads it.</summary>
     public readonly struct StationAiCrewMember
     {
-        public StationAiCrewMember(string name, string job, bool isHeard = true)
+        public StationAiCrewMember(string name, string job, bool isHeard = true, bool isAround = true)
         {
             Name = name;
             Job = job;
             IsHeard = isHeard;
+            IsAround = isAround;
         }
 
         public string Name { get; }
@@ -103,6 +104,9 @@ namespace SS3D.Systems.StationAi
 
         /// <summary>Whether their words reach it (<see cref="StationAiConsent"/>).</summary>
         public bool IsHeard { get; }
+
+        /// <summary>Alive, with their player still connected. The manifest keeps the dead and those who left.</summary>
+        public bool IsAround { get; }
     }
 
     /// <summary>Who plays the station AI this round (ai-cyborgs.md §10).</summary>

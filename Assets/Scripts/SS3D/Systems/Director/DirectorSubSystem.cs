@@ -245,7 +245,7 @@ namespace SS3D.Systems.Director
         {
             if (SubSystems.TryGet(out CommsSubSystem comms))
             {
-                comms.SendAnnouncement(news.Text, news.Sound);
+                comms.SendAnnouncement(news.Text, news.Sound, isSoundSpeech: true);
             }
         }
 

@@ -223,7 +223,8 @@ namespace SS3D.Systems.Examine
                     {
                         if (item != null)
                         {
-                            return item.Name;
+                            // A hand label can't be read from afar, and its words aren't the station AI's to have.
+                            return item.PlainName;
                         }
                     }
                 }

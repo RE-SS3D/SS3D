@@ -8,6 +8,8 @@ namespace SS3D.Systems.StationAi
     [Serializable]
     public struct StationAiConsentMessage : IBroadcast
     {
+        /// <summary>The service they answered for (<c>ServerSettingsService.ChatService</c>); an answer for another one doesn't count.</summary>
+        public string Service;
         public bool Allows;
     }
 

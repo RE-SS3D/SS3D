@@ -171,8 +171,9 @@ namespace SS3D.Systems.StationAi
         {
             List<string> looks = CharacterExamineDetail.Lines(inventory, false)
                 .Select(line => StationAiText.OneLine(ExamineKeywordFormatter.StripTags(line.Text), 160).TrimEnd('.', '!')).ToList();
+            // Not the name with a hand label: a player wrote that, and may not want it sent.
             string held = string.Join(" and ", inventory.Hands.PlayerHands.Where(hand => hand != null && !hand.IsEmpty() && hand.ItemInHand != null)
-                .Select(hand => StationAiText.OneLine(hand.ItemInHand.Name, 40)));
+                .Select(hand => StationAiText.OneLine(hand.ItemInHand.PlainName, 40)));
             if (held.Length > 0) looks.Add("holding " + held);
             return string.Join(", ", looks);
         }

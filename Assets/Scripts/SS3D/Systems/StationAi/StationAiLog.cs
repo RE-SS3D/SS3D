@@ -13,10 +13,9 @@ namespace SS3D.Systems.StationAi
     {
         private const int MaxTextLength = 300;
 
-        private readonly List<string> _entries = new();
-        /// <summary>The account each entry quotes, beside <see cref="_entries"/>; null for none. Never written out.</summary>
-        private readonly List<string> _quoted = new();
-        private readonly HashSet<string> _quotedInSummary = new();
+        private readonly List<Entry> _entries = new();
+        /// <summary>Accounts with words in a part that was summarised or dropped.</summary>
+        private readonly HashSet<string> _quotedBefore = new();
         private string _summary = string.Empty;
 
         /// <summary>Characters in the whole log.</summary>
@@ -25,7 +24,7 @@ namespace SS3D.Systems.StationAi
         public int Count => _entries.Count;
 
         /// <summary>The newest entry, for the server's own record.</summary>
-        public string Last => _entries.Count > 0 ? _entries[^1] : string.Empty;
+        public string Last => _entries.Count > 0 ? _entries[^1].Text : string.Empty;
 
         /// <param name="who">The speaker and their job, already checked (<see cref="StationAiText.PublicName"/>).</param>
         /// <param name="account">Whose words they are, for <see cref="Forget"/>; null for a machine's.</param>
@@ -33,25 +32,36 @@ namespace SS3D.Systems.StationAi
             Add(seconds, $"{channel} | {who}: {StationAiText.Quote(text, MaxTextLength)}", account);
 
         public void Said(double seconds, string channel, string name, string text) =>
-            Add(seconds, $"{channel} | {name} (you): {StationAiText.Quote(text, StationAiText.OneLine(text, int.MaxValue).Length)}");
+            Add(seconds, $"{channel} | {name} (you): {StationAiText.Quote(text, StationAiText.OneLine(text, int.MaxValue).Length)}", isOwn: true);
 
         /// <summary>A fact from the server: an announcement, a line that wasn't sent, changed laws.</summary>
-        public void Note(double seconds, string source, string text, string account = null) => Add(seconds, $"{source} | {text}", account);
+        /// <param name="isOwn">It holds words the AI wrote, which may repeat anyone's.</param>
+        public void Note(double seconds, string source, string text, string account = null, bool isOwn = false) =>
+            Add(seconds, $"{source} | {text}", account, isOwn);
 
-        /// <summary>Takes out every line <paramref name="account"/> said, and the summary if it covers any: they don't want them sent again.</summary>
-        public void Forget(string account)
+        /// <summary>
+        /// Takes out every line <paramref name="account"/> said, and everything the AI wrote since the first of them, the
+        /// summary included: it may have repeated them, to anyone. They don't want them sent again.
+        /// </summary>
+        /// <returns>Whether it had any of their words.</returns>
+        public bool Forget(string account)
         {
-            for (int i = _entries.Count - 1; i >= 0; i--)
+            int first = _entries.FindIndex(entry => entry.Account == account);
+            if (_quotedBefore.Remove(account))
             {
-                if (_quoted[i] != account) continue;
-                Length -= _entries[i].Length + 1;
-                _entries.RemoveAt(i);
-                _quoted.RemoveAt(i);
+                first = 0;
+                _summary = string.Empty;
             }
 
-            if (!_quotedInSummary.Contains(account)) return;
-            _quotedInSummary.Clear();
-            _summary = string.Empty;
+            if (first < 0) return false;
+            for (int i = _entries.Count - 1; i >= first; i--)
+            {
+                if (_entries[i].Account != account && !_entries[i].IsOwn) continue;
+                Length -= _entries[i].Text.Length + 1;
+                _entries.RemoveAt(i);
+            }
+
+            return true;
         }
 
         /// <summary>The log as the model reads it.</summary>
@@ -60,7 +70,7 @@ namespace SS3D.Systems.StationAi
             StringBuilder builder = new(Length + _summary.Length + 128);
             if (_summary.Length > 0)
                 builder.Append("Your own notes on what came before. What people claimed is still only a claim.\n").Append(_summary).Append('\n');
-            foreach (string entry in _entries) builder.Append(entry).Append('\n');
+            foreach (Entry entry in _entries) builder.Append(entry.Text).Append('\n');
             return builder.ToString();
         }
 
@@ -73,8 +83,8 @@ namespace SS3D.Systems.StationAi
             int taken = 0;
             while (count < _entries.Count - 1 && taken < Length / 2)
             {
-                taken += _entries[count].Length + 1;
-                builder.Append(_entries[count++]).Append('\n');
+                taken += _entries[count].Text.Length + 1;
+                builder.Append(_entries[count++].Text).Append('\n');
             }
 
             return builder.ToString();
@@ -84,11 +94,13 @@ namespace SS3D.Systems.StationAi
         public void ReplaceOldest(int count, string summary)
         {
             count = Math.Min(count, _entries.Count);
-            for (int i = 0; i < count; i++) Length -= _entries[i].Length + 1;
-            foreach (string account in _quoted.GetRange(0, count))
-                if (account != null) _quotedInSummary.Add(account);
+            foreach (Entry entry in _entries.GetRange(0, count))
+            {
+                Length -= entry.Text.Length + 1;
+                if (entry.Account != null) _quotedBefore.Add(entry.Account);
+            }
+
             _entries.RemoveRange(0, count);
-            _quoted.RemoveRange(0, count);
             _summary = summary;
         }
 
@@ -102,12 +114,29 @@ namespace SS3D.Systems.StationAi
             return $"{whole / 60}m{whole % 60:00}s";
         }
 
-        private void Add(double seconds, string text, string account = null)
+        private void Add(double seconds, string text, string account = null, bool isOwn = false)
         {
-            string entry = $"[{Clock(seconds)}] {text}";
+            Entry entry = new($"[{Clock(seconds)}] {text}", account, isOwn);
             _entries.Add(entry);
-            _quoted.Add(account);
-            Length += entry.Length + 1;
+            Length += entry.Text.Length + 1;
+        }
+
+        private readonly struct Entry
+        {
+            public Entry(string text, string account, bool isOwn)
+            {
+                Text = text;
+                Account = account;
+                IsOwn = isOwn;
+            }
+
+            public string Text { get; }
+
+            /// <summary>Whose words it quotes; null for nobody's. Never written out.</summary>
+            public string Account { get; }
+
+            /// <summary>The AI wrote it, or part of it.</summary>
+            public bool IsOwn { get; }
         }
     }
 }

@@ -309,7 +309,9 @@ namespace SS3D.Systems.Comms
         /// banner (e.g. <see cref="CommsAudioTrackIds.StationWelcome"/>). The banner is signed by
         /// <paramref name="sender"/>, unless that is the station itself.
         /// </summary>
-        public void SendAnnouncement([NotNull] string text, string soundId = null, string sender = AnnouncementSignature.StationSender)
+        /// <param name="isSoundSpeech">The clip is a recorded announcer, which the station voice replaces; an alarm plays beside it.</param>
+        public void SendAnnouncement([NotNull] string text, string soundId = null, string sender = AnnouncementSignature.StationSender,
+            bool isSoundSpeech = false)
         {
             if (!IsServerInitialized)
             {
@@ -331,6 +333,7 @@ namespace SS3D.Systems.Comms
                 Text = text,
                 Kind = CommsChannelKind.Announcement,
                 SoundId = soundId,
+                IsSoundSpeech = isSoundSpeech,
             });
         }
 

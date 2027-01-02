@@ -451,7 +451,7 @@ namespace SS3D.Systems.Evacuation
         private static void Announce(string text, string soundId = null)
         {
             if (SubSystems.TryGet(out CommsSubSystem comms))
-                comms.SendAnnouncement(text, soundId);
+                comms.SendAnnouncement(text, soundId, isSoundSpeech: true);
         }
 
         private void Publish()

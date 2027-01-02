@@ -4,7 +4,10 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.StationAi;
+using UnityEditor;
+using UnityEngine;
 
 namespace EditorTests.StationAi
 {
@@ -350,6 +353,31 @@ namespace EditorTests.StationAi
             Assert.IsFalse(air.Do("Kitchen", "open").IsDone);
             kitchen.HasPower = false;
             Assert.IsFalse(air.Do("Kitchen", "normal").IsDone);
+        }
+
+        // The game's own alarm, since a fake would only repeat what the test believes of it.
+        [Test]
+        public void ARoomItEmptied_IsPutBack_ThoughTheAlarmLostItsPower()
+        {
+            GameObject root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Structures/WallMounts/AirAlarm.prefab"));
+            try
+            {
+                AirAlarmController alarm = root.GetComponent<AirAlarmController>();
+                BasicPowerConsumer power = root.GetComponent<BasicPowerConsumer>();
+                power.PowerStatus = PowerStatus.Powered;
+                StationAiAir air = new(new[] { new StationAiKnownAir("Kitchen", false, new StationAiAirAlarm(() => new[] { alarm })) });
+                Assert.IsTrue(air.Do("Kitchen", "silence").IsDone);
+                Assert.IsTrue(air.Do("Kitchen", "empty").IsDone);
+                power.PowerStatus = PowerStatus.Inactive;
+                Assert.IsFalse(air.Do("Kitchen", "refill").IsDone, "its orders still need power");
+                Assert.IsNotNull(air.LetGo());
+                Assert.AreEqual(AirAlarmPresetMode.Filtering, alarm.ActiveMode);
+                Assert.IsTrue(alarm.WarnsOnUnsafeAir);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
         }
 
         [Test]

@@ -16,6 +16,7 @@ using SS3D.Systems.Comms;
 using SS3D.Systems.Comms.Events;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Health;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.PlayerControl;
 using SS3D.Systems.Roles;
@@ -81,11 +82,11 @@ namespace SS3D.Systems.StationAi
                 HashSet<string> accounts = SubSystems.TryGet(out PlayerSubSystem players)
                     ? new HashSet<string>(players.OnlinePlayers.Select(player => player.Ckey), StringComparer.OrdinalIgnoreCase)
                     : new HashSet<string>();
-                HashSet<string> unheard = UnheardNames();
+                (HashSet<string> unheard, HashSet<string> around) = NamesOfPlayers();
                 foreach (CrewManifestEntry entry in roles.Manifest)
                 {
                     string account = accounts.Contains(entry.Name) ? entry.Name : null;
-                    _crew.Add(new StationAiCrewMember(StationAiText.PublicName(entry.Name, account), entry.Job, !unheard.Contains(entry.Name)));
+                    _crew.Add(new StationAiCrewMember(StationAiText.PublicName(entry.Name, account), entry.Job, !unheard.Contains(entry.Name), around.Contains(entry.Name)));
                 }
 
                 return _crew;
@@ -290,15 +291,20 @@ namespace SS3D.Systems.StationAi
             comms.SendPrivateFeed(player.Owner, "Station AI", "It can't hear you, because nothing you say is sent to it. You can change that in Settings, under Audio.");
         }
 
-        /// <summary>The characters whose players don't send it their words.</summary>
-        private HashSet<string> UnheardNames()
+        /// <summary>The characters whose players don't send it their words, and those who are alive with a player.</summary>
+        private (HashSet<string> Unheard, HashSet<string> Around) NamesOfPlayers()
         {
-            HashSet<string> names = new();
-            if (!SubSystems.TryGet(out PlayerSubSystem players) || !SubSystems.TryGet(out EntitySubSystem entities)) return names;
+            HashSet<string> unheard = new(), around = new();
+            if (!SubSystems.TryGet(out PlayerSubSystem players) || !SubSystems.TryGet(out EntitySubSystem entities)) return (unheard, around);
             foreach (Player player in players.OnlinePlayers)
-                if (player != null && !_consent.MayHear(player.Ckey) && entities.TryGetSpawnedEntity(player.Owner, out Entity body) && body.Mind != null)
-                    names.Add(body.Mind.DisplayName);
-            return names;
+            {
+                if (player == null || !entities.TryGetSpawnedEntity(player.Owner, out Entity body) || body.Mind == null) continue;
+                if (!_consent.MayHear(player.Ckey)) unheard.Add(body.Mind.DisplayName);
+                if (!body.IsGhost && body.TryGetComponent(out HumanHealthController health) && health.Snapshot.State != HealthState.Dead)
+                    around.Add(body.Mind.DisplayName);
+            }
+
+            return (unheard, around);
         }
 
         private void StartMind()

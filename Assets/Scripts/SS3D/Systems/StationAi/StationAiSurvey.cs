@@ -59,7 +59,7 @@ namespace SS3D.Systems.StationAi
         /// <summary>The rooms an air alarm works the vents of.</summary>
         public IReadOnlyList<StationAiKnownAir> Air => _known.Values.GroupBy(NameOf)
             .Where(room => AirAlarmsIn(room.Key).Any())
-            .Select(room => new StationAiKnownAir(room.Key, room.Any(IsOffLimits), new StationAiAirAlarm(this, room.Key)))
+            .Select(room => new StationAiKnownAir(room.Key, room.Any(IsOffLimits), new StationAiAirAlarm(() => AirAlarmsIn(room.Key))))
             .OrderBy(room => room.Room, StringComparer.Ordinal).ToList();
 
         /// <summary>The room a machine serves; null for one it doesn't know, or on a shuttle.</summary>

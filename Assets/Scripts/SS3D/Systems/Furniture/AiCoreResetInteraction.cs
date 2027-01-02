@@ -8,7 +8,7 @@ using UnityEngine;
 namespace SS3D.Systems.Furniture
 {
     /// <summary>
-    /// Bare hands at the AI's core give it back its standard laws (ai-cyborgs.md §4). It is offered whatever its laws are, so
+    /// Anyone at the AI's core can give it back its standard laws, without a tool (ai-cyborgs.md §4). It is offered whatever its laws are, so
     /// that the menu gives nothing away.
     /// </summary>
     public sealed class AiCoreResetInteraction : DelayedInteraction, INarratedInteraction

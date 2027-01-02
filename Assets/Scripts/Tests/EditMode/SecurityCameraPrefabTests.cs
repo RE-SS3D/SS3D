@@ -99,6 +99,38 @@ namespace EditorTests
             }
         }
 
+        [TestCase(Prefab)]
+        [TestCase("Assets/Content/WorldObjects/Furniture/Machines/Science/Holopad.prefab")]
+        [TestCase("Assets/Content/WorldObjects/Furniture/Machines/Science/AiCore.prefab")]
+        public void Smashed_ItStaysDark_WhateverItsPowerAndItsWireDo(string path)
+        {
+            GameObject machine = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+            try
+            {
+                ConsumerPowerVisual light = machine.GetComponent<ConsumerPowerVisual>();
+                BasicPowerConsumer power = machine.GetComponent<BasicPowerConsumer>();
+                bool IsLit() => (bool)SS3D.Tests.PrivateFields.Get(light, "_lastShownPowered");
+                foreach (string step in new[] { "Awake", "Start" })
+                    typeof(ConsumerPowerVisual).GetMethod(step, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(light, null);
+                power.PowerStatus = PowerStatus.Powered;
+                light.RefreshVisuals();
+                Assert.IsTrue(IsLit());
+                machine.GetComponent<BreakableDevice>().ServerForceBreak();
+                Assert.IsFalse(IsLit(), "at once");
+                light.SetCutOut(true);
+                light.SetCutOut(false);
+                power.PowerStatus = PowerStatus.Inactive;
+                light.RefreshVisuals();
+                power.PowerStatus = PowerStatus.Powered;
+                light.RefreshVisuals();
+                Assert.IsFalse(IsLit(), "and still");
+            }
+            finally
+            {
+                Object.DestroyImmediate(machine);
+            }
+        }
+
         [Test]
         public void ItsTileIsAWallMount()
         {

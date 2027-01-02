@@ -52,7 +52,7 @@ namespace SS3D.Systems.StationAi
             // Nobody counts as having said yes until they do, so without an answer there is nothing to send.
             if (settings.Settings.AnswerTo(service) is not { } allows || allows == _sent) return;
             _sent = allows;
-            InstanceFinder.ClientManager.Broadcast(new StationAiConsentMessage { Allows = allows });
+            InstanceFinder.ClientManager.Broadcast(new StationAiConsentMessage { Service = service, Allows = allows });
         }
 
         public void StopListening()
@@ -63,6 +63,8 @@ namespace SS3D.Systems.StationAi
 
         private void HandleAnswer(NetworkConnection sender, StationAiConsentMessage message, Channel channel)
         {
+            // The server may have changed service while it was on its way. The player hears of that and answers again.
+            if (!SubSystems.TryGet(out ServerSettingsService server) || string.IsNullOrEmpty(server.ChatService) || message.Service != server.ChatService) return;
             string account = SubSystems.TryGet(out PlayerSubSystem players) ? players.GetCkey(sender) : null;
             if (!string.IsNullOrEmpty(account)) _answered(account, message.Allows);
         }

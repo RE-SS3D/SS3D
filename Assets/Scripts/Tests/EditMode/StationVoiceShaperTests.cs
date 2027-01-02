@@ -97,14 +97,6 @@ namespace EditorTests
             Assert.That(Strength(line, hertz), Is.LessThan(0.1f * Strength(line, 1000f)));
         }
 
-        [Test]
-        public void RecordedAnnouncer_IsReplaced_ButNotTheChime()
-        {
-            Assert.That(CommsAudioTrackIds.IsRecordedAnnouncer(CommsAudioTrackIds.ShuttleCalled), Is.True);
-            Assert.That(CommsAudioTrackIds.IsRecordedAnnouncer(CommsAudioTrackIds.StationAnnounce), Is.False);
-            Assert.That(CommsAudioTrackIds.IsRecordedAnnouncer(string.Empty), Is.False);
-        }
-
         private static float Level(float[] samples, int from) =>
             MathF.Sqrt(samples.Skip(from).Take(Rate).Average(sample => sample * sample));
 
