@@ -24,15 +24,24 @@ namespace SS3D.Systems.Settings
         public PlayerVoiceSettings Voice = new();
         /// <summary>The language model services the player agreed to send their chat to (ai-cyborgs.md §9).</summary>
         public List<string> AiServices = new();
+        /// <summary>Those the player chose to play without sending anything they say or write.</summary>
+        public List<string> RefusedAiServices = new();
 
-        public bool KnowsAiService(string service) => AiServices.Exists(known => string.Equals(known, service, StringComparison.OrdinalIgnoreCase));
+        /// <summary>Whether what the player says may go to <paramref name="service"/>; null while they haven't answered.</summary>
+        public bool? AnswerTo(string service) => Has(AiServices, service) ? true : Has(RefusedAiServices, service) ? false : null;
 
-        public void AddAiService(string service)
+        public void AnswerAiService(string service, bool allows)
         {
-            if (string.IsNullOrEmpty(service) || KnowsAiService(service)) return;
-            AiServices.Add(service);
-            if (AiServices.Count > MaxAiServices) AiServices.RemoveAt(0);
+            if (string.IsNullOrEmpty(service)) return;
+            foreach (List<string> answers in new[] { AiServices, RefusedAiServices })
+                answers.RemoveAll(known => string.Equals(known, service, StringComparison.OrdinalIgnoreCase));
+            List<string> chosen = allows ? AiServices : RefusedAiServices;
+            chosen.Add(service);
+            if (chosen.Count > MaxAiServices) chosen.RemoveAt(0);
         }
+
+        private static bool Has(List<string> services, string service) =>
+            services.Exists(known => string.Equals(known, service, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>Pulls hand-edited or stale values back into range after a load.</summary>
         public void Sanitize()
@@ -46,6 +55,7 @@ namespace SS3D.Systems.Settings
             Voice ??= new PlayerVoiceSettings();
             Voice.Sanitize();
             AiServices ??= new List<string>();
+            RefusedAiServices ??= new List<string>();
         }
     }
 

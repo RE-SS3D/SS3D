@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using SS3D.Core;
@@ -29,10 +30,13 @@ namespace SS3D.Systems.StationAi
 
         private readonly StationAiSurvey _survey;
         private readonly AiCore _core;
+        private readonly Func<string, bool> _isHeard;
 
         /// <param name="core">The AI's core, which hears and speaks in its room; null for none.</param>
-        public StationAiEyes(StationAiSurvey survey, AiCore core = null)
+        /// <param name="isHeard">Whether an account's words may reach the AI; null for everyone's.</param>
+        public StationAiEyes(StationAiSurvey survey, AiCore core = null, Func<string, bool> isHeard = null)
         {
+            _isHeard = isHeard;
             _survey = survey;
             _core = core;
         }
@@ -60,7 +64,8 @@ namespace SS3D.Systems.StationAi
                     if (!body.TryGetComponent(out HumanInventory inventory)) continue;
                     yield return new StationAiSighting(body.Ckey, NameOf(inventory, body.Ckey), room, _survey.DoorBy(feet, room),
                         HoloPadBy(feet, room) == null ? LooksOf(inventory) : string.Join(", ", new[] { NearHoloPad, LooksOf(inventory) }.Where(look => look.Length > 0)),
-                        health.Snapshot.IsConscious && health.Snapshot.State != HealthState.Dead && body.Owner.IsActive);
+                        health.Snapshot.IsConscious && health.Snapshot.State != HealthState.Dead && body.Owner.IsActive
+                            && (_isHeard == null || _isHeard(body.Ckey)));
                 }
             }
         }

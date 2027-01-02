@@ -18,6 +18,8 @@ A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-
 
 **What it knows of the station:** `StationAiSurvey` reads the map once as the round starts: rooms, doors named by the rooms they join (`StationAiDoorNames`), whose jobs open them. A door or room added later, and the evacuation shuttle, are unknown to it. **The room mark** (`AreaRecord.AiAccess`, map editor → Rooms → Station AI) makes a room normal, off limits (known, its doors can't be worked) or hidden (left out with its doors and alarms). A door takes the stricter mark of its two rooms. **A new enemy base on a map must be marked hidden.**
 
+**Who it may hear:** `StationAiConsent` (server) holds each account's answer; no answer is a no, and another service clears them all. `StationAiConsentLink` sends it from the player's settings (`PlayerSettings.AnswerTo`) when they join and when it changes; the lobby asks (`LobbyAiNotice`), and the settings' Audio tab has the same switch. `HandleCommsLineSent` and `HandleLocalLineSent` drop the rest before `StationAiMind` sees it, so anything new that carries a player's words must check it too. A no calls `StationAiMind.Forget`: log entries are kept with their account for this, and a summary that covers one goes whole. In the manifest they are marked "(no voice link)", and `CanTalk` is false.
+
 **Talking in a room:** `CommsSubSystem` raises `LocalLineSent` for local speech; `StationAiEyes.RoomHearing` gives the room if a working camera sees the speaker and it isn't a whisper; `StationAiMind.HearAloud` keeps only what is meant for it. An answer to "Aloud in <room>" goes through `IStationAiBody.SayAloud` to the cameras nearest the people it answers (`Mouths`) and on as `DeviceSpeechChannel.Send`, 15 m around each. The client's `DeviceSpeech` shows the chip at the camera and queues the voice ([chat-audio-screens](chat-audio-screens.md)). Radio lines have no voice.
 
 **"Now", and a look:** the model gets two levels. Every sense's `Standing` lines go into every question, so they hold **only what isn't normal**, in words, and `StationAiText.Some` cuts a long list to ten ("and 14 more"). Everything else waits in `IStationSense.About(room)`: when the model puts a room in `look`, `StationAiMind.Look` logs what the cameras see and then every sense's `About`, and asks again. **A new machine goes into `About`**; give it a `Standing` line only for what is wrong. A calm Firststation is three lines. The brief says that anything unlisted is shut or normal, so **what can't be read must be listed as unknown**: a door with its AI wire cut or without power, a room without power or without a measuring air alarm.
@@ -65,9 +67,10 @@ key=…
 - `StationAiMind.cs` — every rule about when it asks, speaks, fails and stops. Plain C#, driven by `Tick(seconds)`.
 - `StationAiSurvey.cs`, `StationAiAirlock.cs` — the map and the airlocks, for the plain classes that use them.
 - `StationAiDoors.cs`, `StationAiAlarms.cs`, `StationAiAnnouncements.cs`, `StationAiCompany.cs` — what it can do and what it senses, plain C#.
+- `StationAiConsent.cs`, `StationAiConsentLink.cs` — whose words may be sent, and how the answer gets to the server.
 - `StationAiEyes.cs` — what the cameras see, from the game; `StationAiCameras.cs` — the same in words, plain C#.
 - `ChatApiModel.cs` — the OpenAI-style request.
-- `Tests/EditMode/StationAi/` — a scripted model, fake doors and a recorded body; `StationAiDoorScenarios` and `StationAiCameraScenarios` (PlayMode) — a real airlock, a real camera and a real core; `SecurityCameraPrefabTests`, `AiCorePrefabTests` — the prefabs' links.
+- `Tests/EditMode/StationAi/` — a scripted model, fake doors and a recorded body; `StationAiDoorScenarios` and `StationAiCameraScenarios` (PlayMode) — a real airlock, a real camera and a real core; `StationAiConsentScenarios` (PlayMode) — a chat line to a stand-in service on this computer; `SecurityCameraPrefabTests`, `AiCorePrefabTests` — the prefabs' links.
 
 ## Extension points
 

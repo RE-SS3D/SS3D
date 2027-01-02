@@ -23,6 +23,9 @@ namespace SS3D.Systems.StationAi
         /// <summary>For an AI with a secret goal of its own (<see cref="StationAiMalfunction"/>).</summary>
         private const string MalfunctioningPart = "malfunctioning";
 
+        /// <summary>After someone on the manifest whose words don't reach it; the brief says what it means.</summary>
+        private const string Unheard = " (no voice link)";
+
         private readonly string _template;
 
         /// <param name="rooms">The rooms it knows of.</param>
@@ -51,7 +54,7 @@ namespace SS3D.Systems.StationAi
             for (int i = 0; i < laws.Count; i++) lawText.Append(i == 0 ? "" : "\n").Append(i + 1).Append(". ").Append(laws[i]);
             StringBuilder crewText = new();
             foreach (StationAiCrewMember member in crew)
-                crewText.Append(crewText.Length == 0 ? "" : "\n").Append("- ").Append(member.Name).Append(", ").Append(member.Job);
+                crewText.Append(crewText.Length == 0 ? "" : "\n").Append("- ").Append(member.Name).Append(", ").Append(member.Job).Append(member.IsHeard ? "" : Unheard);
 
             // Names come last: one that spells a placeholder is then never filled in.
             return Part(_template, MalfunctioningPart, isMalfunctioning)
@@ -82,14 +85,18 @@ namespace SS3D.Systems.StationAi
     /// <summary>One line of the crew manifest as the AI reads it.</summary>
     public readonly struct StationAiCrewMember
     {
-        public StationAiCrewMember(string name, string job)
+        public StationAiCrewMember(string name, string job, bool isHeard = true)
         {
             Name = name;
             Job = job;
+            IsHeard = isHeard;
         }
 
         public string Name { get; }
         public string Job { get; }
+
+        /// <summary>Whether their words reach it (<see cref="StationAiConsent"/>).</summary>
+        public bool IsHeard { get; }
     }
 
     /// <summary>Who plays the station AI this round (ai-cyborgs.md §10).</summary>

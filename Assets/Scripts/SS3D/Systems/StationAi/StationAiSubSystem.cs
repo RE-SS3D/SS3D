@@ -14,6 +14,7 @@ using SS3D.Logging;
 using SS3D.Systems.Area;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Comms.Events;
+using SS3D.Systems.Entities;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.PlayerControl;
@@ -42,8 +43,14 @@ namespace SS3D.Systems.StationAi
         private const string BriefResource = "StationAi/Brief";
         private const string WordsResource = "StationAi/BlockedWords";
 
+        /// <summary>Seconds before someone it can't hear is told so again.</summary>
+        private const double UnheardNoticeSeconds = 60;
+
         private readonly Dictionary<string, string> _channelNames = new();
         private readonly List<StationAiCrewMember> _crew = new();
+        private readonly StationAiConsent _consent = new();
+        private readonly Dictionary<string, double> _toldUnheard = new();
+        private StationAiConsentLink _consentLink;
         private StationAiConfig _config;
         private StationAiEyes _eyes;
         private AiCore _core;
@@ -73,14 +80,21 @@ namespace SS3D.Systems.StationAi
                 HashSet<string> accounts = SubSystems.TryGet(out PlayerSubSystem players)
                     ? new HashSet<string>(players.OnlinePlayers.Select(player => player.Ckey), StringComparer.OrdinalIgnoreCase)
                     : new HashSet<string>();
+                HashSet<string> unheard = UnheardNames();
                 foreach (CrewManifestEntry entry in roles.Manifest)
                 {
                     string account = accounts.Contains(entry.Name) ? entry.Name : null;
-                    _crew.Add(new StationAiCrewMember(StationAiText.PublicName(entry.Name, account), entry.Job));
+                    _crew.Add(new StationAiCrewMember(StationAiText.PublicName(entry.Name, account), entry.Job, !unheard.Contains(entry.Name)));
                 }
 
                 return _crew;
             }
+        }
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _consentLink = new StationAiConsentLink(HandleConsent);
         }
 
         protected override void OnStart()
@@ -94,27 +108,38 @@ namespace SS3D.Systems.StationAi
         protected override void OnDestroyed()
         {
             EndMind();
+            _consentLink?.StopListening();
             base.OnDestroyed();
         }
 
         private void Update()
         {
+            _consentLink.TickClient();
             if (!InstanceFinder.IsServerStarted || !SubSystems.TryGet(out ServerSettingsService service))
             {
                 EndMind();
+                _consent.Clear();
                 _config = null;
                 _isWanted = false;
                 _round = RoundState.Stopped;
                 return;
             }
 
+            _consentLink.TickServer();
             ServerSettings settings = service.Current;
             // Switching it on in the lobby reads the key file again: the key is often put in only then.
             if (_config == null || (settings.StationAi && !_isWanted)) _config = StationAiConfig.Load();
             _isWanted = settings.StationAi;
             // The lobby tells players where their radio chat goes before they join, so a round that began without an AI
             // stays without one: those already in it were never told.
-            service.ServerSetChatService(settings.StationAi && _config.IsUsable && (Mind != null || LeftToday > 0d) ? _config.Service : string.Empty);
+            string chatService = settings.StationAi && _config.IsUsable && (Mind != null || LeftToday > 0d) ? _config.Service : string.Empty;
+            if (service.ChatService != chatService)
+            {
+                // A yes was to one service. Cleared before players hear of another, so what they send for it comes after.
+                _consent.Clear();
+                service.ServerSetChatService(chatService);
+            }
+
             if (!settings.StationAi)
             {
                 _reported = null;
@@ -226,8 +251,15 @@ namespace SS3D.Systems.StationAi
         {
             if (Mind == null || _isSpeaking) return;
             CommsMessage message = e.Message;
+            // A device and the station have no account, and nobody's words.
+            if (e.SenderCkey != null && !_consent.MayHear(e.SenderCkey))
+            {
+                if (_channelNames.ContainsKey(message.ChannelId)) TellUnheard(e.SenderCkey, message.Text);
+                return;
+            }
+
             if (message.Kind == CommsChannelKind.Announcement)
-                Mind.HearAnnouncement(message.Text);
+                Mind.HearAnnouncement(message.Text, e.SenderCkey);
             else if (message.Kind == CommsChannelKind.Radio && _channelNames.TryGetValue(message.ChannelId, out string channel))
                 Mind.Hear(channel, e.SenderCkey, message.Sender, message.Text);
         }
@@ -236,7 +268,36 @@ namespace SS3D.Systems.StationAi
         {
             if (Mind == null || e.Speaker == null || !e.Speaker.HasMind) return;
             string room = _eyes.RoomHearing(e.Speaker, e.Mode);
-            if (room != null) Mind.HearAloud(e.Speaker.Ckey, StationAiEyes.NameOf(e.Speaker), room, e.Text);
+            if (room == null) return;
+            if (!_consent.MayHear(e.Speaker.Ckey)) TellUnheard(e.Speaker.Ckey, e.Text);
+            else Mind.HearAloud(e.Speaker.Ckey, StationAiEyes.NameOf(e.Speaker), room, e.Text);
+        }
+
+        private void HandleConsent(string account, bool allows)
+        {
+            if (_consent.Answer(account, allows, Mind != null)) Mind?.Forget(account);
+        }
+
+        /// <summary>Someone who chose not to be heard calls on it: they are told why nobody answers.</summary>
+        private void TellUnheard(string account, string text)
+        {
+            double now = Time.unscaledTimeAsDouble;
+            if (string.IsNullOrEmpty(account) || !Mind.IsAddressed(text) || (_toldUnheard.TryGetValue(account, out double told) && now - told < UnheardNoticeSeconds)
+                || !SubSystems.TryGet(out CommsSubSystem comms) || !SubSystems.TryGet(out PlayerSubSystem players)
+                || players.GetPlayer(account) is not { } player) return;
+            _toldUnheard[account] = now;
+            comms.SendPrivateFeed(player.Owner, "Station AI", "It can't hear you, because nothing you say is sent to it. You can change that in Settings, under Audio.");
+        }
+
+        /// <summary>The characters whose players don't send it their words.</summary>
+        private HashSet<string> UnheardNames()
+        {
+            HashSet<string> names = new();
+            if (!SubSystems.TryGet(out PlayerSubSystem players) || !SubSystems.TryGet(out EntitySubSystem entities)) return names;
+            foreach (Player player in players.OnlinePlayers)
+                if (player != null && !_consent.MayHear(player.Ckey) && entities.TryGetSpawnedEntity(player.Owner, out Entity body) && body.Mind != null)
+                    names.Add(body.Mind.DisplayName);
+            return names;
         }
 
         private void StartMind()
@@ -261,7 +322,7 @@ namespace SS3D.Systems.StationAi
             StationAiSurvey survey = new(areas, roles, character.Name);
             StationAiDoors doors = new(survey.Doors);
             _core = survey.Core;
-            _eyes = new StationAiEyes(survey, _core);
+            _eyes = new StationAiEyes(survey, _core, _consent.MayHear);
             StationAiCore core = _core == null ? null : new StationAiCore(survey.RoomOf(_core.Placed), AiCore.BatterySeconds, ReadCore);
             StationAiCameras cameras = new(_eyes, survey.Rooms);
             StationAiApcs apcs = new(survey.Rooms, survey.ReadApc);
@@ -292,6 +353,8 @@ namespace SS3D.Systems.StationAi
 
         private void EndMind()
         {
+            _consent.RoundEnded();
+            _toldUnheard.Clear();
             if (Mind == null) return;
             // First, so that a call still open is counted.
             Mind.Dispose();

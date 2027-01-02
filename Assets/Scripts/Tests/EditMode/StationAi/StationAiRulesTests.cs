@@ -96,9 +96,11 @@ namespace EditorTests.StationAi
             StationAiBrief brief = new(Resources.Load<TextAsset>("StationAi/Brief").text, new[] { "Hallway", "Medbay" }, doors,
                 hasCameras ? new[] { "Hallway" } : new string[0]);
             string text = brief.Write(StationAiCharacter.Vesper, new StationAiLaws().All, new[] { "General" },
-                new[] { new StationAiCrewMember("Ana {laws}", "Doctor") });
+                new[] { new StationAiCrewMember("Ana {laws}", "Doctor"), new StationAiCrewMember("Milo Finch", "Cook", false) });
             StringAssert.Contains("You are Vesper,", text);
             StringAssert.Contains("- Ana {laws}, Doctor", text, "a name isn't a placeholder");
+            StringAssert.Contains("- Milo Finch, Cook (no voice link)", text);
+            StringAssert.Contains("marked \"no voice link\"", text, "and it is told what that means");
             StringAssert.DoesNotContain("[[", text);
             foreach (string placeholder in new[] { "{name}", "{character}", "{channels}", "{manifest}", "{doors}", "{rooms}", "{cameras}" })
                 StringAssert.DoesNotContain(placeholder, text);
@@ -107,6 +109,24 @@ namespace EditorTests.StationAi
             Assert.AreEqual(!hasDoors, text.Contains("not connected to you"));
             Assert.AreEqual(hasCameras, text.Contains("speak out loud: Hallway.") && text.Contains("\"look\""));
             Assert.AreEqual(!hasCameras, text.Contains("You have no cameras"));
+        }
+
+        [Test]
+        public void NobodyIsHeardUntilTheySayYes_AndAYesAfterANoWaitsForTheNextRound()
+        {
+            StationAiConsent consent = new();
+            Assert.IsFalse(consent.MayHear("acc"));
+            Assert.IsFalse(consent.Answer("acc", true, true), "a first yes counts at once, mid-round too");
+            Assert.IsTrue(consent.MayHear("ACC"));
+            Assert.IsTrue(consent.Answer("acc", false, true), "what it has of them has to go");
+            Assert.IsFalse(consent.MayHear("acc"));
+            consent.Answer("acc", true, true);
+            Assert.IsFalse(consent.MayHear("acc"), "no plotting unheard and then asking for a door");
+            consent.RoundEnded();
+            Assert.IsTrue(consent.MayHear("acc"));
+            consent.Answer("acc", false, false);
+            consent.Answer("acc", true, false);
+            Assert.IsTrue(consent.MayHear("acc"), "between rounds they may change their mind freely");
         }
 
         [Test]

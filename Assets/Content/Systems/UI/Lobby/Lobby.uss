@@ -2167,34 +2167,100 @@
     margin: 0 0 0 4px;
 }
 
-.lobby .lobby-prompt__list {
-    margin-bottom: 8px;
-    padding: 8px 12px;
+/* The station AI's notice (LobbyAiNotice): two answers to pick from, the facts, and a quiet way out. */
+.lobby .lobby-notice__head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.lobby .lobby-notice__head .lobby__icon {
+    width: 24px;
+    height: 24px;
+    margin-right: 10px;
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+.lobby .lobby-notice__head .lobby-prompt__title {
+    margin-bottom: 0;
+}
+
+.lobby .lobby-notice__choice {
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0 0 8px 0;
+    padding: 10px 12px;
+    border-width: 1px;
     border-left-width: 3px;
-    border-left-color: var(--ui-warn);
-    background-color: var(--ui-section);
+    border-radius: 0;
+    white-space: normal;
+    -unity-text-align: middle-left;
+    transition-property: scale;
+    transition-duration: 0.12s;
 }
 
-.lobby .lobby-prompt__list-title {
+.lobby .lobby-notice__choice:active {
+    scale: 0.98 0.98;
+}
+
+.lobby .lobby-notice__choice-title {
     margin-bottom: 4px;
-    font-size: var(--ui-type-body);
-    color: var(--ui-warn);
+    font-size: var(--ui-type-state);
 }
 
-.lobby .lobby-prompt__list-line {
+.lobby .lobby-notice__choice-text {
     font-size: var(--ui-type-body);
     white-space: normal;
 }
 
-/* What stays private is what a player looks for, so it stands out most. */
-.lobby #ai-notice-never {
-    border-left-color: var(--ui-ok);
+.lobby #ai-notice-heard {
+    border-color: var(--ui-ok);
+    background-color: var(--ui-ok-soft);
+}
+
+.lobby #ai-notice-heard:hover,
+.lobby #ai-notice-heard:focus {
     background-color: var(--ui-ok-wash);
 }
 
-.lobby #ai-notice-never .lobby-prompt__list-title {
-    font-size: var(--ui-type-state);
+.lobby #ai-notice-heard .lobby-notice__choice-title {
     color: var(--ui-ok);
+}
+
+.lobby #ai-notice-unheard {
+    border-color: var(--ui-warn);
+    background-color: var(--ui-warn-soft);
+}
+
+.lobby #ai-notice-unheard:hover,
+.lobby #ai-notice-unheard:focus {
+    background-color: var(--ui-section);
+}
+
+.lobby #ai-notice-unheard .lobby-notice__choice-title {
+    color: var(--ui-warn);
+}
+
+.lobby .lobby-notice__fact {
+    margin-bottom: 4px;
+    font-size: var(--ui-type-label);
+    color: var(--ui-text-dim);
+    white-space: normal;
+}
+
+.lobby .lobby-notice__leave {
+    align-self: center;
+    margin: 8px 0 0 0;
+    padding: 4px 10px;
+    border-width: 0;
+    background-color: transparent;
+    font-size: var(--ui-type-label);
+    color: var(--ui-text-dim);
+}
+
+.lobby .lobby-notice__leave:hover,
+.lobby .lobby-notice__leave:focus {
+    color: var(--ui-danger);
 }
 
 /* ── Lobby: colour coding ──
@@ -3154,7 +3220,6 @@
    its own look. Eased, pressed, and Force / Cancel / Hold (warn) and Stop / Discard (danger) say their consequence on
    hover in their colour. */
 .lobby .lobby-admin .lobby-admin__button,
-.lobby #ai-notice .lobby-admin__button,
 .lobby #map-stop-prompt .lobby-admin__button {
     transition-property: background-color, border-color, color, scale;
     transition-duration: 0.12s, 0.12s, 0.12s, 0.12s;
@@ -3163,9 +3228,7 @@
 
 .lobby .lobby-admin .lobby-admin__button:active,
 .lobby .lobby-admin .lobby-admin__button:hover:active,
-.lobby #ai-notice .lobby-admin__button:active,
 .lobby #map-stop-prompt .lobby-admin__button:active,
-.lobby #ai-notice .lobby-admin__button:hover:active,
 .lobby #map-stop-prompt .lobby-admin__button:hover:active {
     scale: 0.96 0.96;
 }

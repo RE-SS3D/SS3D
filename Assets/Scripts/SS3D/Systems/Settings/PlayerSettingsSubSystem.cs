@@ -158,10 +158,10 @@ namespace SS3D.Systems.Settings
 
         public void SetStationVoiceStyle(StationVoiceStyle style) => ChangeVoice(v => v.StationVoiceStyle = style);
 
-        /// <summary>Remembers that the player agreed to a station AI that <paramref name="service"/> runs; no reset forgets it.</summary>
-        public void AcceptAiService(string service)
+        /// <summary>Remembers whether the player's words may go to the station AI that <paramref name="service"/> runs; no reset forgets it.</summary>
+        public void AnswerAiService(string service, bool allows)
         {
-            Settings.AddAiService(service);
+            Settings.AnswerAiService(service, allows);
             ScheduleSave();
             Changed?.Invoke();
         }

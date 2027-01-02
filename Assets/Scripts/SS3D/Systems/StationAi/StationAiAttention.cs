@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace SS3D.Systems.StationAi
@@ -109,6 +110,13 @@ namespace SS3D.Systems.StationAi
         {
             _waiting.Clear();
             _hasAlarm = false;
+        }
+
+        /// <summary>Nobody by this account waits for an answer, or is in a conversation with it, any more.</summary>
+        public void Forget(string account)
+        {
+            _waiting.RemoveAll(caller => caller.Account == account);
+            foreach ((string Account, string Channel) talk in _conversations.Keys.Where(key => key.Account == account).ToList()) _conversations.Remove(talk);
         }
 
         internal static void Forget(Queue<double> times, double now)

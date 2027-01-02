@@ -45,20 +45,22 @@ namespace EditorTests
         }
 
         [Test]
-        public void AnAcceptedAiServiceIsRemembered_AndAnotherOneIsNot()
+        public void TheAnswerAboutAnAiServiceIsRemembered_AndAnotherOneIsAskedAbout()
         {
             PlayerSettings settings = new();
             Assert.That(settings.Voice.StationVoice, Is.True, "the voice is there unless someone turns it off");
-            settings.AddAiService("Some Service");
-            settings.AddAiService("some service");
+            settings.AnswerAiService("Some Service", false);
+            settings.AnswerAiService("some service", true);
+            settings.AnswerAiService("Other Service", false);
             settings.Voice.StationVoiceStyle = StationVoiceStyle.Metallic;
             new PlayerSettingsStore(SettingsPath).Save(settings);
 
             PlayerSettings loaded = new PlayerSettingsStore(SettingsPath).Load();
-            Assert.That(loaded.AiServices, Is.EqualTo(new[] { "Some Service" }));
-            Assert.That(loaded.KnowsAiService("Some Service"), Is.True);
+            Assert.That(loaded.AiServices, Is.EqualTo(new[] { "some service" }));
+            Assert.That(loaded.AnswerTo("Some Service"), Is.True);
             Assert.That(loaded.Voice.StationVoiceStyle, Is.EqualTo(StationVoiceStyle.Metallic));
-            Assert.That(loaded.KnowsAiService("Elsewhere"), Is.False);
+            Assert.That(loaded.AnswerTo("Elsewhere"), Is.Null);
+            Assert.That(loaded.AnswerTo("Other Service"), Is.False);
         }
 
         [Test]

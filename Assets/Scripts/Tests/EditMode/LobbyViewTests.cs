@@ -205,17 +205,20 @@ namespace SS3D.Tests.EditMode
             LobbyAiNotice notice = _view.AiNotice;
             Assert.IsFalse(notice.IsOpen, "A server without an AI asks nothing");
             notice.Set("Some Service");
-            StringAssert.Contains("SOME SERVICE", _view.Root.Q("ai-notice-sent").Q<Label>().text);
+            StringAssert.Contains("Some Service", _view.Root.Q<Label>("ai-notice-about").text);
             Assert.IsFalse(Shown(_view.Root.Q("ai-notice-voice")), "nothing to download");
             notice.Set("Some Service", 126);
             Assert.IsTrue(Shown(_view.Root.Q("ai-notice-voice")));
             StringAssert.Contains("126 MB", _view.Root.Q<Label>("ai-notice-voice").text);
 
-            string accepted = null;
-            notice.Accepted += service => accepted = service;
-            notice.Accept();
-            Assert.AreEqual("Some Service", accepted);
-            Assert.IsFalse(notice.IsOpen);
+            (string, bool) answer = default;
+            notice.Answered += (service, allows) => answer = (service, allows);
+            notice.Answer(false);
+            Assert.AreEqual(("Some Service", false), answer);
+            Assert.IsFalse(notice.IsOpen, "a no lets them play as well");
+            notice.Set("Some Service");
+            notice.Answer(true);
+            Assert.AreEqual(("Some Service", true), answer);
 
             _view.SetChatService("Some Service");
             Assert.AreEqual("LLM, on Some Service", _view.Root.Q<Label>("server-info-station-ai").text);

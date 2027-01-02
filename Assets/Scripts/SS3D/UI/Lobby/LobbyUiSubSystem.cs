@@ -171,7 +171,7 @@ namespace SS3D.UI.Lobby
             _shellView.ObserveRequested += HandleObserveRequested;
             _shellView.QuitRequested += HandleQuitRequested;
             _shellView.BugReportRequested += HandleBugReportRequested;
-            _shellView.AiNotice.Accepted += HandleAiNoticeAccepted;
+            _shellView.AiNotice.Answered += HandleAiNoticeAnswered;
             _shellView.AiNotice.Declined += HandleQuitRequested;
             _shellView.ServerSettingsChanged += (field, settings) =>
             {
@@ -377,15 +377,15 @@ namespace SS3D.UI.Lobby
         }
 
         /// <summary>
-        /// Asks once per service, whichever server uses it (ai-cyborgs.md §9): what the player agrees to is where their chat
-        /// goes. Once they have, the AI's voice comes by itself unless they turned it off.
+        /// Asks once per service, whichever server uses it (ai-cyborgs.md §9): what the player answers is whether their
+        /// words go there. Once they have, the AI's voice comes by itself unless they turned it off.
         /// </summary>
         private void RefreshAiNotice(string service)
         {
             _shellView.SetChatService(service);
             if (!SubSystems.TryGet(out PlayerSettingsSubSystem settings)) return;
             bool isUsed = !string.IsNullOrEmpty(service);
-            bool isKnown = isUsed && settings.Settings.KnowsAiService(service);
+            bool isKnown = isUsed && settings.Settings.AnswerTo(service) != null;
             SubSystems.TryGet(out StationVoiceSubSystem voice);
             _shellView.AiNotice.Set(isUsed && !isKnown ? service : "", voice != null && voice.WillFetch ? StationVoiceSubSystem.ModelMegabytes : 0);
             if (isKnown && voice != null) voice.FetchOnce();
@@ -393,10 +393,10 @@ namespace SS3D.UI.Lobby
             _shellView.VoiceDownload.Show(isWanted ? voice.ModelDownload.State : VoiceModelDownload.Stage.Idle, isWanted ? voice.ModelDownload.Progress : 0f);
         }
 
-        private void HandleAiNoticeAccepted(string service)
+        private void HandleAiNoticeAnswered(string service, bool allows)
         {
             if (!SubSystems.TryGet(out PlayerSettingsSubSystem settings)) return;
-            settings.AcceptAiService(service);
+            settings.AnswerAiService(service, allows);
             // Into the round that began meanwhile.
             HandleBackToRound();
         }

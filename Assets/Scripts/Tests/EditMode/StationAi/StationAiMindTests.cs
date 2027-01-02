@@ -69,6 +69,35 @@ namespace EditorTests.StationAi
         }
 
         [Test]
+        public void SomeoneWhoTakesTheirYesBack_IsGoneFromWhatItSendsNext()
+        {
+            _mind.Hear("Medical", "acc", "Ana Reyes", "AI, the code is plum");
+            _mind.Hear("General", "other", "Milo Finch", "A quiet shift");
+            _mind.HearAnnouncement("Cherry party", "acc");
+            _mind.Forget("acc");
+            StringAssert.DoesNotContain("plum", _mind.Log.Write());
+            StringAssert.DoesNotContain("Cherry", _mind.Log.Write());
+            StringAssert.Contains("A quiet shift", _mind.Log.Write());
+            _mind.Tick(1);
+            _mind.Tick(3);
+            Assert.IsEmpty(_model.Requests, "nobody waits for an answer any more");
+        }
+
+        [Test]
+        public void ASummaryThatCoversThem_GoesAsWell()
+        {
+            StationAiLog log = new();
+            log.Heard(0, "General", "Ana Reyes", "plum", "acc");
+            log.Heard(1, "General", "Milo Finch", "fig", "other");
+            log.ReplaceOldest(1, "Ana spoke of plums.");
+            log.Forget("other");
+            StringAssert.Contains("plums", log.Write());
+            log.Forget("acc");
+            Assert.IsEmpty(log.Write());
+            Assert.AreEqual(0, log.Length);
+        }
+
+        [Test]
         public void AnEmptyReplyIsAskedForOnceMore_SoNobodyIsLeftWithoutAnAnswer()
         {
             _mind.Hear("Medical", "acc", "Ana Reyes", "AI, hello");

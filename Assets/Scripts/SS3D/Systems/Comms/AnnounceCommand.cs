@@ -96,7 +96,7 @@ namespace SS3D.Systems.Comms
                 message = AnnouncementSignature.Sign(message, body);
             }
 
-            comms.BroadcastCommsMessage($"{message.Sender}/{ckey}", message);
+            comms.BroadcastCommsMessage($"{message.Sender}/{ckey}", message, ckey);
         }
     }
 }

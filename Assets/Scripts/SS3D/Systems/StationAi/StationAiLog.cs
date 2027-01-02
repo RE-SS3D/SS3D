@@ -14,6 +14,9 @@ namespace SS3D.Systems.StationAi
         private const int MaxTextLength = 300;
 
         private readonly List<string> _entries = new();
+        /// <summary>The account each entry quotes, beside <see cref="_entries"/>; null for none. Never written out.</summary>
+        private readonly List<string> _quoted = new();
+        private readonly HashSet<string> _quotedInSummary = new();
         private string _summary = string.Empty;
 
         /// <summary>Characters in the whole log.</summary>
@@ -25,14 +28,31 @@ namespace SS3D.Systems.StationAi
         public string Last => _entries.Count > 0 ? _entries[^1] : string.Empty;
 
         /// <param name="who">The speaker and their job, already checked (<see cref="StationAiText.PublicName"/>).</param>
-        public void Heard(double seconds, string channel, string who, string text) =>
-            Add(seconds, $"{channel} | {who}: {StationAiText.Quote(text, MaxTextLength)}");
+        /// <param name="account">Whose words they are, for <see cref="Forget"/>; null for a machine's.</param>
+        public void Heard(double seconds, string channel, string who, string text, string account = null) =>
+            Add(seconds, $"{channel} | {who}: {StationAiText.Quote(text, MaxTextLength)}", account);
 
         public void Said(double seconds, string channel, string name, string text) =>
             Add(seconds, $"{channel} | {name} (you): {StationAiText.Quote(text, StationAiText.OneLine(text, int.MaxValue).Length)}");
 
         /// <summary>A fact from the server: an announcement, a line that wasn't sent, changed laws.</summary>
-        public void Note(double seconds, string source, string text) => Add(seconds, $"{source} | {text}");
+        public void Note(double seconds, string source, string text, string account = null) => Add(seconds, $"{source} | {text}", account);
+
+        /// <summary>Takes out every line <paramref name="account"/> said, and the summary if it covers any: they don't want them sent again.</summary>
+        public void Forget(string account)
+        {
+            for (int i = _entries.Count - 1; i >= 0; i--)
+            {
+                if (_quoted[i] != account) continue;
+                Length -= _entries[i].Length + 1;
+                _entries.RemoveAt(i);
+                _quoted.RemoveAt(i);
+            }
+
+            if (!_quotedInSummary.Contains(account)) return;
+            _quotedInSummary.Clear();
+            _summary = string.Empty;
+        }
 
         /// <summary>The log as the model reads it.</summary>
         public string Write()
@@ -65,7 +85,10 @@ namespace SS3D.Systems.StationAi
         {
             count = Math.Min(count, _entries.Count);
             for (int i = 0; i < count; i++) Length -= _entries[i].Length + 1;
+            foreach (string account in _quoted.GetRange(0, count))
+                if (account != null) _quotedInSummary.Add(account);
             _entries.RemoveRange(0, count);
+            _quoted.RemoveRange(0, count);
             _summary = summary;
         }
 
@@ -79,10 +102,11 @@ namespace SS3D.Systems.StationAi
             return $"{whole / 60}m{whole % 60:00}s";
         }
 
-        private void Add(double seconds, string text)
+        private void Add(double seconds, string text, string account = null)
         {
             string entry = $"[{Clock(seconds)}] {text}";
             _entries.Add(entry);
+            _quoted.Add(account);
             Length += entry.Length + 1;
         }
     }

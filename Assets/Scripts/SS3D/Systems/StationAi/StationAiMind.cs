@@ -187,7 +187,7 @@ namespace SS3D.Systems.StationAi
             string shown = isMachine ? StationAiText.OneLine(name, 64) : StationAiText.PublicName(name, account);
             // A radio voice without an ID on has no name: where its owner stands would give them away.
             string place = isMachine || name == HeadsetRadio.UnknownSender ? null : _cameras.Whereabouts(account, shown);
-            _log.Heard(_now, channel, $"{shown} ({(isMachine ? "a machine" : JobOf(shown))}{(place == null ? "" : "; " + place)})", text);
+            _log.Heard(_now, channel, $"{shown} ({(isMachine ? "a machine" : JobOf(shown))}{(place == null ? "" : "; " + place)})", text, isMachine ? null : account);
             _body.Record("heard " + _log.Last);
             if (isMachine || IsMuted || State != StationAiState.Working) return;
             StationAiCaller caller = new(account, shown, channel);
@@ -207,9 +207,23 @@ namespace SS3D.Systems.StationAi
         }
 
         /// <summary>The station was told something.</summary>
-        public void HearAnnouncement(string text)
+        /// <param name="account">Who wrote it; null for the station itself.</param>
+        public void HearAnnouncement(string text, string account = null)
         {
-            if (!IsDark) Note("Announcement", StationAiText.Quote(text, MaxMessageLength));
+            if (!IsDark) Note("Announcement", StationAiText.Quote(text, MaxMessageLength), account);
+        }
+
+        /// <summary>Whether a line calls on it by name.</summary>
+        public bool IsAddressed(string text) => _attention.IsAddressed(text);
+
+        /// <summary>Someone doesn't want their words sent any more: what it kept of them goes, and nobody waits for an answer to them.</summary>
+        public void Forget(string account)
+        {
+            if (_disposed) return;
+            _log.Forget(account);
+            _attention.Forget(account);
+            // One that is being written may hold their words, and counts entries that are gone.
+            if (_summary != null) _summary.Entries = 0;
         }
 
         /// <summary>Its laws were changed: it notices, and says nothing about it unasked.</summary>
@@ -635,6 +649,7 @@ namespace SS3D.Systems.StationAi
             _summary = null;
             string summary = reply.Failed ? null : StationAiAnswer.ReadSummary(reply.Text, MaxSummaryLength);
             Pay(call, reply, reply.Failed ? "failed" : summary != null ? StationAiMeter.Answered : "unreadable");
+            if (call.Entries == 0) return;
             if (summary == null)
             {
                 NoSummary(call, reply.Error ?? "unreadable");
@@ -751,10 +766,10 @@ namespace SS3D.Systems.StationAi
             if (_air.LetGo() is { } restored) Note("Equipment", restored);
         }
 
-        private void Note(string source, string text)
+        private void Note(string source, string text, string account = null)
         {
             if (_disposed) return;
-            _log.Note(_now, source, text);
+            _log.Note(_now, source, text, account);
             _body.Record("noted " + _log.Last);
         }
 
@@ -773,7 +788,7 @@ namespace SS3D.Systems.StationAi
             public List<StationAiCaller> Callers { get; }
             public double Asked { get; }
             public StationAiCallRecord Record { get; }
-            /// <summary>For a summary: how many log entries it covers.</summary>
+            /// <summary>For a summary: how many log entries it covers; 0 once it isn't wanted any more.</summary>
             public int Entries { get; set; }
             /// <summary>An alarm woke it, so it may speak unasked.</summary>
             public bool HasAlarm { get; set; }

@@ -5,6 +5,7 @@ using SS3D.Core;
 using SS3D.Systems.Comms.StationVoice;
 using SS3D.Systems.Comms.Voice;
 using SS3D.Systems.Inputs;
+using SS3D.Systems.Rounds;
 using SS3D.Systems.Settings;
 using SS3D.UI.Shell;
 using UnityEngine;
@@ -39,6 +40,8 @@ namespace SS3D.UI.SettingsPanel
 
         private static VoiceTypingSubSystem VoiceTyping => SubSystems.TryGet(out VoiceTypingSubSystem voice) ? voice : null;
 
+        private static string ChatService => SubSystems.TryGet(out ServerSettingsService server) ? server.ChatService ?? string.Empty : string.Empty;
+
         private static StationVoiceSubSystem StationVoice => SubSystems.TryGet(out StationVoiceSubSystem station) ? station : null;
 
         private static bool NeedsModel => VoiceTyping is { IsModelInstalled: false };
@@ -51,6 +54,13 @@ namespace SS3D.UI.SettingsPanel
         public void Build()
         {
             VisualElement station = _panel.Group("Station AI");
+            // Only on a server that has one: the answer is for the service that server uses.
+            SettingRow heard = _panel.Segmented(station, "stationAiHears", "Hears what you say", OffOn, () => _settings.Settings.AnswerTo(ChatService) == true ? 1 : 0, 0,
+                i => _settings.AnswerAiService(ChatService, i == 1), () => new RowState(_settings.Settings.AnswerTo(ChatService) == true
+                    ? $"Your radio talk, and what you say to it, goes to {ChatService}. Turned back on during a round, it counts from the next."
+                    : "Nothing you say or write is sent, so it can't answer you. Turned on during a round after an earlier no, it counts from the next."));
+            heard.SetChanged(false);
+            _panel.OnRefresh(() => heard.Root.style.display = ChatService.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None);
             // The voice's licence asks that its users know these (chat-audio-screens.md).
             VisualElement rules = Element(station, "settings-panel__fine-print");
             rules.name = "settings-stationVoiceRules";
