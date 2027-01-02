@@ -33,9 +33,9 @@ class CommittedManifest(unittest.TestCase):
     def test_has_no_problems(self):
         self.assertEqual([], manifest.problems())
 
-    def test_ships_the_two_official_stations(self):
+    def test_firststation_is_the_only_official_station(self):
         stations = sorted(e["id"] for e in manifest.shipped(manifest.load()) if e["class"] == "station")
-        self.assertEqual(["classic-ministation", "firststation"], stations)
+        self.assertEqual(["firststation"], stations)
 
 
 class Problems(unittest.TestCase):

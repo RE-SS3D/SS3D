@@ -1,8 +1,8 @@
 {
-  "default": "classic-ministation",
+  "default": "firststation",
   "maps": [
-    { "id": "classic-ministation", "file": "classic-ministation.json", "name": "Classic MiniStation", "class": "station" },
     { "id": "firststation", "file": "Firststation.json", "name": "Firststation", "class": "station" },
+    { "id": "classic-ministation", "file": "classic-ministation.json", "name": "Classic MiniStation", "class": "dev" },
     { "id": "disposaltest", "file": "disposaltest.json", "name": "Disposal test", "class": "dev" },
     { "id": "runtimestation", "file": "RuntimeStation.json", "name": "RuntimeStation", "class": "dev" },
     { "id": "ministation", "class": "retired" },

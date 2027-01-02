@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 namespace SS3D.Tests
 {
     /// <summary>
-    /// Firststation, the second shipped map (the game server's default), next to classic-ministation's own check in
+    /// Firststation, the default map, next to classic-ministation's own check in
     /// <see cref="ClassicMinistationPatrolScenarios"/>.
     /// </summary>
     [Category(TestCategories.Scenarios)]
