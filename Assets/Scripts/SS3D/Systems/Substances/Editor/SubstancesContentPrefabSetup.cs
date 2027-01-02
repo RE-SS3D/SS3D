@@ -87,6 +87,9 @@ namespace SS3D.Systems.Substances.Editor
         // A gulp, mL: /tg/'s gulp_size is 5 of its units in a 50-unit glass, ten to a glass; a 250 mL glass drinks in ten, a mug in twelve.
         private const float GulpMl = 25f;
 
+        // Lab glass and the bottles hold /tg/'s units at 1 mL each, so a gulp of them is its 5.
+        private const float LabGulpMl = 5f;
+
         // What each holds is what the real thing does; its model is the real thing at 1.5 times (substances.md, Vessel sizes;
         // owner, 2026-12-19). The bucket and tanks are gameplay sizes.
         private static readonly Target[] Targets =
@@ -117,8 +120,8 @@ namespace SS3D.Systems.Substances.Editor
             new(Bucket, true, true, true, new[] { 250, 500, 1000, 5000 }, 3),
             new(FuelTank, false, true, true, new[] { 25 }),
             new(WaterTank, false, true, true, new[] { 25 }),
-            new(Beaker, true, true, true, new[] { 5, 10, 15, 20, 25, 30, 50 }, 1, showsSurface: true),
-            new(LargeBeaker, true, true, true, new[] { 5, 10, 15, 20, 25, 30, 50, 100, 250 }, 1, showsSurface: true),
+            new(Beaker, true, true, true, new[] { 5, 10, 15, 20, 25, 30, 50 }, 1, drinkGulpMl: LabGulpMl, showsSurface: true),
+            new(LargeBeaker, true, true, true, new[] { 5, 10, 15, 20, 25, 30, 50, 100, 250 }, 1, drinkGulpMl: LabGulpMl, showsSurface: true),
             new(DrinkingGlass, true, true, true, new[] { 10, 25, 50, 100, 250 }, 2, drinkGulpMl: GulpMl, showsSurface: true),
             // Closed but for a narrow spout: what's in it isn't seen (owner, 2026-12-19).
             new(Shaker, true, true, true, new[] { 10, 25, 50, 100, 250 }, 2, drinkGulpMl: GulpMl, hidesSurface: true),
