@@ -18,12 +18,15 @@ namespace SS3D.Systems.Health
     /// Dusting a body (health.md §4, /tg/ <c>mob/living/death.dm</c> <c>dust</c>): it dies the ordinary way, so its player
     /// becomes a ghost; everything it carries is destroyed, except what is <see cref="StationBound"/>, which moves to a
     /// random floor tile; the body turns to ash where it stands (<see cref="DustAway"/>) and its skeleton drops out of it
-    /// (<see cref="HumanSkeleton"/>) onto a pile of ash, or the ash is left alone if it burnt. Nothing is left to revive or gib.
+    /// (<see cref="HumanSkeleton"/>) onto a pile of ash, or the ash is left alone if it burnt or was shut in. Nothing is left to revive or gib.
     /// </summary>
     public static class HumanDusting
     {
         /// <summary>Item id of the ash pile left behind (an asset GUID, as every Items id is).</summary>
         public const string AshItemId = Items.AshPile;
+
+        /// <summary>Over a shut stasis bed and under the ceiling, metres from the floor.</summary>
+        private const float AboveCover = 1.5f;
 
         /// <summary>Server: dusts the body <paramref name="health"/> belongs to; <paramref name="refusal"/> says why not.</summary>
         /// <param name="burnt">It burnt to ash, bones and all: what it carried falls loose instead of being destroyed (<see cref="CorpseRuin"/>).</param>
@@ -54,8 +57,9 @@ namespace SS3D.Systems.Health
 
             Vector3 position = health.transform.position;
             int destroyed = 0;
-            // In a locker or a disposal pipe there is nowhere to stand.
-            DustCatalog catalog = burnt || StowRegistry.IsHidden(body.gameObject) ? null : Catalog(health);
+            // In a locker, a disposal pipe or a shut stasis bed there is nowhere to stand.
+            bool shutIn = StowRegistry.IsHidden(body.gameObject) || StowRegistry.IsUnderCover(body.gameObject);
+            DustCatalog catalog = burnt || shutIn ? null : Catalog(health);
             bool leavesSkeleton = catalog != null;
             if (burnt)
             {
@@ -73,7 +77,7 @@ namespace SS3D.Systems.Health
             }
 
             if (!leavesSkeleton)
-                LeaveAsh(position);
+                LeaveAsh(StowRegistry.IsUnderCover(body.gameObject) ? OnTheCover(position) : position);
 
             // What the body held is gone with it, on the books (2026-12_matter-model.md, Decision 63).
             if (body.TryGetComponent(out BodyReagents reagents))
@@ -170,6 +174,16 @@ namespace SS3D.Systems.Health
             if (body.IsClientInitialized)
                 DustAway.Show(body, skeleton, dust.Seed);
         }
+
+        /// <summary>
+        /// A shut stasis bed is solid, and ash left in it would sink out of sight to the floor. On its cover it is seen, and falls
+        /// onto the mattress when that opens.
+        /// </summary>
+        private static Vector3 OnTheCover(Vector3 position) =>
+            Physics.Raycast(position + (Vector3.up * AboveCover), Vector3.down, out RaycastHit cover, AboveCover,
+                LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore)
+                ? cover.point
+                : position;
 
         /// <summary>Server: a pile of ash at <paramref name="position"/>.</summary>
         internal static void LeaveAsh(Vector3 position)

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SS3D.Systems.Botany;
 using SS3D.Systems.Entities.Grabbing;
@@ -601,6 +602,22 @@ namespace SS3D.Systems.ActionMessages
                 or PillLines.StomachFull or PillLines.NoRoom or InjectInteraction.BloodFull or TooFull
                 or FeedTooFull or GiveDrinkInteraction.NoRoom
                 or SmokingLines.PackEmpty or OtherHandBusy or BotanyLines.TrayFull or BotanyLines.HopperFull;
+
+        /// <summary>
+        /// A thing's <paramref name="name"/> in a line worded for people, who go by a bare name: with "the", or "The" where it
+        /// starts the line, unless the line says it already. <paramref name="place"/>: 0 for the actor's place, 1 for the target's.
+        /// </summary>
+        public static string WithThe(string key, int place, string name)
+        {
+            string text = EnglishFor(key);
+            int at = text != null ? text.IndexOf($"{{{place}}}", StringComparison.Ordinal) : -1;
+            if (at < 0 || string.IsNullOrEmpty(name) || text.Substring(0, at).EndsWith("the ", StringComparison.OrdinalIgnoreCase))
+            {
+                return name;
+            }
+
+            return (at == 0 ? "The " : "the ") + name;
+        }
 
         public static string EnglishFor(string key) => key != null && English.TryGetValue(key, out string text) ? text : null;
 

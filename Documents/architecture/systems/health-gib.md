@@ -22,8 +22,8 @@ root) scales the drops, chunks (count and size), spatter reach and the burst sou
 A person's broadcast carries 1, and 0 reads as 1. A bot or the borg doesn't burst: it falls apart into its parts.
 
 **Dust** (`HumanDusting`) is not a gib: brain death, carried items destroyed (station-bound ones moved), and the
-body swapped for its skeleton, and a pile of ash, while it crumbles. Only the ash for a burnt corpse and for someone hidden in a
-locker or pipe. `DestroyCarried` and `LeaveAsh` are shared with `CreatureGibbing`. In order, all in one server call:
+body swapped for its skeleton, and a pile of ash, while it crumbles. Only the ash for a burnt corpse and for someone shut in
+a locker, a pipe (`StowRegistry.IsHidden`) or a stasis bed (`IsUnderCover`); the shut bed is solid, so its ash goes on the cover. `DestroyCarried` and `LeaveAsh` are shared with `CreatureGibbing`. In order, all in one server call:
 
 1. The body dies. If its player can't leave it, the dusting is refused.
 2. `HumanSkeleton.ServerStandIn` makes the skeleton in the body's place, with its height, its pose bone by bone and without
@@ -114,7 +114,7 @@ raggedness; shader `SS3D/Station Dust Away`).
 
 ## Tests
 
-`FloorLiquidTests` covers the floor liquid ([liquids](liquids.md)). PlayMode `GibScenarios`: a gibbed player becomes a ghost and the body goes; a body its player can't leave isn't burst. PlayMode `EntityControlScenarios` (dusted standing and lying), `DragScenarios`, `LockerScenarios` and `TrashRoomScenarios` (`ASkeleton…`), `SupermatterScenarios` and `SessionScopeScenarios` (round end) cover the skeleton on a host. `mppm:dusted` covers a remote client, which sees one person dusted lying and one standing, and both skeletons after a rejoin. Look-dev: start a round with `StationLookDev.Start()`, `spawndummy`, then `gib` it.
+`FloorLiquidTests` covers the floor liquid ([liquids](liquids.md)). PlayMode `GibScenarios`: a gibbed player becomes a ghost and the body goes; a body its player can't leave isn't burst. PlayMode `EntityControlScenarios` (dusted standing, lying and in a shut stasis bed), `DragScenarios`, `LockerScenarios` and `TrashRoomScenarios` (`ASkeleton…`), `SupermatterScenarios` and `SessionScopeScenarios` (round end) cover the skeleton on a host. `mppm:dusted` covers a remote client, which sees one person dusted lying and one standing, and both skeletons after a rejoin. Look-dev: start a round with `StationLookDev.Start()`, `spawndummy`, then `gib` it.
 
 Performance, in a player build: `Testing/performance/gib_perf.py` ([runbook](../../../Testing/performance/README.md), Gibbing) runs `GibPerfAutomation` on a host. It measures one gib's hitch with people standing by, the remains of up to 16 gibs lying about, leaks over gib-and-clear cycles, and explode against the hull. The times come from the `GibProfiling` markers.
 

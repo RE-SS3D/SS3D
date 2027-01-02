@@ -12,6 +12,7 @@ using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Furniture.Medical;
 using SS3D.Systems.Health;
 using SS3D.Systems.IngameConsoleSystem.Commands;
 using SS3D.Systems.IngameConsoleSystem.Commands.ItemCommands;
@@ -286,6 +287,34 @@ namespace SS3D.Tests
             }
 
             yield return WaitFor(() => CountNear("AshPile", bones.Hips.position) == 1, "a pile of ash is left under it", 2f);
+        }
+
+        // health.md §4: a skeleton can't stand or drop under the shut cover, so none is left there.
+        [UnityTest]
+        public IEnumerator SomeoneDustedInAShutStasisBed_LeavesOnlyAsh_OnItsCover()
+        {
+            ChangesRoom = true;
+            StasisBed bed = StasisBedScenarios.Place();
+            bed.ServerSetOpen(true);
+            Entity dummy = SpawnBareDummy(Corner(0, 0) + (Vector3.right * 2f));
+            yield return Hold(1f);
+            Assert.IsTrue(bed.ServerTryPut(dummy.gameObject), "The dummy goes on the bed");
+            bed.ServerSetOpen(false);
+            yield return WaitFor(() => StowRegistry.IsUnderCover(dummy.gameObject), "the cover shuts over it");
+            yield return Hold(1f);
+
+            Assert.IsTrue(dummy.TryServerDust(out string refusal), refusal);
+            yield return Hold(1f);
+            Assert.IsEmpty(Object.FindObjectsByType<HumanSkeleton>(FindObjectsSortMode.None), "No skeleton bursts out of the bed");
+            Item ash = Object.FindObjectsByType<Item>(FindObjectsSortMode.None)
+                .Single(item => item.name.StartsWith("AshPile") && Planar(item.transform.position - bed.transform.position) < 1f);
+            Assert.Greater(AshInBed().y, 0.9f, "The ash lies on the cover, in sight");
+            bed.ServerSetOpen(true);
+            yield return Hold(1.5f);
+            Assert.That(AshInBed().y, Is.InRange(0.4f, 0.55f), "and on the mattress once that opens");
+            Assert.Less(Mathf.Abs(AshInBed().x), 0.45f, "not beside the bed");
+
+            Vector3 AshInBed() => bed.transform.InverseTransformPoint(ash.transform.position);
         }
 
         [UnityTest]

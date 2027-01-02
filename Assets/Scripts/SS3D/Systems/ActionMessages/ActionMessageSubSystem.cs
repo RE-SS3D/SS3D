@@ -321,8 +321,8 @@ namespace SS3D.Systems.ActionMessages
 
             bool aimedAtViewer = IsAimedAtViewer(actor, target, target != null && target.IsOwner);
             bool gesture = ActionMessageKeys.IsGesture(key);
-            string targetName = aimedAtViewer && ActionMessageKeys.NamesViewerAsYou(key) ? "you" : Name(target);
-            string markup = FormatColoured(key, Name(actor), targetName, Name(item), AmountText(amountMl));
+            string targetName = aimedAtViewer && ActionMessageKeys.NamesViewerAsYou(key) ? "you" : NameIn(key, 1, target);
+            string markup = FormatColoured(key, NameIn(key, 0, actor), targetName, Name(item), AmountText(amountMl));
             ClientLineReceived?.Invoke(new ActionLine(markup, aimedAtViewer, ActionMessageKeys.IsHostile(key), gesture,
                 actor != null ? actor.ObjectId : ActionLine.NoActor));
         }
@@ -374,6 +374,10 @@ namespace SS3D.Systems.ActionMessages
         }
 
         private static bool IsInSight(Vector3 point) => !SubSystems.TryGet(out VisionSubSystem vision) || vision.IsVisible(point);
+
+        /// <summary>A dusted person's skeleton is nobody, but is dragged, thrown and crushed in the same words as a person.</summary>
+        private static string NameIn(string key, int place, NetworkObject subject) =>
+            subject != null && subject.TryGetComponent(out HumanSkeleton _) ? ActionMessageKeys.WithThe(key, place, Name(subject)) : Name(subject);
 
         private static string Name(NetworkObject subject)
         {
