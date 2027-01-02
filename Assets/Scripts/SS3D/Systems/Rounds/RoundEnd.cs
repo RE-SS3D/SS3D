@@ -26,6 +26,7 @@ namespace SS3D.Systems.Rounds
     public sealed partial class RoundSubSystem
     {
         private readonly RoundEndBeat _endBeat = new();
+        private readonly UnattendedHold _unattendedEndBeat = new();
         /// <summary>Beat length for the next round end; only automation changes it (<c>SetEndBeatSecondsForTesting</c>).</summary>
         private int _endBeatSeconds = RoundEndBeat.Seconds;
         private RoundOutcome _pendingOutcome;
@@ -132,6 +133,9 @@ namespace SS3D.Systems.Rounds
                 while (_endBeat.Running)
                 {
                     await UniTask.Delay(second, ignoreTimeScale: true, cancellationToken: cancellationToken);
+                    if (_unattendedEndBeat.Tick(_endBeat.Held, _endBeat.Held && UnattendedHold.IsAdminOnline()))
+                        SetEndHeld(false, $"The round-end summary resumed: {UnattendedHold.Reason}.");
+
                     if (_endBeat.Tick())
                         break;
 
@@ -173,15 +177,15 @@ namespace SS3D.Systems.Rounds
             _endBeat.SkipNext &= _pendingOutcome != null || !IsOngoing;
         }
 
-        /// <summary>Admin hold/resume of the summary beat; the same wedge as holding the countdown.</summary>
-        private void SetEndHeld(bool held, string ckey)
+        /// <summary>Holds or resumes the summary beat, telling the admins <paramref name="notice"/>; the same wedge as holding the countdown.</summary>
+        private void SetEndHeld(bool held, string notice)
         {
             if (this.RefuseOnClient()) return;
             if (!_endBeat.SetHeld(held))
                 return;
 
             SyncEndBeat();
-            RoundEndSupport.NoticeAdmins(this, held ? $"{ckey} is holding the round-end summary." : $"{ckey} resumed the round-end summary.");
+            RoundEndSupport.NoticeAdmins(this, notice);
         }
     }
 }

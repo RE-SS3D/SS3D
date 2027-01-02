@@ -189,7 +189,7 @@ does (`main-hud.md` §13) — it is a summary surface, not a redesign of the HUD
 From the ended state, control returns to the pre-round flow **automatically**:
 
 - The summary stays up for a short, fixed beat so everyone can read it. An admin can hold it for
-  longer.
+  longer; like a held countdown, that lapses once no admin has been online for 5 minutes (`lobby.md` §7).
 - Every player returns to the lobby. The summary stays readable there as **Last Round** until the
   next round ends. Readiness resets; each saved character keeps its job preferences
   and antagonist opt-ins (`lobby.md` §3, §6).

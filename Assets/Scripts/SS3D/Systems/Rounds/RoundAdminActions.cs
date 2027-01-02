@@ -61,7 +61,7 @@ namespace SS3D.Systems.Rounds
                 _stationLoadState.Value = StationLoadState.NotLoaded;
         }
 
-        private void HandleAutoStartSet() => _autoStart.Held = false;
+        private void HandleAutoStartSet() => _autoStart.SetHeld(false);
 
         [AuthorityCheck(AuthorityKind.Admin)]
         [ServerRpc(RequireOwnership = false)]
@@ -99,10 +99,10 @@ namespace SS3D.Systems.Rounds
                     return true;
                 case RoundAdminAction.CancelCountdown when IsWarmingUp:
                     CancelCountdown();
-                    SetAutoStartHeld(true, "an admin cancelled the countdown");
+                    SetAutoStartHeld(true, "an admin cancelled the countdown", byAdmin: true);
                     return true;
                 case RoundAdminAction.CancelCountdown when _autoStart.SecondsLeft > 0:
-                    SetAutoStartHeld(true, "an admin cancelled the countdown");
+                    SetAutoStartHeld(true, "an admin cancelled the countdown", byAdmin: true);
                     return true;
                 case RoundAdminAction.Stop when IsOngoing:
                     RequestPlayerRoundStop(sender);
@@ -113,10 +113,10 @@ namespace SS3D.Systems.Rounds
                 case RoundAdminAction.ForceEnd when CurrentRoundState == RoundState.Ending:
                     return SkipEndBeat(SubSystems.Get<PlayerSubSystem>().GetCkey(sender));
                 case RoundAdminAction.HoldEnd when CurrentRoundState == RoundState.Ending:
-                    SetEndHeld(true, SubSystems.Get<PlayerSubSystem>().GetCkey(sender));
+                    SetEndHeld(true, $"{SubSystems.Get<PlayerSubSystem>().GetCkey(sender)} is holding the round-end summary.");
                     return true;
                 case RoundAdminAction.ResumeEnd when CurrentRoundState == RoundState.Ending:
-                    SetEndHeld(false, SubSystems.Get<PlayerSubSystem>().GetCkey(sender));
+                    SetEndHeld(false, $"{SubSystems.Get<PlayerSubSystem>().GetCkey(sender)} resumed the round-end summary.");
                     return true;
                 default:
                     return false;
