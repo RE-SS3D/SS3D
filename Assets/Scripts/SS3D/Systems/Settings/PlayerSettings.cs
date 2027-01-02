@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SS3D.Systems.Settings
@@ -13,12 +14,34 @@ namespace SS3D.Systems.Settings
     {
         public const int CurrentVersion = 2;
 
+        private const int MaxAiServices = 20;
+
         /// <summary>File format version (Decision 2). Bump with a migration when a field changes meaning.</summary>
         public int Version = CurrentVersion;
         public PlayerAudioSettings Audio = new();
         public PlayerDisplaySettings Display = new();
         public PlayerControlsSettings Controls = new();
         public PlayerVoiceSettings Voice = new();
+        /// <summary>The language model services the player agreed to send their chat to (ai-cyborgs.md §9).</summary>
+        public List<string> AiServices = new();
+        /// <summary>Those the player chose to play without sending anything they say or write.</summary>
+        public List<string> RefusedAiServices = new();
+
+        /// <summary>Whether what the player says may go to <paramref name="service"/>; null while they haven't answered.</summary>
+        public bool? AnswerTo(string service) => Has(AiServices, service) ? true : Has(RefusedAiServices, service) ? false : null;
+
+        public void AnswerAiService(string service, bool allows)
+        {
+            if (string.IsNullOrEmpty(service)) return;
+            foreach (List<string> answers in new[] { AiServices, RefusedAiServices })
+                answers.RemoveAll(known => string.Equals(known, service, StringComparison.OrdinalIgnoreCase));
+            List<string> chosen = allows ? AiServices : RefusedAiServices;
+            chosen.Add(service);
+            if (chosen.Count > MaxAiServices) chosen.RemoveAt(0);
+        }
+
+        private static bool Has(List<string> services, string service) =>
+            services.Exists(known => string.Equals(known, service, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>Pulls hand-edited or stale values back into range after a load.</summary>
         public void Sanitize()
@@ -31,6 +54,8 @@ namespace SS3D.Systems.Settings
             Controls.Sanitize();
             Voice ??= new PlayerVoiceSettings();
             Voice.Sanitize();
+            AiServices ??= new List<string>();
+            RefusedAiServices ??= new List<string>();
         }
     }
 
@@ -236,7 +261,10 @@ namespace SS3D.Systems.Settings
         }
     }
 
-    /// <summary>Voice typing (comms.md §5): hold a key and speak instead of typing in chat. On the Audio tab.</summary>
+    /// <summary>
+    /// Voice typing (comms.md §5): hold a key and speak instead of typing in chat; and the station's own voice (§8). On
+    /// the Audio tab.
+    /// </summary>
     [Serializable]
     public sealed class PlayerVoiceSettings
     {
@@ -246,8 +274,16 @@ namespace SS3D.Systems.Settings
         public string Microphone = string.Empty;
         /// <summary>Sends the line when the key is let go, instead of leaving it in the compose box to check.</summary>
         public bool SendOnRelease;
+        /// <summary>The station AI speaks out loud. On by default: its voice downloads by itself once the player has agreed to play with an AI.</summary>
+        public bool StationVoice = true;
+        /// <summary>How that voice sounds to this player.</summary>
+        public StationVoiceStyle StationVoiceStyle;
 
-        internal void Sanitize() => Microphone ??= string.Empty;
+        internal void Sanitize()
+        {
+            Microphone ??= string.Empty;
+            if (!Enum.IsDefined(typeof(StationVoiceStyle), StationVoiceStyle)) StationVoiceStyle = StationVoiceStyle.Natural;
+        }
     }
 
     /// <summary>

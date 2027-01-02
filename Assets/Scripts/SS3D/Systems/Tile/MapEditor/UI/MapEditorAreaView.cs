@@ -18,8 +18,10 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         private string _areaName, _areaDepartment, _areaAmbience, _areaLighting;
         private ulong _areaAccess;
         private bool _areaNeedsNoPower;
-        /// <summary>Position, room name, department, ambience override, lighting override (empty for none), access, needs no power.</summary>
-        public event Action<Vector3, string, string, string, string, ulong, bool> AreaApplyRequested;
+        private AreaAiAccess _areaAiAccess;
+
+        /// <summary>Position, room name, department, ambience override, lighting override (empty for none), access, needs no power, station AI.</summary>
+        public event Action<Vector3, string, string, string, string, ulong, bool, AreaAiAccess> AreaApplyRequested;
         public event Action<ushort> RoomPaletteSelected;
         private readonly Dictionary<ushort, string> _roomPaletteNames = new();
 
@@ -83,7 +85,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         }
 
         public void ShowAreaProperties(Vector3 position, string roomName, string department, ulong access, string ambience = "",
-            string lighting = "", bool needsNoPower = false)
+            string lighting = "", bool needsNoPower = false, AreaAiAccess aiAccess = AreaAiAccess.Normal)
         {
             _areaPosition = position;
             _areaName = roomName;
@@ -92,6 +94,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             _areaLighting = lighting;
             _areaAccess = access;
             _areaNeedsNoPower = needsNoPower;
+            _areaAiAccess = aiAccess;
             OpenPopover("area");
         }
 
@@ -127,17 +130,14 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                 DepartmentDefault, AmbienceProfileCatalog.Instance.ProfileIds, _areaAmbience);
             DropdownField lighting = MapEditorChrome.AddAreaFormDropdown(container, "Lighting", "area-lighting",
                 DepartmentDefault, LightProfiles.Ids, _areaLighting);
+            DropdownField ai = MapEditorChrome.AddAreaFormAiAccess(container, _areaAiAccess);
             SwitchRow noPower = AddSwitchRow(container, "Needs no power", _areaNeedsNoPower, null);
             noPower.name = "area-no-power";
             noPower.tooltip = "Lights and machines here run without an APC, as on a shuttle";
             SwitchRow useDefault = AddSwitchRow(container, "Use department access", _areaAccess == 0, null);
             useDefault.name = "area-default-access";
-            Label hint = new("All selected access levels are required. Department access applies when no override is selected.");
-            hint.style.whiteSpace = WhiteSpace.Normal;
-            container.Add(hint);
-            container.Add(new Label("Access override — scroll for all levels"));
-            ScrollView levels = new() { name = "area-access-levels" };
-            levels.AddToClassList("map-editor-area-access");
+            Label hint = MapEditorChrome.AddAreaFormAccessHint(container);
+            ScrollView levels = MapEditorChrome.AddAreaFormAccessLevels(container);
             ulong bits = _areaAccess;
             Dictionary<AccessLevel, SwitchRow> accessToggles = new();
             foreach (AccessLevel level in Enum.GetValues(typeof(AccessLevel)))
@@ -161,7 +161,6 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             useDefault.ValueChanged += _ => RefreshAccessPreview();
             department.RegisterValueChangedCallback(_ => RefreshAccessPreview());
             RefreshAccessPreview();
-            container.Add(levels);
             Button apply = new(() =>
             {
                 if (!useDefault.Value && bits == 0)
@@ -171,7 +170,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                 }
                 AreaApplyRequested?.Invoke(_areaPosition, name.value, department.value,
                     ambience.index == 0 ? "" : ambience.value, lighting.index == 0 ? "" : lighting.value,
-                    useDefault.Value ? 0 : bits, noPower.Value);
+                    useDefault.Value ? 0 : bits, noPower.Value, (AreaAiAccess)ai.index);
             }) { text = "Apply room properties", name = "area-apply" };
             apply.AddToClassList("map-editor-action-btn");
             apply.AddToClassList("map-editor-action-btn--primary");

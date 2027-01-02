@@ -133,8 +133,7 @@ namespace SS3D.Editor.Automation
                 // Testing/ui/validate.sh rebuilds first; a direct run refuses rather than test an old client.
                 string stale = mode == RemoteMode ? AutomationBuild.ClientStaleReason() : null;
                 if (stale != null)
-                    throw new InvalidOperationException($"Refusing the remote client pilot: {stale}. "
-                        + "Rebuild with Testing/ui/validate.sh or AutomationBuild.BuildClient().");
+                    throw new InvalidOperationException($"Refusing the remote client pilot: {stale}. Rebuild with Testing/ui/validate.sh or AutomationBuild.BuildClient().");
             }
             catch (InvalidOperationException exception)
             {
@@ -147,6 +146,7 @@ namespace SS3D.Editor.Automation
             SessionState.SetBool(ActiveKey, true);
             EditorSceneManager.playModeStartScene = AssetDatabase.LoadAssetAtPath<SceneAsset>("Assets/Content/Scenes/Boot.unity");
             File.WriteAllText(Path.Combine(output, "status.json"), "{\"status\":\"starting\"}");
+            AutomatedPlay.Mark();
             EditorApplication.isPlaying = true;
         }
 

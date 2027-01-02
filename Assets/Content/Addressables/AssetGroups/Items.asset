@@ -2855,6 +2855,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9c61788993276a0e2a9b9070ebf7c281
+    m_Address: Holopad
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9c65c1ceb048acd4aaa7549f5a577922
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/PowerCellSuper.prefab
     m_ReadOnly: 0
@@ -2867,6 +2872,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9ca6a2a45da9971e6a7c58f8ebca334c
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerMime.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9cc9d5f7d8e85011bd287c09ae293a3b
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/SecurityCamera.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3922,6 +3932,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: db39076e79395410b15e6bb36e979fa7
     m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/VirologistPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: db3a3c5d590705be9bd8cc6fea1a2658
+    m_Address: AiCore
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

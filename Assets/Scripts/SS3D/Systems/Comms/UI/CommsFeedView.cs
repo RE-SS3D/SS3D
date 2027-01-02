@@ -23,7 +23,8 @@ namespace SS3D.Systems.Comms.UI
     {
         private const int MaxRadioCards = 6;
         private const float RadioFadeSeconds = 8f;
-        private const float AnnounceFadeSeconds = 10f;
+        /// <summary>How long a banner stays when nothing takes longer to read it out.</summary>
+        public const float AnnounceFadeSeconds = 10f;
 
         // How far toward white the sender's name is from the channel's colour.
         private const float SenderLighten = 0.45f;
@@ -243,10 +244,11 @@ namespace SS3D.Systems.Comms.UI
 
         /// <summary>
         /// Shows the banner. <paramref name="signer"/> and <paramref name="job"/> sign it (the job coloured by
-        /// <paramref name="department"/>); with no signer it is the station's own message and unsigned.
+        /// <paramref name="department"/>); with no signer it is the station's own message and unsigned. It stays at least
+        /// as long as it takes to read it out (<paramref name="spokenSeconds"/>).
         /// </summary>
         public void ShowAnnouncement(string title, string body, string signer = null, string job = null,
-            Department department = Department.None)
+            Department department = Department.None, float spokenSeconds = 0f)
         {
             if (_announceBanner == null)
             {
@@ -269,7 +271,7 @@ namespace SS3D.Systems.Comms.UI
             int length = _announceBody.text.Length;
             _announceBanner.EnableInClassList("comms-feed__announce--long", length > LongMessage && length <= LongerMessage);
             _announceBanner.EnableInClassList("comms-feed__announce--longer", length > LongerMessage);
-            _announceExpiry = Time.time + AnnounceFadeSeconds;
+            _announceExpiry = Time.time + Mathf.Max(AnnounceFadeSeconds, spokenSeconds + 1f);
             _announceBanner.style.opacity = StyleKeyword.Null;
             _announceBanner.style.display = DisplayStyle.Flex;
             UiMotion.Enter(_announceBanner);

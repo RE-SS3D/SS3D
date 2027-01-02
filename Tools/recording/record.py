@@ -73,7 +73,9 @@ def shoot(args):
         else str(Path.home() / f"Unity/Hub/Editor/{version}/Editor/Unity"))
     log = filmed / "editor.log"
     environment = dict(os.environ, SS3D_RECORDING=args.recording, SS3D_RECORDING_ONLY=args.only, SS3D_RECORDING_DIR=str(filmed),
-                       SS3D_FFMPEG=os.environ.get("SS3D_FFMPEG") or shutil.which("ffmpeg") or "")
+                       SS3D_FFMPEG=os.environ.get("SS3D_FFMPEG") or shutil.which("ffmpeg") or "",
+                       # A take calls no paid service unless the caller sets this to "on".
+                       SS3D_STATION_AI=os.environ.get("SS3D_STATION_AI") or "off")
     print(f"filming {args.recording} from {project} into {out}", flush=True)
     # With its window: a batchmode editor draws no Game view to film.
     unity = subprocess.Popen([editor, "-projectPath", str(project), "-buildTarget", "Win64" if os.name == "nt" else "Linux64",

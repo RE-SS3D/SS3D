@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Systems.Entities;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -9,18 +10,23 @@ namespace SS3D.Systems.Examine
     /// <summary>
     /// The identity a character is presenting (examine.md §5, id-access.md §3): the card in their ID
     /// or PDA slot, bare or inside a worn PDA, or a card held in a hand. A card in a pocket or bag does
-    /// not count. Examine and action messages both name characters through this, so a disguise reads
-    /// the same everywhere.
+    /// not count. <see cref="DisplayName"/> adds what the face gives away. Examine, action messages and the station AI's
+    /// cameras name characters through it, so a disguise reads the same everywhere.
     /// </summary>
     public readonly struct PresentedIdentity
     {
         private const string UnknownInOutfitKey = "character_examine.unknown_in_outfit";
         private const string UnknownInOutfitFallback = "Unknown crew member in {0}";
+        private const string FaceAndIdKey = "character_examine.face_and_id";
+        private const string FaceAndIdFallback = "{0} (as {1})";
         private const string UnidentifiedKey = "character_examine.unidentified_crew_member";
         private const string UnidentifiedFallback = "Unidentified Crew Member";
 
         /// <summary>Slots whose card counts as presented, in priority order.</summary>
         private static readonly ContainerType[] WornIdSlots = { ContainerType.Identification, ContainerType.Pda };
+
+        /// <summary>Where something that hides the face is worn.</summary>
+        private static readonly ContainerType[] FaceSlots = { ContainerType.Head, ContainerType.Mask };
 
         /// <summary>Outer layer first: what an onlooker sees of the outfit.</summary>
         private static readonly ContainerType[] OutfitSlots = { ContainerType.ExoSuit, ContainerType.Jumpsuit };
@@ -120,20 +126,69 @@ namespace SS3D.Systems.Examine
         }
 
         /// <summary>
-        /// What examine calls a character: the presented name, else a short look at their outfit
+        /// What examine calls a character: who their face and ID say they are, else a short look at their outfit
         /// ("Unknown crew member in engineering jumpsuit").
         /// </summary>
         public static string DisplayName(HumanInventory inventory)
         {
-            if (TryResolve(inventory, out PresentedIdentity identity))
-            {
-                return identity.Name;
-            }
-
-            return ShortLook(inventory);
+            string idName = TryResolve(inventory, out PresentedIdentity identity) ? identity.Name : null;
+            return NameFor(FaceName(inventory), idName) ?? ShortLook(inventory);
         }
 
-        /// <summary>Short look for a character presenting no ID.</summary>
+        /// <summary>
+        /// A face and an ID put together, as /tg/ does (<c>get_visible_name</c>): the face's name, with the ID's behind it
+        /// when they differ ("Milo Finch (as Ana Reyes)"); the ID's alone without a face; null for neither.
+        /// </summary>
+        public static string NameFor(string faceName, string idName)
+        {
+            if (string.IsNullOrWhiteSpace(faceName))
+            {
+                return string.IsNullOrWhiteSpace(idName) ? null : idName;
+            }
+
+            return string.IsNullOrWhiteSpace(idName) || idName == faceName
+                ? faceName
+                : ExamineText.Get(FaceAndIdKey, FaceAndIdFallback, faceName, idName);
+        }
+
+        /// <summary>
+        /// Whose face it is, from the body's own look, so a corpse keeps it. Null when it is covered, or when the body was
+        /// given no character.
+        /// </summary>
+        public static string FaceName(HumanInventory inventory)
+        {
+            if (inventory == null || IsFaceHidden(inventory) || !inventory.TryGetComponent(out Human human))
+            {
+                return null;
+            }
+
+            string name = human.Appearance.Name;
+            return string.IsNullOrWhiteSpace(name) ? null : name;
+        }
+
+        /// <summary>Whether something worn hides the face (<see cref="Cloth.HidesFace"/>).</summary>
+        public static bool IsFaceHidden(HumanInventory inventory)
+        {
+            foreach (ContainerType slot in FaceSlots)
+            {
+                if (!inventory.TryGetTypeContainer(slot, 0, out AttachedContainer container))
+                {
+                    continue;
+                }
+
+                foreach (Item item in container.Items)
+                {
+                    if (item != null && item.TryGetComponent(out Cloth cloth) && cloth.HidesFace)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Short look for a character nobody can name.</summary>
         public static string ShortLook(HumanInventory inventory)
         {
             string outfit = OutfitName(inventory);
@@ -150,6 +205,7 @@ namespace SS3D.Systems.Examine
         {
             (UnknownInOutfitKey, UnknownInOutfitFallback),
             (UnidentifiedKey, UnidentifiedFallback),
+            (FaceAndIdKey, FaceAndIdFallback),
         };
 
         private static string OutfitName(HumanInventory inventory)
@@ -167,7 +223,8 @@ namespace SS3D.Systems.Examine
                     {
                         if (item != null)
                         {
-                            return item.Name;
+                            // A hand label can't be read from afar, and its words aren't the station AI's to have.
+                            return item.PlainName;
                         }
                     }
                 }

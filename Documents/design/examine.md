@@ -82,7 +82,17 @@ Three depths, each a deliberate step further:
 
 **Another character shows what's visibly presented, not what's carried.**
 
-- **Identity.** Name and job appear when they're **presenting an ID** (`id-access.md` §3): a card in their ID slot, bare or inside a worn PDA, or held in their hand. A card in a pocket or bag doesn't count — then examine names them only by what it can see ("an unknown crew member in an engineering jumpsuit"). Identity comes from the ID alone this pass; a visible face is not read (§11).
+- **Identity: the face and the ID** (owner, 2026-12-31), as /tg/ does it (`get_visible_name`, `human_helpers.dm`). A visible face gives the real name. An ID gives the name printed on it, whoever wears it.
+
+  | Face | ID | Others read |
+  |---|---|---|
+  | Visible | Their own, or none | Their name |
+  | Visible | Someone else's | "Milo Finch (as Ana Reyes)" |
+  | Hidden | Anyone's | The name on the ID |
+  | Hidden | None | Nobody: a short look at the outfit |
+
+  A gas mask, a welding mask or a closed suit helmet hides the face; a breath mask or an open helmet doesn't. Everything that names a character by sight uses this one rule: examine, action lines, and the station AI's cameras (`ai-cyborgs.md` §3). The radio goes by voice instead, which stays the speaker's own.
+- **Presenting an ID.** The job, and the ID's name, appear when they're **presenting an ID** (`id-access.md` §3): a card in their ID slot, bare or inside a worn PDA, or held in their hand. A card in a pocket or bag doesn't count — then examine names them only by what it can see ("an unknown crew member in an engineering jumpsuit").
 - **Visible injuries.** What a look at the body would tell you: bleeding, a missing limb, how badly a part is hurt in coarse words ("badly burned left arm"), whether they're conscious. Main HUD §5 puts wounds on the model; examine says in words what a small model can't show reliably.
 - **State.** Dead ("appears to be dead"), unconscious, restrained ("is handcuffed"), and disconnected — "is asleep and unresponsive" (`networking.md` §2).
 - **Visible gear.** A compact list of visibly worn and held items — armor, a weapon in hand, obvious gear-strip contents.
@@ -185,6 +195,6 @@ No new permanent chrome — same discipline as everything else.
 - Exact flavor text / description copy for every item, organ, and device (a content pass, not a design decision)
 - Exact distances for the two range bands (§2) and for the examine cue (§4) — balancing, not design
 - Gear that adds examine lines (§5). The first candidate is a **medical HUD** showing a coarse health status on others (healthy / injured / critical / dead); a **security HUD** waits on a crew-records system that doesn't exist yet
-- **Face identity** — a visible face naming someone, masks and helmets hiding it, and a mismatch with their ID showing ("Name (as ID-name)"). The intended later pass; this pass reads identity from the ID alone (§5)
+- Voice changers, and faces disfigured beyond recognition (both in /tg/)
 - A medical scanner tool for exact organ/vitals function values on another character — built in `virology.md` §5
 - Any admin/observer-only omniscient examine variant — `observer.md`'s territory, not this doc's

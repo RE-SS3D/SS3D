@@ -57,6 +57,10 @@ namespace SS3D.Systems.Inventory.Containers
         [SerializeField]
         private bool _hidesFacialStyle;
 
+        [Tooltip("Hide who the wearer is while worn, without hiding their beard (a gas mask, a welding helmet). Headgear that hides facial hair always does.")]
+        [SerializeField]
+        private bool _hidesFace;
+
         [Tooltip("Leave the head hair visible while worn (a welding helmet sits in front of it). Off, anything worn on the head hides the hair.")]
         [SerializeField]
         private bool _showsHair;
@@ -84,6 +88,9 @@ namespace SS3D.Systems.Inventory.Containers
 
         /// <summary>Whether wearing this garment hides facial hair and eyebrows (e.g. enclosed helmets).</summary>
         public bool HidesFacialStyle => _hidesFacialStyle;
+
+        /// <summary>Whether nobody can tell who wears this by their face (examine.md §5), as with /tg/'s <c>HIDEFACE</c>.</summary>
+        public bool HidesFace => _hidesFace || _hidesFacialStyle;
 
         /// <summary>
         /// Whether wearing this item hides <paramref name="renderer"/>: a body renderer it names, an underlying

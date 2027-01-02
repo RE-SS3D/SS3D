@@ -89,6 +89,11 @@ A good event gives work to several jobs in a chain, happens somewhere so that pe
 | **Gravity outage** | Medium | The gravity generator's breaker trips and the station floats until it is reset and has spun up again ([gravity](gravity.md) §1). Once a round. /tg/ `gravity_generator_blackout.dm` | Reset it within 100 seconds, before anyone floats | **Engineer**, everyone | Announced, which is warning enough (owner, 2026-12-30) |
 | **Carp migration** | Medium; large with more carp | Space carp come in from outside ([npcs](npcs.md)). /tg/ `carp_migration.dm` | Arm up, keep away from windows | **Security**, Doctor, Engineer, Janitor | Announced as unidentified lifesigns: what they are is for the crew to find out (owner, 2026-12-28) |
 | **Vent infestation** | Small; medium with hostile rats | Rats climb out of a vent ([npcs](npcs.md) §8). /tg/ `vent_clog.dm` | | **Janitor**; hostile: **Security**, Doctor | None yet: scratching in the vent, and more often on a dirty station |
+| **Ion storm** | Small | The station AI gets a silly law, and follows it until someone resets its laws at its core ([ai-cyborgs](ai-cyborgs.md) §4). Twice a round at most. /tg/ `ion_storm.dm` | Put up with it, or reset it | **Captain**, who can open the AI's room | Announced |
+| **AI malfunction** | Large | The station AI gets a silly law, and a secret one to kill a crew member ([antagonist-content](antagonist-content.md) §5). Possible in one round in ten, once | Reset its laws, cut its power, smash the core | **Security**, Captain, Doctor | Announced in the ion storm's words, so nobody knows which it was (owner, 2027-01-02) |
+| **AI connection lost** | Small | The station AI says and does nothing for 2 to 4 minutes, and the doors it bolted let go. Once a round | Do without it, or use the moment | Nobody in particular | Announced, and when it is back |
+
+The three AI events come only while a station AI lives in a core on the map. Laws that were changed already, by an admin or an earlier storm, are left alone.
 
 **The electrical storm's faults:**
 
@@ -175,7 +180,7 @@ Central Command, seven crew: Captain, Engineer, Doctor, Chemist, Bartender, Jani
 ## 10. Out of scope for this pass
 
 - What §5 lists as planned or postponed.
-- Antagonists created by the director. /tg/'s Dynamic does this; it waits until the traitor exists.
+- Players made antagonists by the director. /tg/'s Dynamic does this; it waits until the traitor exists. The AI malfunction (§5) turns only the station AI.
 - Help for a struggling crew.
 - Players voting on the storyteller.
 - **Engine trouble** (/tg/ `supermatter_surge.dm`).

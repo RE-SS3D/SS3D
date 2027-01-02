@@ -1,4 +1,5 @@
 using System;
+using SS3D.Systems.Area;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile
@@ -22,5 +23,8 @@ namespace SS3D.Systems.Tile
 
         /// <summary>The room's machines and lights run without power. Older maps omit it: off.</summary>
         public bool needsNoPower;
+
+        /// <summary>What the station AI may do with the room. Older maps omit it: normal.</summary>
+        public AreaAiAccess aiAccess;
     }
 }

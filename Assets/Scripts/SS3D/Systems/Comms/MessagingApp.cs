@@ -134,7 +134,7 @@ namespace SS3D.Systems.Comms
 
         private MessageRefusal TrySend(CrewRecordId to, string text)
         {
-            if (!CommsSubSystem.TryNormalizeText(text, out string words))
+            if (!CommsText.TryNormalize(text, out string words))
             {
                 return MessageRefusal.None;
             }

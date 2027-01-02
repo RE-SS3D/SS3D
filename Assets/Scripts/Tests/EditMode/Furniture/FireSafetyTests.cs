@@ -80,6 +80,9 @@ namespace EditorTests
             foreach (GasId gas in new GasId[] { AtmosConstants.Oxygen, AtmosConstants.Nitrogen, AtmosConstants.CarbonDioxide, AtmosConstants.Plasma })
                 sim.TryRemoveMoles(emptied, gas, 10000f, out _, out _);
             Assert.That(AirHazard.TileIsDangerous(sim, emptied, false), Is.True, "vacuum");
+            Assert.That(AirHazard.TryRead(sim, emptied, out AtmosAreaSample airless), Is.True, "an alarm there has a reading");
+            Assert.That(AirHazard.Evaluate(airless) & AirAlarmState.LowPressure, Is.EqualTo(AirAlarmState.LowPressure), "and rings");
+            Assert.That(AirHazard.TryRead(sim, new TileCoord(map, 0, 3), out _), Is.False, "a wall has none");
 
             Assert.That(AirHazard.TileIsDangerous(sim, new TileCoord(map, 0, 3), false), Is.False, "a wall");
             Assert.That(AirHazard.TileIsDangerous(sim, new TileCoord(map, 40, 40), false), Is.False, "open space");

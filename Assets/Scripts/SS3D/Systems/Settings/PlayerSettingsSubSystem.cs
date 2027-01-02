@@ -154,7 +154,19 @@ namespace SS3D.Systems.Settings
 
         public void SetVoiceSendOnRelease(bool on) => ChangeVoice(v => v.SendOnRelease = on);
 
-        /// <summary>Nothing to apply: VoiceTypingSubSystem reads these when the key goes down.</summary>
+        public void SetStationVoice(bool on) => ChangeVoice(v => v.StationVoice = on);
+
+        public void SetStationVoiceStyle(StationVoiceStyle style) => ChangeVoice(v => v.StationVoiceStyle = style);
+
+        /// <summary>Remembers whether the player's words may go to the station AI that <paramref name="service"/> runs; no reset forgets it.</summary>
+        public void AnswerAiService(string service, bool allows)
+        {
+            Settings.AnswerAiService(service, allows);
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
+        /// <summary>Nothing to apply: VoiceTypingSubSystem reads these when the key goes down, and StationVoiceSubSystem at each line.</summary>
         private void ChangeVoice(Action<PlayerVoiceSettings> change)
         {
             change(Settings.Voice);

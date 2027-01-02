@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-01T15:02:20.270344+00:00",
+  "generated_at": "2027-01-01T22:25:38.078205+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
   "count": 1916,
   "assets": [
@@ -8059,15 +8059,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Medical/Pandemic3000.blend"
     },
     {
-      "name": "AICore.blend",
-      "stem": "aicore",
-      "extension": "blend",
-      "category": "Models/Furniture/Machines/Science",
-      "ss3d_art_path": "Assets/Models/Furniture/Machines/Science/AICore.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Machines/Science/AICore.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Science/AICore.blend"
-    },
-    {
       "name": "AICoreRetro.blend",
       "stem": "aicoreretro",
       "extension": "blend",
@@ -8120,15 +8111,6 @@
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Science/Gateway.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Science/Gateway.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Science/Gateway.blend"
-    },
-    {
-      "name": "Holopad.blend",
-      "stem": "holopad",
-      "extension": "blend",
-      "category": "Models/Furniture/Machines/Science",
-      "ss3d_art_path": "Assets/Models/Furniture/Machines/Science/Holopad.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Machines/Science/Holopad.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Science/Holopad.blend"
     },
     {
       "name": "HolopadV2.blend",
@@ -9868,6 +9850,15 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Botany/Cultivator.blend"
     },
     {
+      "name": "Broom.blend",
+      "stem": "broom",
+      "extension": "blend",
+      "category": "Models/Items/Functional/Tools/Custodial",
+      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/Broom.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/Broom.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/Broom.blend"
+    },
+    {
       "name": "HolographicSignProjector.blend",
       "stem": "holographicsignprojector",
       "extension": "blend",
@@ -9875,6 +9866,15 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/HolographicSignProjector.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/HolographicSignProjector.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/HolographicSignProjector.blend"
+    },
+    {
+      "name": "LightReplacer.blend",
+      "stem": "lightreplacer",
+      "extension": "blend",
+      "category": "Models/Items/Functional/Tools/Custodial",
+      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/LightReplacer.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/LightReplacer.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/LightReplacer.blend"
     },
     {
       "name": "MouseTrap.blend",
@@ -10217,6 +10217,15 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Security/Flash.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Security/Flash.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Security/Flash.blend"
+    },
+    {
+      "name": "BoxCutter.blend",
+      "stem": "boxcutter",
+      "extension": "blend",
+      "category": "Models/Items/Functional/Tools/Supply",
+      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Supply/BoxCutter.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Supply/BoxCutter.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Supply/BoxCutter.blend"
     },
     {
       "name": "Chainsaw.blend",
@@ -11657,15 +11666,6 @@
       "ss3d_art_path": "Assets/Models/Structures/WallMounts/PeppersprayDispenser.blend",
       "import_target_path": "Assets/Art/Models/Structures/WallMounts/PeppersprayDispenser.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/PeppersprayDispenser.blend"
-    },
-    {
-      "name": "SecurityCamera.blend",
-      "stem": "securitycamera",
-      "extension": "blend",
-      "category": "Models/Structures/WallMounts",
-      "ss3d_art_path": "Assets/Models/Structures/WallMounts/SecurityCamera.blend",
-      "import_target_path": "Assets/Art/Models/Structures/WallMounts/SecurityCamera.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/SecurityCamera.blend"
     },
     {
       "name": "SecurityCameraBorg.blend",

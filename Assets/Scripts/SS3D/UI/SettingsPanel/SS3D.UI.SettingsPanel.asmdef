@@ -5,6 +5,7 @@
         "SS3D.Core",
         "SS3D.Systems",
         "SS3D.UI.Shell",
+        "FishNet.Runtime",
         "Unity.InputSystem"
     ],
     "includePlatforms": [],

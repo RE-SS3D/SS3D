@@ -7,6 +7,7 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
 using SS3D.Permissions;
+using SS3D.Systems.Comms.Events;
 using SS3D.Systems.Entities;
 using System;
 using System.Collections.Generic;
@@ -219,7 +220,7 @@ namespace SS3D.Systems.Comms
                 return;
             }
 
-            if (!TryNormalizeText(text, out text))
+            if (!CommsText.TryNormalize(text, out text))
             {
                 return;
             }
@@ -242,6 +243,7 @@ namespace SS3D.Systems.Comms
 
             _serverLog.Append($"[{mode}] [{CommsServerLog.SpeakerLabel(emitter)}] {text}");
             emitter.ServerBroadcastSpeech(speechEvent);
+            new LocalLineSent(emitter.Speaker, text, mode).Invoke(this);
         }
 
         /// <summary>
@@ -254,7 +256,7 @@ namespace SS3D.Systems.Comms
                 return;
             }
 
-            if (!TryNormalizeText(text, out text))
+            if (!CommsText.TryNormalize(text, out text))
             {
                 return;
             }
@@ -297,23 +299,26 @@ namespace SS3D.Systems.Comms
                 Sender = HeadsetRadio.SenderName(entity),
                 Text = text,
                 Kind = CommsChannelKind.Radio,
-            });
+            }, player.Ckey);
         }
 
         /// <summary>
         /// Server-only: station / code announcement (top banner).
         /// Clients always play <see cref="CommsAudioTrackIds.StationAnnounce"/> first, then reveal
         /// the banner; <paramref name="soundId"/> is an optional follow-up clip started with the
-        /// banner (e.g. <see cref="CommsAudioTrackIds.StationWelcome"/>).
+        /// banner (e.g. <see cref="CommsAudioTrackIds.StationWelcome"/>). The banner is signed by
+        /// <paramref name="sender"/>, unless that is the station itself.
         /// </summary>
-        public void SendAnnouncement([NotNull] string text, string soundId = null, string sender = AnnouncementSignature.StationSender)
+        /// <param name="isSoundSpeech">The clip is a recorded announcer, which the station voice replaces; an alarm plays beside it.</param>
+        public void SendAnnouncement([NotNull] string text, string soundId = null, string sender = AnnouncementSignature.StationSender,
+            bool isSoundSpeech = false)
         {
             if (!IsServerInitialized)
             {
                 return;
             }
 
-            if (!TryNormalizeText(text, out text))
+            if (!CommsText.TryNormalize(text, out text))
             {
                 return;
             }
@@ -328,6 +333,7 @@ namespace SS3D.Systems.Comms
                 Text = text,
                 Kind = CommsChannelKind.Announcement,
                 SoundId = soundId,
+                IsSoundSpeech = isSoundSpeech,
             });
         }
 
@@ -338,7 +344,7 @@ namespace SS3D.Systems.Comms
         /// </summary>
         public void SendDeviceRadio(string channelId, string sender, string text)
         {
-            if (!IsServerInitialized || !TryNormalizeText(text, out text))
+            if (!IsServerInitialized || !CommsText.TryNormalize(text, out text))
             {
                 return;
             }
@@ -365,7 +371,7 @@ namespace SS3D.Systems.Comms
         /// </summary>
         public void SendPrivateFeed(NetworkConnection target, string header, string text, string soundId = null)
         {
-            if (!IsServerInitialized || target == null || !target.IsActive || !TryNormalizeText(text, out text))
+            if (!IsServerInitialized || target == null || !target.IsActive || !CommsText.TryNormalize(text, out text))
             {
                 return;
             }
@@ -395,7 +401,7 @@ namespace SS3D.Systems.Comms
         private void BroadcastCommsMessage(CommsMessage message) => BroadcastCommsMessage(null, message);
 
         /// <summary>Server: sends <paramref name="message"/> to those who hear its channel. <paramref name="speaker"/> is for the chat record (<see cref="CommsServerLog.Append(CommsMessage, string)"/>).</summary>
-        internal void BroadcastCommsMessage(string speaker, CommsMessage message)
+        internal void BroadcastCommsMessage(string speaker, CommsMessage message, string ckey = null)
         {
             if (!InstanceFinder.IsServerStarted)
             {
@@ -403,6 +409,7 @@ namespace SS3D.Systems.Comms
             }
 
             _serverLog.Append(message, speaker);
+            new CommsLineSent(message, ckey).Invoke(this);
 
             TryGetChannel(message.ChannelId, out CommsChannel channel);
             HashSet<NetworkConnection> audience = CommsAudience.Of(channel);
@@ -423,28 +430,6 @@ namespace SS3D.Systems.Comms
         private void OnClientReceiveCommsMessage(CommsMessage message, Channel channel)
         {
             OnCommsMessageReceived?.Invoke(message);
-        }
-
-        internal static bool TryNormalizeText(string text, out string normalized)
-        {
-            normalized = null;
-            if (string.IsNullOrWhiteSpace(text))
-            {
-                return false;
-            }
-
-            normalized = text.Replace("\r", string.Empty).Replace("\n", " ").Trim();
-            if (normalized.Length == 0)
-            {
-                return false;
-            }
-
-            if (normalized.Length > MaxMessageLength)
-            {
-                normalized = normalized.Substring(0, MaxMessageLength);
-            }
-
-            return true;
         }
     }
 }

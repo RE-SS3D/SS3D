@@ -11,6 +11,9 @@ namespace SS3D.Systems.Rounds
         public string motd;
         /// <summary>Global OOC muted (<see cref="ServerSettings.OocMuted"/>); off in older files.</summary>
         public bool oocMuted;
+        /// <summary><see cref="ServerSettings.StationAi"/>; off in older files.</summary>
+        public bool stationAi;
+
         /// <summary>False in files from before the event director, whose <see cref="eventDirector"/> then means nothing.</summary>
         public bool hasEventDirector;
         public EventDirectorSettings eventDirector;

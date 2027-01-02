@@ -19,7 +19,7 @@ Glance examine (hover + Shift-hold) is **not** an `IInteraction` — `Examinable
 
 **Character examine** (design §7): no new `Human.prefab` component — `Human.asset` is `Type: CHARACTER`; overlay reads sibling `HumanInventory` / `HumanHealthController`. Do **not** reintroduce `CharacterExaminable` ([TECH_DEBT.md](../TECH_DEBT.md) §1.1).
 
-- **Hover** → name tooltip only. Identity is `PresentedIdentity`: a card in the ID or PDA slot (bare or inside the worn PDA crew spawn with), or a card in hand; otherwise a short look at the outfit. Works on self and others.
+- **Hover** → name tooltip only. Identity is `PresentedIdentity.DisplayName`, /tg/'s face-and-ID rule (design §5): the face is the character's own name (`Human.Appearance.Name`), unless something in the Head or Mask slot has `Cloth.HidesFace` (closed helmets, hoods, gas masks, the welding mask); the ID is a card in the ID or PDA slot (bare or inside the worn PDA crew spawn with), or in hand. Face and ID that differ read "Milo Finch (as Ana Reyes)", a hidden face goes by the ID, and with neither it is a short look at the outfit. `TryResolve` is the ID alone (job and department colours). Works on self and others. A voice (radio, the speech chip) keeps the real name.
 - **Shift (hold)** → name + presented job (others) + `ExamineData` details + health lines (`CharacterExamineDetail`). Tier 0 (self + others): state + one consolidated appearance sentence (`I` vs `he`). Tier 1 (self only): short feel lines (`I feel dizzy`), then "You are presenting: Name, Job". Quiet when healthy. Health rebuilds each frame while held. Does not open the paperdoll.
 - **Shift, no target** → nothing (design §2: nothing under the cursor never means yourself).
 - **Search** (radial petal or **Shift+Click** shortcut; never a plain click, it is an `IMenuOnlyInteraction`; owner, 2026-12-26) → persistent paperdoll on **other** characters only. Same Discover/`CmdRunInteraction` path; client opens UI via `SearchClientInteraction` → `ExamineSubSystem.RequestCharacterWindow`.
@@ -40,7 +40,7 @@ Paths are under `Assets/Scripts/SS3D/Systems/` unless they start with `UI/` (`As
 - `Examine/ExamineKeywordFormatter.cs` — `<k=…>` → colour spans; `ExamineText.cs` — table lookup with formatted English fallback
 - `UI/StoragePanel/SlotExamineHover.cs` — inventory slots: HUD wells and storage cells tell `ExamineSubSystem` the pointer is on them (`EnterInventorySlot`), and `InventoryItem` then takes the place of the world selection, which is empty over the interface. The overlay skips the field-of-view check, counts it as close, and shows nothing until the examine key is held
 - `Examine/ItemFallbackExaminable.cs` / `ItemExamineLines.cs` — bare items; `ExamineSubSystem.GetCurrentExaminable` makes the fallback
-- `Examine/PresentedIdentity.cs` / `CharacterExamineDetail.cs` — identity resolver, character panel body
+- `Examine/PresentedIdentity.cs` / `CharacterExamineDetail.cs` — identity resolver, character panel body (`Lines` is the same text for the station AI)
 - `Examine/CharacterExamineHealthBuilder.cs` / `ExamineHealthKeys.cs` — Tier 0/1 health lines from `HealthSnapshot` + `HealthDebugDetail`
 - `UI/Examine/ExamineOverlaySubSystem.cs` — surfaces + take wiring + self fallback
 - `UI/Examine/ExamineHoverTarget.cs` — what the hover is over, for the overlay: a character's inventory, and whether the FOV hides the point under the cursor

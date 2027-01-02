@@ -49,6 +49,9 @@ namespace SS3D.Systems.Tile.MapEditor.TileGroups
 
         /// <summary>It runs on an APC, for a ship that makes its own power. Off in files that don't say: a shuttle's rooms need none.</summary>
         public bool needsPower;
+
+        /// <summary>What the station AI may do with it. Files that don't say: normal.</summary>
+        public Area.AreaAiAccess aiAccess;
     }
 
     /// <summary>The door a shuttle docks by, and the way out of it.</summary>

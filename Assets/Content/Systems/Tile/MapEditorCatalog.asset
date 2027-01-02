@@ -48,6 +48,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: AiCore
+    Mode: 0
+    Subcategory: 105
+    Heading: Science
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: AirAlarm
     Mode: 0
     Subcategory: 103
@@ -2930,6 +2938,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: Holopad
+    Mode: 0
+    Subcategory: 105
+    Heading: Science
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: Holymelon
     Mode: 2
     Subcategory: 304
@@ -5780,6 +5796,14 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: SecurityCamera
+    Mode: 0
+    Subcategory: 103
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - wall mounts
   - AssetName: SecurityIDCard
     Mode: 2
     Subcategory: 305

@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SS3D.Systems.Comms.Voice;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Roles;
@@ -89,7 +90,7 @@ namespace SS3D.Tests.EditMode
             view.Show(settings, true);
             Assert.IsFalse(view.Root.Q<Toggle>("server-event-meteor-shower").value);
             Assert.IsTrue(view.Root.Q<Toggle>("server-event-carp-migration").value);
-            Assert.AreEqual("EVENTS · 7 OF 8 ON", view.Root.Q<Label>("server-events-count").text);
+            Assert.AreEqual("EVENTS · 10 OF 11 ON", view.Root.Q<Label>("server-events-count").text);
             Assert.AreEqual("server-storyteller-random", view.Root.Q(className: "lobby-admin__teller--on").name);
             Assert.AreEqual(System.Enum.GetValues(typeof(Storyteller)).Length, view.Root.Query(className: "lobby-admin__teller").ToList().Count);
             Assert.IsTrue(Shown(view.Root.Q("server-events-used")));
@@ -127,6 +128,8 @@ namespace SS3D.Tests.EditMode
             Assert.IsTrue(Shown(view.Root.Q("server-locked-notice")));
             Assert.IsFalse(view.Root.Q<LobbySegments>("server-mode").enabledSelf);
             Assert.IsTrue(view.Root.Q<LobbySegments>("server-auto-start").enabledSelf, "a server rule");
+            view.Root.Q<LobbySegments>("server-station-ai").Pick("On");
+            Assert.AreEqual((ServerSetting.StationAi, true), (changed, sent.StationAi), "a server rule too");
             Assert.IsTrue(Shown(view.Root.Q("server-stop")));
             Assert.IsFalse(Shown(view.Root.Q("server-start")));
         }
@@ -180,6 +183,62 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual("READY UP", _view.Root.Q<Label>("lobby-ready-title").text);
             Assert.IsFalse(_view.Root.Q<Button>("lobby-observe").enabledSelf, "Observe waits for a loaded station");
             Assert.IsTrue(_view.Root.Q("lobby-admin").ClassListContains("lobby__admin--hidden"), "Players see no Admin switch");
+        }
+
+        [Test]
+        public void TheVoicesDownload_ShowsOnlyWhileItRunsOrWhenItFailed()
+        {
+            Label line = _view.Root.Q<Label>("lobby-voice-download");
+            Assert.IsFalse(Shown(line));
+            _view.VoiceDownload.Show(VoiceModelDownload.Stage.Downloading, 0.409f);
+            Assert.IsTrue(Shown(line));
+            StringAssert.Contains("40 %", line.text);
+            _view.VoiceDownload.Show(VoiceModelDownload.Stage.Failed, 0f);
+            StringAssert.Contains("Settings", line.text);
+            _view.VoiceDownload.Show(VoiceModelDownload.Stage.Idle, 0f);
+            Assert.IsFalse(Shown(line));
+        }
+
+        private string Lines(string box) => string.Join("\n", _view.Root.Q(box).Query<Label>().ToList().ConvertAll(label => label.text));
+
+        [Test]
+        public void TheAiNotice_StaysUntilAnswered()
+        {
+            LobbyAiNotice notice = _view.AiNotice;
+            Assert.IsFalse(notice.IsOpen, "A server without an AI asks nothing");
+            notice.Set("Some Service");
+            StringAssert.DoesNotContain("MB", _view.Root.Q<Label>("ai-notice-later").text, "nothing to download");
+            notice.Set("Some Service", 126);
+            StringAssert.Contains("126 MB", _view.Root.Q<Label>("ai-notice-later").text);
+
+            (string, bool)? answer = null;
+            notice.Answered += (service, allows) => answer = (service, allows);
+            notice.Confirm();
+            Assert.IsNull(answer, "nothing is picked for them");
+            Assert.IsFalse(_view.Root.Q("ai-notice-confirm").enabledSelf);
+            Assert.IsFalse(Shown(_view.Root.Q("ai-notice-sent")));
+
+            notice.Choose(true);
+            StringAssert.Contains("(SOME SERVICE)", Lines("ai-notice-sent"));
+            StringAssert.Contains("radio", Lines("ai-notice-sent"));
+            notice.Choose(false);
+            StringAssert.DoesNotContain("radio", Lines("ai-notice-sent"));
+            StringAssert.Contains("name and job", Lines("ai-notice-sent"), "what is sent of everyone");
+            StringAssert.DoesNotContain("camera", Lines("ai-notice-sent").ToLowerInvariant(), "players read it as their webcam");
+            StringAssert.Contains("Anything you say or write", Lines("ai-notice-never"));
+            Assert.IsNull(answer, "looking isn't answering");
+            notice.Confirm();
+            Assert.AreEqual(("Some Service", false), answer);
+            Assert.IsFalse(notice.IsOpen, "a no lets them play as well");
+
+            notice.Set("Some Service");
+            Assert.IsFalse(_view.Root.Q("ai-notice-confirm").enabledSelf, "asked afresh");
+            notice.Choose(true);
+            notice.Confirm();
+            Assert.AreEqual(("Some Service", true), answer);
+
+            _view.SetChatService("Some Service");
+            Assert.AreEqual("LLM, on an outside service", _view.Root.Q<Label>("server-info-station-ai").text);
         }
 
         [Test]

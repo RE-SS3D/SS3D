@@ -50,6 +50,7 @@ namespace SS3D.Systems.Area
                     departmentalLightTint = room.DepartmentalLightTint,
                     defaultRequiredAccessBits = room.DefaultRequiredAccess.Value,
                     lightingSwitchOn = room.LightingSwitchOn, needsNoPower = room.NeedsNoPower,
+                    aiAccess = room.AiAccess,
                 });
             }
             return result.ToArray();
@@ -73,6 +74,7 @@ namespace SS3D.Systems.Area
                     DepartmentalLightTint = room.departmentalLightTint,
                     DefaultRequiredAccess = new IdAccess.AccessMask(room.defaultRequiredAccessBits),
                     LightingSwitchOn = room.lightingSwitchOn, NeedsNoPower = room.needsNoPower,
+                    AiAccess = room.aiAccess,
                 });
                 _registry.EnsureNextIdAbove(room.id);
             }

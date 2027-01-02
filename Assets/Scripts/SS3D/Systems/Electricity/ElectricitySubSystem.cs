@@ -231,6 +231,22 @@ namespace SS3D.Systems.Electricity
         }
 
         /// <summary>
+        /// Server: what the grid that feeds the most rooms stores in its SMES units and generates; false while none feeds any.
+        /// That is the station's: a shuttle's or an outpost's is smaller.
+        /// </summary>
+        public bool TryReadMainGrid(out float storedKwh, out float capacityKwh, out float generatedKw)
+        {
+            storedKwh = capacityKwh = generatedKw = 0f;
+            Circuit main = null;
+            foreach (Circuit circuit in _circuits)
+                if (circuit.ApcChannelSources.Count > (main?.ApcChannelSources.Count ?? 0)) main = circuit;
+            if (!IsServerInitialized || main == null) return false;
+            main.ReadStorage(_tickRate, out storedKwh, out capacityKwh, out _);
+            generatedKw = main.GetProducerSupplyKw();
+            return true;
+        }
+
+        /// <summary>
         /// Drop all registered devices/circuits. Call after <see cref="TileMap.Clear"/> when despawn
         /// may lag behind the emptied chunk dictionary.
         /// </summary>

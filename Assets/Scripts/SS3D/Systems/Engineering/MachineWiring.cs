@@ -73,7 +73,7 @@ namespace SS3D.Systems.Engineering
     /// holds the rules; the machine reads the results (<see cref="HasWirePower"/>, <see cref="Bolted"/>,
     /// <see cref="AutoCloseEnabled"/>, <see cref="IdScanEnabled"/>...). First pass: backup power, bolts, open, timer,
     /// safeties and shock act on an airlock; shock, ID check, the feed, the speaker and extra stock act on a vending
-    /// machine. AI control has its wire and lamp but no effect yet.
+    /// machine. The AI control wire cuts the station AI off from an airlock.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MachineWiring : NetworkBehaviour, IWireBoardHost
@@ -167,6 +167,12 @@ namespace SS3D.Systems.Engineering
         public bool SafetiesOn => Board.SafetiesOn;
 
         public bool IdScanEnabled => Board.IdScanEnabled;
+
+        /// <summary>Server: the AI control wire is whole, so the station AI can see and work this door.</summary>
+        public bool AiLinked => Board.AiLinked;
+
+        /// <summary>Server: the bolt wire is whole, so the bolts can be worked from afar.</summary>
+        public bool BoltsAnswer => Board.BoltsAnswer;
 
         public bool SpeakerMuted => Board.SpeakerMuted;
 

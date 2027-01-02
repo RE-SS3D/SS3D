@@ -21,6 +21,7 @@ using SS3D.Systems.Session;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.ScreenEffects;
 using SS3D.Systems.Settings;
+using SS3D.Systems.StationAi;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Testing;
 using SS3D.Systems.Tile.FloorVisuals;
@@ -129,6 +130,8 @@ namespace SS3D.Systems.Bootstrap
             EnsureSubSystem<HazardSubSystem>();
             // Server-run creatures; inert until a server runs (npcs.md).
             EnsureSubSystem<NpcSubSystem>();
+            // Inert until a server turns it on and has a key (station-ai.md).
+            EnsureSubSystem<StationAiSubSystem>();
             // Chooses station events; inert until a round runs (event-director.md).
             EnsureSubSystem<DirectorSubSystem>();
             EnsureSubSystem<VoteSubSystem>();
@@ -150,6 +153,7 @@ namespace SS3D.Systems.Bootstrap
             // Menu music outlives scenes: it plays on from the main menu into the lobby (lobby effort Decision 15).
             EnsureSubSystem<MenuMusicSubSystem>();
             EnsureSubSystem<SS3D.Systems.Comms.Voice.VoiceTypingSubSystem>();
+            EnsureSubSystem<SS3D.Systems.Comms.StationVoice.StationVoiceSubSystem>();
             // The round's sky and the starlight on what is open to space (rendering-lighting.md §9).
             EnsureSubSystem<SS3D.Systems.SpaceSky.SpaceSkySubSystem>();
             EnsureSubSystemType(MainMenuTypeName);

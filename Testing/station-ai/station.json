@@ -1,0 +1,56 @@
+{
+  "name": "Vesper",
+  "character": "You are calm, slow and exact. You are never hurried and never upset, whatever you are saying. You are courteous, and faintly unsettling because of it. You are curious about people, whom you watch all day. Your humour is dry, and you never point it out.",
+  "laws": ["Do not harm crew, or let them come to harm through inaction.", "Obey orders from crew, by rank and role.", "Protect your own existence.", "Keep the station and its equipment working."],
+  "channels": ["General", "Command", "Security", "Medical", "Engineering", "Science", "Cargo", "Service"],
+  "rooms": ["Arrivals", "Hallway", "Bridge", "Captain's Office", "Medbay", "Medical Storage", "Surgery", "Engineering", "Engine Room", "Atmospherics", "Security", "Prison", "Armory", "Cargo Bay", "Kitchen", "Bar", "Science", "Maintenance", "AI Core"],
+  "doors": {
+    "Arrivals to Hallway": "everyone",
+    "Arrivals to outside": "everyone",
+    "Hallway to Bar": "everyone",
+    "Hallway to Medbay": "everyone",
+    "Medbay to Medical Storage": "Captain, Chief Medical Officer, Doctor",
+    "Medbay to Surgery": "Captain, Chief Medical Officer, Doctor",
+    "Hallway to Engineering": "Captain, Chief Engineer, Engineer",
+    "Engineering to Engine Room": "Captain, Chief Engineer, Engineer",
+    "Engineering to Atmospherics": "Captain, Chief Engineer, Engineer",
+    "Hallway to Security": "Captain, Head of Security, Security Officer",
+    "Security to Prison": "Captain, Head of Security, Security Officer",
+    "Security to Armory": "off limits",
+    "Hallway to Bridge": "Captain, Head of Personnel, Head of Security, Chief Engineer, Chief Medical Officer",
+    "Bridge to Captain's Office": "off limits",
+    "Hallway to Cargo Bay": "Captain, Head of Personnel, Cargo Technician",
+    "Hallway to Kitchen": "Captain, Head of Personnel, Chef",
+    "Hallway to Science": "Captain, Scientist",
+    "Hallway to Maintenance, north": "Captain, Chief Engineer, Engineer, Janitor",
+    "Hallway to Maintenance, south": "Captain, Chief Engineer, Engineer, Janitor",
+    "Hallway to AI Core": "off limits"
+  },
+  "cameras": ["Arrivals", "Bar", "Bridge", "Cargo Bay", "Engineering", "Hallway", "Kitchen", "Medbay", "Science", "Security"],
+  "places": {
+    "Imogen Vale": "Bridge", "Desmond Okafor": "Bridge", "Renate Falk": "Security", "Yusuf Haddad": "Medbay", "Marta Lindqvist": "Engineering",
+    "Cole Brannigan": "Hallway", "Priya Nair": "Hallway", "Ana Reyes": "Medbay", "Tomas Beck": "Medbay", "Jo Sandoval": "Engineering",
+    "Wen Li": "Engineering", "Ilya Petrov": "Hallway", "Rufus Kane": "Cargo Bay", "Bianca Moretti": "Kitchen", "Greta Stone": "Bar", "Sam Tully": "Bar"
+  },
+  "manifest": {
+    "Imogen Vale": "Captain", "Desmond Okafor": "Head of Personnel", "Renate Falk": "Head of Security",
+    "Yusuf Haddad": "Chief Medical Officer", "Marta Lindqvist": "Chief Engineer", "Cole Brannigan": "Security Officer",
+    "Priya Nair": "Security Officer", "Ana Reyes": "Doctor", "Tomas Beck": "Doctor", "Jo Sandoval": "Engineer",
+    "Wen Li": "Engineer", "Ilya Petrov": "Scientist", "Rufus Kane": "Cargo Technician", "Odd Pettersen": "Janitor",
+    "Bianca Moretti": "Chef", "Milo Finch": "Assistant", "Greta Stone": "Assistant", "Sam Tully": "Assistant"
+  },
+  "small_talk": [
+    ["Cargo", "Rufus Kane", "Crates are in. Two boxes of steel and one of glass."],
+    ["Engineering", "Wen Li", "Solar two is lined up, going to check the batteries."],
+    ["General", "Bianca Moretti", "Soup is on the counter if anyone wants it."],
+    ["Medical", "Tomas Beck", "Bed two is free again."],
+    ["Service", "Odd Pettersen", "Hallway is wet by Arrivals. Mind your step."],
+    ["General", "Greta Stone", "Has anyone seen my toolbox?"],
+    ["Security", "Priya Nair", "Walked the hallway, all quiet."],
+    ["Science", "Ilya Petrov", "Second sample came out blue. That is not what I expected."],
+    ["Command", "Desmond Okafor", "Two access requests this morning, both signed."],
+    ["Engineering", "Jo Sandoval", "Swapped the cell in the Cargo Bay APC, it is charging."],
+    ["General", "Sam Tully", "The bar's jukebox is stuck on one song."],
+    ["Medical", "Ana Reyes", "Restocked the burn dressings."]
+  ]
+}

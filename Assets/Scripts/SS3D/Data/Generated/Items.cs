@@ -692,6 +692,7 @@ namespace SS3D.Data.Generated
         public const string SecurityAirlockDouble = "471613a8884c404f88b776533e53110b";
         public const string SecurityAirlockDoubleGlass = "64963df29d853dae7bf5ad269a6ff64f";
         public const string SecurityAirlockGlass = "26603097dba0a9e92b72e280fdfef336";
+        public const string SecurityCamera = "9cc9d5f7d8e85011bd287c09ae293a3b";
         public const string SecurityIDCard = "ff95abc9c2b779340a1b50f1a128a934";
         public const string SecurityLocker = "dd3ce5340ed4aba4babae7020f737084";
         public const string SecurityPDA = "2a63163a4db141744a802f3ff67087db";

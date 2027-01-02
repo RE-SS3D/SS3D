@@ -1104,11 +1104,13 @@ examine-item-size-huge = <k=size:huge>huge</k>
 
 character_examine-unknown_in_outfit = Unknown crew member in { $arg0 }
 
+character_examine-face_and_id = { $arg0 } (as { $arg1 })
+
 examine-self-presenting = You are presenting: { $arg0 }, { $arg1 }.
 
 examine-self-presenting_no_job = You are presenting: { $arg0 }.
 
-examine-self-presenting_nothing = You are presenting no ID.
+examine-self-presenting_nothing = Nobody can tell who you are.
 
 examine-disposal-tag = Disposal tag: { $arg0 }.
 
@@ -2674,6 +2676,12 @@ structures-wall_mounts-gas_sensor-name = Gas Sensor
 
 structures-wall_mounts-gas_sensor-desc = It reads the air in front of it for the air alarm of the same room, wherever that alarm hangs.
 
+structures-wall_mounts-security_camera-name = Security Camera
+
+structures-wall_mounts-security_camera-desc = It shows the station's AI who is here. The light is on while it watches.
+
+examine-security_camera-wire_cut = Its wire is <k=warn>cut</k>.
+
 items-storage-beaker-name = Beaker
 
 items-storage-beaker-desc = A glass beaker, marked up to 50 mL.
@@ -3129,6 +3137,14 @@ action-assembly_parts_listed = It contains { $arg0 }. Open its panel to swap par
 action-assembly_no_better_parts = The RPED holds nothing better for it.
 
 action-assembly_no_parts_to_install = The RPED holds none of the parts it still needs.
+
+action-camera_cut = { $arg0 } cuts the wire of the { $arg1 }!
+
+action-camera_mended = { $arg0 } mends the wire of the { $arg1 }.
+
+action-ai_core_reset = { $arg0 } starts resetting the laws of the { $arg1 }!
+
+action-ai_core_reset_done = The screens of the { $arg1 } flicker. Its laws are back to standard.
 
 action-poster_rip = { $arg0 } rips down a poster in a single, decisive motion!
 
@@ -4197,6 +4213,13 @@ structures-wall_mounts-stacking_console-desc = Controls a stacking machine. Lets
 structures-wall_mounts-launch_console-name = Mass Driver Controller
 
 structures-wall_mounts-launch_console-desc = Opens the blast doors, sets off the mass driver and shuts them again.
+furniture-machines-science-holopad-name = Holopad
+furniture-machines-science-holopad-desc = The station's AI shows itself here when it talks to someone nearby.
+furniture-machines-science-aicore-name = AI Core
+furniture-machines-science-aicore-desc = The station's artificial intelligence lives in here. Its face follows you, or seems to.
+examine-ai_core-on_battery = It runs on its battery.
+examine-ai_core-battery_low = Its battery is nearly empty.
+examine-ai_core-dark = Its battery is empty. Nobody is in there now.
 items-tools-universal_scanner-name = Universal Scanner
 items-tools-universal_scanner-desc = A device used to check objects against Nanotrasen exports database, and to put sales barcodes on packages.
 items-tools-hand_labeler-name = Hand Labeler

@@ -85,6 +85,7 @@ namespace SS3D.Systems.IdAccess
             AccessLevel.CaptainsOffice,
             AccessLevel.ChangeId,
             AccessLevel.EVA,
+            AccessLevel.AIUpload,
             AccessLevel.Crew,
             AccessLevel.Maintenance);
     }

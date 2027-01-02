@@ -56,6 +56,9 @@ namespace SS3D.Data.Persistence
             new(10, new[] { "area.needsNoPower" },
                 "A room can need no power (needsNoPower, a shuttle's): everything in it runs without an APC. Older saves "
                 + "have none: every room needs power. An older build ignores it, and the room is dark."),
+            new(11, new[] { "area.aiAccess" },
+                "A room says what the station AI may do with it (aiAccess): 1 is off limits, 2 is hidden from it. Older saves "
+                + "have none: the AI works the room's doors. An older build ignores it."),
         };
     }
 }

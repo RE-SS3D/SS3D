@@ -50,6 +50,7 @@ Per-consumer power gating and **area-scoped APC cell drain** via [electricity](e
 - Server room metadata APIs: `AreaSubSystem.RenameArea`, `SetParentTag`, `SetDefaultRequiredAccess`; Map Editor Scripts → Rooms tab selects or creates rooms and edits these via RPCs gated by `MapEditorPermissions.TryAuthorize` (admin, or any non-Restricted player on `-sandbox`) in `MapEditorArea.cs`.
 - Resolve effective APC for a device: `AreaSubSystem.TryGetEffectiveApcForDevice`.
 - A room that needs no power (`AreaRecord.NeedsNoPower`, saved as `needsNoPower`, set in the room form): devices in it get no APC, `Electricity/UnmeteredRooms.cs` keeps them powered each electricity tick, and its lights follow only the wall switch.
+- What the station AI may do with a room: `AreaRecord.AiAccess` (saved as `aiAccess`, **Station AI** in the room form), read by [station-ai](station-ai.md). Mark an enemy base hidden.
 - Area rebuild / APC lifecycle invalidates electricity's per-APC consumer index and atmos's area→port index via `InvalidateAreaMembershipIndexes`.
 - Query lighting by tile: `IAreaLightingStateSource.TryGetLightingStateForTile`.
 - Subscribe to area lighting transitions: `OnAreaLightingStateChanged` (do **not** gate on obsolete `IsSetUp` — use `IWorldReady` / lighting snapshot; pure clients never flood).

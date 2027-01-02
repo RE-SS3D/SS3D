@@ -24,6 +24,7 @@ namespace SS3D.UI.Lobby
         private readonly Label _map;
         private readonly Label _mode;
         private readonly Label _storyteller;
+        private readonly Label _stationAi;
         private readonly Label _build;
         private readonly Label _uptime;
         private DateTimeOffset? _started;
@@ -68,6 +69,7 @@ namespace SS3D.UI.Lobby
             _map = AddRow(right, "Map", "server-info-map", false);
             _mode = AddRow(right, "Mode", "server-info-mode", false);
             _storyteller = AddRow(right, "Storyteller", "server-info-storyteller", false);
+            _stationAi = AddRow(right, "Station AI", "server-info-station-ai", false);
             _build = AddRow(right, "Build", "server-info-build", true);
             _uptime = AddRow(right, "Uptime", "server-info-uptime", true);
             right.Add(BuildChangelog());
@@ -98,6 +100,9 @@ namespace SS3D.UI.Lobby
         }
 
         public void SetMap(string stationName) => _map.text = string.IsNullOrEmpty(stationName) ? "No map loaded" : stationName;
+
+        /// <summary>Those who agreed to the AI's notice on another server still see here that this one has an AI.</summary>
+        public void SetStationAi(string service) => _stationAi.text = string.IsNullOrEmpty(service) ? "None" : "LLM, on an outside service";
 
         /// <summary>One banner per round, the same on every client (decoration only, never information).</summary>
         public void SetRound(int roundId)

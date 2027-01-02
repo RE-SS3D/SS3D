@@ -43,6 +43,8 @@ namespace SS3D.Data.Persistence
         public const string ResetHealth = ServerMeta + "/reset-health";
         /// <summary>The bans in force, written by <c>BanStore</c> (admin-tools.md §7). It may hold addresses, so it never leaves the server.</summary>
         public const string Bans = ServerMeta + "/bans.jsonl";
+        /// <summary>What the station AI's model cost today (<c>StationAiDaySpending</c>).</summary>
+        public const string StationAiSpending = ServerMeta + "/station-ai-spending";
         public const string BugReports = ServerMeta + "/bugs";
         /// <summary>Folder of JPEGs attached to dialog reports in <see cref="BugReports"/>.</summary>
         public const string BugScreenshots = ServerMeta + "/bug-screenshots";

@@ -9,7 +9,7 @@ using UnityEngine.Networking;
 namespace SS3D.Systems.Comms.Voice
 {
     /// <summary>
-    /// Fetches the speech model once, from SS3D's own <c>speech-model-1</c> release, and puts it in its folder. The folder
+    /// Fetches a model once, by default voice typing's from SS3D's own <c>speech-model-1</c> release, and puts it in its folder. The folder
     /// only appears when the whole file has arrived and matches its fingerprint, so a model is there complete or not at all.
     /// </summary>
     public sealed class VoiceModelDownload : IDisposable
@@ -124,7 +124,7 @@ namespace SS3D.Systems.Comms.Voice
             }
             catch (Exception exception)
             {
-                Fail("Couldn’t save the speech model. Is the disk full?", exception);
+                Fail("Couldn’t save the download. Is the disk full?", exception);
             }
             finally
             {
@@ -136,7 +136,7 @@ namespace SS3D.Systems.Comms.Voice
         {
             string actual = Sha256Of(zip);
             if (!actual.Equals(_sha256, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException($"Speech model fingerprint is {actual}, expected {_sha256}");
+                throw new InvalidDataException($"The model's fingerprint is {actual}, expected {_sha256}");
 
             string unpacked = _folder + ".new";
             if (Directory.Exists(unpacked)) Directory.Delete(unpacked, true);

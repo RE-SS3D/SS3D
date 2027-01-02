@@ -1,4 +1,5 @@
 using Coimbra.Services.Events;
+using FishNet.Transporting;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Comms.Emotes;
@@ -54,6 +55,7 @@ namespace SS3D.Systems.Comms
         private readonly EmoteMenu _emoteMenu = new();
         private EmoteBubbles _emoteBubbles;
         private TypingBubbles _typingBubbles;
+        private DeviceSpeech _deviceSpeech;
         private Func<string, CommsChannel> _radioWord;
 
         /// <summary>Set while voice typing: how loud the voice is, or <see cref="VoiceTypingChip.Thinking"/>.</summary>
@@ -71,6 +73,7 @@ namespace SS3D.Systems.Comms
             _emoteBubbles = new EmoteBubbles(_config, _listener);
             _ranker = new CrowdCapRanker();
             _typingBubbles = new TypingBubbles(_config, _speakerLooks);
+            _deviceSpeech = new DeviceSpeech(_config, _listener, transform);
             _radioWord = ResolveRadioWord;
 
             AddHandle(LocalPlayerObjectChanged.AddListener(HandlePlayerObjectChanged));
@@ -87,6 +90,7 @@ namespace SS3D.Systems.Comms
             {
                 _commsSubSystem.OnLocalSpeechReceived += HandleSpeechReceived;
                 _commsSubSystem.OocMessageReceived += HandleDeadChatLine;
+                DeviceSpeechChannel.Listen(HandleDeviceSpeech);
             }
 
             _inputSubSystem = SubSystems.Get<InputSubSystem>();
@@ -108,6 +112,7 @@ namespace SS3D.Systems.Comms
             {
                 _commsSubSystem.OnLocalSpeechReceived -= HandleSpeechReceived;
                 _commsSubSystem.OocMessageReceived -= HandleDeadChatLine;
+                DeviceSpeechChannel.StopListening(HandleDeviceSpeech);
             }
 
             if (_inputSubSystem != null)
@@ -116,6 +121,7 @@ namespace SS3D.Systems.Comms
                 _inputSubSystem.Emotes.performed -= HandleEmoteKey;
             }
 
+            _deviceSpeech.Clear();
             _emoteMenu.Release();
 
             EndCompose(clearText: true);
@@ -509,8 +515,11 @@ namespace SS3D.Systems.Comms
             _nextRerankTime = 0f;
         }
 
+        private void HandleDeviceSpeech(DeviceSpeechMessage message, Channel channel) => _deviceSpeech.Hear(message, _localViewer, Time.time);
+
         private void Update()
         {
+            _deviceSpeech.Update(Time.time);
             if (_isComposing)
             {
                 _composeMode = ComposeKeys.Mode();
@@ -667,6 +676,7 @@ namespace SS3D.Systems.Comms
                 ? localPoint
                 : null;
             _typingBubbles.Render(screen, _layerHost, camera, _localViewer, _shownSpeakers, now);
+            _deviceSpeech.Render(screen, _layerHost, camera, _localViewer, now);
 
             if (camera != null)
             {
@@ -795,6 +805,7 @@ namespace SS3D.Systems.Comms
         {
             _view?.Detach();
             _view = null;
+            _deviceSpeech?.Detach();
             _layerHost?.RemoveFromHierarchy();
             _layerHost = null;
             _overlayReady = false;

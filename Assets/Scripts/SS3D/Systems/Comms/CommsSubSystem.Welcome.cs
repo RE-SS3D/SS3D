@@ -14,6 +14,6 @@ namespace SS3D.Systems.Comms
         private void ListenForRoundStartSpawns() => AddHandle(InitialPlayersSpawned.AddListener(HandleInitialPlayersSpawned));
 
         private void HandleInitialPlayersSpawned(ref EventContext context, in InitialPlayersSpawned e) =>
-            SendAnnouncement(WelcomeText, CommsAudioTrackIds.StationWelcome);
+            SendAnnouncement(WelcomeText, CommsAudioTrackIds.StationWelcome, isSoundSpeech: true);
     }
 }

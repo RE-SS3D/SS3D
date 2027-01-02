@@ -1,14 +1,17 @@
+using SS3D.Application;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data;
 using SS3D.Data.Generated;
 using SS3D.Systems.ActionMessages;
+using SS3D.Systems.Comms.StationVoice;
 using SS3D.Systems.Comms.UI;
 using SS3D.Systems.Inputs;
 using SS3D.UI.Shell;
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 using SS3D.Systems.Audio;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -19,7 +22,9 @@ namespace SS3D.Systems.Comms
     /// Drives the non-diegetic radio feed, announcement banner and action feed on the UiShell HUD layer.
     /// Announcements always play <see cref="CommsAudioTrackIds.StationAnnounce"/> first; when that
     /// ends, the banner reveals and any optional follow-up clip (<see cref="CommsMessage.SoundId"/>,
-    /// e.g. welcome.ogg) starts in parallel.
+    /// e.g. welcome.ogg) starts in parallel. With the station voice on (<see cref="StationVoiceSubSystem"/>) it reads the
+    /// line out instead of a recorded announcer, and the next announcement waits until it is done. Unspoken, one that is
+    /// waiting already lets the banner stand for its usual time first.
     /// The action feed shows what is done around the player and why something they tried didn't work
     /// (action-messages.md §5); each line also goes in the chat window's log (§6), as each radio line does (comms.md §9).
     /// </summary>
@@ -28,6 +33,8 @@ namespace SS3D.Systems.Comms
         private const string StyleSheetPath = "Assets/Content/Systems/UI/Comms/Feed/CommsFeed.uss";
         private const string RadioIconPath = "Assets/Art/Icons/External/delapouite/radio-tower.svg";
         private const float AnnounceCueVolume = 0.9f;
+        /// <summary>A computer too slow to have the line spoken by then shows it unspoken.</summary>
+        private const float LongestWaitForVoice = 4f;
 
         [SerializeField] private StyleSheet _styleSheet;
         [SerializeField] private VectorImage _radioIcon;
@@ -40,7 +47,7 @@ namespace SS3D.Systems.Comms
         private InputSubSystem _input;
         private bool _attached;
         private AudioSource _announceSource;
-        private readonly Queue<(string Title, CommsMessage Message)> _pendingAnnouncements = new();
+        private readonly Queue<(string Title, CommsMessage Message, Task<(float[] Samples, int Rate)> Voice)> _pendingAnnouncements = new();
         private bool _announceSequenceRunning;
 
         protected override void OnAwake()
@@ -187,7 +194,9 @@ namespace SS3D.Systems.Comms
 
         private void EnqueueAnnouncement(string title, CommsMessage message)
         {
-            _pendingAnnouncements.Enqueue((title, message));
+            // Spoken while the chime plays, so the voice needn't keep anyone waiting.
+            StationVoiceSubSystem voice = SubSystems.GetOrNull<StationVoiceSubSystem>();
+            _pendingAnnouncements.Enqueue((title, message, voice != null ? voice.Prepare(message.Text) : null));
             if (!_announceSequenceRunning)
             {
                 StartCoroutine(PlayAnnouncementSequence());
@@ -200,7 +209,7 @@ namespace SS3D.Systems.Comms
 
             while (_pendingAnnouncements.Count > 0)
             {
-                (string title, CommsMessage message) = _pendingAnnouncements.Dequeue();
+                (string title, CommsMessage message, Task<(float[] Samples, int Rate)> voice) = _pendingAnnouncements.Dequeue();
                 string followUpSoundId = message.SoundId ?? string.Empty;
 
                 float delay = PlayAnnounceCue(CommsAudioTrackIds.StationAnnounce);
@@ -209,8 +218,17 @@ namespace SS3D.Systems.Comms
                     yield return new WaitForSeconds(delay);
                 }
 
+                float giveUpAt = Time.time + LongestWaitForVoice;
+                while (voice != null && !voice.IsCompleted && Time.time < giveUpAt)
+                {
+                    yield return null;
+                }
+
+                float spokenSeconds = voice is { IsCompleted: true } ? PlaySpoken(voice.Result) : 0f;
+
                 // Reveal + optional follow-up (welcome.ogg) start together after the announce chime.
                 if (!string.IsNullOrEmpty(followUpSoundId)
+                    && !(spokenSeconds > 0f && message.IsSoundSpeech)
                     && followUpSoundId != CommsAudioTrackIds.StationAnnounce)
                 {
                     PlayAnnounceCue(followUpSoundId);
@@ -219,7 +237,13 @@ namespace SS3D.Systems.Comms
                 if (_view != null)
                 {
                     _view.ShowAnnouncement(title, message.Text, AnnouncementSignature.SignerOf(message), message.SenderJob,
-                        message.SenderDepartment);
+                        message.SenderDepartment, spokenSeconds);
+                }
+
+                float hold = SecondsUntilNext(spokenSeconds, _pendingAnnouncements.Count > 0);
+                if (hold > 0f)
+                {
+                    yield return new WaitForSeconds(hold);
                 }
             }
 
@@ -227,11 +251,19 @@ namespace SS3D.Systems.Comms
         }
 
         /// <summary>
-        /// Plays the given announcement chime; returns clip length in seconds (0 if unavailable).
+        /// How long a banner has the screen to itself: while it is read out, or unspoken for as long as it takes to read when
+        /// another <paramref name="isWaiting"/>, such as the rest of a long line by the station AI.
+        /// </summary>
+        public static float SecondsUntilNext(float spokenSeconds, bool isWaiting) =>
+            spokenSeconds > 0f ? spokenSeconds : isWaiting ? CommsFeedView.AnnounceFadeSeconds : 0f;
+
+        /// <summary>
+        /// Plays the given announcement chime; returns clip length in seconds (0 if unavailable, or in an automated run).
         /// </summary>
         private float PlayAnnounceCue(string soundId)
         {
             if (string.IsNullOrEmpty(soundId)
+                || AutomatedRun.IsActive
                 || !Assets.TryGet(AssetDatabases.Sounds, soundId, out AudioClip clip)
                 || clip == null)
             {
@@ -241,6 +273,22 @@ namespace SS3D.Systems.Comms
             EnsureAnnounceSource();
             _announceSource.PlayOneShot(clip, AnnounceCueVolume);
             return Mathf.Max(0.01f, clip.length);
+        }
+
+        /// <summary>Plays a line the station voice has spoken; returns its length in seconds (0 if there is none).</summary>
+        private float PlaySpoken((float[] Samples, int Rate) line)
+        {
+            if (line.Samples.Length == 0)
+            {
+                return 0f;
+            }
+
+            EnsureAnnounceSource();
+            AudioClip clip = AudioClip.Create("StationVoice", line.Samples.Length, 1, line.Rate, false);
+            clip.SetData(line.Samples, 0);
+            _announceSource.PlayOneShot(clip);
+            Destroy(clip, clip.length + 1f);
+            return clip.length;
         }
 
         private void EnsureAnnounceSource()

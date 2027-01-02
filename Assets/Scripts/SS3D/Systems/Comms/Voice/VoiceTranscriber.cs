@@ -18,7 +18,7 @@ namespace SS3D.Systems.Comms.Voice
         {
             "syndie", "nukies", "medbay", "atmos", "plasteel", "emag", "greytider", "plasmaman", "changeling", "telecomms",
             "centcomm", "bicaridine", "kelotane", "plasma", "medkit", "toolbelt", "multitool", "holodeck", "supermatter",
-            "roboticist",
+            "roboticist", "AI", "Vesper",
         };
 
         private readonly string _modelFolder;

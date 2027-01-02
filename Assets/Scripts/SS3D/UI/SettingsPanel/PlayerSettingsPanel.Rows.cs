@@ -208,7 +208,7 @@ namespace SS3D.UI.SettingsPanel
         }
 
         /// <summary>One button per choice; a locked row shows its effective choice with a padlock and takes no clicks.</summary>
-        internal void Segmented(VisualElement group, string key, string label, string[] options, Func<int> current, int defaultIndex,
+        internal SettingRow Segmented(VisualElement group, string key, string label, string[] options, Func<int> current, int defaultIndex,
             Action<int> pick, Func<RowState> state = null, Func<int> defaultNow = null)
         {
             SettingRow row = Row(group, key, label);
@@ -249,6 +249,7 @@ namespace SS3D.UI.SettingsPanel
                 row.SetChanged(value != (defaultNow?.Invoke() ?? defaultIndex));
                 row.SetNote(s.Note, s.Tone, s.Locked);
             });
+            return row;
         }
 
         /// <summary>A whole-percent slider with its value beside it; applies on every step of a drag.</summary>

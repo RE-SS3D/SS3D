@@ -39,6 +39,8 @@ namespace SS3D.Tests.EditMode
             ["CanisterLeakVfx"] = "on only while its vessel leaks, releases or bursts",
             ["VentController"] = "its fan turns most of the time",
             ["ScrubberController"] = "its fan turns most of the time",
+            ["SecurityCameraHead"] = "on only while this screen shows it",
+            ["HologramFigure"] = "its object is off but while the station AI speaks through the pad",
             ["LockerSpill"] = "on only while it is dragged or something falls out of it",
         };
 

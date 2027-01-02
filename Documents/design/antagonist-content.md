@@ -7,7 +7,7 @@ Resolves the exact gap four other docs have all pointed at without ever naming i
 business, not round config's." `id-access.md` §5 and §12 defer "gamemode-specific deltas (a Head
 Revolutionary needing nothing extra, a traitor being ordinary crew with a hidden objective)" on the
 same precedent, and separately flag a "standalone, console-independent forging tool... a plausible
-future antag item" (§8, §12). `ai-cyborgs.md` §5 and §12 defer "Malf-AI's actual special-ability
+future antag item" (§8, §12). `ai-cyborgs.md` §5 and §13 defer "Malf-AI's actual special-ability
 roster (turrets, an APC overload burst, hologram duplicates)" the same way. `objectives.md` §12
 defers "uplink or any antag-item-acquisition system... a real and eventually necessary system,
 deliberately not assumed or designed here." This doc is that business, for three concrete antagonist
@@ -144,7 +144,7 @@ outline by `id-access.md` §8 — this doc just gives it a place to be sold from
 
 ## 5. Malfunctioning AI
 
-**Later pass.** Malf needs the AI role (`ai-cyborgs.md`, deferred).
+**Later pass.** Malf needs the AI role (`ai-cyborgs.md`). A rare station event (`event-director.md` §5) or an admin can already turn the language-model AI against one crew member (owner, 2027-01-02): it has only the doors, air, cameras and voice it always had, and none of the abilities below. It may silence a room's air alarm before it empties the room (owner, 2027-01-01); the alarm's panel shows that its warnings are off. On a map with a core the crew can stop it there (`ai-cyborgs.md` §2).
 
 **The AI's baseline is unchanged** (`ai-cyborgs.md` §2–§4) — laws, subversion tiers, the driver
 interface all apply exactly as that doc already specifies. What Malf-AI adds is a small, named

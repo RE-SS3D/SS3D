@@ -50,6 +50,7 @@ namespace SS3D.Systems.Rounds
         private readonly SyncVar<string> _serverBuild = new("");
         private readonly SyncVar<long> _serverStartedUnix = new();
         private readonly SyncVar<bool> _antagonistOptInDefault = new();
+        private readonly SyncVar<string> _chatService = new("");
         private readonly SyncVar<int> _publicPlayerCap = new(ServerSettings.Default.PlayerCap);
         private readonly SyncVar<int> _publicMinimumConnected = new(ServerSettings.Default.MinimumConnected);
         private readonly SyncVar<string> _publicStoryteller = new("");
@@ -83,6 +84,8 @@ namespace SS3D.Systems.Rounds
         public string ServerBuild => _serverBuild.Value;
         /// <summary>Public: whether an antagonist category a character never set counts as opted in (<see cref="ServerSettings.AntagonistOptInDefault"/>).</summary>
         public bool AntagonistOptInDefault => _antagonistOptInDefault.Value;
+        /// <summary>Public: the outside service that radio chat goes to on this server, or empty. The lobby tells players before they join.</summary>
+        public string ChatService => _chatService.Value;
         public DateTimeOffset ServerStarted => DateTimeOffset.FromUnixTimeSeconds(_serverStartedUnix.Value);
 
         public ServerSettings AdminSettings { get; private set; } = ServerSettings.Default;
@@ -130,6 +133,7 @@ namespace SS3D.Systems.Rounds
             _settings.ServerName = ServerInfoText.SanitizeName(saved?.serverName);
             _settings.Motd = ServerInfoText.SanitizeMotd(saved?.motd);
             _settings.OocMuted = saved != null && saved.oocMuted;
+            _settings.StationAi = saved != null && saved.stationAi;
             _settings.EventDirector = saved?.EventDirector ?? EventDirectorSettings.Default;
             if (ScriptableSettings.GetOrFind<NetworkSettings>().NetworkType == NetworkType.DedicatedServer)
                 _settings = ServerSettings.ForDedicatedServer(_settings);
@@ -194,6 +198,13 @@ namespace SS3D.Systems.Rounds
             if (notice == _statusNotice) return;
             _statusNotice = notice;
             _pushPending = true;
+        }
+
+        /// <summary>Server: names the outside service that radio chat goes to; empty for none.</summary>
+        public void ServerSetChatService(string service)
+        {
+            if (this.RefuseOnClient() || _chatService.Value == service) return;
+            _chatService.Value = service;
         }
 
         /// <summary>Server: sends pending changes, and a changed saved-map list, to every admin.</summary>
@@ -279,6 +290,15 @@ namespace SS3D.Systems.Rounds
                 SendServerSettings(sender, value.OocMuted ? "OOC is muted." : "OOC is on.");
                 return;
             }
+            if (field == ServerSetting.StationAi)
+            {
+                // A server rule as well.
+                _settings.StationAi = value.StationAi;
+                _pushPending = true;
+                WriteServerInfo();
+                SendServerSettings(sender, value.StationAi ? "The station AI is on from the next round." : "The station AI is off.");
+                return;
+            }
             if (_settings.EventDirector.TryMerge(field, value.EventDirector, out EventDirectorSettings events))
             {
                 ServerSetEventDirector(events);
@@ -355,6 +375,7 @@ namespace SS3D.Systems.Rounds
                 new SavedServerInfo
                 {
                     serverName = _settings.ServerName, motd = _settings.Motd, oocMuted = _settings.OocMuted,
+                    stationAi = _settings.StationAi,
                     hasEventDirector = true, eventDirector = _settings.EventDirector,
                 },
                 overwrite: true);

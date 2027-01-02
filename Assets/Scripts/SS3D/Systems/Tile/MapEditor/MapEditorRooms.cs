@@ -42,6 +42,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 lighting = record.LightProfileId,
                 access = record.DefaultRequiredAccess.Value,
                 needsPower = !record.NeedsNoPower,
+                aiAccess = record.AiAccess,
             };
             return true;
         }
@@ -61,6 +62,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 record.LightProfileId = LightProfiles.Normalize(room.lighting);
                 record.DefaultRequiredAccess = new AccessMask(room.access);
                 UnmeteredRooms.Set(record, !room.needsPower);
+                record.AiAccess = room.aiAccess;
                 made.Add(record);
             }
 

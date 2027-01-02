@@ -554,6 +554,24 @@
     color: var(--ui-danger);
 }
 
+/* The station AI's voice, while it downloads or when it couldn't (LobbyVoiceDownload). */
+.lobby .lobby__voice-download {
+    margin-bottom: 8px;
+    padding: 5px 8px 5px 6px;
+    border-left-width: 2px;
+    border-color: var(--ui-info);
+    background-color: var(--ui-info-soft);
+    font-size: var(--ui-type-note);
+    color: var(--ui-info);
+    white-space: normal;
+}
+
+.lobby .lobby__voice-download--failed {
+    border-color: var(--ui-warn);
+    background-color: var(--ui-warn-soft);
+    color: var(--ui-warn);
+}
+
 /* The character: the whole card opens the character window. */
 
 /* A lighter plate than the round and the rows, with a faint edge (the shipped lobby's inset card). */
@@ -2149,6 +2167,188 @@
     margin: 0 0 0 4px;
 }
 
+.lobby .lobby-prompt__list {
+    margin-bottom: 8px;
+    padding: 8px 12px;
+    border-left-width: 3px;
+    border-left-color: var(--ui-warn);
+    background-color: var(--ui-section);
+}
+
+.lobby .lobby-prompt__list-title {
+    margin-bottom: 4px;
+    font-size: var(--ui-type-body);
+    color: var(--ui-warn);
+}
+
+.lobby .lobby-prompt__list-line {
+    font-size: var(--ui-type-body);
+    white-space: normal;
+}
+
+/* What stays private is what a player looks for, so it stands out most. */
+.lobby #ai-notice-never {
+    border-left-color: var(--ui-ok);
+    background-color: var(--ui-ok-wash);
+}
+
+.lobby #ai-notice-never .lobby-prompt__list-title {
+    font-size: var(--ui-type-state);
+    color: var(--ui-ok);
+}
+
+/* The station AI's notice (LobbyAiNotice): two answers side by side, and below them what the picked one sends. */
+.lobby .lobby-notice__card {
+    width: 600px;
+}
+
+.lobby .lobby-notice__head,
+.lobby .lobby-notice__choice-head {
+    flex-direction: row;
+    align-items: center;
+}
+
+.lobby .lobby-notice__head {
+    margin-bottom: 12px;
+}
+
+.lobby .lobby-notice__head .lobby__icon {
+    width: 24px;
+    height: 24px;
+    margin-right: 10px;
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+.lobby .lobby-notice__head .lobby-prompt__title {
+    margin-bottom: 0;
+}
+
+.lobby .lobby-notice__choices {
+    flex-direction: row;
+    align-items: stretch;
+    margin-bottom: 12px;
+}
+
+.lobby .lobby-notice__choice {
+    flex-grow: 1;
+    flex-basis: 0;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    margin: 0;
+    padding: 10px 12px;
+    border-width: 2px;
+    border-radius: 0;
+    border-color: var(--ui-panel-edge);
+    background-color: var(--ui-section);
+    -unity-text-align: upper-left;
+    transition-property: background-color, border-color, scale;
+    transition-duration: 0.12s;
+}
+
+.lobby #ai-notice-unheard {
+    margin-left: 8px;
+}
+
+.lobby .lobby-notice__choice:active {
+    scale: 0.98 0.98;
+}
+
+.lobby .lobby-notice__choice-head {
+    margin-bottom: 4px;
+}
+
+.lobby .lobby-notice__choice-head .lobby__icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 8px;
+}
+
+.lobby .lobby-notice__choice-title {
+    font-size: var(--ui-type-state);
+}
+
+.lobby .lobby-notice__intended {
+    margin-bottom: 4px;
+    font-size: var(--ui-type-label);
+    color: var(--ui-ok);
+}
+
+.lobby .lobby-notice__choice-text {
+    font-size: var(--ui-type-body);
+    white-space: normal;
+}
+
+.lobby #ai-notice-heard .lobby-notice__choice-title {
+    color: var(--ui-ok);
+}
+
+.lobby #ai-notice-heard .lobby__icon {
+    -unity-background-image-tint-color: var(--ui-ok);
+}
+
+.lobby #ai-notice-heard:hover,
+.lobby #ai-notice-heard:focus {
+    border-color: var(--ui-ok);
+}
+
+.lobby #ai-notice-heard.lobby-notice__choice--picked {
+    border-color: var(--ui-ok);
+    background-color: var(--ui-ok-soft);
+}
+
+.lobby #ai-notice-unheard .lobby-notice__choice-title {
+    color: var(--ui-warn);
+}
+
+.lobby #ai-notice-unheard .lobby__icon {
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+.lobby #ai-notice-unheard:hover,
+.lobby #ai-notice-unheard:focus {
+    border-color: var(--ui-warn);
+}
+
+.lobby #ai-notice-unheard.lobby-notice__choice--picked {
+    border-color: var(--ui-warn);
+    background-color: var(--ui-warn-soft);
+}
+
+.lobby .lobby-notice__details {
+    min-height: 216px;
+    margin-bottom: 4px;
+}
+
+.lobby .lobby-notice__hint {
+    flex-grow: 1;
+    margin-bottom: 8px;
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    font-size: var(--ui-type-body);
+    color: var(--ui-text-dim);
+    -unity-text-align: middle-center;
+}
+
+.lobby .lobby-notice__buttons {
+    align-items: center;
+    justify-content: space-between;
+}
+
+.lobby .lobby-notice__leave {
+    margin: 0;
+    padding: 4px 0;
+    border-width: 0;
+    background-color: transparent;
+    font-size: var(--ui-type-label);
+    color: var(--ui-text-dim);
+}
+
+.lobby .lobby-notice__leave:hover,
+.lobby .lobby-notice__leave:focus {
+    color: var(--ui-danger);
+}
+
 /* ── Lobby: colour coding ──
  * As the map editor codes tools and categories, the lobby codes four things, with the shipped lobby's colours:
  *   departments  --dept (ui-tokens' --ui-dept-* pastels): a 3 px left edge on whatever belongs to one (a job, a crew group, a
@@ -3096,6 +3296,7 @@
 
 /* A dimmed backdrop only fades: its card does the moving (the Join picker's card scales in, as the Stop prompt's). */
 .lobby .lobby-join.ui-enter,
+.lobby #ai-notice.ui-enter,
 .lobby #map-stop-prompt.ui-enter {
     translate: 0 0;
     scale: 1 1;
@@ -3105,6 +3306,7 @@
    its own look. Eased, pressed, and Force / Cancel / Hold (warn) and Stop / Discard (danger) say their consequence on
    hover in their colour. */
 .lobby .lobby-admin .lobby-admin__button,
+.lobby #ai-notice .lobby-admin__button,
 .lobby #map-stop-prompt .lobby-admin__button {
     transition-property: background-color, border-color, color, scale;
     transition-duration: 0.12s, 0.12s, 0.12s, 0.12s;
@@ -3113,7 +3315,9 @@
 
 .lobby .lobby-admin .lobby-admin__button:active,
 .lobby .lobby-admin .lobby-admin__button:hover:active,
+.lobby #ai-notice .lobby-admin__button:active,
 .lobby #map-stop-prompt .lobby-admin__button:active,
+.lobby #ai-notice .lobby-admin__button:hover:active,
 .lobby #map-stop-prompt .lobby-admin__button:hover:active {
     scale: 0.96 0.96;
 }

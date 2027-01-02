@@ -1,23 +1,23 @@
 {
-  "generated_at": "2027-01-01T15:02:20.270344+00:00",
+  "generated_at": "2027-01-01T22:25:38.078205+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6257
+      "file_count": 6266
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
       "branch": "main",
-      "file_count": 2612
+      "file_count": 2615
     }
   },
   "summary": {
-    "in_game_files": 6257,
-    "ss3d_art_files": 2612,
-    "unique_assets": 8399,
-    "imported": 470,
-    "in_game_only": 5797,
+    "in_game_files": 6266,
+    "ss3d_art_files": 2615,
+    "unique_assets": 8408,
+    "imported": 473,
+    "in_game_only": 5803,
     "ss3d_art_only": 2132,
     "available_for_import": 1916,
     "artwork_only": 216
@@ -73,9 +73,9 @@
     },
     {
       "path": "Models",
-      "in_game": 336,
-      "ss3d_art": 763,
-      "imported": 189,
+      "in_game": 339,
+      "ss3d_art": 766,
+      "imported": 192,
       "in_game_only": 147,
       "ss3d_art_only": 574
     },
@@ -89,10 +89,10 @@
     },
     {
       "path": "Textures",
-      "in_game": 236,
+      "in_game": 242,
       "ss3d_art": 590,
       "imported": 159,
-      "in_game_only": 83,
+      "in_game_only": 89,
       "ss3d_art_only": 431
     },
     {
@@ -1547,11 +1547,11 @@
     },
     {
       "path": "Models/Furniture/Machines/Science",
-      "in_game": 0,
+      "in_game": 2,
       "ss3d_art": 13,
-      "imported": 0,
+      "imported": 2,
       "in_game_only": 0,
-      "ss3d_art_only": 13
+      "ss3d_art_only": 11
     },
     {
       "path": "Models/Furniture/Machines/Security",
@@ -1948,10 +1948,10 @@
     {
       "path": "Models/Items/Functional/Tools/Custodial",
       "in_game": 4,
-      "ss3d_art": 10,
+      "ss3d_art": 12,
       "imported": 4,
       "in_game_only": 0,
-      "ss3d_art_only": 6
+      "ss3d_art_only": 8
     },
     {
       "path": "Models/Items/Functional/Tools/Engineering",
@@ -2004,10 +2004,10 @@
     {
       "path": "Models/Items/Functional/Tools/Supply",
       "in_game": 0,
-      "ss3d_art": 9,
+      "ss3d_art": 10,
       "imported": 0,
       "in_game_only": 0,
-      "ss3d_art_only": 9
+      "ss3d_art_only": 10
     },
     {
       "path": "Models/Items/Weapons",
@@ -2203,11 +2203,11 @@
     },
     {
       "path": "Models/Structures/WallMounts",
-      "in_game": 14,
+      "in_game": 15,
       "ss3d_art": 25,
-      "imported": 10,
+      "imported": 11,
       "in_game_only": 4,
-      "ss3d_art_only": 15
+      "ss3d_art_only": 14
     },
     {
       "path": "Models/Structures/WallMounts/Signs",
@@ -3066,6 +3066,14 @@
       "ss3d_art_only": 1
     },
     {
+      "path": "Textures/Furniture/Machines/AI",
+      "in_game": 6,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 6,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Textures/Furniture/Machines/AI/House",
       "in_game": 0,
       "ss3d_art": 2,
@@ -3588,9 +3596,9 @@
   ],
   "extensions": {
     "svg": 4260,
-    "png": 2274,
+    "png": 2280,
     "blend": 579,
-    "fbx": 547,
+    "fbx": 550,
     "ogg": 426,
     "wav": 207,
     "ttf": 31,
@@ -74214,15 +74222,15 @@
       "status": "imported"
     },
     {
-      "name": "AICore.blend",
+      "name": "AICore.fbx",
       "stem": "aicore",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Machines/Science",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Science/AICore.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Science/AICore.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Science/AICore.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Science/AICore.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "AICoreRetro.blend",
@@ -74291,15 +74299,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Holopad.blend",
+      "name": "Holopad.fbx",
       "stem": "holopad",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Machines/Science",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Science/Holopad.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Science/Holopad.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Science/Holopad.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Science/Holopad.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "HolopadV2.blend",
@@ -77855,6 +77863,17 @@
       "status": "imported"
     },
     {
+      "name": "Broom.blend",
+      "stem": "broom",
+      "extension": "blend",
+      "category": "Models/Items/Functional/Tools/Custodial",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/Broom.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/Broom.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/Broom.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
       "name": "HolographicSignProjector.blend",
       "stem": "holographicsignprojector",
       "extension": "blend",
@@ -77863,6 +77882,17 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/HolographicSignProjector.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/HolographicSignProjector.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/HolographicSignProjector.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "LightReplacer.blend",
+      "stem": "lightreplacer",
+      "extension": "blend",
+      "category": "Models/Items/Functional/Tools/Custodial",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/LightReplacer.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/LightReplacer.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/LightReplacer.fbx",
       "status": "ss3d_art_only"
     },
     {
@@ -78557,6 +78587,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Security/Handcuffs.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Security/Handcuffs.fbx",
       "status": "imported"
+    },
+    {
+      "name": "BoxCutter.blend",
+      "stem": "boxcutter",
+      "extension": "blend",
+      "category": "Models/Items/Functional/Tools/Supply",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Supply/BoxCutter.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Supply/BoxCutter.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Supply/BoxCutter.fbx",
+      "status": "ss3d_art_only"
     },
     {
       "name": "Chainsaw.blend",
@@ -80924,15 +80965,15 @@
       "status": "imported"
     },
     {
-      "name": "SecurityCamera.blend",
+      "name": "SecurityCamera.fbx",
       "stem": "securitycamera",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Structures/WallMounts",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Structures/WallMounts/SecurityCamera.fbx",
       "ss3d_art_path": "Assets/Models/Structures/WallMounts/SecurityCamera.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/SecurityCamera.blend",
       "import_target_path": "Assets/Art/Models/Structures/WallMounts/SecurityCamera.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "SecurityCameraBorg.blend",
@@ -88721,6 +88762,72 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Textures/Furniture/Machines/Nuke.gif",
       "import_target_path": "Assets/Art/Textures/Furniture/Machines/Nuke.gif",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "AIFaceBlue.png",
+      "stem": "aifaceblue",
+      "extension": "png",
+      "category": "Textures/Furniture/Machines/AI",
+      "in_game_path": "Assets/Art/Textures/Furniture/Machines/AI/AIFaceBlue.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "AIFaceGray.png",
+      "stem": "aifacegray",
+      "extension": "png",
+      "category": "Textures/Furniture/Machines/AI",
+      "in_game_path": "Assets/Art/Textures/Furniture/Machines/AI/AIFaceGray.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "AIFaceGreen.png",
+      "stem": "aifacegreen",
+      "extension": "png",
+      "category": "Textures/Furniture/Machines/AI",
+      "in_game_path": "Assets/Art/Textures/Furniture/Machines/AI/AIFaceGreen.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "AIFacePink.png",
+      "stem": "aifacepink",
+      "extension": "png",
+      "category": "Textures/Furniture/Machines/AI",
+      "in_game_path": "Assets/Art/Textures/Furniture/Machines/AI/AIFacePink.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "AIFaceRed.png",
+      "stem": "aifacered",
+      "extension": "png",
+      "category": "Textures/Furniture/Machines/AI",
+      "in_game_path": "Assets/Art/Textures/Furniture/Machines/AI/AIFaceRed.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "AIFaceYellow.png",
+      "stem": "aifaceyellow",
+      "extension": "png",
+      "category": "Textures/Furniture/Machines/AI",
+      "in_game_path": "Assets/Art/Textures/Furniture/Machines/AI/AIFaceYellow.png",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "House.png",

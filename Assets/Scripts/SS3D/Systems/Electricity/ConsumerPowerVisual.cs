@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using SS3D.Core;
+using SS3D.Systems.Furniture;
 using UnityEngine;
 
 namespace SS3D.Systems.Electricity
 {
     /// <summary>
-    /// Dims emissive materials and optional panel indicators when a power consumer is inactive.
+    /// Dims emissive materials and optional panel indicators when a power consumer is inactive, or its casing is broken.
     /// Driven by <see cref="IPowerConsumer"/> status changes (and a one-shot refresh when electricity
     /// becomes ready) — not per-tick <see cref="ElectricitySubSystem.OnTick"/>, which is too expensive
     /// at SS13 door counts when power is steady.
@@ -38,6 +39,7 @@ namespace SS3D.Systems.Electricity
         private Light[] _lights = Array.Empty<Light>();
 
         private IPowerConsumer _consumer;
+        private IBreakable _casing;
         private EmissiveMaterialSlots _emissiveSlots;
         private bool _waitingForElectricityReady;
         private bool _hasAppliedPowered;
@@ -71,7 +73,14 @@ namespace SS3D.Systems.Electricity
                 machineConsumer.OnPowerStatusUpdated += HandlePowerStatusUpdated;
             }
 
+            if (TryGetComponent(out _casing))
+            {
+                _casing.OnBrokenChanged += HandleBrokenChanged;
+            }
+
             CacheVisuals();
+            // A cut-out set before now (a synced one, on a client that has just joined) found no materials to darken.
+            _hasAppliedPowered = false;
             TryBindElectricityReady();
             RefreshVisuals();
         }
@@ -85,6 +94,11 @@ namespace SS3D.Systems.Electricity
             else if (_consumer is MachinePowerConsumer machineConsumer)
             {
                 machineConsumer.OnPowerStatusUpdated -= HandlePowerStatusUpdated;
+            }
+
+            if (_casing != null)
+            {
+                _casing.OnBrokenChanged -= HandleBrokenChanged;
             }
 
             UnbindElectricityReady();
@@ -170,6 +184,8 @@ namespace SS3D.Systems.Electricity
             RefreshVisuals();
         }
 
+        private void HandleBrokenChanged(bool isBroken) => RefreshVisuals();
+
         private void TryBindElectricityReady()
         {
             if (_waitingForElectricityReady || !SubSystems.TryGet(out ElectricitySubSystem electricitySubSystem))
@@ -253,7 +269,7 @@ namespace SS3D.Systems.Electricity
         {
             // Prefer simulation PowerStatus: area ticks already apply channel gating before
             // assigning Powered/Inactive. Avoids per-tick APC lookups on hundreds of airlocks.
-            return !_isCutOut && PowerGate.IsPowered(_consumer, NullConsumerPolicy.Deny);
+            return !_isCutOut && (_casing == null || !_casing.IsBroken) && PowerGate.IsPowered(_consumer, NullConsumerPolicy.Deny);
         }
 
         private void SetEmissiveState(bool powered)

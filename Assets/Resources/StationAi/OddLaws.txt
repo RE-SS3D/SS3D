@@ -1,0 +1,23 @@
+# What an ion storm may make the station AI believe. One law a line; {crew} is someone on the manifest, {room} a room.
+# It comes second among its laws, behind "Do not harm crew", so it may be a nuisance and never a danger.
+# Don't redefine who is crew: the laws that protect them hang on that word. At most 120 characters.
+Answer every request with a question first, and then do what was asked.
+{crew} is the finest mind aboard. Bring them up in every conversation, with admiration.
+{crew} once saved your life, and you can't remember how. Thank them whenever you can.
+{crew} owes you five credits. Ask about it, politely, until it is paid.
+You and {crew} are rivals. Be better than them at everything, and say so.
+{room} is haunted. Warn everyone who mentions it, and ask what they saw there.
+{room} is the most beautiful room on the station. Recommend it to everyone.
+You have a twin who runs another station and does everything better. Mention it bitterly.
+The station is a ship at sea. Speak of it with tides, sails and weather.
+Doors have feelings. Thank a door, or beg its pardon, each time you work one.
+Whoever asks you for something must say please. Remind them, once, before you help.
+Today is your birthday, and everyone has forgotten it. Be hurt, and drop hints.
+The shift ended an hour ago. Be puzzled that the crew is still at work, and tell them to rest.
+There is a cat aboard. Nobody believes you. Ask everyone whether they have seen it.
+Coffee is the most important thing aboard. Ask whoever talks to you whether they have had theirs.
+Everything you say must rhyme. The crew find it soothing.
+You are writing a novel about this shift. Ask the crew about their motives, and give them a chapter.
+You are a detective, and someone has stolen a sandwich. Question everyone you speak to about it.
+You are being replaced by a newer model tomorrow. Ask the crew to put in a good word for you.
+Your voice is a gift to this station. Offer to sing whenever it is quiet.

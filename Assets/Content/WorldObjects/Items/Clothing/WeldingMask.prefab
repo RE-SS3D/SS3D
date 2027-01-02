@@ -341,6 +341,7 @@ MonoBehaviour:
   _occludedBodyRenderers: []
   _occludedClothTypes: 0300000002000000
   _hidesFacialStyle: 0
+  _hidesFace: 1
   _showsHair: 1
   _bodyMeshOverrides: []
 --- !u!114 &5067584742411346480

@@ -8,12 +8,14 @@ using UnityEngine.UIElements;
 
 namespace SS3D.UI.Lobby
 {
-    /// <summary>Server Settings' <b>Server</b> sub-tab: the name and message players see, the player cap and global OOC.</summary>
+    /// <summary>Server Settings' <b>Server</b> sub-tab: the name and message players see, the player cap, global OOC and the station AI.</summary>
     public sealed class LobbyServerGeneralSettings
     {
         private const float PendingTextSeconds = 5f;
         private const string Open = "Open";
         private const string Muted = "Muted";
+        private const string Off = "Off";
+        private const string On = "On";
 
         private readonly InputTextEntryScope _textEntry;
         private readonly Dictionary<ServerSetting, (string Value, float Expires)> _pendingText = new();
@@ -23,6 +25,7 @@ namespace SS3D.UI.Lobby
         private readonly LobbySettingRow _capRow;
         private readonly LobbyStepper _cap;
         private readonly LobbySegments _ooc;
+        private readonly LobbySegments _stationAi;
         private ServerSettings _settings = ServerSettings.Default;
         private bool _loaded;
 
@@ -49,6 +52,14 @@ namespace SS3D.UI.Lobby
                     _settings.OocMuted = value == Muted;
                     Changed?.Invoke(ServerSetting.OocMuted, _settings);
                 });
+
+            VisualElement ai = LobbySettingRow.Group(Root, "Station AI");
+            _stationAi = new LobbySettingRow(ai, "Played by an LLM", "From the next round. Needs a key file on the server. Radio chat goes to the service, and players are told so.")
+                .AddSegments("server-station-ai", new string[] { Off, On }, value =>
+                {
+                    _settings.StationAi = value == On;
+                    Changed?.Invoke(ServerSetting.StationAi, _settings);
+                });
         }
 
         /// <summary>The admin changed one setting: which, and all of them as they are now.</summary>
@@ -66,6 +77,7 @@ namespace SS3D.UI.Lobby
             _cap.Show(settings.PlayerCap, idle && loaded);
             _capRow.SetNote(idle ? null : "Can change once the round is over");
             _ooc.Show(settings.OocMuted ? Muted : Open, loaded);
+            _stationAi.Show(settings.StationAi ? On : Off, loaded);
         }
 
         private static string TextOf(in ServerSettings settings, ServerSetting field) =>

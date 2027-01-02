@@ -61,6 +61,12 @@ namespace SS3D.Systems.Rounds
         /// </summary>
         public bool OocMuted;
         /// <summary>
+        /// A language model plays the station AI, from the next round on (station-ai effort). Off by default: it costs
+        /// money and sends radio chat to an outside service, which the lobby then tells players. The key for the service
+        /// and the spending cap are in a file on the server and never part of these settings.
+        /// </summary>
+        public bool StationAi;
+        /// <summary>
         /// The station events (round-config.md §2): a server rule too, applied at once in any round state and saved with
         /// the server info.
         /// </summary>
@@ -110,6 +116,7 @@ namespace SS3D.Systems.Rounds
             result.AntagonistOptInDefault = current.AntagonistOptInDefault;
             result.OocMuted = current.OocMuted;
             result.EventDirector = current.EventDirector;
+            result.StationAi = current.StationAi;
             return result;
         }
     }
@@ -118,7 +125,7 @@ namespace SS3D.Systems.Rounds
     public enum StationLoadState { NotLoaded, Loading, Initializing, Ready, Failed, Unplayable }
 
     /// <summary><see cref="EventOn"/> and <see cref="EventOff"/> carry the one event's id in <see cref="EventDirectorSettings.Disabled"/>.</summary>
-    public enum ServerSetting { Map, Mode, PlayerCap, RoundLengthMinutes, AllowLateJoin, ServerName, Motd, MinimumConnected, AutoStart, MinimumOperatives, CountdownSeconds, OocMuted, AutoEvacuationPercent, EventDirectorMode, EventStoryteller, EventFrequency, EventLargestSize, EventOn, EventOff }
+    public enum ServerSetting { Map, Mode, PlayerCap, RoundLengthMinutes, AllowLateJoin, ServerName, Motd, MinimumConnected, AutoStart, MinimumOperatives, CountdownSeconds, OocMuted, AutoEvacuationPercent, EventDirectorMode, EventStoryteller, EventFrequency, EventLargestSize, EventOn, EventOff, StationAi }
 
     /// <summary>
     /// <see cref="EditMapAnyway"/> starts a round on a map that failed the round-start check, so it can be fixed in the

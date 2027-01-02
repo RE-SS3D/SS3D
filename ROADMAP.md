@@ -19,6 +19,7 @@ runs side by side, and regular public playtests try out whatever is new.
 | [Bodies and senses](#bodies-and-senses) | Move, fight, carry and get hurt as a physical body, and know only what you can see and hear | 3 of 10 done, 7 partial |
 | [Crew life](#crew-life) | Hold a job other people rely on, get paid, eat, drink, trade and keep the place running | 2 of 11 done, 9 partial |
 | [The story of a round](#the-story-of-a-round) | Traitors and operatives, arrests, disasters, and an evacuation that ends it | 3 of 9 done, 5 partial |
+| [The station AI](#the-station-ai) | A voice that hears the radio, works the doors and answers to its laws | 0 of 5 done, 4 partial |
 | [Playing together](#playing-together) | Download a release, join a server that's always up, and build your own station | 3 of 8 done, 5 partial |
 
 What already works, system by system, is in the
@@ -367,6 +368,20 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 </details>
 
 **Finish line:** a public round with a hidden traitor, an arrest, a disaster and an evacuation.
+
+## The station AI
+
+**Goal:** A station AI that the crew talks to, relies on, argues with and can cut off. [Details](Documents/milestones/station-ai.md)
+
+| | Part | What it means for a player |
+|---|---|---|
+| 🟡 | **It talks** | Say "AI" on the radio and it answers you |
+| 🟡 | **It works the doors** | Ask it for a door, talk it into one, or cut it off from one; it warns you of danger |
+| 🟡 | **It sees through cameras** | Say "open this door" and it knows which; cut a camera to do something unseen |
+| 🟡 | **Its core** | Find its room, talk to it there, protect it or pull its plug |
+| ⬜ | **Characters and the admin's window** | A different AI from round to round |
+
+**Finish line:** most players say it made the round better, and people still talk to it in the third.
 
 ## Playing together
 

@@ -95,6 +95,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
             _indicator.OnChange += HandleIndicatorChanged;
         }
 
+        /// <summary>It has power, so its reading is one. Dark, it says nothing about its room.</summary>
+        public bool IsReporting => IsPowered();
+
         public AirAlarmState AlarmState => _alarmState.Value;
 
         /// <summary>The face's state, which also tells the panel whether the room is filling or draining.</summary>
@@ -153,6 +156,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
             base.OnStartServer();
             Initialize();
             AtmosSubSystem.Channel.Subscribe(ServerSampleTick);
+            SceneRegistry<AirAlarmController>.Register(this);
         }
 
         public override void OnStartClient()
@@ -166,12 +170,14 @@ namespace SS3D.Systems.Atmospherics.Pipes
         public override void OnStopServer()
         {
             AtmosSubSystem.Channel.Unsubscribe(ServerSampleTick);
+            SceneRegistry<AirAlarmController>.Unregister(this);
             base.OnStopServer();
         }
 
         private void OnDestroy()
         {
             AtmosSubSystem.Channel.Unsubscribe(ServerSampleTick);
+            SceneRegistry<AirAlarmController>.Unregister(this);
             UnsubscribePowerEvents();
         }
 
@@ -301,9 +307,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
             }
 
             TileCoord sampleCoord = AreaDeviceTileResolver.GetAirTile(reader, tileSubSystem.QueryService);
-            bool sampled = AtmosAreaSampler.TrySampleTile(sampleCoord, atmosSubSystem.Simulation, out AtmosAreaSample sample);
+            bool sampled = AirHazard.TryRead(atmosSubSystem.Simulation, sampleCoord, out AtmosAreaSample sample);
 
-            // A tile with no gas at all gives no sample, and is as empty as a cycle can make it.
+            // Without a reading it is as empty as a cycle can make it.
             if ((sampled || atmosSubSystem.Simulation.TryGetCellIndex(sampleCoord, out int _))
                 && AirAlarmModeRules.CycleHasEmptied(ActiveMode, sampled ? sample.AveragePressureKpa : 0f))
             {
