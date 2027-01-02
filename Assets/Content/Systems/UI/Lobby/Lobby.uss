@@ -2268,6 +2268,11 @@
     font-size: var(--ui-type-state);
 }
 
+.lobby .lobby-notice__recommended {
+    margin-left: 6px;
+    font-size: var(--ui-type-label);
+}
+
 .lobby .lobby-notice__choice-text {
     font-size: var(--ui-type-body);
     white-space: normal;

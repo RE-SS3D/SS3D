@@ -52,9 +52,11 @@ namespace SS3D.UI.Lobby
             _card.Add(_about);
 
             VisualElement choices = LobbyUi.Box("lobby-notice__choices");
-            _heard = Choice("ai-notice-heard", "speakerphone", "Let it hear me", "Talk with it and ask it for help.", () => Choose(true));
+            _heard = Choice("ai-notice-heard", "speakerphone", "Talk with it", "Ask for help, or just argue.", () => Choose(true));
+            // Not "hear": that reads as if the microphone were sent.
+            _heard.Q(className: "lobby-notice__choice-head").Add(LobbyUi.Text("(Recommended)", "lobby-notice__recommended"));
             _unheard = Choice("ai-notice-unheard", "lock", "Keep my words private",
-                "It can’t hear or help you. It still sees you, and can act against you.", () => Choose(false));
+                "It can’t answer or help you. It still sees you, and can act against you.", () => Choose(false));
             choices.Add(_heard);
             choices.Add(_unheard);
             _card.Add(choices);
@@ -146,7 +148,7 @@ namespace SS3D.UI.Lobby
             const string account = "Your account name and IP address";
             const string chats = "OOC, LOOC, dead chat and admin help";
             const string microphone = "Sound from your microphone";
-            string sentTitle = $"Sent to {_service}";
+            string sentTitle = $"Sent as text to {_service}";
             if (allows == true)
             {
                 Fill(_sent, sentTitle, "What you say on the crew’s radio or announce to the station",
