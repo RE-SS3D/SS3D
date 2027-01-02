@@ -20,12 +20,12 @@ namespace SS3D.Tests.EditMode.Matter
         private const string DropperPath = "Assets/Content/WorldObjects/Items/Functional/Tools/Medical/Dropper.prefab";
         private const string SyringePath = "Assets/Content/WorldObjects/Items/Functional/Tools/Medical/Syringe.prefab";
 
-        [TestCase("Beaker", 50f, new[] { 5, 10, 15, 20, 25, 30, 50 }, 10, false, true)]
-        [TestCase("BeakerLarge", 250f, new[] { 5, 10, 15, 20, 25, 30, 50, 100, 250 }, 10, false, true)]
-        [TestCase("DrinkingGlass", 250f, new[] { 10, 25, 50, 100, 250 }, 50, true, true)]
-        [TestCase("CocktailShaker", 500f, new[] { 10, 25, 50, 100, 250 }, 50, true, false)]
-        [TestCase("Mug", 300f, new[] { 25, 50, 100, 300 }, 300, true, true)]
-        public void Vessel_IsAnOpenItemWithItsSizeAndAmounts(string name, float capacityMl, int[] stepsMl, int defaultMl, bool drinkable,
+        [TestCase("Beaker", 50f, new[] { 5, 10, 15, 20, 25, 30, 50 }, 10, 5f, true)]
+        [TestCase("BeakerLarge", 250f, new[] { 5, 10, 15, 20, 25, 30, 50, 100, 250 }, 10, 5f, true)]
+        [TestCase("DrinkingGlass", 250f, new[] { 10, 25, 50, 100, 250 }, 50, 25f, true)]
+        [TestCase("CocktailShaker", 500f, new[] { 10, 25, 50, 100, 250 }, 50, 25f, false)]
+        [TestCase("Mug", 300f, new[] { 25, 50, 100, 300 }, 300, 25f, true)]
+        public void Vessel_IsAnOpenItemWithItsSizeAndAmounts(string name, float capacityMl, int[] stepsMl, int defaultMl, float gulpMl,
             bool showsLiquid)
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + name + ".prefab");
@@ -40,7 +40,7 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(container.TransferStepsMl, Is.EqualTo(stepsMl));
             int defaultIndex = data.FindProperty("_defaultStepIndex").intValue;
             Assert.That(stepsMl[defaultIndex], Is.EqualTo(defaultMl));
-            Assert.That(container.Drinkable, Is.EqualTo(drinkable), "only the bar's vessels are drunk from");
+            Assert.That(container.DrinkGulpMl, Is.EqualTo(gulpMl), "any open vessel is drunk from (chemistry.md §3)");
             Assert.That(prefab.TryGetComponent(out SubstanceContainerExaminable _), Is.True);
 
             LiquidSurface surface = prefab.GetComponent<LiquidSurface>();
@@ -59,6 +59,19 @@ namespace SS3D.Tests.EditMode.Matter
             Renderer liquid = (Renderer)new SerializedObject(surface).FindProperty("_surface").objectReferenceValue;
             Assert.That(liquid, Is.Not.Null);
             Assert.That(liquid.gameObject.activeSelf, Is.False, "or it is in the empty vessel's icon");
+        }
+
+        [TestCase("ReagentBottle")]
+        [TestCase("BottleEZNutriment")]
+        [TestCase("BottleLeft4Zed")]
+        [TestCase("BottleRobustHarvest")]
+        [TestCase("BottleWeedKiller")]
+        [TestCase("BottlePestKiller")]
+        public void Bottle_IsDrunkFrom_WhateverIsInIt(string name)
+        {
+            SubstanceContainer container = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + name + ".prefab").GetComponent<SubstanceContainer>();
+            Assert.That(container.StartsOpen && container.Drainable, Is.True, "it has no cap to take off");
+            Assert.That(container.DrinkGulpMl, Is.EqualTo(5f));
         }
 
         [TestCase("Beaker", false)]
