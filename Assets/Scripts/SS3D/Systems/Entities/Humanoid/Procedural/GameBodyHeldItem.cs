@@ -127,7 +127,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Item item = hand != null ? hand.ItemInHand : null;
             GameObject itemObject = item != null ? item.gameObject : null;
             bool left = hand != null && hand.Side == HandSide.Left;
-            if (itemObject != _gripItem || left != _gripLeft)
+            // By reference, as HumanoidHoldPoses: a destroyed item is not the empty hand.
+            if (!ReferenceEquals(itemObject, _gripItem) || left != _gripLeft)
             {
                 Release();
                 _gripItem = itemObject;
