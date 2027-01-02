@@ -207,7 +207,6 @@ namespace SS3D.Tests.EditMode
             LobbyAiNotice notice = _view.AiNotice;
             Assert.IsFalse(notice.IsOpen, "A server without an AI asks nothing");
             notice.Set("Some Service");
-            StringAssert.Contains("Some Service", _view.Root.Q<Label>("ai-notice-about").text);
             StringAssert.DoesNotContain("MB", _view.Root.Q<Label>("ai-notice-later").text, "nothing to download");
             notice.Set("Some Service", 126);
             StringAssert.Contains("126 MB", _view.Root.Q<Label>("ai-notice-later").text);
@@ -220,7 +219,7 @@ namespace SS3D.Tests.EditMode
             Assert.IsFalse(Shown(_view.Root.Q("ai-notice-sent")));
 
             notice.Choose(true);
-            StringAssert.Contains("SOME SERVICE", Lines("ai-notice-sent"));
+            StringAssert.Contains("(SOME SERVICE)", Lines("ai-notice-sent"));
             StringAssert.Contains("radio", Lines("ai-notice-sent"));
             notice.Choose(false);
             StringAssert.DoesNotContain("radio", Lines("ai-notice-sent"));
@@ -238,7 +237,7 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(("Some Service", true), answer);
 
             _view.SetChatService("Some Service");
-            Assert.AreEqual("LLM, on Some Service", _view.Root.Q<Label>("server-info-station-ai").text);
+            Assert.AreEqual("LLM, on an outside service", _view.Root.Q<Label>("server-info-station-ai").text);
         }
 
         [Test]

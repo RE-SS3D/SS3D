@@ -15,7 +15,6 @@ namespace SS3D.UI.Lobby
         private const string Picked = "lobby-notice__choice--picked";
 
         private readonly VisualElement _card;
-        private readonly Label _about;
         private readonly Label _later;
         private readonly Button _heard;
         private readonly Button _unheard;
@@ -47,16 +46,14 @@ namespace SS3D.UI.Lobby
             head.Add(LobbyUi.Icon("warning"));
             head.Add(LobbyUi.Titling("This station’s AI is not human", "lobby-prompt__title"));
             _card.Add(head);
-            _about = LobbyUi.Text("", "lobby-prompt__text");
-            _about.name = "ai-notice-about";
-            _card.Add(_about);
+            _card.Add(LobbyUi.Text("A large language model (LLM) plays it, on an outside service.", "lobby-prompt__text"));
 
             VisualElement choices = LobbyUi.Box("lobby-notice__choices");
             _heard = Choice("ai-notice-heard", "speakerphone", "Let it hear my character",
                 "Talk with it and ask it for help. It gets in-character text only, never your microphone or OOC.", () => Choose(true));
             _heard.Insert(1, LobbyUi.Text("Intended experience", "lobby-notice__intended"));
             _unheard = Choice("ai-notice-unheard", "lock", "Keep my words private",
-                "It can’t hear your character, so you can’t ask it for help. It still sees you.", () => Choose(false));
+                "It can’t hear your character, so you can’t ask it for help, or beg it to stop.", () => Choose(false));
             choices.Add(_heard);
             choices.Add(_unheard);
             _card.Add(choices);
@@ -103,7 +100,6 @@ namespace SS3D.UI.Lobby
             Root.style.display = IsOpen ? DisplayStyle.Flex : DisplayStyle.None;
             if (!IsOpen) return;
 
-            _about.text = $"A large language model (LLM) plays it, on {service}.";
             // Nothing is picked for them, and no answer has the focus: a stray Enter mustn't give one.
             Show(null);
             _card.Focus();
@@ -148,17 +144,18 @@ namespace SS3D.UI.Lobby
             const string account = "Your account name and IP address";
             const string chats = "OOC, LOOC, dead chat and admin help";
             const string microphone = "Sound from your microphone";
-            string sentTitle = $"Sent as text to {_service}";
+            const string never = "Never sent";
+            string sentTitle = $"Sent as text to an outside service ({_service})";
             if (allows == true)
             {
                 Fill(_sent, sentTitle, "What you say on the crew’s radio or announce to the station",
                     "What you say to the AI, and in the 20 seconds after it answers", who, seen);
-                Fill(_never, "Never sent", "Anything else you say in a room", account, chats, microphone);
+                Fill(_never, never, "Anything else you say in a room", account, chats, microphone);
             }
             else
             {
                 Fill(_sent, sentTitle, who, seen);
-                Fill(_never, "Never sent", "Anything you say or write, on the radio or in a room", account, chats, microphone);
+                Fill(_never, never, "Anything you say or write, on the radio or in a room", account, chats, microphone);
             }
         }
 

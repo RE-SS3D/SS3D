@@ -29,10 +29,10 @@ namespace SS3D.Systems.StationAi
         public const string DefaultAddress = "https://api.deepseek.com";
 
         /// <summary>
-        /// What players read for <see cref="DefaultAddress"/>: no provider by name (owner, 2027-01-02). Players agree once per
-        /// name, so a new default address needs other words here, or nobody is asked again.
+        /// Who runs <see cref="DefaultAddress"/>. Players read it in the lobby's pop-up, where they choose, and nowhere else
+        /// (owner, 2027-01-02). Their answer is kept by this name, so a new default address needs a new one here.
         /// </summary>
-        public const string DefaultService = "an outside service";
+        public const string DefaultService = "DeepSeek";
 
         public const string DefaultModel = "deepseek-flash";
         public const int DefaultCapCents = 50;
@@ -57,7 +57,7 @@ namespace SS3D.Systems.StationAi
 
         public Uri Address { get; }
 
-        /// <summary>The service's name as players read it in the lobby.</summary>
+        /// <summary>The service's name as players read it in the lobby's pop-up.</summary>
         public string Service { get; }
 
         /// <summary>The model to ask for, by the service's name for it. Here and not in the lobby: it goes with the address and the prices.</summary>
