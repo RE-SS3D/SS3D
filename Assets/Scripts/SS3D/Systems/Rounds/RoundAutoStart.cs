@@ -148,7 +148,7 @@ namespace SS3D.Systems.Rounds
             Log.Information(this, warning, Logs.ServerOnly);
             comms.SendAnnouncement(warning);
             comms.PostOocSystem(OocChannel.Ooc, warning);
-            AnnounceRestartIfLastRound();
+            Lifetime.AnnounceIfLastRound();
         }
     }
 }

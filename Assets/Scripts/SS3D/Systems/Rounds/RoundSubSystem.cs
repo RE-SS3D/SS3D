@@ -28,14 +28,14 @@ namespace SS3D.Systems.Rounds
             base.OnStartServer();
             SubscribeToSettings();
             StartAutoStartLoop();
-            StartServerLifetime();
+            Lifetime.Start();
         }
 
         public override void OnStopServer()
         {
             UnsubscribeFromSettings();
             StopAutoStartLoop();
-            StopServerLifetime();
+            Lifetime.Stop();
             base.OnStopServer();
         }
 
@@ -214,7 +214,7 @@ namespace SS3D.Systems.Rounds
             RoundState = RoundState.Ongoing;
             Log.Information(this, "Round {roundId} started", Logs.ServerOnly, _roundId.Value);
             if (SubSystems.TryGet(out CommsSubSystem comms)) comms.PostOocSystem(OocChannel.Ooc, "The round has started.");
-            AnnounceRestartIfLastRound();
+            Lifetime.AnnounceIfLastRound();
 
             while (IsOngoing)
             {
@@ -254,7 +254,7 @@ namespace SS3D.Systems.Rounds
             if (SubSystems.TryGet(out CommsSubSystem comms))
                 comms.PostOocSystem(OocChannel.Ooc, $"The round has ended. {RoundOutcomeText.Title(outcome.Winner)}: {outcome.Reason}");
             if (outcome.ServerRestarts)
-                AnnounceRestartIfLastRound();
+                Lifetime.AnnounceIfLastRound();
 
             AppendRoundHistory(outcome);
             RpcRoundOutcome(outcome);
@@ -291,14 +291,14 @@ namespace SS3D.Systems.Rounds
             if (this.RefuseOnClient()) return;
             if (RoundState == RoundState.Stopped) return;
 
-            _finishedRound = _roundId.Value;
+            Lifetime.NoteRoundFinished();
             RoundState = RoundState.Stopped;
             RoundSeconds = 0;
             await UnloadStation(cancellationToken);
 
             await UniTask.Delay(System.TimeSpan.FromMilliseconds(500), cancellationToken: cancellationToken);
             RoundObservability.EndRound(this, _roundId.Value, ServerManager);
-            ExitIfRoundLimitReached();
+            Lifetime.ExitIfDue();
         }
 
         /// <summary>

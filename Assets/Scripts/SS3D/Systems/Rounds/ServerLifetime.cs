@@ -3,38 +3,58 @@ using System.Globalization;
 using System.IO;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using FishNet.Connection;
 using SS3D.Core;
 using SS3D.Logging;
 using SS3D.Systems.Comms;
 using SS3D.Networking;
+using SS3D.Systems.PlayerControl;
 using UnityEngine;
+
 namespace SS3D.Systems.Rounds
 {
-    public sealed partial class RoundSubSystem
+    /// <summary>
+    /// Server: how long this process lives. Its heartbeat and performance lines, the exit after a number of rounds
+    /// (<see cref="ServerLifetimeOptions"/>), and the restart an admin asks for when a bug outlives its round: after the
+    /// round, or after a short warning (<c>admin-tools.md</c> §6). That one only where something starts the process again
+    /// (<see cref="ServerLifetimeOptions.IsSupervised"/>). The round system owns it and syncs its state to clients.
+    /// </summary>
+    internal sealed class ServerLifetime
     {
-        private ServerLifetimeOptions _lifetime;
+        private readonly RoundSubSystem _round;
+        private ServerLifetimeOptions _options;
         private CancellationTokenSource _heartbeatCts;
+        private CancellationTokenSource _restartCts;
         private ServerPerf _serverPerf;
         /// <summary>The last round that ran to its end, by number; a countdown that was cancelled isn't one.</summary>
         private int _finishedRound;
+        /// <summary>The clients were told and the process is about to quit: too late to cancel.</summary>
+        private bool _exiting;
 
-        private void StartServerLifetime()
+        public ServerLifetime(RoundSubSystem round) => _round = round;
+
+        /// <summary>A round is on, or just ended, and it is the last before <see cref="ExitIfDue"/> quits.</summary>
+        public bool EndsAfterThisRound => _options.IsLastRound(_round.RoundId, _round.CurrentRoundState,
+            _finishedRound == _round.RoundId, _round.PlannedRestart == ServerRestart.AfterRound);
+
+        public void Start()
         {
-            _lifetime = ServerLifetimeOptions.Parse(Environment.GetCommandLineArgs());
-            (_serverPerf ??= new ServerPerf(this)).Start();
-            ResetServerRestart();
-            if (_lifetime.ExitAfterRounds > 0)
-                Log.Information(this, "Server exits after {rounds} rounds", Logs.ServerOnly, _lifetime.ExitAfterRounds);
+            _options = ServerLifetimeOptions.Parse(Environment.GetCommandLineArgs());
+            (_serverPerf ??= new ServerPerf(_round)).Start();
+            _exiting = false;
+            _round.SyncRestart(_options.IsSupervised, ServerRestart.None);
+            if (_options.ExitAfterRounds > 0)
+                Log.Information(_round, "Server exits after {rounds} rounds", Logs.ServerOnly, _options.ExitAfterRounds);
 
-            if (string.IsNullOrEmpty(_lifetime.HeartbeatPath))
+            if (string.IsNullOrEmpty(_options.HeartbeatPath))
                 return;
 
             _heartbeatCts = new CancellationTokenSource();
-            HeartbeatLoop(_lifetime.HeartbeatPath, _heartbeatCts.Token).Forget();
-            Log.Information(this, "Writing heartbeat to {path}", Logs.ServerOnly, _lifetime.HeartbeatPath);
+            HeartbeatLoop(_options.HeartbeatPath, _heartbeatCts.Token).Forget();
+            Log.Information(_round, "Writing heartbeat to {path}", Logs.ServerOnly, _options.HeartbeatPath);
         }
 
-        private void StopServerLifetime()
+        public void Stop()
         {
             _serverPerf?.Stop();
             StopRestartCountdown();
@@ -66,27 +86,90 @@ namespace SS3D.Systems.Rounds
             }
         }
 
-        /// <summary>Server: a round is on, or just ended, and it is the last before <see cref="ExitIfRoundLimitReached"/> quits.</summary>
-        public bool RestartsAfterThisRound => _lifetime.IsLastRound(_roundId.Value, RoundState,
-            _finishedRound == _roundId.Value, _serverRestart.Value == ServerRestart.AfterRound);
+        public void NoteRoundFinished() => _finishedRound = _round.RoundId;
 
         /// <summary>Warns OOC chat that this round is the last before the restart; no-op on other rounds.</summary>
-        private void AnnounceRestartIfLastRound()
+        public void AnnounceIfLastRound()
         {
-            if (!RestartsAfterThisRound || !SubSystems.TryGet(out CommsSubSystem comms))
+            if (!EndsAfterThisRound || !SubSystems.TryGet(out CommsSubSystem comms))
                 return;
 
-            Log.Information(this, ServerLifetimeOptions.RestartNotice, Logs.ServerOnly);
+            Log.Information(_round, ServerLifetimeOptions.RestartNotice, Logs.ServerOnly);
             comms.PostOocSystem(OocChannel.Ooc, ServerLifetimeOptions.RestartNotice);
         }
 
         /// <summary>After a reset: quits once the configured number of rounds has run, or if an admin asked for it.</summary>
-        private void ExitIfRoundLimitReached()
+        public void ExitIfDue()
         {
-            if (_lifetime.ShouldExit(_roundId.Value))
-                ExitForFreshProcess($"round limit {_lifetime.ExitAfterRounds} reached");
-            else if (_serverRestart.Value == ServerRestart.AfterRound)
+            if (_options.ShouldExit(_round.RoundId))
+                ExitForFreshProcess($"round limit {_options.ExitAfterRounds} reached");
+            else if (_round.PlannedRestart == ServerRestart.AfterRound)
                 ExitForFreshProcess("an admin asked for it after this round");
+        }
+
+        /// <summary>An admin's request; false when it doesn't apply (<see cref="ServerRestartRules"/>) or nothing would start the server again.</summary>
+        public bool TryApplyRestart(RoundAdminAction action, NetworkConnection sender)
+        {
+            if (!_options.IsSupervised || _exiting
+                || !ServerRestartRules.TryApply(action, _round.PlannedRestart, _round.CurrentRoundState, out ServerRestart next))
+                return false;
+
+            string ckey = SubSystems.Get<PlayerSubSystem>().GetCkey(sender);
+            StopRestartCountdown();
+            _round.SyncRestart(true, next);
+            switch (next)
+            {
+                case ServerRestart.AfterRound:
+                    RoundEndSupport.NoticeAdmins(_round, $"{ckey} is restarting the server after this round.");
+                    AnnounceIfLastRound();
+                    break;
+                case ServerRestart.Now:
+                    RoundEndSupport.NoticeAdmins(_round, $"{ckey} is restarting the server now.");
+                    PostRestartNotice($"The server restarts in {ServerRestartRules.WarningSeconds} seconds.");
+                    _restartCts = CancellationTokenSource.CreateLinkedTokenSource(_round.destroyCancellationToken);
+                    RestartAfterWarning(_restartCts.Token).Forget();
+                    break;
+                default:
+                    RoundEndSupport.NoticeAdmins(_round, $"{ckey} cancelled the server restart.");
+                    PostRestartNotice("The server restart was cancelled.");
+                    AnnounceIfLastRound(); // The round limit can still make this round the last.
+                    break;
+            }
+
+            return true;
+        }
+
+        private static void PostRestartNotice(string notice)
+        {
+            if (SubSystems.TryGet(out CommsSubSystem comms))
+                comms.PostOocSystem(OocChannel.Ooc, notice);
+        }
+
+        private void StopRestartCountdown()
+        {
+            _restartCts?.Cancel();
+            _restartCts?.Dispose();
+            _restartCts = null;
+        }
+
+        /// <summary>Skips the round's own end on purpose: it may be what is broken.</summary>
+        private async UniTaskVoid RestartAfterWarning(CancellationToken cancellationToken)
+        {
+            TimeSpan warning = TimeSpan.FromSeconds(ServerRestartRules.WarningSeconds);
+            if (await UniTask.Delay(warning, ignoreTimeScale: true, cancellationToken: cancellationToken).SuppressCancellationThrow())
+                return;
+
+            try
+            {
+                if (SubSystems.TryGet(out MapEditorStopFlow stopFlow))
+                    stopFlow.HandleUnsavedMapEditsBeforeUnload();
+            }
+            catch (Exception exception)
+            {
+                Log.Error(_round, exception, "Keeping map edits before the restart failed: {error}", Logs.ServerOnly, exception.Message);
+            }
+
+            ExitForFreshProcess("an admin asked for it now");
         }
 
         /// <summary>Tells every client the server is restarting, then quits; the supervisor starts it again.</summary>
@@ -96,10 +179,10 @@ namespace SS3D.Systems.Rounds
                 return;
 
             _exiting = true;
-            Log.Information(this, "Exiting for a fresh process: {reason}", Logs.ServerOnly, reason);
-            StopServerLifetime();
+            Log.Information(_round, "Exiting for a fresh process: {reason}", Logs.ServerOnly, reason);
+            Stop();
 #if !UNITY_EDITOR
-            ConnectionNotices.DisconnectAll(NetworkManager, DisconnectCode.ServerRestarting);
+            ConnectionNotices.DisconnectAll(_round.NetworkManager, DisconnectCode.ServerRestarting);
             QuitOnceClientsAreTold().Forget();
 #endif
         }
