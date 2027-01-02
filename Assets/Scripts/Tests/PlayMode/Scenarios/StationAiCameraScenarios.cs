@@ -5,12 +5,15 @@ using Coimbra.Services;
 using Coimbra.Services.Events;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Data.Generated;
 using SS3D.Systems.Area;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Comms.Events;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Furniture.Security;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Roles;
 using SS3D.Systems.StationAi;
 using SS3D.Systems.StructuralDamage;
@@ -21,8 +24,8 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a camera hung on a wall sees the player in front of it, by name, and sees nobody with its wire cut or its casing
-    // smashed; a cut wire shows (Documents/architecture/2026-12_station-ai.md Phase 2b, SecurityCamera, StationAiEyes) · Not
+    // Guards: a camera hung on a wall sees the player in front of it, by name, and reports what they hold without its hand label,
+    // and sees nobody with its wire cut or its casing smashed; a cut wire shows (Documents/architecture/2026-12_station-ai.md Phase 2b, SecurityCamera, StationAiEyes) · Not
     // cheaper because: needs a powered wall mount, a live body with an inventory, and the walls that block sight
     [Category(TestCategories.Scenarios)]
     public class StationAiCameraScenarios : ScenarioFixture
@@ -41,6 +44,13 @@ namespace SS3D.Tests
             StringAssert.StartsWith("seen in " + room, cameras.Whereabouts(account, "nobody"));
             StringAssert.DoesNotContain(account, cameras.Look(room), "an account's name stays on the server");
             Assert.IsTrue(eyes.Seen.Single(person => person.Account == account).CanTalk, "someone it may start a conversation with");
+
+            Item held = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.Wrench, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(Body.GetComponent<Hands>().SelectedHand.Container.AddItem(held), "the wrench fits in the hand");
+            SubSystems.Get<NameLabelSubSystem>().ServerSet(held.NetworkObject, "medlar");
+            StringAssert.Contains("medlar", held.Name);
+            StringAssert.Contains("holding " + held.PlainName, cameras.Look(room));
+            StringAssert.DoesNotContain("medlar", cameras.Look(room), "what a player wrote on a label stays on the server");
 
             camera.ServerSetWireCut(true);
             Assert.IsFalse(camera.IsWorking);

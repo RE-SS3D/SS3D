@@ -97,6 +97,13 @@ namespace EditorTests
             Assert.That(Strength(line, hertz), Is.LessThan(0.1f * Strength(line, 1000f)));
         }
 
+        [TestCase(4f, true, 4f)]
+        [TestCase(4f, false, 4f)]
+        [TestCase(0f, true, 10f)]
+        [TestCase(0f, false, 0f)]
+        public void AnUnspokenAnnouncement_CanBeRead_BeforeTheNextTakesItsPlace(float spoken, bool isWaiting, float expected) =>
+            Assert.That(CommsFeedController.SecondsUntilNext(spoken, isWaiting), Is.EqualTo(expected));
+
         private static float Level(float[] samples, int from) =>
             MathF.Sqrt(samples.Skip(from).Take(Rate).Average(sample => sample * sample));
 

@@ -23,7 +23,8 @@ namespace SS3D.Systems.Comms.UI
     {
         private const int MaxRadioCards = 6;
         private const float RadioFadeSeconds = 8f;
-        private const float AnnounceFadeSeconds = 10f;
+        /// <summary>How long a banner stays when nothing takes longer to read it out.</summary>
+        public const float AnnounceFadeSeconds = 10f;
 
         // How far toward white the sender's name is from the channel's colour.
         private const float SenderLighten = 0.45f;

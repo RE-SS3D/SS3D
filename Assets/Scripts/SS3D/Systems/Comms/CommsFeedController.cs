@@ -23,7 +23,8 @@ namespace SS3D.Systems.Comms
     /// Announcements always play <see cref="CommsAudioTrackIds.StationAnnounce"/> first; when that
     /// ends, the banner reveals and any optional follow-up clip (<see cref="CommsMessage.SoundId"/>,
     /// e.g. welcome.ogg) starts in parallel. With the station voice on (<see cref="StationVoiceSubSystem"/>) it reads the
-    /// line out instead of a recorded announcer, and the next announcement waits until it is done.
+    /// line out instead of a recorded announcer, and the next announcement waits until it is done. Unspoken, one that is
+    /// waiting already lets the banner stand for its usual time first.
     /// The action feed shows what is done around the player and why something they tried didn't work
     /// (action-messages.md §5); each line also goes in the chat window's log (§6), as each radio line does (comms.md §9).
     /// </summary>
@@ -239,14 +240,22 @@ namespace SS3D.Systems.Comms
                         message.SenderDepartment, spokenSeconds);
                 }
 
-                if (spokenSeconds > 0f)
+                float hold = SecondsUntilNext(spokenSeconds, _pendingAnnouncements.Count > 0);
+                if (hold > 0f)
                 {
-                    yield return new WaitForSeconds(spokenSeconds);
+                    yield return new WaitForSeconds(hold);
                 }
             }
 
             _announceSequenceRunning = false;
         }
+
+        /// <summary>
+        /// How long a banner has the screen to itself: while it is read out, or unspoken for as long as it takes to read when
+        /// another <paramref name="isWaiting"/>, such as the rest of a long line by the station AI.
+        /// </summary>
+        public static float SecondsUntilNext(float spokenSeconds, bool isWaiting) =>
+            spokenSeconds > 0f ? spokenSeconds : isWaiting ? CommsFeedView.AnnounceFadeSeconds : 0f;
 
         /// <summary>
         /// Plays the given announcement chime; returns clip length in seconds (0 if unavailable, or in an automated run).
