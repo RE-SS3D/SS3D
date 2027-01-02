@@ -10,7 +10,7 @@ namespace EditorTests
 {
     /// <summary>
     /// Loose furniture can be dragged (<c>FurnitureDragPrefabSetup</c>): gas canisters, water and fuel tanks, office
-    /// chairs. Without a NetworkTransform only the server would see it move. The large gas tanks stay put.
+    /// chairs, potted plants. Without a NetworkTransform only the server would see it move. The large gas tanks stay put.
     /// </summary>
     public sealed class FurnitureDragPrefabTests
     {

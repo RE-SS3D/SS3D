@@ -7,7 +7,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 {
     /// <summary>
     /// Tier-B recipe (registered on <see cref="InventoryContentPrefabRecipes"/>): makes loose furniture draggable, what /tg/
-    /// leaves unanchored: the gas canisters, the water and fuel tanks and the office chairs. Adds <see cref="Draggable"/>,
+    /// leaves unanchored: the gas canisters, the water and fuel tanks, the office chairs and the potted plants. Adds <see cref="Draggable"/>,
     /// a server-driven <see cref="NetworkTransform"/> so clients see it move, and a kinematic body for its colliders.
     /// The lockers have their own recipe (<see cref="LockerPrefabSetup"/>). Idempotent.
     /// </summary>
@@ -30,6 +30,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             Furniture + "Generic/Seats/Chairs/Office/OfficeChair.prefab",
             Furniture + "Generic/Seats/Chairs/Office/OfficeChairBlue.prefab",
             Furniture + "Generic/Seats/Chairs/Office/OfficeChairGrey.prefab",
+            Furniture + "Flora/PottedPlants/PlantEarth.prefab",
+            Furniture + "Flora/PottedPlants/PlantExotic.prefab",
         };
 
         /// <summary>How many prefabs it changed.</summary>
