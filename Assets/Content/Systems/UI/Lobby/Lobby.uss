@@ -2199,7 +2199,7 @@
 
 /* The station AI's notice (LobbyAiNotice): two answers side by side, and below them what the picked one sends. */
 .lobby .lobby-notice__card {
-    width: 560px;
+    width: 600px;
 }
 
 .lobby .lobby-notice__head,
@@ -2268,9 +2268,10 @@
     font-size: var(--ui-type-state);
 }
 
-.lobby .lobby-notice__recommended {
-    margin-left: 6px;
+.lobby .lobby-notice__intended {
+    margin-bottom: 4px;
     font-size: var(--ui-type-label);
+    color: var(--ui-ok);
 }
 
 .lobby .lobby-notice__choice-text {

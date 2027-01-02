@@ -52,11 +52,11 @@ namespace SS3D.UI.Lobby
             _card.Add(_about);
 
             VisualElement choices = LobbyUi.Box("lobby-notice__choices");
-            _heard = Choice("ai-notice-heard", "speakerphone", "Talk with it", "Ask for help, or just argue.", () => Choose(true));
-            // Not "hear": that reads as if the microphone were sent.
-            _heard.Q(className: "lobby-notice__choice-head").Add(LobbyUi.Text("(Recommended)", "lobby-notice__recommended"));
+            _heard = Choice("ai-notice-heard", "speakerphone", "Let it hear my character",
+                "Talk with it and ask it for help. It gets in-character text only, never your microphone or OOC.", () => Choose(true));
+            _heard.Insert(1, LobbyUi.Text("Intended experience", "lobby-notice__intended"));
             _unheard = Choice("ai-notice-unheard", "lock", "Keep my words private",
-                "It can’t answer or help you. It still sees you, and can act against you.", () => Choose(false));
+                "It can’t hear your character, so you can’t ask it for help. It still sees you.", () => Choose(false));
             choices.Add(_heard);
             choices.Add(_unheard);
             _card.Add(choices);

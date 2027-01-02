@@ -55,7 +55,7 @@ namespace SS3D.UI.SettingsPanel
         {
             VisualElement station = _panel.Group("Station AI");
             // Only on a server that has one: the answer is for the service that server uses.
-            SettingRow heard = _panel.Segmented(station, "stationAiHears", "Talk with it", OffOn, () => _settings.Settings.AnswerTo(ChatService) == true ? 1 : 0, 0,
+            SettingRow heard = _panel.Segmented(station, "stationAiHears", "Hears my character", OffOn, () => _settings.Settings.AnswerTo(ChatService) == true ? 1 : 0, 0,
                 i => _settings.AnswerAiService(ChatService, i == 1), () => new RowState(_settings.Settings.AnswerTo(ChatService) == true
                     ? $"Your radio talk, and what you say to it, goes to {ChatService} as text. Turned back on during a round, it counts from the next."
                     : "Nothing you say or write is sent, so it can't answer you. Turned on during a round after an earlier no, it counts from the next."));
