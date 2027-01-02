@@ -12,10 +12,19 @@ namespace SS3D.UI.Lobby
     /// </summary>
     public sealed class LobbyAiNotice
     {
+        private const string Picked = "lobby-notice__choice--picked";
+
         private readonly VisualElement _card;
         private readonly Label _about;
-        private readonly Label _voice;
+        private readonly Label _later;
+        private readonly Button _heard;
+        private readonly Button _unheard;
+        private readonly VisualElement _hint;
+        private readonly VisualElement _sent;
+        private readonly VisualElement _never;
+        private readonly Button _confirm;
         private string _service = string.Empty;
+        private bool? _allows;
 
         /// <summary>The service, and whether what they say may be sent to it.</summary>
         public event Action<string, bool> Answered;
@@ -31,7 +40,7 @@ namespace SS3D.UI.Lobby
             Root = LobbyUi.Box("lobby-prompt");
             Root.name = "ai-notice";
             Root.style.display = DisplayStyle.None;
-            _card = LobbyUi.Box("lobby-prompt__card");
+            _card = LobbyUi.Box("lobby-prompt__card", "lobby-notice__card");
             _card.focusable = true;
 
             VisualElement head = LobbyUi.Box("lobby-notice__head");
@@ -42,21 +51,40 @@ namespace SS3D.UI.Lobby
             _about.name = "ai-notice-about";
             _card.Add(_about);
 
-            _card.Add(Choice("ai-notice-heard", "Let it hear me", "You can talk with it and ask it for help.",
-                "Sent: what you say on the crew’s radio, and out loud while you talk with it.", () => Answer(true)));
-            _card.Add(Choice("ai-notice-unheard", "Keep my words private", "You play without its help: it can’t hear or answer you.",
-                "Nothing you say or write is sent. It still sees you, and can still act against you.", () => Answer(false)));
+            VisualElement choices = LobbyUi.Box("lobby-notice__choices");
+            _heard = Choice("ai-notice-heard", "speakerphone", "Let it hear me", "Talk with it and ask it for help.", () => Choose(true));
+            _unheard = Choice("ai-notice-unheard", "lock", "Keep my words private",
+                "It can’t hear or help you. It still sees you, and can act against you.", () => Choose(false));
+            choices.Add(_heard);
+            choices.Add(_unheard);
+            _card.Add(choices);
 
-            Fact("Sent either way", "Your character’s name and job, and what cameras see: where they are and what they hold.");
-            Fact("Never sent", "Your account name, IP address, OOC, LOOC, dead chat, admin help, other talk in a room, and sound from your microphone.");
-            Fact("Change your mind", "In the settings, under Audio.");
-            _voice = LobbyUi.Text("", "lobby-notice__fact");
-            _voice.name = "ai-notice-voice";
-            _card.Add(_voice);
+            // As tall with either answer as with none, so nothing moves under the mouse.
+            VisualElement details = LobbyUi.Box("lobby-notice__details");
+            _hint = LobbyUi.Text("Pick one to see what is sent.", "lobby-notice__hint");
+            _sent = LobbyUi.Box("lobby-prompt__list");
+            _sent.name = "ai-notice-sent";
+            _never = LobbyUi.Box("lobby-prompt__list");
+            _never.name = "ai-notice-never";
+            details.Add(_hint);
+            details.Add(_sent);
+            details.Add(_never);
+            _card.Add(details);
 
+            _later = LobbyUi.Text("", "lobby-prompt__text");
+            _later.name = "ai-notice-later";
+            _card.Add(_later);
+
+            VisualElement buttons = LobbyUi.Box("lobby-prompt__buttons", "lobby-notice__buttons");
             Button leave = new(() => Declined?.Invoke()) { name = "ai-notice-leave", text = "Leave server" };
             leave.AddToClassList("lobby-notice__leave");
-            _card.Add(leave);
+            buttons.Add(leave);
+            _confirm = new Button(Confirm) { name = "ai-notice-confirm", text = "CONTINUE" };
+            _confirm.AddToClassList("lobby-admin__button");
+            _confirm.AddToClassList("lobby-admin__button--start");
+            _confirm.AddToClassList("lb-titling");
+            buttons.Add(_confirm);
+            _card.Add(buttons);
             Root.Add(_card);
         }
 
@@ -64,16 +92,18 @@ namespace SS3D.UI.Lobby
         /// <param name="voiceMegabytes">What the AI's voice will download once they answer; 0 when nothing will.</param>
         public void Set(string service, int voiceMegabytes = 0)
         {
-            _voice.text = $"Its voice downloads once ({voiceMegabytes} MB). You can turn it off in the settings, under Audio.";
-            _voice.style.display = voiceMegabytes > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            _later.text = voiceMegabytes > 0
+                ? $"Its voice downloads once ({voiceMegabytes} MB). You can change both in the settings."
+                : "You can change this in the settings.";
             service ??= string.Empty;
             if (service == _service) return;
             _service = service;
             Root.style.display = IsOpen ? DisplayStyle.Flex : DisplayStyle.None;
             if (!IsOpen) return;
 
-            _about.text = $"A large language model (LLM) plays it, on {service}. Choose whether it gets what you say.";
-            // Neither answer has the focus: a stray Enter mustn't give one.
+            _about.text = $"A large language model (LLM) plays it, on {service}.";
+            // Nothing is picked for them, and no answer has the focus: a stray Enter mustn't give one.
+            Show(null);
             _card.Focus();
             UiMotion.Enter(Root);
             _card.AddToClassList("ui-enter--scale");
@@ -88,31 +118,65 @@ namespace SS3D.UI.Lobby
             Declined = null;
         }
 
-        /// <summary>What the two choices do.</summary>
-        public void Answer(bool allows)
+        /// <summary>Picks an answer and shows what it means; <see cref="Confirm"/> gives it.</summary>
+        public void Choose(bool allows) => Show(allows);
+
+        /// <summary>What "Continue" does.</summary>
+        public void Confirm()
         {
-            if (!IsOpen) return;
+            if (!IsOpen || _allows is not { } allows) return;
             string service = _service;
             Set(string.Empty);
             Answered?.Invoke(service, allows);
         }
 
-        private void Fact(string heading, string text)
+        private void Show(bool? allows)
         {
-            Label fact = LobbyUi.Text("", "lobby-notice__fact");
-            fact.enableRichText = true;
-            fact.text = $"<b>{heading}:</b> {text}";
-            _card.Add(fact);
+            _allows = allows;
+            _heard.EnableInClassList(Picked, allows == true);
+            _unheard.EnableInClassList(Picked, allows == false);
+            _confirm.SetEnabled(allows != null);
+            _hint.style.display = allows == null ? DisplayStyle.Flex : DisplayStyle.None;
+            _sent.style.display = allows == null ? DisplayStyle.None : DisplayStyle.Flex;
+            _never.style.display = _sent.style.display;
+            if (allows == null) return;
+
+            const string who = "Your character’s name and job";
+            const string seen = "What cameras see: where your character is and what they hold";
+            const string account = "Your account name and IP address";
+            const string chats = "OOC, LOOC, dead chat and admin help";
+            const string microphone = "Sound from your microphone";
+            string sentTitle = $"Sent to {_service}";
+            if (allows == true)
+            {
+                Fill(_sent, sentTitle, "What you say on the crew’s radio or announce to the station",
+                    "What you say to the AI, and in the 20 seconds after it answers", who, seen);
+                Fill(_never, "Never sent", "Anything else you say in a room", account, chats, microphone);
+            }
+            else
+            {
+                Fill(_sent, sentTitle, who, seen);
+                Fill(_never, "Never sent", "Anything you say or write, on the radio or in a room", account, chats, microphone);
+            }
         }
 
-        private static Button Choice(string name, string title, string meaning, string sent, Action clicked)
+        private static void Fill(VisualElement box, string heading, params string[] lines)
+        {
+            box.Clear();
+            box.Add(LobbyUi.Titling(heading, "lobby-prompt__list-title"));
+            foreach (string line in lines) box.Add(LobbyUi.Text("•  " + line, "lobby-prompt__list-line"));
+        }
+
+        private static Button Choice(string name, string icon, string title, string meaning, Action clicked)
         {
             Button choice = new(clicked) { name = name };
             choice.AddToClassList("lobby-notice__choice");
-            choice.Add(LobbyUi.Titling(title, "lobby-notice__choice-title"));
+            VisualElement head = LobbyUi.Box("lobby-notice__choice-head");
+            head.Add(LobbyUi.Icon(icon));
+            head.Add(LobbyUi.Titling(title, "lobby-notice__choice-title"));
+            choice.Add(head);
             choice.Add(LobbyUi.Text(meaning, "lobby-notice__choice-text"));
-            choice.Add(LobbyUi.Text(sent, "lobby-notice__choice-text"));
-            foreach (VisualElement line in choice.Children()) line.pickingMode = PickingMode.Ignore;
+            choice.Query().ForEach(part => part.pickingMode = part == choice ? PickingMode.Position : PickingMode.Ignore);
             return choice;
         }
     }

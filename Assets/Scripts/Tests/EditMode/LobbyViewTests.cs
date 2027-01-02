@@ -199,6 +199,8 @@ namespace SS3D.Tests.EditMode
             Assert.IsFalse(Shown(line));
         }
 
+        private string Lines(string box) => string.Join("\n", _view.Root.Q(box).Query<Label>().ToList().ConvertAll(label => label.text));
+
         [Test]
         public void TheAiNotice_StaysUntilAnswered()
         {
@@ -206,18 +208,33 @@ namespace SS3D.Tests.EditMode
             Assert.IsFalse(notice.IsOpen, "A server without an AI asks nothing");
             notice.Set("Some Service");
             StringAssert.Contains("Some Service", _view.Root.Q<Label>("ai-notice-about").text);
-            Assert.IsFalse(Shown(_view.Root.Q("ai-notice-voice")), "nothing to download");
+            StringAssert.DoesNotContain("MB", _view.Root.Q<Label>("ai-notice-later").text, "nothing to download");
             notice.Set("Some Service", 126);
-            Assert.IsTrue(Shown(_view.Root.Q("ai-notice-voice")));
-            StringAssert.Contains("126 MB", _view.Root.Q<Label>("ai-notice-voice").text);
+            StringAssert.Contains("126 MB", _view.Root.Q<Label>("ai-notice-later").text);
 
-            (string, bool) answer = default;
+            (string, bool)? answer = null;
             notice.Answered += (service, allows) => answer = (service, allows);
-            notice.Answer(false);
+            notice.Confirm();
+            Assert.IsNull(answer, "nothing is picked for them");
+            Assert.IsFalse(_view.Root.Q("ai-notice-confirm").enabledSelf);
+            Assert.IsFalse(Shown(_view.Root.Q("ai-notice-sent")));
+
+            notice.Choose(true);
+            StringAssert.Contains("SOME SERVICE", Lines("ai-notice-sent"));
+            StringAssert.Contains("radio", Lines("ai-notice-sent"));
+            notice.Choose(false);
+            StringAssert.DoesNotContain("radio", Lines("ai-notice-sent"));
+            StringAssert.Contains("name and job", Lines("ai-notice-sent"), "what is sent of everyone");
+            StringAssert.Contains("Anything you say or write", Lines("ai-notice-never"));
+            Assert.IsNull(answer, "looking isn't answering");
+            notice.Confirm();
             Assert.AreEqual(("Some Service", false), answer);
             Assert.IsFalse(notice.IsOpen, "a no lets them play as well");
+
             notice.Set("Some Service");
-            notice.Answer(true);
+            Assert.IsFalse(_view.Root.Q("ai-notice-confirm").enabledSelf, "asked afresh");
+            notice.Choose(true);
+            notice.Confirm();
             Assert.AreEqual(("Some Service", true), answer);
 
             _view.SetChatService("Some Service");
