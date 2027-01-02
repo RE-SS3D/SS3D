@@ -52,10 +52,10 @@ What the code does at `14d105d89`. Each problem area from the brief is marked **
 
 ```json
 {
-  "default": "classic-ministation",
+  "default": "firststation",
   "maps": [
-    { "id": "classic-ministation", "file": "classic-ministation.json", "name": "Classic MiniStation", "class": "station" },
     { "id": "firststation", "file": "Firststation.json", "name": "Firststation", "class": "station" },
+    { "id": "classic-ministation", "file": "classic-ministation.json", "name": "Classic MiniStation", "class": "dev" },
     { "id": "disposaltest", "file": "disposaltest.json", "name": "Disposal test", "class": "dev" },
     { "id": "ministation", "class": "retired" },
     { "id": "teststation", "class": "retired" }
@@ -75,7 +75,7 @@ What the code does at `14d105d89`. Each problem area from the brief is marked **
 - **`retired`** entries stay in the manifest permanently. They cost one line each and are how the updater knows a name was ever official.
 - **Adding a map file without a manifest entry fails a test.** Promoting a map from `dev` to `station` is a one-line, reviewable change. Making a map player-facing becomes a deliberate act.
 - **Show dev maps** is a checkbox above the admin map picker and the editor's load list. It is off by default and remembered per viewer in the local player settings. A server started with `-map=<dev id>` still loads that map, because the toggle hides maps from lists and never blocks them.
-- The official playable stations are **Firststation** and **classic-ministation** (owner, 2026-12-19). Everything else that ships is `dev` or gets retired.
+- The only official playable station is **Firststation**, the default (owner, 2027-01-02). Everything else that ships is `dev` or gets retired.
 
 ### Official and user storage
 
@@ -320,6 +320,6 @@ One PR for everything would be too large to review and would hold the fast fixes
 ## Owner decisions (2026-12-19)
 
 1. **Dev maps ship in every release, hidden behind a Show dev maps toggle** ([Map classes](#map-classes-and-the-manifest)).
-2. **Firststation and classic-ministation are the only official playable maps.** `StationTemplates/ministation` and both legacy `Tilemaps/` maps retire in Phase 1.
+2. **Firststation and classic-ministation are the only official playable maps.** `StationTemplates/ministation` and both legacy `Tilemaps/` maps retire in Phase 1. Changed 2027-01-02: classic-ministation is a `dev` map and Firststation the default, because the small map lacks many features and misled new players.
 3. **Mappers share zips on Discord and a developer puts them in** ([Getting a map in](#getting-a-map-in)). Changed 2026-12-21: the first decision was a GitHub issue form, but mappers don't use GitHub.
 4. **No per-map ownership.** No `CODEOWNERS` on map files; programmers keep editing official maps through ordinary PRs, and the merge tooling reconciles their edits with the mapper's.
