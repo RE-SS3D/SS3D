@@ -1,0 +1,21 @@
+# Client side of mppm:observer-reconnect: observes the running round, drops, comes back with the same ckey, and checks
+# it is in its ghost both times. The second drop checks that coming back works more than once.
+wait_timeout 60
+wait_connected
+wait_round Ongoing
+observe
+assert_observing
+wait_seconds 1
+disconnect
+wait_seconds 1
+reconnect
+wait_connected
+assert_observing
+wait_seconds 1
+disconnect
+wait_seconds 1
+reconnect
+wait_connected
+assert_observing
+wait_seconds 1
+disconnect

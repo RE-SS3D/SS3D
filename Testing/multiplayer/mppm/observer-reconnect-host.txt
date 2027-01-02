@@ -1,0 +1,9 @@
+# Guards: an observer who loses their connection and comes back is in their ghost again, not stuck in the lobby · Not cheaper because: the client's copy of the player list is filled before it may see its ghost, which needs a client that is not also the server
+# Main editor (host) side. Player2 runs observer-reconnect-client.txt. No tail wait, as in reconnect-host.txt.
+wait_timeout 180
+wait_connected
+wait_clients 1
+use_station testroom Extended
+ready
+start_round
+wait_round Ongoing
