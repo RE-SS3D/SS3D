@@ -30,6 +30,9 @@ namespace SS3D.Systems.Rounds
             return next != current;
         }
 
+        /// <summary>The round-end summary says the server restarts: by its round limit, or while an admin's restart is planned.</summary>
+        public static bool ShowsOnSummary(RoundOutcome outcome, ServerRestart planned) => outcome.ServerRestarts || planned != ServerRestart.None;
+
         public static bool IsRoundOn(RoundState state) => state is not (RoundState.Stopped or RoundState.Ended);
     }
 }

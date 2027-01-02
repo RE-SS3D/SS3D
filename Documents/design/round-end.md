@@ -205,7 +205,7 @@ round, so nobody is surprised by the disconnect: "The server restarts after this
 chat at round start, with each round-end warning and at round end, and the summary screen carries a
 **SERVER RESTARTS AFTER THIS ROUND** badge. /tg/ does the same with its "rebooting world" notice;
 SS3D says it earlier because the restart drops every client to the main menu (playtest feedback,
-2026-12-07). An admin's **restart after this round** (`admin-tools.md` §6) gives the same notices from the moment it is asked for.
+2026-12-07). An admin's **restart after this round** (`admin-tools.md` §6) gives the same notices from the moment it is asked for, and the badge comes and goes with it while the summary is up.
 
 The transition is a seam between two states both already designed elsewhere; this doc only defines
 that the seam exists and in what order it runs.

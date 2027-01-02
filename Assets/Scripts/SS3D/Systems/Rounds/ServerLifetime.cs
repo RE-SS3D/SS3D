@@ -5,6 +5,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using FishNet.Connection;
 using SS3D.Core;
+using SS3D.Data.Persistence;
 using SS3D.Logging;
 using SS3D.Systems.Comms;
 using SS3D.Networking;
@@ -34,8 +35,10 @@ namespace SS3D.Systems.Rounds
         public ServerLifetime(RoundSubSystem round) => _round = round;
 
         /// <summary>A round is on, or just ended, and it is the last before <see cref="ExitIfDue"/> quits.</summary>
-        public bool EndsAfterThisRound => _options.IsLastRound(_round.RoundId, _round.CurrentRoundState,
-            _finishedRound == _round.RoundId, _round.PlannedRestart == ServerRestart.AfterRound);
+        public bool EndsAfterThisRound => IsLast(_round.PlannedRestart == ServerRestart.AfterRound);
+
+        /// <summary>The same by the round limit alone, which no admin can call off.</summary>
+        public bool ReachesLimitThisRound => IsLast(restartPlanned: false);
 
         public void Start()
         {
@@ -63,6 +66,9 @@ namespace SS3D.Systems.Rounds
             _heartbeatCts = null;
         }
 
+        private bool IsLast(bool restartPlanned) =>
+            _options.IsLastRound(_round.RoundId, _round.CurrentRoundState, _finishedRound == _round.RoundId, restartPlanned);
+
         /// <summary>Runs on the main thread (PlayerLoop), so a stalled frame stops the heartbeat.</summary>
         private static async UniTaskVoid HeartbeatLoop(string path, CancellationToken cancellationToken)
         {
@@ -87,6 +93,18 @@ namespace SS3D.Systems.Rounds
         }
 
         public void NoteRoundFinished() => _finishedRound = _round.RoundId;
+
+        /// <summary>The start was cancelled or failed, so there is no round to restart after: the plan goes with it.</summary>
+        public void DropPlanWithRound()
+        {
+            if (_round.PlannedRestart != ServerRestart.AfterRound)
+                return;
+
+            _round.SyncRestart(_options.IsSupervised, ServerRestart.None);
+            RoundEndSupport.NoticeAdmins(_round, "The round didn't start, so the server restart after it was dropped.");
+            PostRestartNotice("The server restart was cancelled.");
+            TellVotedMapIsBack();
+        }
 
         /// <summary>Warns OOC chat that this round is the last before the restart; no-op on other rounds.</summary>
         public void AnnounceIfLastRound()
@@ -122,17 +140,20 @@ namespace SS3D.Systems.Rounds
                 case ServerRestart.AfterRound:
                     RoundEndSupport.NoticeAdmins(_round, $"{ckey} is restarting the server after this round.");
                     AnnounceIfLastRound();
+                    TellVotedMapIsLost();
                     break;
                 case ServerRestart.Now:
                     RoundEndSupport.NoticeAdmins(_round, $"{ckey} is restarting the server now.");
-                    PostRestartNotice($"The server restarts in {ServerRestartRules.WarningSeconds} seconds.");
+                    Warn($"The server restarts in {ServerRestartRules.WarningSeconds} seconds.");
+                    TellVotedMapIsLost();
                     _restartCts = CancellationTokenSource.CreateLinkedTokenSource(_round.destroyCancellationToken);
                     RestartAfterWarning(_restartCts.Token).Forget();
                     break;
                 default:
                     RoundEndSupport.NoticeAdmins(_round, $"{ckey} cancelled the server restart.");
-                    PostRestartNotice("The server restart was cancelled.");
+                    Warn("The server restart was cancelled.");
                     AnnounceIfLastRound(); // The round limit can still make this round the last.
+                    TellVotedMapIsBack();
                     break;
             }
 
@@ -143,6 +164,36 @@ namespace SS3D.Systems.Rounds
         {
             if (SubSystems.TryGet(out CommsSubSystem comms))
                 comms.PostOocSystem(OocChannel.Ooc, notice);
+        }
+
+        /// <summary>On everyone's screen as well as in chat, like the round-end warnings: a chat line alone is missed in a fight.</summary>
+        private static void Warn(string notice)
+        {
+            PostRestartNotice(notice);
+            if (SubSystems.TryGet(out CommsSubSystem comms))
+                comms.SendAnnouncement(notice);
+        }
+
+        /// <summary>The map setting doesn't outlive the process (round-config.md §7a), and players were told their pick was next.</summary>
+        private void TellVotedMapIsLost()
+        {
+            if (TryGetWaitingPick(out string map))
+                PostRestartNotice($"The map you voted for, {map}, won't be next: the server starts again on its own map.");
+        }
+
+        private void TellVotedMapIsBack()
+        {
+            if (!EndsAfterThisRound && TryGetWaitingPick(out string map))
+                PostRestartNotice($"The map you voted for, {map}, is next after all.");
+        }
+
+        /// <summary>The voted map that a later round would play; not the one this round is loading.</summary>
+        private bool TryGetWaitingPick(out string title)
+        {
+            string pick = SubSystems.TryGet(out ServerSettingsService settings) ? settings.VotedPick : null;
+            bool waits = pick != null && !(_round.CurrentRoundState == RoundState.Preparing && pick == _round.StationName);
+            title = waits ? StationMaps.Title(pick) : null;
+            return waits;
         }
 
         private void StopRestartCountdown()

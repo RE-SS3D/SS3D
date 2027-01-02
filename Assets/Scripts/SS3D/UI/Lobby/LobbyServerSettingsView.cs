@@ -130,9 +130,12 @@ namespace SS3D.UI.Lobby
                 LobbySettingRow.Show(pane, each == key);
             }
 
-            _general.StopConfirming();
+            StopConfirming();
             _scroll.scrollOffset = Vector2.zero;
         }
+
+        /// <summary>The settings were left: a first click on Restart now doesn't wait for the admin to come back.</summary>
+        public void StopConfirming() => _general.StopConfirming();
 
         private void AddTab(VisualElement tabs, VisualElement content, string key, string label, VisualElement pane)
         {

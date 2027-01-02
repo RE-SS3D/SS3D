@@ -109,7 +109,7 @@ namespace SS3D.Systems.Rounds
             IEnumerable<RoundOutcomeObjective> objectives = hasGamemodes ? gamemodes.ResolveObjectives(request) : null;
             RoundOutcome outcome = RoundOutcomeBuilder.Build(request, _roundId.Value, Settings.Mode, RoundEndSupport.ModeDisplayName(mode),
                 _stationName.Value, RoundSeconds, RoundEndSupport.CollectRoster(), "Operatives", objectives);
-            outcome.ServerRestarts = RestartsAfterThisRound;
+            outcome.ServerRestarts = Lifetime.ReachesLimitThisRound;
             new RoundOutcomeBuilt(outcome).Invoke(this);
             return outcome;
         }

@@ -63,7 +63,7 @@ namespace SS3D.UI.Lobby
 
         public void ShowRestart(in LobbySessionInfo session) => _restart.Show(session);
 
-        /// <summary>The sub-tab was left or opened.</summary>
+        /// <summary>The sub-tab, the settings or the menu was left.</summary>
         public void StopConfirming() => _restart.StopConfirming();
 
         public void Show(in ServerSettings settings, bool idle, bool loaded)

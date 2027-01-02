@@ -32,21 +32,8 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
         };
 
         private static Subcommand Mode(string name, string description, RoundAdminAction action, string done, string notApplicable) =>
-            new(name, description, (context, _) =>
-            {
-                if (!SubSystems.TryGet(out RoundSubSystem rounds))
-                {
-                    return CommandResult.Error("no round system is loaded");
-                }
-
-                if (!rounds.CanRestartServer)
-                {
-                    return CommandResult.Error("nothing would start this server again (it runs without -exit-after-rounds)");
-                }
-
-                return rounds.ServerRoundAdminAction(action, context.Connection)
-                    ? CommandResult.Success(done)
-                    : CommandResult.Error($"can't: {notApplicable}");
-            });
+            RoundCommand.Mode(name, description, action, done, notApplicable, rounds => rounds.CanRestartServer
+                ? null
+                : "nothing would start this server again (it runs without -exit-after-rounds)");
     }
 }

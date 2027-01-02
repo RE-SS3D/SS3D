@@ -101,7 +101,8 @@ namespace SS3D.UI.Lobby
             LobbySettingRow.Show(_cancel, !_confirming && _planned != ServerRestart.None);
             if (_confirming)
             {
-                _row.SetNote(_roundOn ? "This round is lost and everyone is disconnected." : "Everyone is disconnected.", LobbyNoteTone.Danger);
+                _row.SetNote(_roundOn ? "This round is lost, everyone is disconnected, and the map and round settings start over."
+                    : "Everyone is disconnected, and the map and round settings start over.", LobbyNoteTone.Danger);
             }
             else if (_planned == ServerRestart.Now)
             {

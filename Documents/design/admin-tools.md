@@ -86,9 +86,13 @@ A row lists what else is under the mouse (the item, what holds it, the tile), so
 - **Hold / release the summary** — keep the end-of-round summary up while people talk, then let the return to the lobby go on.
 - **Force end** — go back to the lobby now, skipping the summary.
 - **Restart the server** — a fresh server process, for a bug that stays from round to round. Either **after this round**, which
-  plays out as usual with the notice a scheduled restart gives (`round-end.md` §6), or **now**: everyone is warned in OOC 15 seconds
-  ahead, then the round is lost, though unsaved map edits are kept. Now takes a second click, and either can be called off. Offered
-  only on a server that something starts again; anywhere else it would just end the game. /tg/'s admins have
+  plays out as usual with the notice a scheduled restart gives (`round-end.md` §6), or **now**: everyone is warned 15 seconds
+  ahead, by announcement and in OOC, then the round is lost, though unsaved map edits are kept. Now works whatever the round is
+  doing and skips its end, since a stuck round may be what is broken. In the lobby it takes a second click, asked again after
+  leaving the settings; the console's `restartserver now` doesn't ask. Either can be called off, and if the round's start is
+  cancelled or fails, the restart after it is dropped too. The map and round settings start over, as at any restart
+  (`round-config.md` §2), and players are told if that costs them a map they voted for (§7a there). Offered only on a server that
+  something starts again; anywhere else it would just end the game. /tg/'s admins have
   "Reboot World"; waiting for the round is ours, since /tg/ starts a fresh world after every round anyway.
 - **Start to fix a map** — start on a map that fails its mode's check (`creative-mode.md` §8), as Extended, so an admin can get in and repair it.
 

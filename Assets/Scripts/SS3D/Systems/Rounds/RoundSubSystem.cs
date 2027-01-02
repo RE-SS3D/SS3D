@@ -153,6 +153,7 @@ namespace SS3D.Systems.Rounds
             SetAutoStartHeld(!SettingsService.DropVotedMap(_stationName.Value), "the station failed to load");
             RoundState = RoundState.Stopped;
             RoundSeconds = 0;
+            Lifetime.DropPlanWithRound();
         }
 
         private async UniTask StopRoundSequence(CancellationToken cancellationToken)
@@ -253,8 +254,7 @@ namespace SS3D.Systems.Rounds
                 _roundId.Value, RoundSeconds, outcome.Trigger, outcome.Winner);
             if (SubSystems.TryGet(out CommsSubSystem comms))
                 comms.PostOocSystem(OocChannel.Ooc, $"The round has ended. {RoundOutcomeText.Title(outcome.Winner)}: {outcome.Reason}");
-            if (outcome.ServerRestarts)
-                Lifetime.AnnounceIfLastRound();
+            Lifetime.AnnounceIfLastRound();
 
             AppendRoundHistory(outcome);
             RpcRoundOutcome(outcome);

@@ -92,7 +92,7 @@ namespace SS3D.Systems.Rounds
         public RoundOutcomeObjective[] Objectives = Array.Empty<RoundOutcomeObjective>();
         /// <summary>A line on what the crew got done besides, such as the mail it delivered; empty for none.</summary>
         public string CrewNote = "";
-        /// <summary>The server exits after this round (<c>-exit-after-rounds</c>, or an admin asked); the summary says so.</summary>
+        /// <summary>The server exits after this round by its round limit; an admin's restart can still change, see <see cref="ServerRestartRules.ShowsOnSummary"/>.</summary>
         public bool ServerRestarts;
     }
 

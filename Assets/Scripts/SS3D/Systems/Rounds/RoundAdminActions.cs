@@ -37,6 +37,9 @@ namespace SS3D.Systems.Rounds
         /// <summary>Server: a round is on, or just ended, and the server restarts after it.</summary>
         public bool RestartsAfterThisRound => Lifetime.EndsAfterThisRound;
 
+        /// <summary>Server: no other round comes before the server restarts, so there is no next map to vote on.</summary>
+        public bool RestartsBeforeNextRound => RestartsAfterThisRound || PlannedRestart == ServerRestart.Now;
+
         /// <summary>Both live on the systems hub, so the service is there whenever the round is.</summary>
         private ServerSettingsService SettingsService
         {
@@ -149,6 +152,7 @@ namespace SS3D.Systems.Rounds
         {
             if (this.RefuseOnClient()) return;
             base.CancelCountdown();
+            Lifetime.DropPlanWithRound();
             if (_stationLoadState.Value is StationLoadState.Loading or StationLoadState.Initializing)
             {
                 _stationLoadState.Value = StationLoadState.NotLoaded;

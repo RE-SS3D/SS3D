@@ -11,6 +11,9 @@ namespace SS3D.Systems.Rounds
     {
         private readonly VotedMap _voted = new();
 
+        /// <summary>Server: the map the players voted for that no round has started on yet; null without one.</summary>
+        public string VotedPick => _voted.Pick;
+
         /// <summary>Server: the next round plays <paramref name="map"/>, in any round state; the running one keeps its own.</summary>
         public bool ServerSetVotedMap(string map)
         {
@@ -21,6 +24,10 @@ namespace SS3D.Systems.Rounds
             {
                 _voted.Choose(map, _settings.Map);
                 SetMap(map);
+            }
+            else
+            {
+                _voted.Keep(map);
             }
 
             return true;

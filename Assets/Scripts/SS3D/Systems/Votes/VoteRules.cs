@@ -22,7 +22,7 @@ namespace SS3D.Systems.Votes
         /// <summary>A map vote already picked the map after this round.</summary>
         public bool IsMapDecided;
 
-        /// <summary>The server restarts after this round, and a new one starts on its own map.</summary>
+        /// <summary>The server restarts before another round, and a new one starts on its own map.</summary>
         public bool IsLastRound;
     }
 
@@ -62,7 +62,7 @@ namespace SS3D.Systems.Votes
 
             if (request.Kind == VoteKind.Map && request.IsLastRound)
             {
-                return "The server restarts after this round, so there is no next map to pick.";
+                return "The server restarts before the next round, so there is no next map to pick.";
             }
 
             if (request.Kind == VoteKind.Map && request.IsMapDecided)
