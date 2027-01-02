@@ -6,7 +6,7 @@ namespace SS3D.Systems.Inventory.Containers
     /// <summary>A container's contents as authored setup; the work is in <see cref="ContainerContentsSetup"/>.</summary>
     public partial class AttachedContainer : IPersistentSetup
     {
-        [Tooltip("Off: the contents aren't saved with the map, for a container that fills itself (a paper bin).")]
+        [Tooltip("Off: the contents aren't saved with the map, for a container that always fills itself (a paper bin). A locker's preset (Container Starting Contents) keeps this on.")]
         [SerializeField]
         private bool _saveContents = true;
 

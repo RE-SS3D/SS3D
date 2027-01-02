@@ -27,6 +27,7 @@ GameObject:
   - component: {fileID: 9176491618229152369}
   - component: {fileID: 5880676958919979147}
   - component: {fileID: 2766053024482528101}
+  - component: {fileID: 5969758864931478865}
   m_Layer: 0
   m_Name: LockerOxygen
   m_TagString: Untagged
@@ -435,6 +436,25 @@ MonoBehaviour:
   - {fileID: 5833017543789194824}
   _noun: a note
   _clickTakesOff: 0
+--- !u!114 &5969758864931478865
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1265809413793162378}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c063fb479089794f892ee0aeeda3c0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerStartingContents
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3074636965558142998}
+  _networkObjectCache: {fileID: 0}
+  _container: {fileID: 1580574231590739380}
+  _items:
+  - {fileID: 11400000, guid: 4f4a376e135b3e46dbe041dbca673357, type: 2}
+  - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
 --- !u!1 &1902909749415351376
 GameObject:
   m_ObjectHideFlags: 0

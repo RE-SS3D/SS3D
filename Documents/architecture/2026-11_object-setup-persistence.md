@@ -150,5 +150,6 @@ Where the build diverged from the decisions above:
 - **In-editor Use tool:** interact with objects from the editor camera, so Q7 and Q14 fire during authoring. Partly met 2026-12-13 by the Select tool's Settings panel ([map-editor-creative-hooks](systems/map-editor-creative-hooks.md)), which edits `IEditableSetup` fields without the object's own interface; since 2026-12-20 the same panel lists and edits a storage's contents too, nested bags included (`ObjectContents`).
 - **SS13 DMM var-edits (Q21):** map `open` (valves) and `locked` (lockers) through `Tools/map_import/ss13_type_map.yaml` into setup entries.
 - **Randomised contents (Q8):** needs its own design first.
+- **Locker presets (owner, 2027-01-01; schema 11):** shipped. A container with `ContainerStartingContents` saves `preset` (1 on, 2 off) beside its `items`, and `items` lists only what was added. `null` still means the default, which is now the preset. Contents saved with no `preset` value are exact, so Q8 holds for every older map ([inventory](systems/inventory.md)).
 - **Round snapshots (Q22):** a separate capture path under the persistence plan's Phase 2.
 - **Airlock bolts and welds:** saved setup once the state exists.

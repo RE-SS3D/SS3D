@@ -89,6 +89,14 @@ Full recursive nesting: a box can sit inside a backpack, and another box can sit
 
 Personal worn containers (a backpack, pockets, a belt) aren't lockable this pass — there's no crew workflow that needs your own backpack to have a combination, and adding one would just be friction. **Freestanding world containers** — station lockers, safes, evidence boxes — reuse the identical ID-locked pattern cargo's crates already established (`cargo.md` §5): present an ID with the right access (`id-access.md` §3) and it opens. Crew see "locked" on examine. Picking or bypassing a lock is a hacking-interface job and a later pass (`hacking-interface.md`).
 
+### What a locker comes with
+
+**Each type of locker has preset contents** (owner, 2027-01-01), the kit its job or purpose needs, the same on every station: an engineering locker has a headset, a toolbox, an emergency tank, a gas mask and meson goggles. The lists are /tg/'s (`code/game/objects/structures/crates_lockers/closets`, each type's `PopulateContents`), kept whole, with what this game has of them packed: an item made later turns up in every locker /tg/ keeps it in. Where /tg/ rolls dice (oxygen and tool closets), whatever is there at least half the time is in the kit: random contents are a design of their own (§14). A map's author can switch a locker's preset off and add items of their own (`creative-mode.md` §3).
+
+Plain, secure, evidence, freezer and Syndicate lockers are empty, as /tg/'s base types are. Surgery, mime, blue and purple lockers are empty until the game has something for them. The armory locker is empty until its guns are decided (catalog row C10).
+
+**A locker the crew builds is empty**, whatever its type, as in /tg/. Two sheets of steel don't buy a tool kit.
+
 ### People in lockers
 
 People fit in a station locker too, to hide or to be shut away, as in /tg/ (`code/game/objects/structures/crates_lockers/closets.dm`). Every full-height locker, wardrobe and freezer takes up to three people (/tg/'s number), however much else is in it. Wall cabinets and crates take none.

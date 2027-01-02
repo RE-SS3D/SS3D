@@ -27,6 +27,7 @@ GameObject:
   - component: {fileID: 2771784600249348194}
   - component: {fileID: 711610828528383670}
   - component: {fileID: 7834845003745358706}
+  - component: {fileID: 7680921031234253608}
   m_Layer: 0
   m_Name: LockerRobotics
   m_TagString: Untagged
@@ -435,6 +436,27 @@ MonoBehaviour:
   - {fileID: 1892060371474968774}
   _noun: a note
   _clickTakesOff: 0
+--- !u!114 &7680921031234253608
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1427658241798239318}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c063fb479089794f892ee0aeeda3c0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerStartingContents
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 4719408713676388155}
+  _networkObjectCache: {fileID: 0}
+  _container: {fileID: 2815275080575687328}
+  _items:
+  - {fileID: 11400000, guid: 0bf5ab4155ebd25a4bf44ad848e0d953, type: 2}
+  - {fileID: 11400000, guid: 0bf5ab4155ebd25a4bf44ad848e0d953, type: 2}
+  - {fileID: 11400000, guid: 3faf266634e2a1c4eb092d0952f28335, type: 2}
+  - {fileID: 11400000, guid: 3faf266634e2a1c4eb092d0952f28335, type: 2}
 --- !u!1 &3059010274866115231
 GameObject:
   m_ObjectHideFlags: 0

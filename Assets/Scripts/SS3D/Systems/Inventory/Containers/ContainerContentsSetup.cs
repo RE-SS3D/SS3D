@@ -17,11 +17,25 @@ namespace SS3D.Systems.Inventory.Containers
     /// A container's contents as authored setup (Documents/architecture/2026-11_object-setup-persistence.md Q13): what a
     /// mapper put in a locker, crate or bag stays there in the saved station. Each stored item carries its own setup, so a
     /// box in a bag in a locker comes back whole; every level is a string inside its parent's.
+    /// <para>
+    /// A container with a preset (<see cref="ContainerStartingContents"/>) saves whether it uses it and, beside that, only
+    /// what was added: the preset's own items are packed afresh on load. Taking one of them out by hand doesn't save; the
+    /// preset is all or nothing.
+    /// </para>
     /// </summary>
     public static class ContainerContentsSetup
     {
         private const string KeyPrefix = "container";
         private const int MaxNesting = 16;
+
+        /// <summary>Whether a saved container comes with its preset.</summary>
+        public enum PresetUse
+        {
+            /// <summary>It had no preset when it was saved, so it holds exactly what is listed, whatever its type has gained since.</summary>
+            Unsaid = 0,
+            On = 1,
+            Off = 2,
+        }
 
         /// <summary>One stored item: the asset to spawn, where it sat, its stack size and its own setup.</summary>
         [Serializable]
@@ -44,6 +58,8 @@ namespace SS3D.Systems.Inventory.Containers
         public sealed class SavedContents
         {
             public SavedContainedItem[] items = Array.Empty<SavedContainedItem>();
+
+            public PresetUse preset;
         }
 
         /// <summary>
@@ -59,18 +75,27 @@ namespace SS3D.Systems.Inventory.Containers
         public static bool IsContainerKey(string key) =>
             key == KeyPrefix || (key != null && key.StartsWith(KeyPrefix + ":", StringComparison.Ordinal));
 
-        /// <summary>Null for an empty container, the default: one that fills itself has no setup key (<c>_saveContents</c> off).</summary>
+        /// <summary>
+        /// Null at the default: nothing added, and the preset on where there is one. One that always fills itself has no
+        /// setup key (<c>_saveContents</c> off).
+        /// </summary>
         public static string Capture(AttachedContainer container)
         {
             SubSystems.TryGet(out TileSubSystem tiles);
-            List<SavedContainedItem> items = null;
+            ContainerStartingContents preset = ContainerStartingContents.Of(container);
+            List<SavedContainedItem> items = new();
             foreach (Item item in container.Items)
             {
-                if (item != null)
-                    (items ??= new List<SavedContainedItem>()).Add(CaptureItem(item, container.PositionOf(item), tiles));
+                int added = item == null ? 0 : Mathf.Max(1, item.StackCount) - ContainerStartingContents.PackedUnits(item);
+                if (added > 0)
+                    items.Add(CaptureItem(item, added, container.PositionOf(item), tiles));
             }
 
-            return items == null ? null : JsonUtility.ToJson(new SavedContents { items = items.ToArray() });
+            return ToJson(new SavedContents
+            {
+                items = items.ToArray(),
+                preset = preset == null ? PresetUse.Unsaid : preset.UsesPreset ? PresetUse.On : PresetUse.Off,
+            });
         }
 
         /// <summary>
@@ -84,14 +109,47 @@ namespace SS3D.Systems.Inventory.Containers
                 throw new ArgumentException("container contents JSON is empty");
 
             saved.items ??= Array.Empty<SavedContainedItem>();
-            if (Capture(container) == (saved.items.Length == 0 ? null : JsonUtility.ToJson(saved)))
+            ContainerStartingContents preset = ContainerStartingContents.Of(container);
+            bool usesPreset = preset != null && UsesPreset(saved);
+            saved.preset = preset == null ? PresetUse.Unsaid : usesPreset ? PresetUse.On : PresetUse.Off;
+            if (Capture(container) == ToJson(saved))
                 return;
 
             DeleteContents(container);
+            if (preset != null)
+                preset.ServerReset(usesPreset);
+
+            // The added items first, each in its own slot; the preset fills the slots left.
             SubSystems.TryGet(out TileSubSystem tiles);
             foreach (SavedContainedItem record in saved.items)
                 RestoreItem(container, record, tiles);
+
+            if (preset != null)
+                preset.ServerPack();
         }
+
+        /// <summary>Server: switches the container's preset on or off and keeps what was added to it.</summary>
+        public static void SetPreset(AttachedContainer container, bool on)
+        {
+            string now = Capture(container);
+            SavedContents contents = now == null ? new SavedContents() : JsonUtility.FromJson<SavedContents>(now);
+            contents.preset = on ? PresetUse.On : PresetUse.Off;
+            Restore(container, JsonUtility.ToJson(contents));
+        }
+
+        /// <summary>
+        /// Whether a container with a preset comes with it. One saved before its type had a preset keeps exactly what its
+        /// mapper put in; nothing saved is the default, so it gets the preset.
+        /// </summary>
+        public static bool UsesPreset(SavedContents saved) => saved.preset switch
+        {
+            PresetUse.On => true,
+            PresetUse.Off => false,
+            _ => saved.items.Length == 0,
+        };
+
+        private static string ToJson(SavedContents contents) =>
+            contents.items.Length == 0 && contents.preset != PresetUse.Off ? null : JsonUtility.ToJson(contents);
 
         /// <summary>
         /// The asset names of every item a saved setup would put into containers, nested ones included; for checks that
@@ -133,7 +191,7 @@ namespace SS3D.Systems.Inventory.Containers
             return contents?.items != null;
         }
 
-        private static SavedContainedItem CaptureItem(Item item, Vector2Int position, TileSubSystem tiles)
+        private static SavedContainedItem CaptureItem(Item item, int count, Vector2Int position, TileSubSystem tiles)
         {
             GenericObjectSo asset = tiles != null && item.Asset != null ? tiles.GetSavedAsset(item.Asset.Id, null) : null;
             return new SavedContainedItem
@@ -141,7 +199,7 @@ namespace SS3D.Systems.Inventory.Containers
                 id = asset != null ? SavedAssetLookup.IdOf(asset) : item.Asset?.Id,
                 itemName = asset != null ? asset.NameString : TrimClone(item.gameObject.name),
                 position = position,
-                count = Mathf.Max(1, item.StackCount),
+                count = count,
                 setup = ObjectSetup.Capture(item.gameObject),
             };
         }

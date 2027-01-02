@@ -789,6 +789,7 @@ GameObject:
   - component: {fileID: 5333429901328850563}
   - component: {fileID: 3725302308457020808}
   - component: {fileID: 2104644985601492084}
+  - component: {fileID: 5285590990193552732}
   m_Layer: 0
   m_Name: LockerBomb
   m_TagString: Untagged
@@ -1197,3 +1198,22 @@ MonoBehaviour:
   - {fileID: 8378251745651402418}
   _noun: a note
   _clickTakesOff: 0
+--- !u!114 &5285590990193552732
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8197759371346369480}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c063fb479089794f892ee0aeeda3c0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerStartingContents
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 5742793301998084464}
+  _networkObjectCache: {fileID: 0}
+  _container: {fileID: 1181652594841278541}
+  _items:
+  - {fileID: 11400000, guid: 9abef62d6f4edd443b3fa81a32f9a5ba, type: 2}
+  - {fileID: 11400000, guid: 7514f2bc5fd84a14095929761da0a4dd, type: 2}

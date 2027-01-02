@@ -607,6 +607,7 @@ GameObject:
   - component: {fileID: 7185214684890010109}
   - component: {fileID: 9083488462600427681}
   - component: {fileID: 7726656796279051057}
+  - component: {fileID: 4825529034171420875}
   m_Layer: 0
   m_Name: LockerWardrobeOrange
   m_TagString: Untagged
@@ -1015,3 +1016,23 @@ MonoBehaviour:
   - {fileID: 4798069492515994316}
   _noun: a note
   _clickTakesOff: 0
+--- !u!114 &4825529034171420875
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7226808022382215429}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c063fb479089794f892ee0aeeda3c0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerStartingContents
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 5139770315362660887}
+  _networkObjectCache: {fileID: 0}
+  _container: {fileID: 6865401688070284797}
+  _items:
+  - {fileID: 11400000, guid: 629b5d92d5a9555408ed7fb0d38593e0, type: 2}
+  - {fileID: 11400000, guid: 629b5d92d5a9555408ed7fb0d38593e0, type: 2}
+  - {fileID: 11400000, guid: 629b5d92d5a9555408ed7fb0d38593e0, type: 2}

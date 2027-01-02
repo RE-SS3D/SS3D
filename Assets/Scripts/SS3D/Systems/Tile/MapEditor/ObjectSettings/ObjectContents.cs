@@ -17,7 +17,9 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
     /// to be able to edit the contents"): what a placed object's storages hold, nested storages included, and the edits
     /// the panel sends. A storage is a container a player opens in the world (<see cref="ContainerInteractive"/>: lockers,
     /// crates, bags, belts, toolboxes, medkits) or a parcel's, and only one whose contents save with the map
-    /// (<see cref="AttachedContainer.SetupKey"/>): a box that packs itself isn't listed. Edits run on the server inside
+    /// (<see cref="AttachedContainer.SetupKey"/>): a box that always packs itself isn't listed. A locker type's preset
+    /// (<see cref="ContainerStartingContents"/>) is a switch on its storage's row, and what it packed is listed but can't be
+    /// edited item by item (owner, 2027-01-01). Edits run on the server inside
     /// <see cref="MapEditorSetupTracker"/>, so each one is an undo step and marks the map unsaved.
     /// </summary>
     public static class ObjectContents
@@ -32,6 +34,8 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
         public const int MaxAdd = 100;
 
         public const int MaxPathLength = 256;
+
+        private const string PresetMessage = "That comes with the preset. Switch Preset contents off to leave it out.";
 
         private const char Separator = '/';
         private const char SlotMark = '@';
@@ -84,9 +88,10 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
                     Count = storage.ItemCount,
                     Max = storage.Size.x * storage.Size.y,
                     AddPath = path,
+                    Preset = (byte)PresetOf(storage),
                 });
 
-                AddItems(storage, path, 1, rows, tiles);
+                AddItems(storage, path, 1, false, rows, tiles);
             }
 
             return rows.ToArray();
@@ -142,21 +147,30 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
             if (!TryResolve(root, edit.Path, out AttachedContainer storage, out Item item))
                 return "That isn't there any more.";
 
+            // A bag the preset packed is packed again on load, without what was put in it.
+            if (IsInPreset(storage))
+                return PresetMessage;
+
             switch ((ObjectContentsAction)edit.Action)
             {
                 case ObjectContentsAction.Remove when item != null:
+                    if (ContainerStartingContents.PackedUnits(item) > 0)
+                        return PresetMessage;
+
                     ItemLifecycle.ServerDelete(item);
                     return null;
 
                 case ObjectContentsAction.SetCount when item != null && item.IsStackable:
-                    item.SetStackCount(ItemStackRules.ClampCount(edit.Amount, item.MaxStackSize));
-                    return null;
+                    int least = ContainerStartingContents.PackedUnits(item);
+                    item.SetStackCount(Mathf.Max(least, ItemStackRules.ClampCount(edit.Amount, item.MaxStackSize)));
+                    return least > 0 && edit.Amount < least ? PresetMessage : null;
 
                 case ObjectContentsAction.Empty when item == null:
-                    foreach (Item stored in storage.Items.Where(stored => stored != null).ToArray())
-                        ItemLifecycle.ServerDelete(stored);
-
+                    Empty(storage);
                     return null;
+
+                case ObjectContentsAction.SetPreset when item == null && PresetOf(storage) != ContainerContentsSetup.PresetUse.Unsaid:
+                    return SetPreset(storage, edit.Amount > 0);
 
                 case ObjectContentsAction.Add when item == null:
                     return Add(storage, edit, isSandboxPlayer, resolveItem);
@@ -164,6 +178,71 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
                 default:
                     return "That can't be done to it.";
             }
+        }
+
+        /// <summary>
+        /// Operations an edit costs its sender: one per item it may spawn, so switching a preset on costs what it packs.
+        /// </summary>
+        public static int OperationCost(GameObject root, ObjectContentsEdit edit)
+        {
+            switch ((ObjectContentsAction)edit.Action)
+            {
+                case ObjectContentsAction.Add:
+                    return Mathf.Clamp(edit.Amount, 1, MaxAdd);
+
+                case ObjectContentsAction.SetPreset when TryResolve(root, edit.Path, out AttachedContainer storage, out _):
+                    ContainerStartingContents preset = ContainerStartingContents.Of(storage);
+                    return preset == null ? 1 : Mathf.Max(1, preset.Items.Count);
+
+                default:
+                    return 1;
+            }
+        }
+
+        private static ContainerContentsSetup.PresetUse PresetOf(AttachedContainer storage)
+        {
+            ContainerStartingContents preset = ContainerStartingContents.Of(storage);
+            if (preset == null)
+                return ContainerContentsSetup.PresetUse.Unsaid;
+
+            return preset.UsesPreset ? ContainerContentsSetup.PresetUse.On : ContainerContentsSetup.PresetUse.Off;
+        }
+
+        /// <summary>Whether the storage is that of an item a preset packed, or is somewhere inside one.</summary>
+        private static bool IsInPreset(AttachedContainer storage)
+        {
+            for (int depth = 0; storage != null && depth <= MaxDepth; depth++)
+            {
+                Item holder = storage.GetComponentInParent<Item>(true);
+                if (holder == null)
+                    return false;
+
+                if (ContainerStartingContents.PackedUnits(holder) > 0)
+                    return true;
+
+                storage = holder.Container;
+            }
+
+            return false;
+        }
+
+        private static void Empty(AttachedContainer storage)
+        {
+            foreach (Item stored in storage.Items.Where(stored => stored != null).ToArray())
+            {
+                int packed = ContainerStartingContents.PackedUnits(stored);
+                if (packed == 0)
+                    ItemLifecycle.ServerDelete(stored);
+                else if (stored.StackCount > packed)
+                    stored.SetStackCount(packed);
+            }
+        }
+
+        private static string SetPreset(AttachedContainer storage, bool on)
+        {
+            ContainerContentsSetup.SetPreset(storage, on);
+            int leftOut = on ? ContainerStartingContents.Of(storage).LeftOut : 0;
+            return leftOut > 0 ? $"No room for {leftOut} of the preset's items." : null;
         }
 
         private static string Add(AttachedContainer storage, ObjectContentsEdit edit, bool isSandboxPlayer, Func<string, ItemObjectSo> resolveItem)
@@ -179,8 +258,8 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
             return added > 0 ? null : $"{asset.NameString} doesn't fit in there.";
         }
 
-        private static void AddItems(AttachedContainer storage, string storagePath, int depth, List<ObjectContentsRow> rows,
-            TileSubSystem tiles)
+        private static void AddItems(AttachedContainer storage, string storagePath, int depth, bool inPreset,
+            List<ObjectContentsRow> rows, TileSubSystem tiles)
         {
             foreach (Item item in storage.Items.Where(item => item != null).OrderBy(item => storage.PositionOf(item).y)
                          .ThenBy(item => storage.PositionOf(item).x))
@@ -190,6 +269,7 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
 
                 string path = ItemPath(storagePath, storage.PositionOf(item));
                 List<AttachedContainer> nested = depth < MaxDepth ? StoragesOf(item.gameObject) : new List<AttachedContainer>();
+                int packed = inPreset ? Mathf.Max(1, item.StackCount) : ContainerStartingContents.PackedUnits(item);
                 rows.Add(new ObjectContentsRow
                 {
                     Path = path,
@@ -198,13 +278,14 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
                     Depth = depth,
                     Count = item.StackCount,
                     Max = item.IsStackable ? item.MaxStackSize : 1,
-                    AddPath = nested.Count > 0 ? path + Separator + nested[0].SetupKey : string.Empty,
+                    PresetCount = packed,
+                    AddPath = nested.Count > 0 && packed == 0 ? path + Separator + nested[0].SetupKey : string.Empty,
                     AssetName = (tiles != null && item.Asset != null ? tiles.GetSavedAsset(item.Asset.Id, null)?.NameString : null)
                         ?? string.Empty,
                 });
 
                 foreach (AttachedContainer inner in nested)
-                    AddItems(inner, path + Separator + inner.SetupKey, depth + 1, rows, tiles);
+                    AddItems(inner, path + Separator + inner.SetupKey, depth + 1, packed > 0, rows, tiles);
             }
         }
 

@@ -56,6 +56,10 @@ namespace SS3D.Data.Persistence
             new(10, new[] { "area.needsNoPower" },
                 "A room can need no power (needsNoPower, a shuttle's): everything in it runs without an APC. Older saves "
                 + "have none: every room needs power. An older build ignores it, and the room is dark."),
+            new(11, new string[0],
+                "A container's saved contents say whether it comes with its type's preset (preset: 1 on, 2 off), and list "
+                + "only what was added to it. An older save that lists contents holds exactly those; one that lists none "
+                + "gets the preset. An older build ignores it and packs no preset."),
         };
     }
 }

@@ -503,6 +503,7 @@ GameObject:
   - component: {fileID: 87469217525968751}
   - component: {fileID: 235261863768046782}
   - component: {fileID: 8980145719844748394}
+  - component: {fileID: 1979725363477288026}
   m_Layer: 0
   m_Name: LockerTools
   m_TagString: Untagged
@@ -911,6 +912,30 @@ MonoBehaviour:
   - {fileID: 5326871500758906820}
   _noun: a note
   _clickTakesOff: 0
+--- !u!114 &1979725363477288026
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7906239704089184735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c063fb479089794f892ee0aeeda3c0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerStartingContents
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 675938037543331668}
+  _networkObjectCache: {fileID: 0}
+  _container: {fileID: 5385703926955560543}
+  _items:
+  - {fileID: 11400000, guid: cb8a18ff6b582ec45a3aa1f689a18564, type: 2}
+  - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
+  - {fileID: 11400000, guid: fd8e3cf550cdc704281d3b94b5c8d631, type: 2}
+  - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
+  - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
+  - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
+  - {fileID: 11400000, guid: a30b28aad0e932646840f8eae651ef53, type: 2}
 --- !u!1 &8111978076585467080
 GameObject:
   m_ObjectHideFlags: 0

@@ -53,8 +53,11 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
         /// <summary>Puts <see cref="ObjectContentsEdit.Amount"/> new <see cref="ObjectContentsEdit.AssetName"/> into the storage at the path.</summary>
         Add = 2,
 
-        /// <summary>Deletes everything in the storage at the path.</summary>
+        /// <summary>Deletes everything in the storage at the path but what its preset packed.</summary>
         Empty = 3,
+
+        /// <summary>Switches the preset of the storage at the path: on with an <see cref="ObjectContentsEdit.Amount"/> of 1, off with 0.</summary>
+        SetPreset = 4,
     }
 
     /// <summary>Client → server: change what a placed object's storage holds, then answer with its settings again.</summary>
@@ -96,6 +99,12 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
 
         /// <summary>An item's largest stack (1: doesn't stack); a storage's slots.</summary>
         public int Max;
+
+        /// <summary>A storage's <see cref="SS3D.Systems.Inventory.Containers.ContainerContentsSetup.PresetUse"/>: unsaid when its type has no preset.</summary>
+        public byte Preset;
+
+        /// <summary>How many of an item's <see cref="Count"/> the preset packed: those can't be taken out here, only by switching it off.</summary>
+        public int PresetCount;
 
         /// <summary>Where an Add aimed at this row goes: a storage's own path, an item's first storage, or empty.</summary>
         public string AddPath;

@@ -35,7 +35,7 @@ Each is real disk state; none of them is the diegetic crew record or ID card dat
 
 - **Device settings** — a valve left open, a pump's target pressure, a vent or scrubber's mode, an air alarm's preset.
 - **Locks and doors** — a locker left locked or open.
-- **Container contents** — what's inside a locker, crate or backpack, including containers inside containers (`inventory-storage.md` §7), exactly as placed. Randomised contents are out of scope (§11).
+- **Container contents** — what's inside a locker, crate or backpack, including containers inside containers (`inventory-storage.md` §7), exactly as placed. A locker with preset contents (`inventory-storage.md` §8) saves whether it uses them and only what was added; the preset itself is the locker type's, not the map's. Randomised contents are out of scope (§11).
 
 Three kinds of state stay out even though they live on the same objects:
 

@@ -10,7 +10,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     /// Tier-B recipe (registered on <see cref="InventoryContentPrefabRecipes"/>): wires what lockers do. Each root
     /// gets <see cref="Draggable"/> (Documents/archive/plans/drag-and-zero-g.plan.md, M15), <see cref="LockerDoor"/> on its
     /// door leaf and <see cref="LockerSpill"/>; its storage gets <see cref="LockerContents"/>. The Animators go: the door
-    /// swings itself. Idempotent.
+    /// swings itself. <see cref="LockerPresetSetup"/> then packs each type. Idempotent.
     /// </summary>
     public static class LockerPrefabSetup
     {
@@ -44,7 +44,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 }
             }
 
-            return changed;
+            return changed + LockerPresetSetup.SetupAll();
         }
 
         private static bool Setup(GameObject root)

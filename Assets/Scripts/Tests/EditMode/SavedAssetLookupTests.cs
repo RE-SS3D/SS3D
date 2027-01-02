@@ -102,9 +102,9 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void SchemaVersion_IsTen()
+        public void SchemaVersion_IsEleven()
         {
-            Assert.AreEqual(10, PersistenceEnvelope.CurrentSchemaVersion, "schema 10 saves which rooms need no power");
+            Assert.AreEqual(11, PersistenceEnvelope.CurrentSchemaVersion, "schema 11 saves whether a locker uses its preset");
         }
 
         [Test]

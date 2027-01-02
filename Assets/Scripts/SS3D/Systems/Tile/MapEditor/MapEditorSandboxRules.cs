@@ -1,3 +1,6 @@
+using SS3D.Core;
+using SS3D.Data;
+using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Tile.MapEditor.Commands;
 using System;
@@ -48,7 +51,10 @@ namespace SS3D.Systems.Tile.MapEditor
             return false;
         }
 
-        /// <summary>Edit operations a command costs against the sandbox budget: one, plus one per item its copy carries.</summary>
+        /// <summary>
+        /// Edit operations a command costs against the sandbox budget: one, plus one per item its copy carries or its
+        /// preset packs.
+        /// </summary>
         public static int OperationCost(MapEditorCommandDto command)
         {
             // A moved or emptied selection costs a cell each, whatever stands on them.
@@ -65,12 +71,26 @@ namespace SS3D.Systems.Tile.MapEditor
 
             // Items stored in a locker cost one each, with what each carries.
             int copies = command.Kind == MapEditorCommandKind.StoreItems ? StoreItemsCommand.ClampAmount(command.Amount) : 1;
+            if (command.Kind == MapEditorCommandKind.PlaceTile)
+                copies += PresetItems(command.AssetName);
+
             if (command.Setup == null || command.Setup.Length == 0)
                 return copies;
 
             List<string> contained = new();
             ContainerContentsSetup.CollectItemNames(command.Setup, contained);
-            return copies * (1 + contained.Count);
+            return command.Kind == MapEditorCommandKind.PlaceTile ? copies + contained.Count : copies * (1 + contained.Count);
+        }
+
+        /// <summary>How many items a placed object comes packed with (<see cref="ContainerStartingContents"/>).</summary>
+        private static int PresetItems(string assetName)
+        {
+            if (!SubSystems.TryGet(out TileSubSystem tiles) || tiles.GetAsset(assetName) is not TileObjectSo tile)
+                return 0;
+
+            UnityEngine.GameObject prefab = Assets.Get<UnityEngine.GameObject>(tile.PrefabAsset);
+            ContainerStartingContents preset = prefab == null ? null : prefab.GetComponentInChildren<ContainerStartingContents>(true);
+            return preset == null ? 0 : preset.Items.Count;
         }
     }
 

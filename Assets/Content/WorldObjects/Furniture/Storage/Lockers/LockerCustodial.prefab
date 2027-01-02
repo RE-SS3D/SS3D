@@ -725,14 +725,15 @@ MonoBehaviour:
   _container: {fileID: 8972842537422356677}
   _items:
   - {fileID: 11400000, guid: 6abe8b051b9c34b4db6f44fc570d420e, type: 2}
-  - {fileID: 11400000, guid: 7d828a1de714df549aa3a90cedb80fa9, type: 2}
-  - {fileID: 11400000, guid: ebca9b22c2af71b41a734a1be58a979e, type: 2}
-  - {fileID: 11400000, guid: c61d8ae09951d7c47862ea08295c4acf, type: 2}
-  - {fileID: 11400000, guid: 109b0a2ed10e1954baf9df56450b7a98, type: 2}
+  - {fileID: 11400000, guid: e545befd26768334cb219335d3b0b51c, type: 2}
   - {fileID: 11400000, guid: cb8a18ff6b582ec45a3aa1f689a18564, type: 2}
   - {fileID: 11400000, guid: 5d89b436980286944b47f002dff5113a, type: 2}
   - {fileID: 11400000, guid: 5d89b436980286944b47f002dff5113a, type: 2}
   - {fileID: 11400000, guid: 5d89b436980286944b47f002dff5113a, type: 2}
+  - {fileID: 11400000, guid: c61d8ae09951d7c47862ea08295c4acf, type: 2}
+  - {fileID: 11400000, guid: 109b0a2ed10e1954baf9df56450b7a98, type: 2}
+  - {fileID: 11400000, guid: 7d828a1de714df549aa3a90cedb80fa9, type: 2}
+  - {fileID: 11400000, guid: ebca9b22c2af71b41a734a1be58a979e, type: 2}
 --- !u!1 &4384751121449223669
 GameObject:
   m_ObjectHideFlags: 0
@@ -812,7 +813,7 @@ MonoBehaviour:
   _componentIndexCache: 5
   _addedNetworkObject: {fileID: 1294464157375803237}
   _networkObjectCache: {fileID: 1294464157375803237}
-  _saveContents: 0
+  _saveContents: 1
   _automaticContainerSetUp: 1
   ContainerInteractive: {fileID: 8109915029402181042}
   ContainerItemDisplay: {fileID: 0}

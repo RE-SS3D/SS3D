@@ -208,6 +208,7 @@ GameObject:
   - component: {fileID: 4011391461528976805}
   - component: {fileID: 3066964353112685737}
   - component: {fileID: 2499470096437520993}
+  - component: {fileID: 785947647833942196}
   m_Layer: 0
   m_Name: LockerEngineeringWelding
   m_TagString: Untagged
@@ -616,6 +617,29 @@ MonoBehaviour:
   - {fileID: 4706296873650543477}
   _noun: a note
   _clickTakesOff: 0
+--- !u!114 &785947647833942196
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 797993590440404604}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c063fb479089794f892ee0aeeda3c0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.ContainerStartingContents
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 8402470803719800555}
+  _networkObjectCache: {fileID: 0}
+  _container: {fileID: 3125932512627470283}
+  _items:
+  - {fileID: 11400000, guid: 3039583aaf7edeb1ea4bf9f06802fce2, type: 2}
+  - {fileID: 11400000, guid: 3039583aaf7edeb1ea4bf9f06802fce2, type: 2}
+  - {fileID: 11400000, guid: 3039583aaf7edeb1ea4bf9f06802fce2, type: 2}
+  - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
+  - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
+  - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
 --- !u!1 &2161809164321256764
 GameObject:
   m_ObjectHideFlags: 0
