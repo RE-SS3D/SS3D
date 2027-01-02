@@ -140,7 +140,7 @@ namespace SS3D.UI.Lobby
             if (allows == null) return;
 
             const string who = "Your character’s name and job";
-            const string seen = "What cameras see: where your character is and what they hold";
+            const string seen = "Where the AI sees your character, and what they hold";
             const string account = "Your account name and IP address";
             const string chats = "OOC, LOOC, dead chat and admin help";
             const string microphone = "Sound from your microphone";

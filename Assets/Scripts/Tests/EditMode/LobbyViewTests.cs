@@ -224,6 +224,7 @@ namespace SS3D.Tests.EditMode
             notice.Choose(false);
             StringAssert.DoesNotContain("radio", Lines("ai-notice-sent"));
             StringAssert.Contains("name and job", Lines("ai-notice-sent"), "what is sent of everyone");
+            StringAssert.DoesNotContain("camera", Lines("ai-notice-sent").ToLowerInvariant(), "players read it as their webcam");
             StringAssert.Contains("Anything you say or write", Lines("ai-notice-never"));
             Assert.IsNull(answer, "looking isn't answering");
             notice.Confirm();
