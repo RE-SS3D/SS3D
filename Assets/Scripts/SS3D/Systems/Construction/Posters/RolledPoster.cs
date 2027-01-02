@@ -21,14 +21,16 @@ namespace SS3D.Systems.Construction.Posters
 {
     /// <summary>
     /// A rolled-up poster (/tg/ <c>/obj/item/poster</c>): it holds one poster kind, the wall poster's tile asset name, and
-    /// hangs it on the face of a finished wall in front of the player (construction.md §9c). Every kind looks the same
-    /// rolled up; the name says which it is. Added to the <c>Poster</c> item by <c>PosterPrefabRecipe</c>.
+    /// hangs it on the face of a finished wall in front of the player (construction.md §9c). The roll and its inventory icon
+    /// show that poster's print, and the name says which it is. Added to the <c>Poster</c> item by <c>PosterPrefabRecipe</c>.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Item))]
     public sealed class RolledPoster : NetworkActor, IInteractionSourceExtension, IPersistentSetup
     {
         private readonly SyncVar<string> _kind = new();
+
+        private Material _ownMaterial;
 
         /// <summary>The wall poster this unrolls into: its tile asset name, <see cref="PosterHangRules.DefaultKind"/> when unset.</summary>
         public string Kind => string.IsNullOrEmpty(_kind.Value) ? PosterHangRules.DefaultKind : _kind.Value;
@@ -44,6 +46,18 @@ namespace SS3D.Systems.Construction.Posters
             }
 
             _kind.Value = string.IsNullOrEmpty(kind) || kind == PosterHangRules.DefaultKind ? string.Empty : kind;
+        }
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _kind.OnChange += HandleKindChanged;
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            ShowPrint();
         }
 
         public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
@@ -108,6 +122,25 @@ namespace SS3D.Systems.Construction.Posters
         /// <summary>The wall poster prefab for <paramref name="kind"/> (resolved as <see cref="ResolveKind"/> does).</summary>
         public static GameObject PrefabOfKind(string kind) => PrefabOf(ResolveKind(kind));
 
+        /// <summary>
+        /// Draws <paramref name="kind"/>'s print on <paramref name="paper"/>, or <paramref name="fallback"/> when it has none;
+        /// true when that changed what it shows. Every poster mesh, the roll and the torn strips included, lays the print out on
+        /// the same 0–1 UVs.
+        /// </summary>
+        internal static bool DrawPrint(MeshRenderer paper, string kind, Material fallback)
+        {
+            GameObject poster = PrefabOfKind(kind);
+            MeshRenderer hung = poster != null ? poster.GetComponentInChildren<MeshRenderer>() : null;
+            Material print = hung != null && hung.sharedMaterial != null ? hung.sharedMaterial : fallback;
+            if (paper.sharedMaterial == print)
+            {
+                return false;
+            }
+
+            paper.sharedMaterial = print;
+            return true;
+        }
+
         private static GameObject PrefabOf(TileObjectSo tile) =>
             tile != null && tile.PrefabAsset != null ? Assets.Get<GameObject>(tile.PrefabAsset) : null;
 
@@ -119,6 +152,41 @@ namespace SS3D.Systems.Construction.Posters
             return placed != null && placed.Layer == TileLayer.Turf && placed.GenericType == TileObjectGenericType.Wall
                 ? placed
                 : null;
+        }
+
+        private void HandleKindChanged(string previous, string next, bool asServer)
+        {
+            if (!asServer)
+            {
+                ShowPrint();
+            }
+        }
+
+        /// <summary>Every client: the roll shows the print of the poster it holds, in the hand and in the slot that shows it.</summary>
+        private void ShowPrint()
+        {
+            if (!TryGetComponent(out MeshRenderer roll))
+            {
+                return;
+            }
+
+            if (_ownMaterial == null)
+            {
+                _ownMaterial = roll.sharedMaterial;
+            }
+
+            if (!DrawPrint(roll, Kind, _ownMaterial) || !TryGetComponent(out Item item))
+            {
+                return;
+            }
+
+            // The icon is a picture of the roll, drawn once: drop it, and a content change makes the slot showing it ask again.
+            item.ItemSprite = null;
+            AttachedContainer holder = item.Container;
+            if (holder != null)
+            {
+                holder.InvokeOnContentChanged(item, item, ContainerChangeType.None);
+            }
         }
 
         [Serializable]

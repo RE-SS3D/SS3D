@@ -5,6 +5,7 @@ using EditorTests;
 using NUnit.Framework;
 using SS3D.Data.Persistence;
 using SS3D.Systems.ActionMessages;
+using SS3D.Systems.Cleaning;
 using SS3D.Systems.Construction.Posters;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Selection;
@@ -183,6 +184,17 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(PrefabOf(poster).GetComponentInChildren<MeshRenderer>().sharedMaterial,
                 prefab.GetComponentInChildren<MeshRenderer>().sharedMaterial,
                 "Until a torn kind is set, it shows the print of the poster it is shaped like");
+        }
+
+        [TestCase(RippedPoster.VerticalTileName)]
+        [TestCase(RippedPoster.HorizontalTileName)]
+        public void EachRippedPoster_LeavesScrapsAMopTakesUp(string remnant)
+        {
+            SerializedObject ripped = new(PrefabOf(remnant).GetComponent<RippedPoster>());
+            PosterScraps scraps = ripped.FindProperty("_scraps").objectReferenceValue as PosterScraps;
+            Assert.IsNotNull(scraps, "Run SS3D → Construction → Run Content Prefab Recipes (PosterPrefabRecipe).");
+            Assert.IsNotNull(scraps.GetComponent<FloorLitter>(), "A mop takes them up");
+            Assert.IsNotNull(scraps.GetComponent<MeshFilter>().sharedMesh, "They draw the scraps mesh");
         }
 
         [Test]

@@ -20,8 +20,8 @@ using UnityEngine.UIElements;
 
 namespace SS3D.Tests
 {
-    // Guards: the rolled poster hangs on the wall face in front of the player, wirecutters roll it back up at its kind and it
-    // hangs again, a bare hand rips it to torn edges that wirecutters clear, a diagonal stance hangs nothing, and the cursor picks the hung poster
+    // Guards: the rolled poster hangs on the wall face in front of the player, wirecutters roll it back up at its kind, the roll
+    // showing its print throughout, and it hangs again, a bare hand rips it to torn edges that wirecutters clear, a diagonal stance hangs nothing, and the cursor picks the hung poster
     // over its wall (construction.md §9c) · Not cheaper because: each verb runs through the client interaction path into
     // the server's tile placement and item spawn, and the hover is the URP selection pick over the live station
     [Category(TestCategories.Scenarios)]
@@ -45,18 +45,26 @@ namespace SS3D.Tests
             Hand hand = HoldNew(PosterItem);
             RolledIn(hand).ServerSetKind(OtherKind);
             yield return Hold(0.3f);
+            Material print = PrintOn(RolledPoster.PrefabOfKind(OtherKind));
+            Assert.AreNotEqual(PrintOn(RolledPoster.PrefabOfKind(PosterHangRules.DefaultKind)), print, "The two kinds look different");
+            Assert.AreEqual(print, PrintOn(RolledIn(hand).gameObject), "The roll shows the print of the poster it holds");
             yield return Hang(wall, face, hand);
 
             WallPoster hung = PosterOn(wall, face);
             Assert.AreEqual(OtherKind, hung.GetComponent<PlacedTileObject>().NameString, "The poster that goes up is the kind it held");
+            Assert.AreEqual(print, PrintOn(hung.gameObject), "with the same print");
 
             HoldNew(Wirecutters);
             yield return Hold(0.3f);
             yield return Run(hung.gameObject, "TakeDownInteraction");
-            yield return WaitFor(() => PosterOn(wall, face) == null, "wirecutters take the poster down", 3f);
+            yield return Hold(PosterHangRules.TakeDownSeconds * 0.5f);
+            Assert.IsNotNull(PosterOn(wall, face), "Halfway through the work the poster is still up");
+            yield return WaitFor(() => PosterOn(wall, face) == null, "wirecutters take the poster down",
+                PosterHangRules.TakeDownSeconds + 3f);
             Hand free = Body.GetComponent<Hands>().PlayerHands.FirstOrDefault(h => RolledIn(h) != null);
             Assert.IsNotNull(free, "The poster rolls up into the free hand");
             Assert.AreEqual(OtherKind, RolledIn(free).Kind, "and keeps its kind");
+            yield return WaitFor(() => PrintOn(RolledIn(free).gameObject) == print, "and its print, not the default poster's", 2f);
 
             // Hang it again from the hand it came back to.
             Hand cutters = Body.GetComponent<Hands>().SelectedHand;
@@ -65,13 +73,21 @@ namespace SS3D.Tests
             Body.GetComponent<Hands>().ServerSelectHand(free);
             yield return Hold(0.3f);
             yield return Hang(wall, face, free);
+            Assert.AreEqual(print, PrintOn(PosterOn(wall, face).gameObject), "Hung again, it is the same poster");
 
             EmptyHands(Body);
             yield return Hold(0.3f);
             yield return Run(PosterOn(wall, face).gameObject, "RipInteraction");
-            yield return WaitFor(() => PosterOn(wall, face) == null, "a bare hand rips the poster down", 3f);
+            yield return Hold(PosterHangRules.RipSeconds * 0.5f);
+            Assert.IsNotNull(PosterOn(wall, face), "Halfway through the rip the poster is still up");
+            yield return WaitFor(() => PosterOn(wall, face) == null, "a bare hand rips the poster down", PosterHangRules.RipSeconds + 3f);
             yield return WaitFor(() => RemnantOn(wall, face) != null, "and leaves its torn edges on the wall", 3f);
             Assert.AreEqual(OtherKind, RemnantOn(wall, face).Torn, "The strips show the torn poster's print");
+            PosterScraps scraps = Object.FindObjectsByType<PosterScraps>(FindObjectsSortMode.None).SingleOrDefault();
+            Assert.IsNotNull(scraps, "and its scraps on the floor");
+            Vector3 fromFeet = scraps.transform.position - Body.transform.position;
+            Assert.Less(new Vector2(fromFeet.x, fromFeet.z).magnitude, 0.3f, "at the player's feet");
+            yield return WaitFor(() => PrintOn(scraps.gameObject) == print, "with the torn poster's print", 2f);
             Assert.IsEmpty(Object.FindObjectsByType<RolledPoster>(FindObjectsSortMode.None), "Nothing is left to roll up");
 
             // The remnant keeps the face: a new poster can't go up until it is cleared.
@@ -250,6 +266,8 @@ namespace SS3D.Tests
 
         private static RolledPoster RolledIn(Hand hand) =>
             hand.ItemInHand != null ? hand.ItemInHand.GetComponent<RolledPoster>() : null;
+
+        private static Material PrintOn(GameObject poster) => poster.GetComponentInChildren<MeshRenderer>().sharedMaterial;
 
         private static RippedPoster RemnantOn(PlacedTileObject wall, Direction face) =>
             Object.FindObjectsByType<RippedPoster>(FindObjectsSortMode.None).FirstOrDefault(remnant =>

@@ -33,6 +33,10 @@ namespace SS3D.Systems.Construction.Posters
         /// <summary>What a landscape poster leaves.</summary>
         public const string HorizontalTileName = "PosterHorizontalRipped";
 
+        [SerializeField]
+        [Tooltip("The scraps a rip leaves at the player's feet. PosterPrefabRecipe sets it.")]
+        private PosterScraps _scraps;
+
         private readonly SyncVar<string> _torn = new();
 
         private PlacedTileObject _placed;
@@ -46,10 +50,10 @@ namespace SS3D.Systems.Construction.Posters
 
         /// <summary>
         /// Server: puts the ripped poster <paramref name="tileName"/>, torn from <paramref name="tornKind"/>, on
-        /// <paramref name="face"/> of the wall at <paramref name="wall"/>, where that poster just was. False when the tile
-        /// system or the asset isn't there.
+        /// <paramref name="face"/> of the wall at <paramref name="wall"/>, where that poster just was, and its scraps on the
+        /// floor at <paramref name="feet"/>. False when the tile system or the asset isn't there.
         /// </summary>
-        public static bool ServerPlace(TileCoord wall, Direction face, string tornKind, string tileName)
+        public static bool ServerPlace(TileCoord wall, Direction face, string tornKind, string tileName, Vector3 feet)
         {
             if (!InstanceFinder.IsServerStarted || !SubSystems.TryGet(out TileSubSystem tiles)
                 || tiles.GetAsset(tileName) is not TileObjectSo ripped)
@@ -64,6 +68,7 @@ namespace SS3D.Systems.Construction.Posters
             }
 
             remnant.ServerSetTorn(tornKind);
+            PosterScraps.ServerLeave(remnant._scraps, tornKind, feet);
             return true;
         }
 
@@ -108,8 +113,7 @@ namespace SS3D.Systems.Construction.Posters
         private void HandleTornChanged(string previous, string next, bool asServer) => ShowPrint();
 
         /// <summary>
-        /// Draws the torn poster's material on the strips. Every poster's print is laid out on the same 0–1 UVs as the
-        /// vertical one the mesh was cut from; a horizontal print shows squeezed, which nobody reads on a torn edge.
+        /// Draws the torn poster's print on the strips (<see cref="RolledPoster.DrawPrint"/>).
         /// </summary>
         private void ShowPrint()
         {
@@ -124,9 +128,7 @@ namespace SS3D.Systems.Construction.Posters
                 _ownMaterial = strips.sharedMaterial;
             }
 
-            GameObject torn = RolledPoster.PrefabOfKind(Torn);
-            MeshRenderer print = torn != null ? torn.GetComponentInChildren<MeshRenderer>() : null;
-            strips.sharedMaterial = print != null && print.sharedMaterial != null ? print.sharedMaterial : _ownMaterial;
+            RolledPoster.DrawPrint(strips, Torn, _ownMaterial);
         }
 
         [Serializable]
