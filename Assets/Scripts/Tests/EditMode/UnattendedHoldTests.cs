@@ -30,5 +30,17 @@ namespace SS3D.Tests.EditMode
 
             Assert.IsTrue(hold.Tick(true, false));
         }
+
+        [TestCase(true, true)]
+        [TestCase(false, false)]
+        public void Countdown_OnlyAnAdminsHoldLapses(bool byAdmin, bool lapses)
+        {
+            AutoStartCountdown countdown = new();
+            countdown.SetHeld(true, byAdmin);
+            for (int i = 1; i < UnattendedHold.Seconds; i++)
+                Assert.IsFalse(countdown.HoldLapses(adminOnline: false), $"second {i}");
+
+            Assert.AreEqual(lapses, countdown.HoldLapses(adminOnline: false));
+        }
     }
 }

@@ -126,6 +126,7 @@ original) and tells admins in Admin chat. Unloading resets the editor's history 
   (`StationWelcome` follow-up clip)
 - `Assets/Scripts/SS3D/Systems/Rounds/RoundSubSystemBase.cs` — state machine base with generation-tracked CTS; `RoundRequestRules.cs` is the pure start/stop gate (ignore, cancel countdown, run)
 - `Assets/Scripts/SS3D/Systems/Rounds/ServerStatusPublisher.cs` — answers the main menu's status query; lives here but is mapped in [networking-session](networking-session.md)
+- `Assets/Scripts/SS3D/Systems/Rounds/AutoStartCountdown.cs` — the lobby countdown and its hold, with who set it (pure)
 - `Assets/Scripts/SS3D/Systems/Rounds/UnattendedHold.cs` — when an admin's hold lapses, and the is-an-admin-online check (`UnattendedHoldTests`)
 - `Assets/Scripts/SS3D/Systems/Rounds/RoundEnd.cs` — `RequestRoundEnd`, outcome build, buffered outcome RPC, summary beat and admin hold
 - `Assets/Scripts/SS3D/Systems/Rounds/Outcome/` — `RoundOutcome`/`RoundEndRequest` (record + triggers), `RoundEndBeat` + `RoundOutcomeBuilder`, `RoundSummaryModel` (viewer-relative fate/rows); pure, EditMode-tested

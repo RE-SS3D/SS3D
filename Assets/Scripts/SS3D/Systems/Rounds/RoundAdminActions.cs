@@ -61,7 +61,7 @@ namespace SS3D.Systems.Rounds
                 _stationLoadState.Value = StationLoadState.NotLoaded;
         }
 
-        private void HandleAutoStartSet() => _autoStart.Held = false;
+        private void HandleAutoStartSet() => _autoStart.SetHeld(false);
 
         [AuthorityCheck(AuthorityKind.Admin)]
         [ServerRpc(RequireOwnership = false)]
