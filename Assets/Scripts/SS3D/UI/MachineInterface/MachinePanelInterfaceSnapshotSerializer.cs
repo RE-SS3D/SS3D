@@ -10,6 +10,8 @@ namespace SS3D.UI.MachineInterface
             writer.WriteInt32(snapshot.MachineObjectId);
             writer.WriteString(snapshot.InterfaceId);
             writer.WriteString(snapshot.Title);
+            writer.WriteString(snapshot.Model);
+            writer.WriteString(snapshot.Purpose);
             writer.WriteString(snapshot.Status);
             int rows = snapshot.Rows?.Length ?? 0;
             writer.WriteUInt8Unpacked((byte)rows);
@@ -35,6 +37,8 @@ namespace SS3D.UI.MachineInterface
                 MachineObjectId = reader.ReadInt32(),
                 InterfaceId = reader.ReadStringAllocated(),
                 Title = reader.ReadStringAllocated(),
+                Model = reader.ReadStringAllocated(),
+                Purpose = reader.ReadStringAllocated(),
                 Status = reader.ReadStringAllocated(),
                 Rows = new PanelRow[reader.ReadUInt8Unpacked()],
             };

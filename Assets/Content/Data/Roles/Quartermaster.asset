@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2197c1d93e4c39a4d958f015762fc338, type: 3}
+  m_Name: Quartermaster
+  m_EditorClassIdentifier: 
+  _roleName: Quartermaster
+  _pdaAsset: {fileID: 11400000, guid: bb4a7e9ab452565d94d4a70eaaeac2a1, type: 2}
+  _idCardAsset: {fileID: 11400000, guid: d4a76ab7d8dbea34cb528fc2b784fd70, type: 2}
+  _permissions:
+  - {fileID: 11400000, guid: 921240e0c27686d4eaf2ff761944c5eb, type: 2}
+  _startingAccessBits: 100385
+  _loadout: {fileID: 11400000, guid: c806d1df1b694168a1bf82a9e86a44c8, type: 2}
+  _antagonistCategory: 
+  _description: Runs Cargo as a head of staff. Decides what the budget buys, answers the crew's requests and directs the cargo technicians.
+  _payGrade: 100
+  _payDepartment: 6

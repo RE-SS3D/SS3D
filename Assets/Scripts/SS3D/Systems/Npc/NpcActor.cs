@@ -210,7 +210,7 @@ namespace SS3D.Systems.Npc
                 HitFrom = _hitFrom,
                 PathFailed = _mover.ConsumePathFailed(),
                 Breaking = _mover.TryGetObstacle(out _),
-                Area = _profile.NavMode == NavMode.Walker ? navigator.Walkers : null,
+                Area = _profile.NavMode != NavMode.Flyer ? navigator.Walkers : null,
             };
 
             _wasHit = false;
@@ -270,7 +270,7 @@ namespace SS3D.Systems.Npc
             _mover.SetIntent(_intent, lowHover: false, quarry: null);
         }
 
-        private Vector3 EyePosition => transform.position + (Vector3.up * (_profile.NavMode == NavMode.Walker ? WalkerEyeHeight : 0f));
+        private Vector3 EyePosition => transform.position + (Vector3.up * (_profile.NavMode != NavMode.Flyer ? WalkerEyeHeight : 0f));
 
         /// <summary>Server, every network tick a player is in it: the brain stands aside, and the mover gets their way.</summary>
         private void StepDriver(float now, NpcNavigator navigator)

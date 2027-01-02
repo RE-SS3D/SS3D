@@ -86,7 +86,7 @@ namespace SS3D.Systems.Assembly
         public const string CargoPadNameKey = "furniture.machines.cargo_pad.name";
         public const string CargoPadName = "Cargo pad";
         public const string CargoPadDescKey = "furniture.machines.cargo_pad.desc";
-        public const string CargoPadDesc = "A heavy receiving pad for station cargo deliveries.";
+        public const string CargoPadDesc = "A marked floor plate to stand crates on.";
 
         public const string CellChargerBoardNameKey = "items.parts.circuit_boards.cell_charger.name";
         public const string CellChargerBoardName = "Cell charger circuit board";
@@ -111,7 +111,7 @@ namespace SS3D.Systems.Assembly
         public const string CargoPadBoardNameKey = "items.parts.circuit_boards.cargo_pad.name";
         public const string CargoPadBoardName = "Cargo pad circuit board";
         public const string CargoPadBoardDescKey = "items.parts.circuit_boards.cargo_pad.desc";
-        public const string CargoPadBoardDesc = "A machine circuit board for building a cargo delivery pad.";
+        public const string CargoPadBoardDesc = "A machine circuit board for building a cargo pad.";
 
         public const string EmitterBoardNameKey = "items.parts.circuit_boards.emitter.name";
         public const string EmitterBoardName = "Emitter circuit board";
@@ -167,6 +167,14 @@ namespace SS3D.Systems.Assembly
         public const string ChemMasterBoardName = "ChemMaster circuit board";
         public const string ChemMasterBoardDescKey = "items.parts.circuit_boards.chem_master.desc";
         public const string ChemMasterBoardDesc = "A machine circuit board for building a ChemMaster.";
+        public const string BountyPadBoardNameKey = "items.parts.circuit_boards.bounty_pad.name";
+        public const string BountyPadBoardName = "Civilian bounty pad circuit board";
+        public const string BountyPadBoardDescKey = "items.parts.circuit_boards.bounty_pad.desc";
+        public const string BountyPadBoardDesc = "A machine circuit board for building a civilian bounty pad.";
+        public const string PhotocopierBoardNameKey = "items.parts.circuit_boards.photocopier.name";
+        public const string PhotocopierBoardName = "Photocopier circuit board";
+        public const string PhotocopierBoardDescKey = "items.parts.circuit_boards.photocopier.desc";
+        public const string PhotocopierBoardDesc = "A machine circuit board for building a photocopier.";
 
         public const string CryotubeBoardNameKey = "items.parts.circuit_boards.cryotube.name";
         public const string CryotubeBoardName = "Cryotube circuit board";
@@ -258,6 +266,10 @@ namespace SS3D.Systems.Assembly
             (ChemicalHeaterBoardDescKey, ChemicalHeaterBoardDesc),
             (ChemMasterBoardNameKey, ChemMasterBoardName),
             (ChemMasterBoardDescKey, ChemMasterBoardDesc),
+            (BountyPadBoardNameKey, BountyPadBoardName),
+            (BountyPadBoardDescKey, BountyPadBoardDesc),
+            (PhotocopierBoardNameKey, PhotocopierBoardName),
+            (PhotocopierBoardDescKey, PhotocopierBoardDesc),
             (CryotubeBoardNameKey, CryotubeBoardName),
             (CryotubeBoardDescKey, CryotubeBoardDesc),
             (SleeperBoardNameKey, SleeperBoardName),

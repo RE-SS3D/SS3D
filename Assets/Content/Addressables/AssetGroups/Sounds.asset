@@ -40,6 +40,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 049f520adeba10241a3aedf55a2404f8
+    m_Address: TerminalSelect
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 04ede92dcec9390a7a7ed55931e847e0
     m_Address: NukeAlarm
     m_ReadOnly: 0
@@ -95,8 +100,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0e4fa1df7d0f424e8cf27196966d606e
+    m_Address: Wewewew
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 10541495d24059f8889b16a9de27424a
     m_Address: TgRatchet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 113d441ef45c4509a55dcf8bfab0812f
+    m_Address: DataTransmission
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -505,6 +520,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4ad6c34edcdc4ffe80ef8aa80d8ef6af
+    m_Address: Chime
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4b36754aec3f4ad4afe3f2e6ecb51408
     m_Address: Sparks1
     m_ReadOnly: 0
@@ -572,6 +592,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5e0c6d0f3b7a4c1c9d52a4f1e8b73a61
     m_Address: CellWhine
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5d0c6e1f4b7a4c0f9e2b8a37d1f6c254
+    m_Address: BuzzTwo
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -745,6 +770,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7b4221a971ed4d4a805039bf4baf0c19
+    m_Address: SynthNo
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7c0f5a1e9b6d4f0c8a3e2d1b5f6a7c81
     m_Address: CasingGroan1
     m_ReadOnly: 0
@@ -832,6 +862,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 87693ed5051c4a09aad494a8896ae8c3
     m_Address: TerminalButton02
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8789ef674da54ba9a4b29d4f1adefb9a
+    m_Address: Printer
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -982,6 +1017,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9e20dd86d8d44470aa52099283e79620
     m_Address: GasHiss
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9e6edb26ef2f449bbdb27a73b28f2089
+    m_Address: ComponentPickup
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1327,6 +1367,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d706a7c5d56d4b99a94ed33d1182c5a7
     m_Address: EGloves
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dfcf81e88c98ba8682b186678460b05b
+    m_Address: TGBatonExtend
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0de3415e076f45882c97c0c81885dfe3
+    m_Address: TGWoodHit
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

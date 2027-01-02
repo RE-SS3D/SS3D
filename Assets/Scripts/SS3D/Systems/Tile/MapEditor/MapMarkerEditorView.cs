@@ -80,6 +80,27 @@ namespace SS3D.Systems.Tile.MapEditor
             view.Rebuild();
         }
 
+        /// <summary>The spawn marker whose pin is under the cursor, the nearest one; only pins that show.</summary>
+        public static bool TryPick(Ray ray, out MapMarkerPin picked)
+        {
+            picked = null;
+            if (Instance == null)
+                return false;
+
+            float nearest = float.MaxValue;
+            foreach (GameObject pin in Instance._pins)
+            {
+                if (pin != null && pin.TryGetComponent(out MapMarkerPin marker) && MapMarkerPin.IsHit(ray, marker.Position, out float distance)
+                    && distance < nearest)
+                {
+                    nearest = distance;
+                    picked = marker;
+                }
+            }
+
+            return picked != null;
+        }
+
         private void OnDestroy()
         {
             UnbindRegistry();
@@ -129,9 +150,14 @@ namespace SS3D.Systems.Tile.MapEditor
 
             foreach (SpawnPointRecord record in _boundSpawnPoints.Records)
             {
-                if (_only == null || record.Kind == _only)
-                    _pins.Add(CreatePin(record.Position, ShortLabel(record), ColorFor(record),
-                        record.Kind == SpawnPointKind.PatrolBeacon ? null : record.Direction));
+                // The Patrol tab has the delivery beacons too.
+                if (_only == null || record.Kind == _only || (_only == SpawnPointKind.PatrolBeacon && record.Kind == SpawnPointKind.DeliveryBeacon))
+                {
+                    GameObject pin = CreatePin(record.Position, ShortLabel(record), ColorFor(record),
+                        record.Kind == SpawnPointKind.PatrolBeacon ? null : record.Direction);
+                    pin.AddComponent<MapMarkerPin>().Set(record.Position, ShortLabel(record));
+                    _pins.Add(pin);
+                }
             }
 
             if (_only != null)
@@ -249,7 +275,9 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 SpawnPointKind.Job => new Color(0.25f, 0.75f, 1f, 0.95f),
                 SpawnPointKind.PatrolBeacon => new Color(1f, 0.82f, 0.2f, 0.95f),
+                SpawnPointKind.DeliveryBeacon => new Color(1f, 0.55f, 0.15f, 0.95f),
                 SpawnPointKind.EvacDock => new Color(0.35f, 0.9f, 0.5f, 0.95f),
+                SpawnPointKind.CargoDock => new Color(0.8f, 0.6f, 0.35f, 0.95f),
                 _ => new Color(1f, 0.35f, 0.25f, 0.95f),
             };
 
@@ -258,8 +286,9 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 SpawnPointKind.Job => record.JobName,
                 SpawnPointKind.Creature => MapEditorSpawnCatalog.FormatCreature(record.CreatureId),
-                SpawnPointKind.PatrolBeacon => record.BeaconName,
+                SpawnPointKind.PatrolBeacon or SpawnPointKind.DeliveryBeacon => record.BeaconName,
                 SpawnPointKind.EvacDock => MapEditorSpawnCatalog.DockLabel,
+                SpawnPointKind.CargoDock => MapEditorSpawnCatalog.CargoDockLabel,
                 _ => MapEditorSpawnCatalog.FormatAntagonist(record.AntagonistCategory),
             };
 

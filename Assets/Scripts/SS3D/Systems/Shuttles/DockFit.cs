@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SS3D.Systems.Tile;
+using SS3D.Systems.Tile.Validation;
 using UnityEngine;
 
 namespace SS3D.Systems.Shuttles
@@ -20,10 +21,8 @@ namespace SS3D.Systems.Shuttles
         /// </summary>
         public static GridFrame Pose(TileEdge hatch, TileEdge dock)
         {
-            int yaw = TileHelper.GetRotationAngle(TileHelper.GetOpposite(dock.Outward)) - TileHelper.GetRotationAngle(hatch.Outward);
-            Vector3 arm = Quaternion.Euler(0f, yaw, 0f) * new Vector3(hatch.Tile.Grid.x, 0f, hatch.Tile.Grid.y);
-            TileCoord stands = dock.Beyond;
-            return new GridFrame(new Vector3(stands.Grid.x - Mathf.RoundToInt(arm.x), 0f, stands.Grid.y - Mathf.RoundToInt(arm.z)), Mathf.Repeat(yaw, 360f));
+            (Vector2Int origin, int yaw) = DockSpace.PlaceAgainst(hatch, dock);
+            return new GridFrame(new Vector3(origin.x, 0f, origin.y), Mathf.Repeat(yaw, 360f));
         }
 
         public static bool InReach(in GridFrame from, in GridFrame pose) =>

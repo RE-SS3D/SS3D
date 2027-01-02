@@ -1,0 +1,48 @@
+/* The window: what is this device's own in the shared frame (Components/DiegeticDeviceShell.uss). */
+.diegetic-device-shell.diegetic-device-shell--hand-labeler {
+    width: 400px;
+}
+
+.diegetic-device-shell--hand-labeler .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Tag.png");
+}
+
+#identity {
+    margin-bottom: 14px;
+}
+
+.labeler-field {
+    height: 32px;
+    margin: 0;
+    padding: 0;
+}
+
+.labeler-field > .unity-text-field__input,
+.labeler-field .unity-base-text-field__input {
+    margin: 0;
+    padding: 0 8px;
+    border-width: 1px;
+    border-color: var(--ss3d-accent-rust);
+    border-radius: var(--ss3d-radius-sm);
+    background-color: var(--ss3d-diegetic-inset);
+    color: var(--ss3d-text-primary);
+    font-size: var(--ui-type-state);
+    -unity-text-align: middle-left;
+}
+
+.labeler-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+}
+
+.labeler-left {
+    font-size: var(--ui-type-body);
+    color: var(--ss3d-text-secondary);
+    padding: 0;
+}
+
+.labeler-set {
+    min-width: 90px;
+}

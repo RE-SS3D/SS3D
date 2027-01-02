@@ -799,7 +799,8 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 7958861831329766982}
   _kind: 1
   _capacity: 64
-  _jobApps: []
+  _jobApps:
+  - {fileID: 11400000, guid: 5869264367f3444f834ab62a774fe641, type: 2}
   _light: {fileID: 2726677584373460719}
 --- !u!114 &3473379379427866629
 MonoBehaviour:

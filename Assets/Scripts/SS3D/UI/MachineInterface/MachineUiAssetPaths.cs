@@ -244,17 +244,23 @@ namespace SS3D.UI.MachineInterface
             "Assets/Content/Systems/UI/MachineInterface/Components/HealthScanDoll.uss",
         };
 
-        public const string CargoConsoleTemplate =
-            "Assets/Content/Systems/UI/MachineInterface/Templates/CargoConsoleInterface.uxml";
-
-        public const string CargoConsoleTemplateStyle =
-            "Assets/Content/Systems/UI/MachineInterface/Templates/CargoConsoleInterface.uss";
-
         public const string WirePanelTemplate =
             "Assets/Content/Systems/UI/MachineInterface/Templates/WirePanelInterface.uxml";
 
         public const string WirePanelTemplateStyle =
             "Assets/Content/Systems/UI/MachineInterface/Templates/WirePanelInterface.uss";
+
+        public const string HandLabelerTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/HandLabelerInterface.uxml";
+
+        public const string HandLabelerTemplateStyle =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/HandLabelerInterface.uss";
+
+        public const string PhotocopierTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/PhotocopierInterface.uxml";
+
+        public const string PhotocopierTemplateStyle =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/PhotocopierInterface.uss";
 
         public const string MachinePanelTemplate =
             "Assets/Content/Systems/UI/MachineInterface/Templates/MachinePanelInterface.uxml";
@@ -273,14 +279,6 @@ namespace SS3D.UI.MachineInterface
 
         public const string CommsConsoleTemplateStyle =
             "Assets/Content/Systems/UI/MachineInterface/Templates/CommsConsoleInterface.uss";
-
-        public static readonly string[] CargoConsoleComponentStyles =
-        {
-            "Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss",
-        };
 
         public static readonly string[] ApcComponentStyles =
         {

@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: SupplyRequests
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Computers.ComputerAppDefinition
   _id: orders
-  _displayName: Supply requests
+  _displayName: Supply
   _homeName: Supply
-  _description: Asks Cargo for something. A request waits for approval at the ordering console.
+  _description: Everything Cargo sells. What you ask for waits for Cargo's approval, and what you buy comes with the next cargo shuttle.
   _keeps: 
   _icon: {fileID: 2800000, guid: ba8115d9c1158e84dadf0faca7b14853, type: 3}
   _category: 6
-  _runsOn: 1
+  _runsOn: 3
   _comesWith: 0
   _isSystem: 0
   _inStore: 1

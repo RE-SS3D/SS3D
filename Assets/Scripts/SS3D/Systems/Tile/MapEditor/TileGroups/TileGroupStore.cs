@@ -18,6 +18,10 @@ namespace SS3D.Systems.Tile.MapEditor.TileGroups
     {
         public const int MaxNameLength = 32;
 
+        /// <summary>The official templates of the shuttles that dock at the station's markers.</summary>
+        public const string EvacuationShuttle = "Evacuation";
+        public const string CargoShuttle = "Cargo";
+
         /// <summary>
         /// <paramref name="name"/> as a file may be called: letters, digits, spaces, dashes and underscores. Null when
         /// nothing is left. Every name goes through here, so one a client sent can't point outside the folder.

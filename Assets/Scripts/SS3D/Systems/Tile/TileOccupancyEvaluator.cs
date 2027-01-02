@@ -59,10 +59,11 @@ namespace SS3D.Systems.Tile
                 location = locations[(int)TileLayer.FurnitureTop] as SingleTileLocation;
 
             if (location != null && !location.IsEmpty()
-                && location.PlacedObject.tileObjectSO != null && location.PlacedObject.tileObjectSO.blocksWalkers
+                && location.PlacedObject.tileObjectSO != null && location.PlacedObject.tileObjectSO.StopsRollers
                 && !location.PlacedObject.TryGetComponent(out Draggable _))
             {
-                occupancy.BlocksWalker = true;
+                occupancy.BlocksRoller = true;
+                occupancy.BlocksWalker = location.PlacedObject.tileObjectSO.blocksWalkers;
             }
         }
 

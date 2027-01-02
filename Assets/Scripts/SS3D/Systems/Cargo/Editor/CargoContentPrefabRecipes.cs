@@ -8,8 +8,8 @@ using DB = UnityEditor.AssetDatabase;
 namespace SS3D.Systems.Cargo.Editor
 {
     /// <summary>
-    /// Domain recipe aggregator for cargo content (tier B, see 2026-07_editor-tooling-tiers.md): the supply catalog,
-    /// the supply crate item, the cargo pad, the ordering console and the trash room. The art comes first from
+    /// Domain recipe aggregator for cargo content (tier B, see 2026-07_editor-tooling-tiers.md): the supply catalog and export
+    /// prices, the supply crate item, the cargo pad, the universal scanner, the ordering console and the trash room. The art comes first from
     /// <c>Tools/export_cargo.py</c> and <c>Tools/export_trash_room.py</c> (Blender, run outside Unity). Afterwards run
     /// <c>SS3D.Systems.Examine.Editor.ExamineIdentificationKeySetup.AddExamineFeedbackKeys</c> to seed the crate's examine
     /// strings (<c>ExamineCargoKeys</c>); they fall back to English until then.
@@ -21,7 +21,7 @@ namespace SS3D.Systems.Cargo.Editor
         {
             RunAll();
             EditorUtility.DisplayDialog("Cargo Recipes",
-                "Supply catalog, supply crate, cargo pad and ordering console built.", "OK");
+                "Supply catalog, export prices, supply crate, pad, universal scanner and ordering console built.", "OK");
         }
 
         /// <summary>BatchMode: <c>-executeMethod SS3D.Systems.Cargo.Editor.CargoContentPrefabRecipes.RunAllBatch</c></summary>
@@ -38,9 +38,11 @@ namespace SS3D.Systems.Cargo.Editor
         private static void RunAll()
         {
             SupplyCatalogSetup.SetupAll();
+            ExportCatalog prices = ExportCatalogSetup.SetupAll();
             ObjectAssetReference crate = SupplyCrateSetup.SetupAll();
             ObjectAssetReference pad = CargoPadSetup.SetupAll();
-            ObjectAssetReference console = CargoConsoleSetup.SetupAll(crate);
+            ObjectAssetReference scanner = UniversalScannerSetup.SetupAll(prices);
+            ObjectAssetReference console = CargoConsoleSetup.SetupAll();
             TrashRoomPrefabSetup.SetupAll();
 
             // The palette scan loads tile assets through Resources, so the new ones must be imported first.
@@ -53,6 +55,7 @@ namespace SS3D.Systems.Cargo.Editor
             {
                 (SupplyCrateSetup.Name, crate.Id),
                 (CargoPadSetup.Name, pad.Id),
+                (UniversalScannerSetup.Name, scanner.Id),
                 (CargoConsoleSetup.Name, console.Id),
             });
             DB.SaveAssets();

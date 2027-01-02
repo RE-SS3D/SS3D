@@ -11,7 +11,7 @@ using UnityEngine;
 namespace SS3D.Systems.Evacuation
 {
     /// <summary>
-    /// Server: flies one emergency shuttle by the clock <see cref="EvacStateMachine"/> keeps. Its owner calls one of
+    /// Server: flies one emergency shuttle by the clock <see cref="EvacStateMachine"/> keeps, or the cargo shuttle by its own. Its owner calls one of
     /// <see cref="FlyIn"/>, <see cref="Hold"/> and <see cref="Leave"/> each network tick.
     /// </summary>
     internal sealed class EvacShuttle
@@ -72,6 +72,9 @@ namespace SS3D.Systems.Evacuation
 
         public ShuttleDrive Drive { get; }
 
+        /// <summary>A jump knocks down whoever isn't in a seat.</summary>
+        public bool ThrowsPeople { get; set; } = true;
+
         /// <summary>Its tiles all stand. It doesn't dock before.</summary>
         public bool Built { get; set; }
 
@@ -91,6 +94,7 @@ namespace SS3D.Systems.Evacuation
             }
 
             _hatch.SetBolted(true);
+            Grid.ServerBoundFor = _parts.Place;
             if (!Built)
                 return;
 
@@ -151,6 +155,23 @@ namespace SS3D.Systems.Evacuation
             Jolt();
         }
 
+        /// <summary>At CentCom, for a shuttle that goes back and forth: the next <see cref="FlyIn"/> is a trip of its own.</summary>
+        public void ComeAbout()
+        {
+            if (PeerGuard.RefuseOnClient(this)) return;
+            _distance = EvacShuttleRoute.FarDistance;
+            _speed = 0f;
+            _wait = 0f;
+            _clearWait = 0f;
+            _settling = 0;
+            _hatchFreed = false;
+            _standing = false;
+            _leaving = false;
+            _leftSeconds = 0f;
+            AtDock = false;
+            Grid.ServerBoundFor = null;
+        }
+
         /// <summary>
         /// Whether <paramref name="thing"/> is over the shuttle's floor, its doorway included: by whoever or whatever holds it at
         /// the outermost, so also in a pocket or a closet.
@@ -191,7 +212,7 @@ namespace SS3D.Systems.Evacuation
                 return;
 
             Drive.ServerSet(state);
-            if (ShuttleDrive.IsJump(before, state))
+            if (ThrowsPeople && ShuttleDrive.IsJump(before, state))
             {
                 // They fall behind as it goes in, and forward as it comes out.
                 _joltToward = state == ShuttleDriveState.Hyperspace ? -Drive.Heading : Drive.Heading;

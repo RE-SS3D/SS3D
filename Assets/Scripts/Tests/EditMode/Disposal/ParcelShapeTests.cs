@@ -34,6 +34,26 @@ namespace EditorTests.Disposal
             Assert.AreEqual(0.2f * Look.size.y / Look.size.x, sticker.size.y, 0.001f);
         }
 
+        [TestCase(0.8f)]
+        [TestCase(1f)]
+        [TestCase(2.5f)]
+        public void CarriedInFront_TheHandsStayAsFarFromItsBack_HoweverDeepItIs(float deep)
+        {
+            Vector3 grip = new(0.1f, -0.21f, -0.12f);
+            Vector3 shape = new(1.4f, 1.8f, deep);
+            Vector3 held = ParcelShape.FrontGrip(grip, Paper, shape);
+            Assert.AreEqual(0.1f, held.x * shape.x, 0.001f, "to the side");
+            Assert.AreEqual(0.01f, (Paper.min.y - held.y) * shape.y, 0.001f, "under it");
+            Assert.AreEqual(0.14f, (held.z - Paper.min.z) * shape.z, 0.001f, "in from its back");
+        }
+
+        [Test]
+        public void CarriedInFront_AShallowOne_RestsByItsMiddle()
+        {
+            Vector3 held = ParcelShape.FrontGrip(new Vector3(0.1f, -0.21f, -0.12f), Paper, new Vector3(1f, 1f, 0.3f));
+            Assert.AreEqual(0f, held.z, 0.001f);
+        }
+
         [Test]
         public void TheSticker_ShrinksEvenly_AndStaysOnTheSide_WhereThereIsNoRoom()
         {

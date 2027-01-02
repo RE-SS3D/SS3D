@@ -4,6 +4,7 @@ using System.Linq;
 using FishNet.Managing;
 using FishNet.Serializing;
 using NUnit.Framework;
+using SS3D.Systems.Cargo;
 using SS3D.Systems.Cleaning;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Computers;
@@ -221,6 +222,30 @@ namespace EditorTests
             CollectionAssert.AreEqual(kept.Lines, arrived.Lines);
             Assert.AreEqual((new CrewRecordId(7), "Bo Reis", "Miner", true), (arrived.With, arrived.Name, arrived.Job, arrived.Unread));
             Assert.AreEqual(("line 1", Conversation.MaxLines), (arrived.Lines[0].Words, arrived.Lines.Count));
+        }
+
+        [Test]
+        public void ADepartmentsOrders_ArriveWhole()
+        {
+            DepartmentOrdersReport sent = new()
+            {
+                Department = Department.Medical, Card = "Ana Lima", MayOrder = true, MayCancel = true, Refusal = "No", Wait = 416,
+            };
+            sent.Orders.Add(new DepartmentOrdersReport.Line(3, "Trauma response kit", 1, "Ana Lima", "Departmental order", DepartmentOrdersReport.Line.Free, CargoOrderState.Shipped, 45));
+            sent.Orders.Add(new DepartmentOrdersReport.Line(1, "Medical supplies", 2, "Bo Reis", "Hector Duarte", 1400, CargoOrderState.Denied, 0));
+            sent.Packs.Add(("trauma", "Trauma response kit", 416, "Patches", "4 patches"));
+            using MemoryStream stream = new();
+            using BinaryWriter writer = new(stream);
+            sent.Write(writer);
+            stream.Position = 0;
+            using BinaryReader reader = new(stream);
+            DepartmentOrdersReport got = DepartmentOrdersReport.Read(reader);
+
+            Assert.AreEqual(stream.Length, stream.Position);
+            Assert.AreEqual((sent.Department, sent.Card, sent.MayOrder, sent.MayCancel, sent.Refusal, sent.Wait),
+                (got.Department, got.Card, got.MayOrder, got.MayCancel, got.Refusal, got.Wait));
+            CollectionAssert.AreEqual(sent.Orders, got.Orders);
+            CollectionAssert.AreEqual(sent.Packs, got.Packs);
         }
 
         [Test]

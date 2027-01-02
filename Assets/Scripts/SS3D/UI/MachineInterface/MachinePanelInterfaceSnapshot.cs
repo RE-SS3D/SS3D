@@ -11,6 +11,10 @@ namespace SS3D.UI.MachineInterface
 
         public string Title;
 
+        public string Model;
+
+        public string Purpose;
+
         public string Status;
 
         public PanelRow[] Rows;

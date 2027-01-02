@@ -172,7 +172,7 @@ playing or watching until the round is gone.
   fabricator and hacking screens follow. An escape objective (`objectives.md` §7) resolves by §3's
   rule.
 - **The roster** — the antagonists and the crew, each with name, job and whether they lived. The
-  player's own row is marked.
+  player's own row is marked. Under it, how much mail the crew delivered and opened (`cargo.md` §6a).
 - **Notable fates** — who died and the cause, drawn from the same wound/organ state a corpse already
   carries (`death-cloning-respawn.md` §2); who survived; who missed the evac
   shuttle, or was lost aboard it (§3). The player's own fate is legible

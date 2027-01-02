@@ -39,6 +39,12 @@ namespace SS3D.Systems.Furniture.TrashRoom
     {
         string PanelTitle { get; }
 
+        /// <summary>The make on the window's frame.</summary>
+        string PanelModel => "NT Waste 40";
+
+        /// <summary>What it is for, under its title and at the window's foot.</summary>
+        string PanelPurpose => "Waste handling";
+
         /// <summary>
         /// The item that works it, for one opened by a tool verb of the machine's own (<see cref="IToolPanel"/>), not by a
         /// click: a lever's speed. Null for a console.

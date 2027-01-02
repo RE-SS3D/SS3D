@@ -38,6 +38,8 @@ namespace SS3D.Systems.Assembly
         public const string ChemicalDispenser = "ChemicalDispenser";
         public const string ChemicalHeater = "ChemicalHeater";
         public const string ChemMaster = "ChemMaster";
+        public const string Photocopier = "Photocopier";
+        public const string BountyPad = "BountyPad";
         public const string Cryotube = "Cryotube";
         public const string Sleeper = "SleeperBed";
 
@@ -58,6 +60,8 @@ namespace SS3D.Systems.Assembly
         public const string ChemicalDispenserBoard = "CircuitBoardChemicalDispenser";
         public const string ChemicalHeaterBoard = "CircuitBoardChemicalHeater";
         public const string ChemMasterBoard = "CircuitBoardChemMaster";
+        public const string PhotocopierBoard = "CircuitBoardPhotocopier";
+        public const string BountyPadBoard = "CircuitBoardBountyPad";
         public const string CryotubeBoard = "CircuitBoardCryotube";
         public const string SleeperBoard = "CircuitBoardSleeper";
 
@@ -102,6 +106,7 @@ namespace SS3D.Systems.Assembly
         public const string Capacitor = "Capacitor";
         public const string MicroLaser = "MicroLaser";
         public const string MatterBin = "MatterBin";
+        public const string ScanningModule = "ScanningModule";
         public const string Manipulator = "Manipulator";
         public const string PowerCell = "PowerCell";
         public const string Megacell = "Megacell";
@@ -157,6 +162,8 @@ namespace SS3D.Systems.Assembly
                 ChemicalDispenserBoard => "chem dispenser circuit board",
                 ChemicalHeaterBoard => "chemical heater circuit board",
                 ChemMasterBoard => "ChemMaster circuit board",
+                PhotocopierBoard => "photocopier circuit board",
+                BountyPadBoard => "civilian bounty pad circuit board",
                 CryotubeBoard => "cryotube circuit board",
                 SleeperBoard => "sleeper circuit board",
                 PowerCellCharger => "cell charger",
@@ -175,6 +182,8 @@ namespace SS3D.Systems.Assembly
                 ChemicalDispenser => "chem dispenser",
                 ChemicalHeater => "chemical heater",
                 ChemMaster => "ChemMaster",
+                Photocopier => "photocopier",
+                BountyPad => "civilian bounty pad",
                 Cryotube => "cryotube",
                 Sleeper => "sleeper",
                 TableFrameSteel => "steel table frame",

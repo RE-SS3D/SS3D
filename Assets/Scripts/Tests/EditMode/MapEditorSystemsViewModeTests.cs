@@ -68,6 +68,33 @@ namespace SS3D.Tests.EditMode
             }
         }
 
+        // Guards: a sorting pipe that couldn't be picked, so its destination couldn't be set: every click stopped at the floor over it.
+        [Test]
+        public void OnARunsOwnTab_TheRunIsPicked_WhateverIsOverIt()
+        {
+            List<GameObject> created = new();
+            try
+            {
+                ITileLocation[] locations = new ITileLocation[System.Enum.GetValues(typeof(TileLayer)).Length];
+                PlaceAt(locations, TileLayer.Plenum, created);
+                PlaceAt(locations, TileLayer.Turf, created);
+                PlacedTileObject wire = PlaceAt(locations, TileLayer.Wire, created);
+                PlacedTileObject disposal = PlaceAt(locations, TileLayer.Disposal, created);
+
+                Assert.IsTrue(MapEditorCursorPick.TryPickOpenRun(locations, MapEditorSubcategory.DisposalPipes, out PlacedTileObject picked));
+                Assert.AreSame(disposal, picked);
+                Assert.IsTrue(MapEditorCursorPick.TryPickOpenRun(locations, MapEditorSubcategory.Cables, out picked));
+                Assert.AreSame(wire, picked);
+                Assert.IsFalse(MapEditorCursorPick.TryPickOpenRun(locations, MapEditorSubcategory.GasPipes, out _), "none there");
+                Assert.IsFalse(MapEditorCursorPick.TryPickOpenRun(locations, MapEditorSubcategory.Machines, out _), "not a tab of runs");
+            }
+            finally
+            {
+                foreach (GameObject go in created)
+                    Object.DestroyImmediate(go);
+            }
+        }
+
         private static PlacedTileObject PlaceAt(ITileLocation[] locations, TileLayer layer, List<GameObject> created)
         {
             GameObject go = new(layer.ToString());

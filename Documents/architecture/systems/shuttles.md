@@ -7,7 +7,7 @@
 
 ## Overview
 
-A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one networked root (`ShuttleGrid`) with a `TileMap` of its own under it. The server sends the root's pose once a tick (16 bytes) and nothing for the tiles, items or furniture aboard, whatever their number. It moves in the plane and turns freely about the vertical; the station is map 0 and never moves. Built: flight on a pose the server sets, riders, cargo, air, rooms, power, disposals, docking, clicks and combat, vision and floor visuals. Not built: a helm, thrusters, collisions, and floor decals or painted areas aboard. The emergency shuttle is the one a round flies ([evacuation](evacuation.md)). Why each piece is shaped this way, and which limits were accepted, is in the [plan's decision log](../../plans/shuttle-grids.plan.md).
+A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one networked root (`ShuttleGrid`) with a `TileMap` of its own under it. The server sends the root's pose once a tick (16 bytes) and nothing for the tiles, items or furniture aboard, whatever their number. It moves in the plane and turns freely about the vertical; the station is map 0 and never moves. Built: flight on a pose the server sets, riders, cargo, air, rooms, power, disposals, docking, clicks and combat, vision and floor visuals. Not built: a helm, thrusters, collisions, and floor decals or painted areas aboard. A round flies two: the emergency shuttle ([evacuation](evacuation.md)) and the cargo shuttle ([cargo](cargo.md)). Why each piece is shaped this way, and which limits were accepted, is in the [plan's decision log](../../plans/shuttle-grids.plan.md).
 
 **One clock per peer.** `ServerSetFrame` never touches the scene. Every peer, the server too, keeps the poses in a `GridTrack` and draws the grid between them on its own `GridClock`, once a frame at execution order -1000, before anything aboard is drawn. So peers show the hull at different ticks, and **whatever is sent about something aboard names the grid and is relative to it**.
 
@@ -60,6 +60,7 @@ A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one ne
 - **A carry writes the pose a body is drawn in into physics.** `ShuttleGrid` moves transforms and syncs them. Ragdoll bones are drawn between physics steps, so each carry pulled their joints apart and a limp body trembled and crept for up to 12 s (2026-12-25). Put anything drawn away from its physics pose back on `GridRider.Carrying`, and go on from `Carried`.
 - **A pose packet names only the axes that changed, and it may be lost.** A piece that came aboard in a lost one kept its world Z and heading on the deck, 7.6 m off, for good. `NetworkTransform.TryWriteServerChanged` (`SS3D patch`) sends the whole pose from a change of parent until the piece settles, and settles every networked object with all that changed, not its last packet again (`NetworkTransformPoseTests`).
 - **Loose furniture dies with the tile it is registered on**, not the one it stands on: clearing the plenum it was built on destroys it, also when it has flown off since.
+- **A host that loses sight of a hull must not lose its parts.** FishNet unparents what a client is told to despawn, which on a host is the server's own object: from the second trip of the cargo shuttle on, only the crates came (2027-01-01). The `SS3D patch` in `ManagedObjects.Despawn` keeps the parent while the server still has the object.
 - **Despawn the map before the root:** use `ServerDespawn`. The tiles hang under the root.
 - **The chart is per peer** and is laid out anew as maps grow. Never send chart coordinates, and rewrite what you wrote when `TileChart.Version` moves.
 - **An item's pose and the list that says it is aboard arrive in any order.** The pose is against the deck from the first tick, the list goes out up to 0.1 s later, and an item at rest is never sent again. `GridCargo.ServerFollow` sends the pose once more after 0.5 s; without that a beaker lay 80 m off its deck on a client.
@@ -79,7 +80,7 @@ A shuttle is a moving grid ([shuttles.md](../../design/shuttles.md) §2): one ne
 ## Depends on / Used by
 
 - Depends on: [tile](tile.md), [networking-session](networking-session.md) (observer conditions).
-- Used by: [evacuation](evacuation.md), [entities](entities.md) and [body-network](body-network.md), [inventory](inventory.md), [dragging](dragging.md), [interactions-runtime](interactions-runtime.md), [combat](combat.md). Tile and Atmospherics must not use Shuttles; they know a grid only as a map id and a `MapFrame`.
+- Used by: [evacuation](evacuation.md), [cargo](cargo.md), [entities](entities.md) and [body-network](body-network.md), [inventory](inventory.md), [dragging](dragging.md), [interactions-runtime](interactions-runtime.md), [combat](combat.md). Tile and Atmospherics must not use Shuttles; they know a grid only as a map id and a `MapFrame`.
 
 ## Related docs
 

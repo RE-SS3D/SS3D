@@ -249,12 +249,28 @@ namespace SS3D.Systems.Tile.MapEditor
                 _byAssetName[beacon.AssetName] = beacon;
             }
 
+            if (mapped.Add(MapEditorSpawnCatalog.DeliveryKey))
+            {
+                MapEditorCatalogEntry delivery = Virtual(MapEditorSpawnCatalog.DeliveryKey, MapEditorSubcategory.Patrol,
+                    "spawn", "mulebot", "cargo", "bot", MapEditorSpawnCatalog.DeliveryLabel);
+                _entries.Add(delivery);
+                _byAssetName[delivery.AssetName] = delivery;
+            }
+
             if (mapped.Add(MapEditorSpawnCatalog.DockKey))
             {
                 MapEditorCatalogEntry dock = Virtual(MapEditorSpawnCatalog.DockKey, MapEditorSubcategory.SpawnPoints,
                     "spawn", "evacuation", "shuttle", MapEditorSpawnCatalog.DockLabel);
                 _entries.Add(dock);
                 _byAssetName[dock.AssetName] = dock;
+            }
+
+            if (mapped.Add(MapEditorSpawnCatalog.CargoDockKey))
+            {
+                MapEditorCatalogEntry cargoDock = Virtual(MapEditorSpawnCatalog.CargoDockKey, MapEditorSubcategory.SpawnPoints,
+                    "spawn", "cargo", "shuttle", MapEditorSpawnCatalog.CargoDockLabel);
+                _entries.Add(cargoDock);
+                _byAssetName[cargoDock.AssetName] = cargoDock;
             }
 
             foreach (string jobName in MapEditorSpawnCatalog.DefaultJobNames)
@@ -579,7 +595,9 @@ namespace SS3D.Systems.Tile.MapEditor
                 {
                     SpawnPointKind.Job => jobName,
                     SpawnPointKind.PatrolBeacon => MapEditorSpawnCatalog.BeaconLabel,
+                    SpawnPointKind.DeliveryBeacon => MapEditorSpawnCatalog.DeliveryLabel,
                     SpawnPointKind.EvacDock => MapEditorSpawnCatalog.DockLabel,
+                    SpawnPointKind.CargoDock => MapEditorSpawnCatalog.CargoDockLabel,
                     _ => MapEditorSpawnCatalog.FormatAntagonist(category),
                 };
 

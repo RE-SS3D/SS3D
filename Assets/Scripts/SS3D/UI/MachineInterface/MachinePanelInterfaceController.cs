@@ -92,6 +92,8 @@ namespace SS3D.UI.MachineInterface
                 MachineObjectId = NetworkObject != null ? NetworkObject.ObjectId : 0,
                 InterfaceId = InterfaceId,
                 Title = Panel.PanelTitle,
+                Model = Panel.PanelModel,
+                Purpose = Panel.PanelPurpose,
                 Status = status,
                 Rows = _rows.ToArray(),
             };

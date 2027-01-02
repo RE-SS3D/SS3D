@@ -85,7 +85,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [asset-organization](systems/asset-organization.md) | partial | Art/Content/Data folder taxonomy, icon placement |
 | [atmospherics](systems/atmospherics.md) | partial | ECS turf gas sim, pressure-driven wind/knockdown, loose items in wind, client VFX sync, host AOI |
 | [botany](systems/botany.md) | partial | Hydroponics trays, crops and their genes, produce, seed extractor, biogenerator, plant analyzer |
-| [bots](systems/bots.md) | partial | The Cleanbot: finding and mopping mess, patrol beacons and the Patrol view, its controls and welder repair, doors for bots, building one |
+| [bots](systems/bots.md) | partial | The MULEbot and its deliveries; the Cleanbot: finding and mopping mess, patrol beacons and the Patrol view, its controls and welder repair, doors for bots, building one |
 | [audio](systems/audio.md) | partial | SFX pool, occlusion, room tone, wind and sound needs air, personal audio cues, footfalls by floor and footwear; child map [audio-content](systems/audio-content.md) for clips |
 | [chemistry](systems/chemistry.md) | partial | Reagent dispensers (chem, drinks), the chemical heater and the ChemMaster: one vessel slot each, on the room's power |
 | [cleaning](systems/cleaning.md) | partial | Mop, bucket and sink, galoshes, dirty soles and footprints, slipping on wet floors, slippery items (banana peel), the feet-first slip launch, the push broom, light replacer, space cleaner spray and cleaner grenade, the janicart's bag hook, floor buffer and vacuum |
@@ -96,7 +96,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [core-subsystems](systems/core-subsystems.md) | partial | `SubSystems.Get<T>()`, bootstrap, world-readiness graph |
 | [crafting](systems/crafting.md) | stub | No system of its own; hand recipes live in [assembly](systems/assembly.md) |
 | [data-codegen](systems/data-codegen.md) | partial | Asset databases, generated refs, Addressables |
-| [cargo](systems/cargo.md) | partial | Supply ordering console, Cargo budget ledger, approval gating, supply crates, cargo pad |
+| [cargo](systems/cargo.md) | partial | Supply ordering console, Cargo budget ledger, approval gating, supply crates, the cargo shuttle, exports, bounties |
 | [director](systems/director.md) | partial | The event director: reads the station once a second, paces waves by tension and starts station events (meteors, electrical storm, grid check, gravity, carp, rats, and rarely a tripped breaker or an old pipe) |
 | [disposal](systems/disposal.md) | partial | Disposal units, delivery chutes, pipes and their building, outlets, parcels, and the trash room (conveyors, recycler, stacker, mass driver) |
 | [economy](systems/economy.md) | partial | Accounts, department budgets, salaries, vendor prices |

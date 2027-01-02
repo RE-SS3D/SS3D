@@ -11,6 +11,9 @@ namespace SS3D.Systems.Examine
         public const string Stack = "examine.item.stack";
         public const string StackFallback = "<k=amount>{0}</k> in the stack.";
 
+        public const string Labelled = "examine.item.labelled";
+        public const string LabelledFallback = "It has a label with some words written on it. Use a hand labeler to remove it.";
+
         public const string SizeTiny = "examine.item.size.tiny";
         public const string SizeSmall = "examine.item.size.small";
         public const string SizeNormal = "examine.item.size.normal";
@@ -29,7 +32,7 @@ namespace SS3D.Systems.Examine
         /// <summary>Every key with its English text, for the table seed.</summary>
         public static readonly (string Key, string English)[] All =
         {
-            (Size, SizeFallback), (Stack, StackFallback),
+            (Size, SizeFallback), (Stack, StackFallback), (Labelled, LabelledFallback),
             SizeWord(SizeClass.Tiny), SizeWord(SizeClass.Small), SizeWord(SizeClass.Normal),
             SizeWord(SizeClass.Bulky), SizeWord(SizeClass.Huge),
         };

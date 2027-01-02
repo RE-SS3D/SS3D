@@ -43,3 +43,7 @@ MonoBehaviour:
     Prefab: {fileID: 2913895729633254589, guid: 06c946c7c639138488b814e4448b82e4, type: 3}
     Variants: []
     Icon: {fileID: 7388822144124034973, guid: 6664d8506dcaed562a81276501c46e0f, type: 3}
+  - Id: mulebot
+    Prefab: {fileID: 1483877088783029930, guid: b97ef6039e9c78c43b7acdfb96d40a78, type: 3}
+    Variants: []
+    Icon: {fileID: 7388822144124034973, guid: 5ea0a8b4c971af88f9fa8bb85be57577, type: 3}

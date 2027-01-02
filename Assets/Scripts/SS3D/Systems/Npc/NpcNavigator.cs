@@ -9,7 +9,8 @@ namespace SS3D.Systems.Npc
     /// <summary>
     /// Server: paths for every NPC, under a budget of <see cref="MaxSearchesPerTick"/> search a tick; an NPC that misses
     /// out asks again next tick. Binds to the current map lazily and again when a new map replaces it. Walker grids add
-    /// <see cref="NpcFootprints"/>, so a dragged locker blocks from the tick it arrives.
+    /// <see cref="NpcFootprints"/>, so a dragged locker blocks from the tick it arrives. A roller goes across the whole station,
+    /// so its searches are long ones, spread over ticks (<see cref="FarPathSearch"/>).
     /// </summary>
     public sealed class NpcNavigator
     {
@@ -17,6 +18,7 @@ namespace SS3D.Systems.Npc
         public const int MaxSearchesPerTick = 1;
 
         private readonly GridPathfinder _finder = new();
+        private readonly FarPathSearch _farSearch = new();
         private readonly Dictionary<(NavMode, bool, System.Func<Vector2Int, bool>), TileNavGrid> _grids = new();
         private TileMap _boundMap;
         private ITileQueryService _query;
@@ -25,7 +27,14 @@ namespace SS3D.Systems.Npc
 
         public ITileQueryService Query => Bind() ? _query : null;
 
-        public void BeginTick() => _searchesLeft = MaxSearchesPerTick;
+        public void BeginTick()
+        {
+            _searchesLeft = MaxSearchesPerTick;
+            if (Bind())
+            {
+                _farSearch.Tick();
+            }
+        }
 
         /// <summary>
         /// Searches when the budget allows. Returns false when it doesn't (try next tick); otherwise
@@ -36,7 +45,17 @@ namespace SS3D.Systems.Npc
             bool breaksThrough = false, System.Func<Vector2Int, bool> opensDoor = null)
         {
             result = NavResult.NoPath;
-            if (!Bind() || _searchesLeft <= 0)
+            if (!Bind())
+            {
+                return false;
+            }
+
+            if (mode == NavMode.Roller)
+            {
+                return _farSearch.TryFindPath(Grid(mode, breaksThrough, opensDoor), start, goal, path, out result);
+            }
+
+            if (_searchesLeft <= 0)
             {
                 return false;
             }
@@ -91,8 +110,8 @@ namespace SS3D.Systems.Npc
             {
                 // A walker also goes round movable furniture where it stands now, which the tile map can't say.
                 int mapId = _boundMap.MapId;
-                System.Func<Vector2Int, bool> extraBlocked = mode == NavMode.Walker
-                    ? tile => NpcFootprints.IsBlocked(new TileCoord(mapId, tile))
+                System.Func<Vector2Int, bool> extraBlocked = mode != NavMode.Flyer
+                    ? tile => NpcFootprints.IsBlocked(new TileCoord(mapId, tile), mode)
                     : null;
                 grid = new TileNavGrid(_boundMap, _query, mode, breaksThrough, extraBlocked, opensDoor);
                 _grids.Add((mode, breaksThrough, opensDoor), grid);
@@ -113,6 +132,7 @@ namespace SS3D.Systems.Npc
                 _boundMap = tiles.CurrentMap;
                 _query = tiles.QueryService;
                 _grids.Clear();
+                _farSearch.Reset();
             }
 
             return true;

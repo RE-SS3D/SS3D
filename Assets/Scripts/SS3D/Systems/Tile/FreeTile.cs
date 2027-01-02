@@ -3,7 +3,7 @@ using UnityEngine;
 namespace SS3D.Systems.Tile
 {
     /// <summary>
-    /// Finds where a one-cell tile object can go when the cell asked for is taken: a crate delivered to a cargo pad, or
+    /// Finds where a one-cell tile object can go when the cell asked for is taken: a crate loaded on the cargo shuttle, or
     /// one an older map saved as a loose item.
     /// </summary>
     public static class FreeTile

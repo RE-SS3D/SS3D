@@ -66,7 +66,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6383790076655389139, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: _tier
-      value: 3
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 6383790076655389139, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: _displayName

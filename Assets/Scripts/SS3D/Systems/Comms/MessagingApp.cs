@@ -48,6 +48,9 @@ namespace SS3D.Systems.Comms
         /// <summary>Those the device shows now, the last written in first.</summary>
         public IReadOnlyList<Conversation> Conversations => _conversations.FindAll(IsShown);
 
+        /// <summary>Not among the people others can write to: an operative's PDA, or a computer someone only sat down at.</summary>
+        private bool IsHidden => Device.Unlisted || Device.CardIsWorn;
+
         private CrewRecordId Owner => Device.Card != null ? Device.Card.BoundRecordId : default;
 
         public override void Write(BinaryWriter data)
@@ -147,17 +150,23 @@ namespace SS3D.Systems.Comms
                 return MessageRefusal.TooSoon;
             }
 
-            MessagingApp other = DeviceOf(to);
-            if (other == null)
+            List<MessagingApp> devices = DevicesOf(to);
+            if (devices.Count == 0)
             {
                 return MessageRefusal.NotReached;
             }
 
+            ComputerDevice other = devices[0].Device;
+
             _nextSend = now + SecondsBetween;
             string time = StationTime;
-            Keep(to, true, time, words, other.Device).Unread = false;
-            other.Receive(this, time, words);
-            Report($"[PDA] [{NameOf(Device)}] to [{NameOf(other.Device)}] {words}");
+            Keep(to, true, time, words, other).Unread = false;
+            foreach (MessagingApp device in devices)
+            {
+                device.Receive(this, time, words);
+            }
+
+            Report($"[PDA] [{NameOf(Device)}] to [{NameOf(other)}] {words}");
             return MessageRefusal.None;
         }
 
@@ -186,20 +195,26 @@ namespace SS3D.Systems.Comms
         private Conversation Find(CrewRecordId with) => _conversations.Find(conversation => conversation.With == with && IsShown(conversation));
 
         /// <summary>
-        /// A device with this person's card, one with a signal; null when there is none. An unlisted one is found only by
-        /// someone it wrote to first, so trying record numbers finds nobody.
+        /// The devices that go by this person's card and have a signal: their PDA, and the computer they are at. Someone
+        /// with only hidden ones is found by those they wrote to first, so trying record numbers finds nobody.
         /// </summary>
-        private MessagingApp DeviceOf(CrewRecordId person)
+        private List<MessagingApp> DevicesOf(CrewRecordId person)
         {
+            List<MessagingApp> devices = new();
             foreach (MessagingApp app in SceneRegistry<MessagingApp>.All)
             {
-                if (app != this && app.Owner == person && app.Device.HasSignal && (!app.Device.Unlisted || Find(person) != null))
+                if (app != this && app.Owner == person && app.Device.HasSignal)
                 {
-                    return app;
+                    devices.Add(app);
                 }
             }
 
-            return null;
+            if (Find(person) == null && devices.TrueForAll(app => app.IsHidden))
+            {
+                devices.Clear();
+            }
+
+            return devices;
         }
 
         private void AddPeople(List<(CrewRecordId Id, string Name, string Job)> people)
@@ -207,7 +222,7 @@ namespace SS3D.Systems.Comms
             foreach (MessagingApp app in SceneRegistry<MessagingApp>.All)
             {
                 CrewRecordId person = app.Owner;
-                if (app != this && !app.Device.Unlisted && !person.IsNone && person != Owner && !people.Exists(known => known.Id == person))
+                if (app != this && !app.IsHidden && !person.IsNone && person != Owner && !people.Exists(known => known.Id == person))
                 {
                     people.Add((person, app.Device.Card.OwnerName ?? string.Empty, app.Device.Card.RoleName ?? string.Empty));
                 }

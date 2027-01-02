@@ -124,5 +124,9 @@ MonoBehaviour:
     Image: {fileID: 21300000, guid: ce96b38699f0447fb677f322ac8a2fa5, type: 3}
   - Path: Assets/Art/Icons/Lobby/Jobs/Job Symbols/Janitor.png
     Image: {fileID: 21300000, guid: ad992f8a9911434e962fb5c31332188e, type: 3}
+  - Path: Assets/Art/Icons/Lobby/Jobs/Job Symbols/CargoTechnician.png
+    Image: {fileID: 21300000, guid: ca1f2c7db0c349f39e65e5158eba71e6, type: 3}
+  - Path: Assets/Art/Icons/Lobby/Jobs/Job Symbols/Quartermaster.png
+    Image: {fileID: 21300000, guid: f750062eecb54388930c669941753d64, type: 3}
   - Path: Assets/Art/Icons/Lobby/Jobs/Job Symbols/Syndicate.png
     Image: {fileID: 21300000, guid: 43581be5a6374274bd14df381d1f76d6, type: 3}

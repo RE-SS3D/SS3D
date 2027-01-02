@@ -5,11 +5,11 @@ using UnityEngine;
 namespace SS3D.Systems.Tile.MapEditor.Commands
 {
     /// <summary>
-    /// An edit to the patrol beacons that may touch more than one marker, so the route stays joined
+    /// An edit to the patrol or delivery beacons. One to the patrol may touch more than one marker, so the route stays joined
     /// (<see cref="PatrolBeaconRoute"/>). What changes is worked out when it first applies, so several in one gesture each
     /// see the ones before; undo puts every touched tile back.
     /// </summary>
-    public abstract class PatrolBeaconCommand : IMapEditorCommand, IReportsChange
+    public abstract class BeaconCommand : IMapEditorCommand, IReportsChange
     {
         private List<(Vector3 Position, SpawnPointRecord? Before, SpawnPointRecord? After)> _changes;
 
@@ -60,6 +60,15 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             }
         }
 
+        /// <summary>Puts one marker down, if that changes anything.</summary>
+        protected static void Change(SpawnPointRegistry registry, SpawnPointRecord record,
+            List<(Vector3 Position, SpawnPointRecord? Before, SpawnPointRecord? After)> changes)
+        {
+            bool occupied = registry.TryGetAt(record.Position, out SpawnPointRecord before);
+            if (!occupied || !before.Equals(record))
+                changes.Add((record.Position, occupied ? before : null, record));
+        }
+
         private static void Set(SpawnPointRegistry registry, Vector3 position, SpawnPointRecord? record)
         {
             if (record is { } marker)
@@ -70,7 +79,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
     }
 
     /// <summary>A new beacon on a tile, named and joined into the route. A tile that has one already keeps it.</summary>
-    public sealed class PlacePatrolBeaconCommand : PatrolBeaconCommand
+    public sealed class PlacePatrolBeaconCommand : BeaconCommand
     {
         private readonly Vector3 _position;
         private readonly Direction _direction;
@@ -104,7 +113,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
     }
 
     /// <summary>Takes a beacon off the map; the ones that led to it lead on to where it did.</summary>
-    public sealed class RemovePatrolBeaconCommand : PatrolBeaconCommand
+    public sealed class RemovePatrolBeaconCommand : BeaconCommand
     {
         private readonly Vector3 _position;
 
@@ -127,7 +136,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
     }
 
     /// <summary>Renames a beacon or changes its next stop.</summary>
-    public sealed class EditPatrolBeaconCommand : PatrolBeaconCommand
+    public sealed class EditPatrolBeaconCommand : BeaconCommand
     {
         private readonly Vector3 _position;
         private readonly string _name;

@@ -38,6 +38,8 @@ namespace SS3D.Systems.Assembly.Editor
             ("Assets/Content/WorldObjects/Furniture/Machines/Medical/ChemicalDispenser.prefab", AssemblyNames.ChemicalDispenser),
             ("Assets/Content/WorldObjects/Furniture/Machines/Medical/ChemicalHeater.prefab", AssemblyNames.ChemicalHeater),
             ("Assets/Content/WorldObjects/Furniture/Machines/Medical/ChemMaster.prefab", AssemblyNames.ChemMaster),
+            ("Assets/Content/WorldObjects/Furniture/Machines/Supply/BountyPad.prefab", AssemblyNames.BountyPad),
+            ("Assets/Content/WorldObjects/Furniture/Machines/Generic/Photocopier.prefab", AssemblyNames.Photocopier),
             ("Assets/Content/WorldObjects/Furniture/Machines/Medical/Cryotube.prefab", AssemblyNames.Cryotube),
             ("Assets/Content/WorldObjects/Furniture/Machines/Medical/SleeperBed.prefab", AssemblyNames.Sleeper),
         };
@@ -76,14 +78,7 @@ namespace SS3D.Systems.Assembly.Editor
 
                 try
                 {
-                    AssemblyPrefabHelper.GetOrAdd<Selectable>(root);
-                    AssemblyPrefabHelper.GetOrAdd<MaintenancePanel>(root);
-                    MachineTeardown teardown = AssemblyPrefabHelper.GetOrAdd<MachineTeardown>(root);
-                    SerializedObject so = new(teardown);
-                    so.FindProperty("_machineAssetName").stringValue = machineName;
-                    so.ApplyModifiedPropertiesWithoutUndo();
-
-                    SetupParts(root, machineName);
+                    SetupMachine(root, machineName);
 
                     if (machineName == AssemblyNames.CargoPad && cargoPadExamine != null)
                     {
@@ -106,6 +101,17 @@ namespace SS3D.Systems.Assembly.Editor
 
             AssetDatabase.SaveAssets();
             return updated;
+        }
+
+        /// <summary>Gives an open machine prefab its panel, its teardown and the parts it starts with.</summary>
+        public static void SetupMachine(GameObject root, string machineName)
+        {
+            AssemblyPrefabHelper.GetOrAdd<Selectable>(root);
+            AssemblyPrefabHelper.GetOrAdd<MaintenancePanel>(root);
+            SerializedObject so = new(AssemblyPrefabHelper.GetOrAdd<MachineTeardown>(root));
+            so.FindProperty("_machineAssetName").stringValue = machineName;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            SetupParts(root, machineName);
         }
 
         private static void SetupParts(GameObject root, string machineName)

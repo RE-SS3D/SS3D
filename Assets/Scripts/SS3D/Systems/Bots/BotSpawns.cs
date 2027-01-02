@@ -12,6 +12,9 @@ namespace SS3D.Systems.Bots
         /// <summary>The Cleanbot's id in <see cref="NpcCatalog"/>.</summary>
         public const string CleanbotId = "cleanbot";
 
+        /// <summary>The MULEbot's; Cargo's supply catalog orders it by this.</summary>
+        public const string MulebotId = "mulebot";
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
 #if UNITY_EDITOR
         [UnityEditor.InitializeOnLoadMethod]

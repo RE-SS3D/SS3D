@@ -539,14 +539,14 @@
             "NameKey": "furniture.machines.supply.cargo_ordering_console.name",
             "DescriptionKey": "furniture.machines.supply.cargo_ordering_console.desc",
             "EnName": "Supply ordering console",
-            "EnDescription": "The cargo bay's supply console. Order crates from the off-station supplier against the station budget; an order over the approval limit waits for a Head of Staff's ID. An approved crate arrives on the cargo pad after a short delay."
+            "EnDescription": "The cargo bay's supply console. Cargo orders crates from the off-station supplier on its own budget; anyone else's order waits for Cargo's approval. What is in the cart is paid for and comes on the cargo shuttle, which also takes away what Cargo sells."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Supply/CargoPad.asset",
             "NameKey": "furniture.machines.cargo_pad.name",
             "DescriptionKey": "furniture.machines.cargo_pad.desc",
             "EnName": "Cargo pad",
-            "EnDescription": "A heavy receiving pad for station cargo deliveries."
+            "EnDescription": "A marked floor plate to stand crates on."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Furniture/Machines/Supply/DeliveryChute.asset",
@@ -1970,6 +1970,34 @@
             "EnDescription": "Bumps sick beats."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/CargoCoupon.asset",
+            "NameKey": "items.functional.generic.cargo_coupon.name",
+            "DescriptionKey": "items.functional.generic.cargo_coupon.desc",
+            "EnName": "Coupon",
+            "EnDescription": "It doesn't matter if you didn't want it before, what matters now is that you've got a coupon for it!"
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/MailLetter.asset",
+            "NameKey": "items.functional.generic.mail_letter.name",
+            "DescriptionKey": "items.functional.generic.mail_letter.desc",
+            "EnName": "Mail",
+            "EnDescription": "An officially postmarked, tamper-evident parcel regulated by CentCom and made of high-quality materials."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/MailEnvelope.asset",
+            "NameKey": "items.functional.generic.mail_envelope.name",
+            "DescriptionKey": "items.functional.generic.mail_envelope.desc",
+            "EnName": "Envelope",
+            "EnDescription": "An officially postmarked, tamper-evident parcel regulated by CentCom and made of high-quality materials."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/SpaceCash.asset",
+            "NameKey": "items.functional.generic.space_cash.name",
+            "DescriptionKey": "items.functional.generic.space_cash.desc",
+            "EnName": "Space cash",
+            "EnDescription": "It's worth some credits. Use it on an ID card to pay it into the account."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/DataDisk.asset",
             "NameKey": "items.functional.generic.data_disk.name",
             "DescriptionKey": "items.functional.generic.data_disk.desc",
@@ -2257,6 +2285,13 @@
             "EnDescription": "A tray of blank paper. Take a sheet, or put one back."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Paper/Clipboard.asset",
+            "NameKey": "items.paper.clipboard.name",
+            "DescriptionKey": "items.paper.clipboard.desc",
+            "EnName": "Clipboard",
+            "EnDescription": "It holds papers, and a pen in its clip."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Generic/Paper/PaperBundle.asset",
             "NameKey": "items.paper.paperbundle.name",
             "DescriptionKey": "items.paper.paperbundle.desc",
@@ -2451,6 +2486,55 @@
             "DescriptionKey": "items.materials.plasma_sheet.desc",
             "EnName": "Plasma Sheet",
             "EnDescription": "Solid plasma pressed into a sheet. Portable generators burn it for power."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/SilverSheet.asset",
+            "NameKey": "items.materials.silver_sheet.name",
+            "DescriptionKey": "items.materials.silver_sheet.desc",
+            "EnName": "Silver Sheet",
+            "EnDescription": "Silver pressed into a sheet. Electronics and medicine are full of it."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/GoldSheet.asset",
+            "NameKey": "items.materials.gold_sheet.name",
+            "DescriptionKey": "items.materials.gold_sheet.desc",
+            "EnName": "Gold Sheet",
+            "EnDescription": "Gold pressed into a sheet. It conducts well and it is worth more than you are."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/TitaniumSheet.asset",
+            "NameKey": "items.materials.titanium_sheet.name",
+            "DescriptionKey": "items.materials.titanium_sheet.desc",
+            "EnName": "Titanium Sheet",
+            "EnDescription": "Titanium pressed into a sheet. It is light, and it takes a shuttle to dent it."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/UraniumSheet.asset",
+            "NameKey": "items.materials.uranium_sheet.name",
+            "DescriptionKey": "items.materials.uranium_sheet.desc",
+            "EnName": "Uranium Sheet",
+            "EnDescription": "Uranium pressed into a sheet. It is warm to the touch."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/BluespaceCrystalSheet.asset",
+            "NameKey": "items.materials.bluespace_crystal.name",
+            "DescriptionKey": "items.materials.bluespace_crystal.desc",
+            "EnName": "Bluespace Crystal",
+            "EnDescription": "Bluespace crystal pressed into a sheet. It is not quite where it seems to be."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/DiamondSheet.asset",
+            "NameKey": "items.materials.diamond_sheet.name",
+            "DescriptionKey": "items.materials.diamond_sheet.desc",
+            "EnName": "Diamond",
+            "EnDescription": "Diamond pressed into a sheet. Nothing scratches it."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/StockBlock.asset",
+            "NameKey": "items.materials.stock_block.name",
+            "DescriptionKey": "items.materials.stock_block.desc",
+            "EnName": "Stock Block",
+            "EnDescription": "A block of stock. It's worth a certain amount of money, based on a sale on the materials market. Ship it on the cargo shuttle to claim your money."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Materials/SteelReinforcedSheet.asset",
@@ -2957,6 +3041,13 @@
             "EnDescription": "Holds twenty times what a standard cell does."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/PowerCells/PowerCellUpgraded.asset",
+            "NameKey": "items.parts.power_cells.power_cell_upgraded.name",
+            "DescriptionKey": "items.parts.power_cells.power_cell_upgraded.desc",
+            "EnName": "Upgraded Power Cell",
+            "EnDescription": "Holds two and a half times what a standard cell does."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Parts/Robotics/RobotArm.asset",
             "NameKey": "items.parts.robot_arm.name",
             "DescriptionKey": "items.parts.robot_arm.desc",
@@ -2990,6 +3081,13 @@
             "DescriptionKey": "items.storage.objects.medkit.desc",
             "EnName": "Medkit",
             "EnDescription": "A box for carrying medical items."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Objects/OrderCase.asset",
+            "NameKey": "items.functional.storage.order_case.name",
+            "DescriptionKey": "items.functional.storage.order_case.desc",
+            "EnName": "Order lockbox",
+            "EnDescription": "A box used to secure small cargo orders from being looted by those who didn't order it. Yeah, cargo tech, that means you."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Functional/Storage/Objects/SurvivalBox.asset",
@@ -3445,6 +3543,13 @@
             "DescriptionKey": "items.weapons.stunbaton.desc",
             "EnName": "Stun Baton",
             "EnDescription": "A Security baton with a charged head. A hit knocks the target down and tires them out; it goes through armor."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Weapons/TelescopicBatonBronze.asset",
+            "NameKey": "items.weapons.telescopic_baton_bronze.name",
+            "DescriptionKey": "items.weapons.telescopic_baton_bronze.desc",
+            "EnName": "Bronze-capped telescopic baton",
+            "EnDescription": "A compact yet robust personal defense weapon. It folds up to fit a pocket. Use it to extend it."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Weapons/SyndicateBomb.asset",

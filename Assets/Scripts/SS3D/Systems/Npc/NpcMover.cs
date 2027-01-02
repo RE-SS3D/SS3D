@@ -10,7 +10,7 @@ namespace SS3D.Systems.Npc
 {
     /// <summary>
     /// Server: moves a creature along tile paths (npcs.md §4, §8): a flyer at hover height, a walker on the floor
-    /// (<see cref="NavMode.Walker"/>), which never flies straight at something it found no path to. Paths come from
+    /// (<see cref="NavMode.Walker"/>, <see cref="NavMode.Roller"/>), which never flies straight at something it found no path to. Paths come from
     /// <see cref="NpcNavigator"/>; the next steps are re-read every tick, so a door shutting in front of it makes it look
     /// for another way. A pet or a rat steps tile to tile instead (<see cref="NpcIntent.Local"/>), with no path search.
     /// Moves a kinematic body, which the NetworkTransform sends to clients.
@@ -98,6 +98,9 @@ namespace SS3D.Systems.Npc
         private bool _needsPath;
         private bool _straight;
 
+        /// <summary>It asked for a path and has no answer yet; a roller's long search takes several ticks.</summary>
+        private bool _searching;
+
         /// <summary>The path was searched breaking through doors and windows (while it hunts someone).</summary>
         private bool _breaksThrough;
         private bool _hasObstacle;
@@ -119,6 +122,9 @@ namespace SS3D.Systems.Npc
         /// <summary>No way to the goal: set by a failed search or by getting stuck; the brain reads and clears it.</summary>
         public bool PathFailed { get; private set; }
 
+        /// <summary>The last search found no way to the goal at all; false when it is only held up on one.</summary>
+        public bool HasNoWay { get; private set; }
+
         public Vector3 Velocity { get; private set; }
 
         /// <summary>
@@ -130,7 +136,9 @@ namespace SS3D.Systems.Npc
         /// <summary>Server: a mass driver threw it and it hasn't come to rest yet.</summary>
         public bool IsFlung => _fling != Vector3.zero;
 
-        private bool IsWalker => _profile.NavMode == NavMode.Walker;
+        private bool IsRoller => _profile.NavMode == NavMode.Roller;
+
+        private bool IsWalker => _profile.NavMode != NavMode.Flyer;
 
         public bool ServerFling(Vector3 velocity, float decayRate)
         {
@@ -160,6 +168,12 @@ namespace SS3D.Systems.Npc
 
         /// <summary>Server: the shut doors it can open (<see cref="INpcMind.OpensDoor"/>); null, none.</summary>
         public System.Func<Vector2Int, bool> OpensDoor { get; set; }
+
+        /// <summary>Server: how fast it goes, of its profile's speed: a MULEbot's motor wires.</summary>
+        public float SpeedScale { get; set; } = 1f;
+
+        /// <summary>Server: people in its way don't stop it (a MULEbot whose obstacle detection is cut).</summary>
+        public bool IgnoresPeople { get; set; }
 
         public void Init(NpcProfile profile)
         {
@@ -330,8 +344,18 @@ namespace SS3D.Systems.Npc
             {
                 Repath(now, here, goal, position, navigator);
             }
+            else
+            {
+                _searching = false;
+            }
 
-            float speed = _intent.Hurry ? _profile.ChaseSpeed : _profile.CruiseSpeed;
+            // Its mind keeps sending it, so it stands still itself: until it knows the way, and while there is none.
+            if (IsRoller && (_searching || HasNoWay))
+            {
+                return Vector3.zero;
+            }
+
+            float speed = (_intent.Hurry ? _profile.ChaseSpeed : _profile.CruiseSpeed) * SpeedScale;
             Vector3 aim;
             if (_straight || _pathIndex >= _path.Count)
             {
@@ -414,7 +438,7 @@ namespace SS3D.Systems.Npc
                 return Vector3.zero;
             }
 
-            float speed = _intent.Hurry ? _profile.ChaseSpeed : _profile.CruiseSpeed;
+            float speed = (_intent.Hurry ? _profile.ChaseSpeed : _profile.CruiseSpeed) * SpeedScale;
             Vector3 toward = Flat(aim - position);
             float distance = toward.magnitude;
             return distance < 0.01f ? Vector3.zero : toward * (Mathf.Min(speed, distance / Mathf.Max(deltaTime, 0.0001f)) / distance);
@@ -432,7 +456,8 @@ namespace SS3D.Systems.Npc
         {
             // Only a hunt breaks through, and only for a creature that bites through things: a wandering carp leaves doors alone.
             bool breaksThrough = _intent.TargetId >= 0 && _profile.BreaksObstacles;
-            if (!navigator.TryFindPath(_profile.NavMode, here, goal, _path, out NavResult result, breaksThrough, OpensDoor))
+            _searching = !navigator.TryFindPath(_profile.NavMode, here, goal, _path, out NavResult result, breaksThrough, OpensDoor);
+            if (_searching)
             {
                 return; // Out of budget this tick: keep the old path and ask again next tick.
             }
@@ -444,6 +469,7 @@ namespace SS3D.Systems.Npc
             _pathIndex = 0;
             _pathGoal = goal;
             _straight = false;
+            HasNoWay = result != NavResult.Found;
             if (result == NavResult.Found)
             {
                 return;
@@ -514,6 +540,11 @@ namespace SS3D.Systems.Npc
                 }
             }
 
+            if (IgnoresPeople)
+            {
+                return;
+            }
+
             foreach (HumanoidLivingController person in BodySoftContact.Bodies)
             {
                 // One lying down is flown over.
@@ -552,6 +583,12 @@ namespace SS3D.Systems.Npc
                 _stuckFrom = position;
                 _stuckSince = now;
                 _stucks = 0;
+                return;
+            }
+
+            if (IsRoller && _searching)
+            {
+                _stuckSince = now; // Standing still to find the way isn't being stuck either, but doesn't end it.
                 return;
             }
 

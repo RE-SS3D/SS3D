@@ -71,6 +71,19 @@ namespace SS3D.Systems.Furniture.Disposal
             sticker.localPosition = paper.center + Vector3.Scale(middle - (look.center * scale), unstretched);
         }
 
+        /// <summary>
+        /// Where the hands go under a parcel carried against the chest (<c>HoldStyle.FrontCarry</c>), in its own space: as far
+        /// in from its bottom edge at the back, in metres, as <paramref name="grip"/> is on the model as made, so a deeper one
+        /// sticks out in front and not into the carrier. A shallow one rests on them by its middle.
+        /// </summary>
+        public static Vector3 FrontGrip(Vector3 grip, Bounds paper, Vector3 shape)
+        {
+            Vector3 edge = new(paper.center.x, paper.min.y, paper.min.z);
+            Vector3 fromEdge = grip - edge;
+            fromEdge.z = Mathf.Min(fromEdge.z, paper.extents.z * shape.z);
+            return edge + new Vector3(fromEdge.x / shape.x, fromEdge.y / shape.y, fromEdge.z / shape.z);
+        }
+
         /// <summary>A size's sides, longest first.</summary>
         public static Vector3 Sorted(Vector3 size)
         {

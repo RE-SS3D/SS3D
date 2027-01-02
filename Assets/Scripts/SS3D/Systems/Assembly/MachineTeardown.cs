@@ -329,6 +329,11 @@ namespace SS3D.Systems.Assembly
                 container.ReleaseForDestruction();
             }
 
+            foreach (IMachineStock stock in GetComponentsInChildren<IMachineStock>(true))
+            {
+                stock.ServerReleaseStock(released);
+            }
+
             return released;
         }
     }

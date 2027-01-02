@@ -82,6 +82,14 @@ namespace EditorTests
         }
 
         [Test]
+        public void DeliveryBeacon_SurvivesASave_WithItsNameAndSide()
+        {
+            SpawnPointRecord beacon = SpawnPointRecord.ForDeliveryBeacon("Cargo Bay", new Vector3(5f, 0f, 2f), Direction.West);
+            string json = JsonUtility.ToJson(new SavedSpawnPointChunkPayload { records = new[] { SavedSpawnPointRecord.FromRecord(beacon) } });
+            Assert.AreEqual(beacon, JsonUtility.FromJson<SavedSpawnPointChunkPayload>(json).records[0].ToRecord());
+        }
+
+        [Test]
         public void EvacDock_SurvivesASave_AndTheEditorCommand()
         {
             SpawnPointRecord dock = SpawnPointRecord.ForEvacDock(new Vector3(-12f, 0f, 13f), Direction.North);
@@ -90,6 +98,17 @@ namespace EditorTests
             string key = new PlaceSpawnPointCommand(dock, false, default).ToDto().AssetName;
             Assert.AreEqual(dock, MapEditorSpawnCatalog.ToRecord(key, dock.Position, dock.Direction));
             Assert.AreEqual("Evac Dock", MapEditorSpawnCatalog.DisplayName(key));
+        }
+
+        [Test]
+        public void CargoDock_SurvivesASave_AndTheEditorCommand()
+        {
+            SpawnPointRecord dock = SpawnPointRecord.ForCargoDock(new Vector3(-22f, 0f, -23f), Direction.South);
+            Assert.AreEqual(dock, JsonUtility.FromJson<SavedSpawnPointRecord>(JsonUtility.ToJson(SavedSpawnPointRecord.FromRecord(dock))).ToRecord());
+
+            string key = new PlaceSpawnPointCommand(dock, false, default).ToDto().AssetName;
+            Assert.AreEqual(dock, MapEditorSpawnCatalog.ToRecord(key, dock.Position, dock.Direction));
+            Assert.AreEqual("Cargo Dock", MapEditorSpawnCatalog.DisplayName(key));
         }
 
         [Test]

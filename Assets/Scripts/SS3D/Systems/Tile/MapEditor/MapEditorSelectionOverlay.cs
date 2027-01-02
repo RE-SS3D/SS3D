@@ -87,6 +87,18 @@ namespace SS3D.Systems.Tile.MapEditor
                 new Color(0.65f, 1f, 0.68f, 1f), new Color(0.4f, 0.95f, 0.45f, 0.2f));
         }
 
+        /// <summary>Where a shuttle would stand: green, its door brighter, and red on the tiles something is in the way on.</summary>
+        public void ShowLanding(IReadOnlyCollection<Vector2Int> cells, ISet<Vector2Int> blocked, Vector2Int door, bool isUsable)
+        {
+            if (!EnsureRoot())
+                return;
+
+            Fill(_preview ??= NewLayer("Preview"), cells,
+                cell => blocked.Contains(cell) ? new Color(1f, 0.25f, 0.25f, 0.6f) : new Color(0.35f, 0.92f, 0.4f, cell == door ? 0.8f : 0.3f),
+                isUsable ? new Color(0.65f, 1f, 0.68f, 1f) : new Color(1f, 0.5f, 0.5f, 1f),
+                isUsable ? new Color(0.4f, 0.95f, 0.45f, 0.2f) : new Color(1f, 0.35f, 0.35f, 0.18f));
+        }
+
         /// <summary>Cells to choose one of (a shuttle's docking door): amber, the chosen one green.</summary>
         public void ShowMarks(IReadOnlyCollection<Vector2Int> cells, Vector2Int? chosen)
         {

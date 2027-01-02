@@ -130,7 +130,10 @@ namespace SS3D.Systems.Inventory.Items
         /// <summary>Dragging this item on a rope, on physics: <see cref="ItemDrag"/>, which the <see cref="IDragTarget"/> members forward to.</summary>
         private readonly ItemDrag _drag = new();
 
-        public string Name
+        /// <summary>Its name with the label a hand labeler stuck on it (<see cref="NameLabelSubSystem"/>).</summary>
+        public string Name => NameLabelSubSystem.Labelled(PlainName, NameLabelSubSystem.LabelOf(NetworkObject));
+
+        public string PlainName
         {
             get
             {
@@ -139,14 +142,9 @@ namespace SS3D.Systems.Inventory.Items
                     return _name;
                 }
 
-                string objectName = gameObject.name;
                 const string cloneSuffix = "(Clone)";
-                if (objectName.EndsWith(cloneSuffix))
-                {
-                    objectName = objectName[..^cloneSuffix.Length].TrimEnd();
-                }
-
-                return objectName;
+                string objectName = gameObject.name;
+                return objectName.EndsWith(cloneSuffix) ? objectName[..^cloneSuffix.Length].TrimEnd() : objectName;
             }
         }
 
@@ -156,7 +154,7 @@ namespace SS3D.Systems.Inventory.Items
         /// </summary>
         public float Weight => _weight;
 
-        public SizeClass SizeClass => _sizeClass;
+        public SizeClass SizeClass { get => _sizeClass; internal set => _sizeClass = value; } // Set, on every peer, by an item that folds up.
 
         /// <summary>No hand, slot or container takes this item; it moves only by dragging or physics.</summary>
         public bool TooHeavyToLift => _tooHeavyToLift;

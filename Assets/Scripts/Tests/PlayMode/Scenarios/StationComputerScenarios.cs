@@ -90,7 +90,7 @@ namespace SS3D.Tests
         {
             ChangesRoom = true;
             ComputerDevice computer = Place("StationComputer").GetComponent<ComputerDevice>();
-            ComputerDevice theirs = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.PDA, Body.transform.position + Vector3.up, Quaternion.identity).GetComponent<ComputerDevice>();
+            ComputerDevice theirs = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.PDA, computer.transform.position + Vector3.back + Vector3.up, Quaternion.identity).GetComponent<ComputerDevice>();
             BasicPowerConsumer power = computer.GetComponent<BasicPowerConsumer>();
             yield return WaitFor(() => power.PowerStatus == PowerStatus.Powered && theirs.Slots.Cell != null, "both have power");
             CrewRecord ana = ComputerDeviceScenarios.GiveCard(computer, "Ana Lima", "Doctor");

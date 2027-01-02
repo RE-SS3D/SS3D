@@ -23,7 +23,7 @@ namespace SS3D.Systems.Cargo.Editor
     /// (<c>Crates.fbx</c>: Eiko's crates, every style with its secure lid; the large models are exported too but not
     /// used yet). The crate is furniture, as a locker is: a tile object with a solid box on a kinematic body, which
     /// people and creatures walk into, and a <see cref="Draggable"/> that drags and shoves it. It takes the upper
-    /// furniture layer, so it stands on a cargo pad (<see cref="SupplyCrateSpawner"/>). A fresh prefab starts as a
+    /// furniture layer, so it stands on a cargo pad. A fresh prefab starts as a
     /// copy of a vending machine stripped to a bare placed object. The body is drawn by a child pivoted at its base,
     /// so it can squash and stretch while the root's collider stays put. Idempotent.
     /// </summary>
@@ -138,6 +138,7 @@ namespace SS3D.Systems.Cargo.Editor
                 SerializedObject crateSo = new(root.GetComponent<SupplyCrate>());
                 crateSo.FindProperty("_packing").objectReferenceValue = packingFilter;
                 crateSo.FindProperty("_slipMount").objectReferenceValue = slipMount;
+                crateSo.FindProperty("_delivery").objectReferenceValue = Ensure<CrateDeliveryLock>(root);
                 crateSo.ApplyModifiedPropertiesWithoutUndo();
 
                 if (!root.TryGetComponent(out AuthLogDeviceBehaviour log))

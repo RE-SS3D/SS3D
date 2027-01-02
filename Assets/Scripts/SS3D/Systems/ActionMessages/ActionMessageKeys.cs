@@ -73,6 +73,14 @@ namespace SS3D.Systems.ActionMessages
         public const string KickCreature = "action.kick_creature";
         public const string KickCreatureNamed = "action.kick_creature_named";
         public const string BotLocked = "action.bot_locked";
+        public const string HatchLocked = "action.hatch_locked";
+        public const string HatchOpen = "action.hatch_open";
+        public const string MuleKnocks = "action.mule_knocks";
+        public const string MuleKnocksFelt = "action.mule_knocks_felt";
+        public const string MuleDrivesOver = "action.mule_drives_over";
+        public const string MuleDrivesOverFelt = "action.mule_drives_over_felt";
+        public const string MuleSlows = "action.mule_slows";
+        public const string MuleBlowsApart = "action.mule_blows_apart";
         public const string DisposalInsert = "action.disposal_insert";
         public const string DisposalEmptyBag = "action.disposal_empty_bag";
         public const string DisposalHandleDown = "action.disposal_handle_down";
@@ -96,6 +104,15 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalWrapFastened = "action.disposal_wrap_fastened";
         public const string DisposalNoteAttached = "action.disposal_note_attached";
         public const string DisposalNoteThere = "action.disposal_note_there";
+        public const string MailNotYours = "action.mail_not_yours";
+        public const string CashNoAccount = "action.cash_no_account";
+        public const string CashNoCard = "action.cash_no_card";
+        public const string MarketNoPower = "action.market_no_power";
+        public const string MarketAlloy = "action.market_alloy";
+        public const string MarketWorthless = "action.market_worthless";
+        public const string MarketBlock = "action.market_block";
+        public const string StockTurning = "action.stock_turning";
+        public const string StockLiquid = "action.stock_liquid";
         public const string DisposalTaggerHung = "action.disposal_tagger_hung";
         public const string DisposalTaggerTaken = "action.disposal_tagger_taken";
         public const string DisposalTaggerThere = "action.disposal_tagger_there";
@@ -201,6 +218,7 @@ namespace SS3D.Systems.ActionMessages
         public const string LockerForcing = "action.locker_forcing";
         public const string LockerShaking = "action.locker_shaking";
         public const string LockerBrokenOut = "action.locker_broken_out";
+        public const string BatonKnock = "action.baton_knock";
         public const string BatonNoCell = "action.baton_no_cell";
         public const string BatonNoCharge = "action.baton_no_charge";
         public const string BatonCharging = "action.baton_charging";
@@ -309,6 +327,7 @@ namespace SS3D.Systems.ActionMessages
             { SmokingLines.InFace, "{0} blows a cloud of smoke right in {1}'s face!" },
             { SmokingLines.Coughs, "{0} coughs." },
             { SmokingLines.PackEmpty, "The {2} is empty." },
+            { SmokingLines.Coupon, "Ooh, free coupon!" },
             { SmokingLines.Dipped, "You dip your smoke in the {2}. It soaks up {3}." },
             { SmokingLines.DippedInPuddle, "You dip your smoke in the puddle. It soaks up {3}." },
             { SmokingLines.GoesOff, "{0} lights a smoke, and it blows up!" },
@@ -380,6 +399,14 @@ namespace SS3D.Systems.ActionMessages
             { KickCreature, "{0} kicks the {1}." },
             { KickCreatureNamed, "{0} kicks {1}." },
             { BotLocked, "The {2}'s controls are locked." },
+            { HatchLocked, "The maintenance panel is locked!" },
+            { HatchOpen, "The maintenance panel must be closed!" },
+            { MuleKnocks, "The {1} knocks over {0}!" },
+            { MuleKnocksFelt, "The {2} knocks you over!" },
+            { MuleDrivesOver, "The {1} drives over {0}!" },
+            { MuleDrivesOverFelt, "The {2} drives over you!" },
+            { MuleSlows, "The {1} slows down to avoid crushing {0}." },
+            { MuleBlowsApart, "The {0} blows apart!" },
             { DisposalInsert, "{0} puts the {2} into the {1}." },
             { DisposalEmptyBag, "{0} empties the {2} into the {1}." },
             { DisposalHandleDown, "{0} pulls the {1}'s handle." },
@@ -404,6 +431,15 @@ namespace SS3D.Systems.ActionMessages
             { DisposalWrapFastened, "Unfasten it from the port first." },
             { DisposalNoteAttached, "{0} attaches a note to the parcel." },
             { DisposalNoteThere, "This package already has a note attached." },
+            { MailNotYours, "You can't open somebody else's mail! That's illegal!" },
+            { CashNoAccount, "There is no bank account behind that card." },
+            { CashNoCard, "There is no ID card in it to pay the money to." },
+            { MarketNoPower, "It has no power!" },
+            { MarketAlloy, "Alloy sheets are not allowed on the market." },
+            { MarketWorthless, "The materials in that stack are worthless." },
+            { MarketBlock, "You have created a stock block worth {0} credits! Sell it before it becomes liquid!" },
+            { StockTurning, "The {1} is starting to become liquid!" },
+            { StockLiquid, "The {1} becomes liquid!" },
             { DisposalTaggerHung, "{0} snaps a destination tagger onto the disposal unit." },
             { DisposalTaggerTaken, "{0} unhooks the destination tagger from the disposal unit." },
             { DisposalTaggerThere, "It already has a tagger." },
@@ -497,6 +533,7 @@ namespace SS3D.Systems.ActionMessages
             { PosterNoRoom, "There's no room for a poster there." },
             // The stun baton (combat.md §5, /tg/ baton.dm): the stun as onlookers see it, and why it wouldn't switch on.
             { BatonStun, "{0} stuns {1} with the {2}!" },
+            { BatonKnock, "{0} knocks {1} down with the {2}!" },
             { BatonNoCell, "The {2} has no power cell." },
             { BatonNoCharge, "The {2} is out of charge." },
             { BatonCharging, "The {2} is still charging." },
@@ -592,7 +629,7 @@ namespace SS3D.Systems.ActionMessages
         /// an injury with nobody behind it, which is sent to them alone.
         /// </summary>
         public static bool IsHostile(string key) =>
-            key is TakeBlind or TakeOpen or PutOn or BatonStun or ShockFelt or CrushFelt or CuffInteraction.Trying or CuffInteraction.Done
+            key is TakeBlind or TakeOpen or PutOn or BatonStun or BatonKnock or ShockFelt or CrushFelt or MuleKnocksFelt or MuleDrivesOverFelt or CuffInteraction.Trying or CuffInteraction.Done
                 or LockerPutStart or LockerPut or LockerShoved
                 or GrabLines.Held or GrabLines.Tightening or GrabLines.Choked or GrabLines.Thrown or GrabLines.Crashed or GrabLines.Slammed;
 

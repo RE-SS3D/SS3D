@@ -11,5 +11,11 @@ namespace SS3D.Systems.Navigation
         /// through space or an empty window frame.
         /// </summary>
         Walker = 1,
+
+        /// <summary>
+        /// As a walker, but it fills its tile: it goes round tables and seats too (<c>TileOccupancy.BlocksRoller</c>), and
+        /// over only what lies flat on the floor. A MULEbot.
+        /// </summary>
+        Roller = 2,
     }
 }

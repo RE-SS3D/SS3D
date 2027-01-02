@@ -11,6 +11,7 @@ using SS3D.Networking;
 using SS3D.Networking.Settings;
 using SS3D.Systems.Entities;
 using SS3D.Systems.PlayerControl;
+using SS3D.Systems.Roles;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Rounds.Messages;
 using UnityEngine;
@@ -20,7 +21,7 @@ namespace SS3D.Systems.Testing
     /// <summary>
     /// The editor toolbar's Quickplay run: makes this process the host, readies the local player as soon as the lobby is
     /// up, starts the round and skips its warmup once the station has loaded. It acts once; after that the session
-    /// behaves like any other hosted one. Getting there is the normal boot with the intro skipped
+    /// behaves like any other hosted one. A role picked in the toolbar is forced on the local player first. Getting there is the normal boot with the intro skipped
     /// (<c>SceneSubSystem</c>, <c>IntroUIHelper</c>), which starts the session.
     /// <para>
     /// <see cref="Bootstrap.SystemsBootstrap"/> creates it only while
@@ -79,11 +80,19 @@ namespace SS3D.Systems.Testing
             Player player = null;
             ReadyPlayersSubSystem readyPlayers = null;
             RoundSubSystem rounds = null;
+            RoleSubSystem roles = null;
             // A poll, not SubSystems.WaitForRegistered: this starts before the session it waits for, whose start cancels
             // waits made earlier, and it waits for the server and the local player too.
             yield return new WaitUntil(() => SubSystems.TryGet(out readyPlayers)
                 && SubSystems.TryGet(out rounds) && rounds.IsServerInitialized
+                && SubSystems.TryGet(out roles) && roles.IsServerInitialized
                 && TryGetLocalPlayer(out player));
+
+            if (Application.MultiplayerPlayModePlayer.QuickplayRole is { } role && !roles.ForceRole(player.Ckey, role))
+            {
+                Log.Warning(this, "Quickplay can't force the role {role}: it isn't registered. Your job preferences apply.",
+                    Logs.Important, role);
+            }
 
             InstanceFinder.ClientManager.Broadcast(new ChangePlayerReadyMessage(player.Ckey, true));
             yield return new WaitUntil(() => readyPlayers.IsReady(player));

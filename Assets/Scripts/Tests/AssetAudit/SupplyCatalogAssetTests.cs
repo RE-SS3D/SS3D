@@ -8,8 +8,7 @@ namespace AssetAudit
 {
     /// <summary>
     /// Reads the shipped catalog asset, not one built in code: the access settings were a ulong-backed enum Unity
-    /// can't save, so every pack shipped unlocked and approval fell back to its default (cargo first pass until
-    /// 2026-12), while the code-built catalogs in the tests still had them.
+    /// can't save, so every pack shipped unlocked (cargo first pass until 2026-12), while the code-built catalogs in the tests still had them.
     /// </summary>
     public class SupplyCatalogAssetTests
     {
@@ -20,7 +19,6 @@ namespace AssetAudit
         {
             SupplyCatalog catalog = AssetDatabase.LoadAssetAtPath<SupplyCatalog>(CatalogPath);
             Assert.IsNotNull(catalog, CatalogPath);
-            Assert.AreEqual(AccessLevel.Command, catalog.ApprovalAccess, "Approval needs Command access");
 
             SupplyPack[] locked = catalog.Packs.Where(pack => pack.Description != null && pack.Description.Contains("Locked:")).ToArray();
             Assert.IsNotEmpty(locked, "Some packs say they're locked to a department");

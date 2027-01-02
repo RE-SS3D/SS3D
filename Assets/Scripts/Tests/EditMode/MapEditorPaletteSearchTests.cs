@@ -210,6 +210,7 @@ namespace SS3D.Tests.EditMode
                 MapEditorSpawnCatalog.EncodeJob("Assistant"),
                 MapEditorSpawnCatalog.EncodeAntagonist(AntagonistSpawnCategory.NuclearOperatives),
                 MapEditorSpawnCatalog.DockKey,
+                MapEditorSpawnCatalog.CargoDockKey,
             };
 
             foreach (string key in keys)

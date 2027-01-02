@@ -142,13 +142,40 @@ namespace SS3D.Systems.Economy
         /// </summary>
         public bool TrySpend(CrewRecordId holder, int price, Department earner, string what, int roundSeconds)
         {
+            if (!TryPay(holder, price, what))
+            {
+                return false;
+            }
+
+            BudgetOf(earner)?.Post(roundSeconds, BudgetLineKind.Sale, $"Sale: {what}", price);
+            return true;
+        }
+
+        /// <summary>
+        /// Takes <paramref name="price"/> from the holder's account and sends it off the station. False, moving nothing,
+        /// without an account or with too little in it.
+        /// </summary>
+        public bool TryPay(CrewRecordId holder, int price, string what)
+        {
             if (price < 0 || !_accounts.TryGetValue(holder, out BankAccount account) || account.Balance < price)
             {
                 return false;
             }
 
             account.Move(-price, what);
-            BudgetOf(earner)?.Post(roundSeconds, BudgetLineKind.Sale, $"Sale: {what}", price);
+            AccountChanged?.Invoke(account);
+            return true;
+        }
+
+        /// <summary>Pays <paramref name="amount"/> into the holder's account from off the station. False without an account.</summary>
+        public bool Credit(CrewRecordId holder, int amount, string what)
+        {
+            if (amount <= 0 || !_accounts.TryGetValue(holder, out BankAccount account))
+            {
+                return false;
+            }
+
+            account.Move(amount, what);
             AccountChanged?.Invoke(account);
             return true;
         }

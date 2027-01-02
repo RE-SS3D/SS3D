@@ -177,7 +177,7 @@ namespace EditorTests
         [Test]
         public void OnlyInteractiveContainers_CountAsStorage()
         {
-            foreach (string name in new[] { "StunBaton", "PaperBin", "PaperBundle" })
+            foreach (string name in new[] { "StunBaton", "PaperBin", "PaperBundle", "Clipboard" })
             {
                 Assert.IsFalse(ItemStorage.TryGetStorageOn(Spawn(Find(name)).GetComponent<Item>(), out _), name);
             }

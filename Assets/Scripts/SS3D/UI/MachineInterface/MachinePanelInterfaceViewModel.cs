@@ -7,6 +7,10 @@ namespace SS3D.UI.MachineInterface
     {
         public string Title { get; set; } = string.Empty;
 
+        public string Model { get; set; } = string.Empty;
+
+        public string Purpose { get; set; } = string.Empty;
+
         public string Status { get; set; } = string.Empty;
 
         public PanelRow[] Rows { get; set; } = Array.Empty<PanelRow>();

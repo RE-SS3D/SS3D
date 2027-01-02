@@ -25,6 +25,8 @@ Devices that run apps ([pda.md](../../design/pda.md) §2–4): the PDA and the s
 
 **Another card is another person.** When the card changes, the device brings the open app up again: `OnClosed` and `OnOpened` run, `ComputerDevice.Opening` goes up, and the screen makes a new view, so nothing half done passes to whoever is next. Notes, the Hub and Settings are the device's own and carry on (`ComputerApp.IsTheCards`).
 
+**A station computer goes by its user's own card.** `StationComputerController` tells the device whose turn it is (`ComputerDevice.ServerSetUser`), and with the slot empty `ComputerDevice.Card` is the card they have on them (`AccessCredentialResolver`), looked up again each tick and before each input. Apps read `Card` and `Access` and need not know; `CardIsWorn` tells, for the screen and for messaging, which doesn't list such a computer as a person's device. For the slot itself ask `DeviceSlots.ItemIn`.
+
 **The two kinds** (`ComputerKinds`) differ in four places, and an app needn't care:
 
 | | PDA | Station computer |
@@ -34,7 +36,7 @@ Devices that run apps ([pda.md](../../design/pda.md) §2–4): the PDA and the s
 | Screen | `ComputerTouch`, `ComputerHome`: a tap ring, a short wait, lists pulled | `ComputerMouse`, `ComputerDesktop`: a click sound, icons picked and then opened, scrollbars |
 | Who works it | whoever holds or wears it | the first to open it; the rest watch in the machines' VIEW ONLY mode (`ServerSetViewOnly`), and the next in line takes over (`TurnQueue`) |
 
-**An app's page is the same on both**, in smaller type on a computer. Settings, Notes, Messaging, the Hub and the Crew manifest have a desktop layout too, in `Views/<Name>View.Computer.cs`, made of `ComputerProgramParts` (tabs, tables, a status line) and `ComputerMenu`.
+**An app's page is the same on both**, in smaller type on a computer. Settings, Notes, Messaging, the Hub, the Crew manifest and Supply have a desktop layout too, in `Views/<Name>View.Computer.cs`, made of `ComputerProgramParts` (tabs, tables, a status line) and `ComputerMenu`.
 
 **Data disks** are items with a `DataDisk`: a `ComputerStorage` of their own that only the server knows. The Hub copies apps to and from the one in the slot, asking for neither a card nor a signal.
 
@@ -58,8 +60,8 @@ Devices that run apps ([pda.md](../../design/pda.md) §2–4): the PDA and the s
 - `Assets/Scripts/SS3D/Systems/Computers/ComputerDevice.cs` — the device; `ServerInstall`, `ServerRemove`, `ServerOpenApp`, `TryGetApp<T>`
 - `Assets/Scripts/SS3D/Systems/Computers/ComputerApp.cs`, `ComputerAppDefinition.cs` — an app's server half and its data
 - `Assets/Scripts/SS3D/Systems/Computers/ComputerStorage.cs`, `ComputerAppAccess.cs`, `ComputerPower.cs`, `StationNetwork.cs` — /tg/'s rules for space, access, watts and signal, as plain code
-- `Assets/Scripts/SS3D/Systems/Computers/Apps/` — Notes, Settings and the Software Hub. The rest sit with their systems: `Systems/Roles/CrewManifestApp.cs`, `Systems/Comms/MessagingApp.cs`, `Systems/Economy/PayApp.cs`, `Systems/Cargo/SupplyRequestsApp.cs`, `Systems/Supermatter/SupermatterApp.cs`, `Systems/Atmospherics/AirScanApp.cs`, `Systems/Cleaning/CustodialLocatorApp.cs`
-- `Assets/Scripts/SS3D/Systems/Comms/Conversation.cs` — a private conversation as a device keeps it, and whose card began it (`Of`); `MessagingApp` finds the device holding a person's card, and on a computer shows each card only its own
+- `Assets/Scripts/SS3D/Systems/Computers/Apps/` — Notes, Settings and the Software Hub. The rest sit with their systems: `Systems/Roles/CrewManifestApp.cs`, `Systems/Comms/MessagingApp.cs`, `Systems/Economy/PayApp.cs`, `Systems/Cargo/SupplyRequestsApp.cs`, `DepartmentOrdersApp.cs` and `Bounties/BountiesApp.cs`, `Systems/Supermatter/SupermatterApp.cs`, `Systems/Atmospherics/AirScanApp.cs`, `Systems/Cleaning/CustodialLocatorApp.cs`, `Systems/Bots/BotKeeperApp.cs`
+- `Assets/Scripts/SS3D/Systems/Comms/Conversation.cs` — a private conversation as a device keeps it, and whose card began it (`Of`); `MessagingApp` finds the devices that go by a person's card, and on a computer shows each card only its own
 - `Assets/Scripts/SS3D/UI/Computers/ComputerAppView.cs`, `ComputerPage.cs`, `ComputerParts.cs` — an app's client half, and the rows, facts, buttons and fields it draws with
 - `Assets/Scripts/SS3D/UI/Computers/ComputerScreen.cs`, `ComputerTouch.cs`, `ComputerMouse.cs`, `PullList.cs` — the screen; taps, clicks, lists
 - `Assets/Content/Systems/UI/Computers/` — the layout, the styles, and a block of colours per theme in `Tokens/computer-tokens.uss`
@@ -85,11 +87,17 @@ Devices that run apps ([pda.md](../../design/pda.md) §2–4): the PDA and the s
 - **Losing the network:** `StationNetwork.HasSignalAt` is the one place that decides.
 - **Another item with a screen:** implement `IItemScreen`, and its slot in the HUD gets the open button.
 - **A desktop layout for an app:** `if (OnComputer)` in its `Draw`, and the layout in `<Name>View.Computer.cs`. Without one it works as it is.
+- **A computer that opens on an app:** derive from `AppTerminal` for a plain on or off setting, or call `ComputerDevice.ServerDedicate` (`ComputerDedication.cs`) with the app's id: it installs it and sets `StartApp`, so it comes up each time the computer is turned on. `DepartmentConsole`, `BountyTerminal` and `CargoConsole` ([cargo](cargo.md)) do.
+- **A page that changes in place:** build it once in `Draw`, put each part that changes in a `ComputerPane`, and have `Refresh` call `Show` on each with what it shows now; it is filled again only when that differs. Lists keep their place and fields their text. For a clock use `ComputerParts.Clock` with `Left(seconds)`, so the server half needn't send one every second.
 - **An app for a job:** add it to *Job Apps* on that job's PDA prefab. **A disk with apps:** a variant of the disk items with other *Apps*.
 - **Another kind of device:** a controller from `ComputerInterfaceBehaviour` that says who may use it.
 - **Something else for the pen slot:** put the `Traits/Identification/PDAPen.asset` trait in the item's starting traits. It must be Tiny.
 - **Another item that takes things without being storage:** implement `IInventoryUseTarget` (a click runs its target verb) and `IInventoryDropTarget` (a drag asks the server). Its verb reads the held item through `HeldItems` and its reach through `HeldBy.CanReach`, which work from the world and from a slot.
 - **A new PDA:** a variant of `PDA.prefab` inherits the slots. `SecurityPDA.prefab` isn't a variant, so a change to the slots goes in both.
+
+## Screen size
+
+A PDA's screen is always 762×562. A computer's takes 68% of the game window's width and 74% of its height, from 762×562 up to 1400×860 (`ComputerBinder.Fit`), so a program there must fill what it is given.
 
 ## Depends on / Used by
 

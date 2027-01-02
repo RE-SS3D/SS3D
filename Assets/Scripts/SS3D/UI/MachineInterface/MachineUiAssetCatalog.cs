@@ -230,19 +230,22 @@ namespace SS3D.UI.MachineInterface
         private StyleSheet[] _healthScannerComponentStyles;
 
         [SerializeField]
-        private VisualTreeAsset _cargoConsoleTemplate;
-
-        [SerializeField]
-        private StyleSheet _cargoConsoleTemplateStyle;
-
-        [SerializeField]
-        private StyleSheet[] _cargoConsoleComponentStyles;
-
-        [SerializeField]
         private VisualTreeAsset _wirePanelTemplate;
 
         [SerializeField]
         private StyleSheet _wirePanelTemplateStyle;
+
+        [SerializeField]
+        private VisualTreeAsset _handLabelerTemplate;
+
+        [SerializeField]
+        private StyleSheet _handLabelerTemplateStyle;
+
+        [SerializeField]
+        private VisualTreeAsset _photocopierTemplate;
+
+        [SerializeField]
+        private StyleSheet _photocopierTemplateStyle;
 
         [SerializeField]
         private VisualTreeAsset _machinePanelTemplate;
@@ -339,11 +342,12 @@ namespace SS3D.UI.MachineInterface
                 HealthScannerTemplate = _healthScannerTemplate,
                 HealthScannerTemplateStyle = _healthScannerTemplateStyle,
                 HealthScannerComponentStyles = _healthScannerComponentStyles,
-                CargoConsoleTemplate = _cargoConsoleTemplate,
-                CargoConsoleTemplateStyle = _cargoConsoleTemplateStyle,
-                CargoConsoleComponentStyles = _cargoConsoleComponentStyles,
                 WirePanelTemplate = _wirePanelTemplate,
                 WirePanelTemplateStyle = _wirePanelTemplateStyle,
+                HandLabelerTemplate = _handLabelerTemplate,
+                HandLabelerTemplateStyle = _handLabelerTemplateStyle,
+                PhotocopierTemplate = _photocopierTemplate,
+                PhotocopierTemplateStyle = _photocopierTemplateStyle,
                 MachinePanelTemplate = _machinePanelTemplate,
                 MachinePanelTemplateStyle = _machinePanelTemplateStyle,
                 SupermatterMonitorTemplate = _supermatterMonitorTemplate,
@@ -443,11 +447,12 @@ namespace SS3D.UI.MachineInterface
             VisualTreeAsset healthScannerTemplate,
             StyleSheet healthScannerTemplateStyle,
             StyleSheet[] healthScannerComponentStyles,
-            VisualTreeAsset cargoConsoleTemplate,
-            StyleSheet cargoConsoleTemplateStyle,
-            StyleSheet[] cargoConsoleComponentStyles,
             VisualTreeAsset wirePanelTemplate,
             StyleSheet wirePanelTemplateStyle,
+            VisualTreeAsset handLabelerTemplate,
+            StyleSheet handLabelerTemplateStyle,
+            VisualTreeAsset photocopierTemplate,
+            StyleSheet photocopierTemplateStyle,
             VisualTreeAsset machinePanelTemplate,
             StyleSheet machinePanelTemplateStyle,
             VisualTreeAsset supermatterMonitorTemplate,
@@ -527,11 +532,12 @@ namespace SS3D.UI.MachineInterface
             _healthScannerTemplate = healthScannerTemplate;
             _healthScannerTemplateStyle = healthScannerTemplateStyle;
             _healthScannerComponentStyles = healthScannerComponentStyles;
-            _cargoConsoleTemplate = cargoConsoleTemplate;
-            _cargoConsoleTemplateStyle = cargoConsoleTemplateStyle;
-            _cargoConsoleComponentStyles = cargoConsoleComponentStyles;
             _wirePanelTemplate = wirePanelTemplate;
             _wirePanelTemplateStyle = wirePanelTemplateStyle;
+            _handLabelerTemplate = handLabelerTemplate;
+            _handLabelerTemplateStyle = handLabelerTemplateStyle;
+            _photocopierTemplate = photocopierTemplate;
+            _photocopierTemplateStyle = photocopierTemplateStyle;
             _machinePanelTemplate = machinePanelTemplate;
             _machinePanelTemplateStyle = machinePanelTemplateStyle;
             _supermatterMonitorTemplate = supermatterMonitorTemplate;

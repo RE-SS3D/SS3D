@@ -7,7 +7,9 @@ using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Audio;
+using SS3D.Systems.Entities;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -15,6 +17,12 @@ using AudioType = SS3D.Systems.Audio.AudioType;
 
 namespace SS3D.Systems.Engineering
 {
+    /// <summary>A machine that keeps its hatch from being screwed open while its controls are locked (/tg/ <c>BOT_COVER_LOCKED</c>).</summary>
+    public interface IHatchLock
+    {
+        bool HatchLocked { get; }
+    }
+
     /// <summary>
     /// The screwed-on hatch over a machine's wiring. A screwdriver takes it off and puts it back (/tg/ <c>panel_open</c>);
     /// while it's off the wires behind it can be worked (<see cref="MachineWiring"/>). The hatch is shown by hiding its
@@ -171,6 +179,16 @@ namespace SS3D.Systems.Engineering
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {
+                if (_panel.TryGetComponent(out IHatchLock hatchLock) && hatchLock.HatchLocked)
+                {
+                    if (SubSystems.TryGet(out ActionMessageSubSystem messages))
+                    {
+                        messages.Warn(ActionMessageKeys.HatchLocked, interactionEvent.Source.GetComponentInParent<Entity>()?.NetworkObject);
+                    }
+
+                    return false;
+                }
+
                 _panel.ServerSetOpen(!_panel.IsOpen);
                 return false;
             }

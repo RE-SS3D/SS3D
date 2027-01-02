@@ -306,7 +306,7 @@ namespace SS3D.Systems.Comms
         /// the banner; <paramref name="soundId"/> is an optional follow-up clip started with the
         /// banner (e.g. <see cref="CommsAudioTrackIds.StationWelcome"/>).
         /// </summary>
-        public void SendAnnouncement([NotNull] string text, string soundId = null)
+        public void SendAnnouncement([NotNull] string text, string soundId = null, string sender = AnnouncementSignature.StationSender)
         {
             if (!IsServerInitialized)
             {
@@ -324,7 +324,7 @@ namespace SS3D.Systems.Comms
             BroadcastCommsMessage(new CommsMessage
             {
                 ChannelId = channelId,
-                Sender = AnnouncementSignature.StationSender,
+                Sender = sender,
                 Text = text,
                 Kind = CommsChannelKind.Announcement,
                 SoundId = soundId,

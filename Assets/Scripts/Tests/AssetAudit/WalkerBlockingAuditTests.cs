@@ -25,10 +25,25 @@ namespace SS3D.Tests.AssetAudit
             "PlasticChair", "PlasticChairBlue", "PlasticChairGrey", "OfficeChair", "OfficeChairBlue", "OfficeChairGrey",
             "ShuttleSeat", "ShuttleSeatCommand",
             // Flat on the floor, or small on a pipe
-            "Vent", "AtmosInjector", "ScrubberIntake", "CargoPad", "AtmosMeter", "FloorDrain", "ConveyorBelt", "MassDriver",
+            "Vent", "AtmosInjector", "ScrubberIntake", "CargoPad", "BountyPad", "AtmosMeter", "FloorDrain", "ConveyorBelt", "MassDriver",
             // Open at both ends for its belt
             "Recycler",
         };
+
+        /// <summary>What a MULEbot drives over as well: the flat part of <see cref="WalkersPass"/>. The rest of that list stops it (bots.md §3a).</summary>
+        private static readonly HashSet<string> RollersPass = new()
+        {
+            "Vent", "AtmosInjector", "ScrubberIntake", "CargoPad", "BountyPad", "AtmosMeter", "FloorDrain", "ConveyorBelt", "MassDriver",
+        };
+
+        [Test]
+        public void EveryFurniture_StopsRollersOrIsOnTheirPassList()
+        {
+            string[] wrong = AssetAuditUtilities.AllTileObjectSo()
+                .Where(so => (so.layer == TileLayer.FurnitureBase || so.tabletop) && so.StopsRollers == RollersPass.Contains(so.name))
+                .Select(AssetDatabase.GetAssetPath).ToArray();
+            Assert.IsEmpty(wrong, "set blocksRollers, or add it to RollersPass if it lies flat on the floor:\n" + string.Join("\n", wrong));
+        }
 
         [Test]
         public void EveryFurniture_BlocksWalkersOrIsOnThePassList()

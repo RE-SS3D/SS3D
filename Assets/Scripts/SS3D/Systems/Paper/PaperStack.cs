@@ -17,7 +17,7 @@ namespace SS3D.Systems.Paper
 {
     /// <summary>
     /// Sheets of paper kept in order, top last: a paper bundle (two written sheets put together) or a paper bin
-    /// (a tray of blank sheets). The sheets are real items in a hidden <see cref="AttachedContainer"/>, so every
+    /// (a tray of blank sheets), or what a clipboard holds (<see cref="Clipboard"/>). The sheets are real items in a hidden <see cref="AttachedContainer"/>, so every
     /// page keeps its writing. Take the top sheet, add a flat sheet on top, or write on the top sheet where it lies.
     /// A bundle shows its top page and falls back to a single sheet when only one is left; a bin starts full and
     /// can be emptied.
@@ -28,6 +28,10 @@ namespace SS3D.Systems.Paper
         [Tooltip("A bundle turns back into a single sheet when one is left; a bin stays a bin, even empty.")]
         [SerializeField]
         private bool _isBundle = true;
+
+        [Tooltip("A clipboard: it starts and stays as a bin does, but is carried about like a bundle.")]
+        [SerializeField]
+        private bool _isClipboard;
 
         [SerializeField]
         private int _startingSheets;
@@ -197,6 +201,26 @@ namespace SS3D.Systems.Paper
             return Container.AddItem(sheet);
         }
 
+        /// <summary>Server: the bottom sheet comes to the top, so turning it again and again goes through them all.</summary>
+        public void Turn()
+        {
+            if (this.RefuseOnClient()) return;
+            if (Count < 2)
+            {
+                return;
+            }
+
+            Item bottom = null;
+            foreach (Item item in Container.Items)
+            {
+                bottom = item;
+                break;
+            }
+
+            Container.RemoveItem(bottom);
+            Container.AddItem(bottom);
+        }
+
         /// <summary>Server: the top sheet into <paramref name="hand"/>. A bundle left with one sheet becomes that sheet.</summary>
         public void TakeTop(Hand hand)
         {
@@ -330,7 +354,7 @@ namespace SS3D.Systems.Paper
                 _ => $"There are {count} sheets in it.",
             }));
 
-            if (_isBundle && Top != null)
+            if ((_isBundle || _isClipboard) && Top != null)
             {
                 StampExamine.Append(Top.Canvas, sections, "The top sheet is");
             }
@@ -344,10 +368,10 @@ namespace SS3D.Systems.Paper
 
             public TakeSheetInteraction(PaperStack stack) => _stack = stack;
 
-            /// <summary>A bin hands out a sheet before it's picked up; a bundle on the floor is picked up whole first.</summary>
-            public int Priority => _stack._isBundle ? 24 : 31;
+            /// <summary>A bin hands out a sheet before it's picked up; a bundle or a clipboard is picked up whole first.</summary>
+            public int Priority => _stack._isBundle || _stack._isClipboard ? 24 : 31;
 
-            public string GetName(InteractionEvent interactionEvent) => _stack._isBundle ? "Take top sheet" : "Take paper";
+            public string GetName(InteractionEvent interactionEvent) => _stack._isBundle || _stack._isClipboard ? "Take top sheet" : "Take paper";
 
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 
@@ -377,7 +401,7 @@ namespace SS3D.Systems.Paper
 
             public int Priority => 32;
 
-            public string GetName(InteractionEvent interactionEvent) => _stack._isBundle ? "Add to bundle" : "Put in paper bin";
+            public string GetName(InteractionEvent interactionEvent) => _stack._isBundle ? "Add to bundle" : _stack._isClipboard ? "Clip on" : "Put in paper bin";
 
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Get(InteractionIcons.ContainerStore);
 

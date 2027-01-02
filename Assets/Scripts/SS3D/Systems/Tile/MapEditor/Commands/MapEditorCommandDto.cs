@@ -78,6 +78,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         /// (<see cref="PlaceTileGroupCommand"/>).
         /// </summary>
         PlaceTileGroup,
+
+        /// <summary>Rename a delivery beacon or turn it to another side (<see cref="EditDeliveryBeaconCommand"/>).</summary>
+        SetDeliveryBeacon,
     }
 
     [Serializable]
@@ -139,7 +142,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         /// <summary>Place and clear gas cloud: how much.</summary>
         public float Moles;
 
-        /// <summary>Set patrol beacon: its name and its next stop's.</summary>
+        /// <summary>Set patrol beacon: its name and its next stop's. Set delivery beacon: its name.</summary>
         public string BeaconName;
         public string BeaconNext;
     }

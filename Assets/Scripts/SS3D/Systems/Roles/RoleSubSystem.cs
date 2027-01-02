@@ -47,6 +47,8 @@ namespace SS3D.Systems.Roles
         private readonly Dictionary<string, HashSet<string>> _antagonistOptIns = new();
         private readonly Dictionary<string, HashSet<string>> _antagonistOptOuts = new();
         private readonly Dictionary<string, JobFallback> _fallbacks = new();
+
+        private readonly ForcedRoles _forcedRoles = new();
         private readonly Dictionary<Player, RoleData> _rolePlayers = new();
 
         /// <summary>Loadouts whose <see cref="RoleLoadout.FirstHolderContents"/> went out this round.</summary>
@@ -193,7 +195,9 @@ namespace SS3D.Systems.Roles
         /// <see cref="ServerSettings.AntagonistOptInDefault"/>: off, except on the <c>-nukeops</c> profile.
         /// </summary>
         public bool IsAntagonistOptedIn(string ckey, string category) =>
-            ckey != null && AntagonistCategories.IsOptedIn(_antagonistOptIns.GetValueOrDefault(ckey),
+            _forcedRoles.TryGet(ckey, out RoleData forced)
+                ? forced.AntagonistCategory == category
+                : ckey != null && AntagonistCategories.IsOptedIn(_antagonistOptIns.GetValueOrDefault(ckey),
                 _antagonistOptOuts.GetValueOrDefault(ckey), category, AntagonistOptInDefault);
 
         private static bool AntagonistOptInDefault =>
@@ -214,6 +218,17 @@ namespace SS3D.Systems.Roles
 
             set.Add(category);
             _antagonistOptOuts.GetValueOrDefault(ckey)?.Remove(category);
+        }
+
+        /// <summary>
+        /// Server: gives <paramref name="ckey"/> this role every time they spawn from the lobby, whatever their preferences
+        /// and its open slots. For the editor's Quickplay. Null goes back to their preferences.
+        /// </summary>
+        /// <returns>False when no such role is registered.</returns>
+        public bool ForceRole(string ckey, string role)
+        {
+            if (this.RefuseOnClient()) return false;
+            return _forcedRoles.TrySet(ckey, role, _roleData);
         }
 
         /// <summary>
@@ -344,6 +359,8 @@ namespace SS3D.Systems.Roles
                 byCkey.Remove(ckey);
             }
 
+            AssignForcedRoles(byCkey);
+
             Dictionary<string, IReadOnlyDictionary<string, JobPriority>> preferences = new();
             foreach (string ckey in byCkey.Keys)
             {
@@ -372,6 +389,28 @@ namespace SS3D.Systems.Roles
 
             RefreshJobCounts();
             return stayInLobby;
+        }
+
+        /// <summary>
+        /// Gives the players with a <see cref="ForceRole"/> their role and takes them, and the slots they fill, out of the
+        /// job pass. A forced operative the squad draw left out (the round runs no Nuke Ops) still joins the squad, which
+        /// is what puts them on its spawn marker.
+        /// </summary>
+        private void AssignForcedRoles(Dictionary<string, Player> byCkey)
+        {
+            foreach (string ckey in byCkey.Keys.Where(_forcedRoles.Has).ToList())
+            {
+                _forcedRoles.TryGet(ckey, out RoleData role);
+                if (role.AntagonistCategory == AntagonistCategories.NuclearOperative)
+                {
+                    _operatives.Add(byCkey[ckey]);
+                }
+
+                Assign(byCkey[ckey], role.Name);
+                byCkey.Remove(ckey);
+            }
+
+            RefreshJobCounts();
         }
 
         /// <summary>The notice a player sent back to the lobby reads (round start or a late join).</summary>
@@ -434,6 +473,13 @@ namespace SS3D.Systems.Roles
 
             if (_rolePlayers.ContainsKey(player))
             {
+                return true;
+            }
+
+            if (_forcedRoles.TryGet(player.Ckey, out RoleData forced))
+            {
+                Assign(player, forced.Name);
+                RefreshJobCounts();
                 return true;
             }
 

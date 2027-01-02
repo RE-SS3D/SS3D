@@ -15,7 +15,7 @@ namespace SS3D.Systems.Tile.SpawnPoints
         public AntagonistSpawnCategory AntagonistCategory;
         /// <summary>Which creature, by its NPC catalog id; creature markers only.</summary>
         public string CreatureId;
-        /// <summary>This stop's name; patrol beacons only.</summary>
+        /// <summary>This stop's name; patrol and delivery beacons only.</summary>
         public string BeaconName;
         /// <summary>The name of the stop a bot walks to next, empty for none; patrol beacons only.</summary>
         public string NextBeacon;
@@ -63,10 +63,24 @@ namespace SS3D.Systems.Tile.SpawnPoints
                 Direction = direction,
             };
 
-        public static SpawnPointRecord ForEvacDock(Vector3 position, Direction outward) =>
+        public static SpawnPointRecord ForDeliveryBeacon(string name, Vector3 position, Direction side) =>
             new()
             {
-                Kind = SpawnPointKind.EvacDock,
+                Kind = SpawnPointKind.DeliveryBeacon,
+                JobName = string.Empty,
+                BeaconName = name ?? string.Empty,
+                Position = position,
+                Direction = side,
+            };
+
+        public static SpawnPointRecord ForEvacDock(Vector3 position, Direction outward) => ForDock(SpawnPointKind.EvacDock, position, outward);
+
+        public static SpawnPointRecord ForCargoDock(Vector3 position, Direction outward) => ForDock(SpawnPointKind.CargoDock, position, outward);
+
+        private static SpawnPointRecord ForDock(SpawnPointKind kind, Vector3 position, Direction outward) =>
+            new()
+            {
+                Kind = kind,
                 JobName = string.Empty,
                 Position = position,
                 Direction = outward,

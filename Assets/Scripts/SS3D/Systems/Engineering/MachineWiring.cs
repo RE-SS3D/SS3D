@@ -182,6 +182,9 @@ namespace SS3D.Systems.Engineering
 
         public bool IsCut(int index) => Board.IsCut(index);
 
+        /// <summary>Server: the wire that does <paramref name="job"/> is cut.</summary>
+        public bool IsJobCut(WireJob job) => Board.IsJobCut(job);
+
         public override void OnStartServer()
         {
             base.OnStartServer();

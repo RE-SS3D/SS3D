@@ -9,22 +9,22 @@ namespace SS3D.Systems.Bots
     {
         public const float WeldSeconds = 1f;
 
-        private readonly BotControls _bot;
+        private readonly IWeldedBot _bot;
 
-        public BotRepairInteraction(BotControls bot)
+        public BotRepairInteraction(IWeldedBot bot)
         {
             _bot = bot;
             Delay = WeldSeconds;
             CheckInterval = 0.2f;
         }
 
-        protected override Vector3 WorkPoint => _bot.transform.position;
+        protected override Vector3 WorkPoint => _bot.WorkPoint;
 
         public override string GetName(InteractionEvent interactionEvent) => "Repair";
 
         protected override bool HasWork(InteractionEvent interactionEvent) =>
-            _bot != null && _bot.IsWhole && _bot.Damage != BotDamage.Pristine;
+            _bot != null && _bot.NeedsWelding;
 
-        protected override void Finish(InteractionEvent interactionEvent) => _bot.ServerRepair();
+        protected override void Finish(InteractionEvent interactionEvent) => _bot.ServerWelded();
     }
 }

@@ -9,6 +9,9 @@ namespace SS3D.Systems.Economy
         Grant = 0,
         Payroll = 1,
         Sale = 2,
+
+        /// <summary>A supply pack the department asked Cargo for.</summary>
+        Purchase = 3,
     }
 
     /// <summary>One movement of a department budget that its bank made, with the reason (economy.md §1).</summary>

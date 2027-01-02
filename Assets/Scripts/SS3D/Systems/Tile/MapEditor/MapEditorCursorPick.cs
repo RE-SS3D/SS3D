@@ -51,6 +51,8 @@ namespace SS3D.Systems.Tile.MapEditor
         {
             placedTile = null;
             placedItem = null;
+            ITileLocation[] locations = null;
+            bool hasTile = map != null && map.TryGetTileLocations(TileHelper.GetPointedPosition(true, camera), out locations);
 
             if (camera != null && TryRaycast(camera, out Ray ray, out RaycastHit hit))
             {
@@ -63,19 +65,66 @@ namespace SS3D.Systems.Tile.MapEditor
                     placedTile = mount;
 
                 if (placedTile != null)
+                {
+                    if (hasTile && viewModel != null && IsOverRuns(viewModel, placedTile.Layer)
+                        && TryPickOpenRun(locations, viewModel.CurrentSubcategory, out PlacedTileObject run))
+                    {
+                        placedTile = run;
+                    }
+
                     return true;
+                }
             }
 
-            if (map == null)
+            if (!hasTile)
                 return false;
 
-            Vector3 position = TileHelper.GetPointedPosition(true, camera);
-            if (!map.TryGetTileLocations(position, out ITileLocation[] locations))
-                return false;
+            if (viewModel != null && TryPickOpenRun(locations, viewModel.CurrentSubcategory, out placedTile))
+                return true;
 
             // Prefer visible layer groups when the user has dimmed plenums/etc.
             return TryPickFromLocations(locations, viewModel, out placedTile);
         }
+
+        /// <summary>
+        /// On the Cables, Gas Pipes or Disposal Pipes tab: the run of that kind on these locations. The floor over it is only
+        /// dimmed there and keeps its collider, so a click would stop at it.
+        /// </summary>
+        public static bool TryPickOpenRun(ITileLocation[] locations, MapEditorSubcategory subcategory, out PlacedTileObject run)
+        {
+            run = null;
+            TileLayerCategory? open = subcategory switch
+            {
+                MapEditorSubcategory.Cables => TileLayerCategory.Cables,
+                MapEditorSubcategory.GasPipes => TileLayerCategory.GasPipes,
+                MapEditorSubcategory.DisposalPipes => TileLayerCategory.Disposals,
+                _ => null,
+            };
+            if (open is not { } category)
+                return false;
+
+            IReadOnlyList<TileLayer> layers = TileLayerCategoryMapping.GetLayers(category);
+            foreach (TileLayer layer in LayerPickOrder)
+            {
+                if (!Contains(layers, layer) || (int)layer >= locations.Length || locations[(int)layer] is not { } location || location.IsFullyEmpty())
+                    continue;
+
+                foreach (PlacedTileObject candidate in location.GetAllPlacedObject())
+                {
+                    if (candidate == null)
+                        continue;
+
+                    run = candidate;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>What a click goes through to the open tab's run: floors, walls, and layers that are hidden.</summary>
+        private static bool IsOverRuns(MapEditorViewModel viewModel, TileLayer layer) =>
+            layer is TileLayer.Plenum or TileLayer.Turf || !IsLayerVisible(viewModel, layer);
 
         /// <summary>
         /// The tile under the cursor on the plane at <paramref name="height"/>. A systems view draws on top of

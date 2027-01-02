@@ -72,6 +72,7 @@ namespace SS3D.Tests.EditMode
         [TestCase("JumpsuitGrey", HoldStyle.Briefcase)]
         [TestCase("SteelSheet", HoldStyle.Briefcase)]
         [TestCase("PlasmaSheet", HoldStyle.Briefcase)]
+        [TestCase("GoldSheet", HoldStyle.Briefcase)]
         [TestCase("SteelRod", HoldStyle.ShoulderCarry)]
         [TestCase("Backpack", HoldStyle.Briefcase)]
         [TestCase("BackpackMedical", HoldStyle.Briefcase)]
@@ -85,6 +86,8 @@ namespace SS3D.Tests.EditMode
         [TestCase("LightTubeBroken", HoldStyle.Briefcase)]
         [TestCase("Paper", HoldStyle.Pinch)]
         [TestCase("PaperBundle", HoldStyle.Pinch)]
+        [TestCase("ParcelBulky", HoldStyle.FrontCarry)]
+        [TestCase("ParcelHuge", HoldStyle.FrontCarry)]
         public void FamiliarItems_GetTheirHold(string prefabName, HoldStyle expected)
         {
             GameObject prefab = ItemPrefabs().FirstOrDefault(p => p.name == prefabName);

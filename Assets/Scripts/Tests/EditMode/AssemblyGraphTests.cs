@@ -896,6 +896,7 @@ namespace EditorTests
                 (AssemblyNames.JukeboxBoard, AssemblyNames.JukeboxBlueGreen),
                 (AssemblyNames.PacManGeneratorBoard, AssemblyNames.PacManGenerator),
                 (AssemblyNames.CargoPadBoard, AssemblyNames.CargoPad),
+                (AssemblyNames.BountyPadBoard, AssemblyNames.BountyPad),
             };
 
             foreach ((string boardName, string machineName) in machines)

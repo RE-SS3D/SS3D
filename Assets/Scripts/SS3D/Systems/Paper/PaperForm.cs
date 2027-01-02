@@ -1,5 +1,4 @@
 using System;
-using Coimbra;
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -191,7 +190,7 @@ namespace SS3D.Systems.Paper
                 hold.SetStyle(next == PaperShape.Flat ? HoldStyle.Pinch : HoldStyle.Auto);
             }
 
-            Regrip();
+            ContainerItemDisplay.Reseat(Item);
             if (Item != null)
             {
                 // A new icon for the new shape; a content change makes the HUD and storage slots draw it.
@@ -227,29 +226,6 @@ namespace SS3D.Systems.Paper
                 PaperShape.Plane => (new Vector3(0.212f, 0.058f, 0.323f), Vector3.zero, Quaternion.LookRotation(Vector3.down, _planeNose)),
                 _ => (new Vector3(sheet.x, 0.004f, sheet.y), FlatGripPosition, FlatGripRotation),
             };
-        }
-
-        /// <summary>A held sheet is parented at its grip (ContainerItemDisplay.PlaceAtDisplay); a new grip needs a new seat.</summary>
-        private void Regrip()
-        {
-            Transform pivot = transform.parent;
-            if (pivot == null || pivot.name != "TempPivotPoint" || pivot.parent == null || Item == null || Item.Container == null)
-            {
-                return;
-            }
-
-            bool mirrored = false;
-            foreach (ContainerItemDisplay display in SceneRegistry<ContainerItemDisplay>.All)
-            {
-                if (display.attachedContainer == Item.Container)
-                {
-                    mirrored = display.Mirrored;
-                    break;
-                }
-            }
-
-            ContainerItemDisplay.PlaceAtDisplay(Item, pivot.parent, mirrored);
-            pivot.gameObject.Dispose(true);
         }
 
         // ---------------------------------------------------------------- flight (server)

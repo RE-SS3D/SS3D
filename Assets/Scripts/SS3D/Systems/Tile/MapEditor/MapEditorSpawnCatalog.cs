@@ -9,7 +9,7 @@ namespace SS3D.Systems.Tile.MapEditor
 {
     /// <summary>
     /// Stable catalog keys for spawn-point library entries (<c>spawn:job:…</c> / <c>spawn:antag:…</c> /
-    /// <c>spawn:creature:…</c>), the patrol beacon's (<see cref="BeaconKey"/>) and the evac dock's (<see cref="DockKey"/>).
+    /// <c>spawn:creature:…</c>), the patrol and delivery beacons' (<see cref="BeaconKey"/>, <see cref="DeliveryKey"/>) and the docks' (<see cref="DockKey"/>, <see cref="CargoDockKey"/>).
     /// </summary>
     public static class MapEditorSpawnCatalog
     {
@@ -19,9 +19,16 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>The one patrol beacon entry: a beacon's name and next stop are given when it is placed.</summary>
         public const string BeaconKey = "spawn:beacon";
         public const string BeaconLabel = "Patrol Beacon";
+        /// <summary>A place MULEbots deliver to, facing where the load is put down. It is named when it is placed.</summary>
+        public const string DeliveryKey = "spawn:delivery";
+        public const string DeliveryLabel = "Delivery Beacon";
         /// <summary>The airlock the emergency shuttle docks at, facing out of the station.</summary>
         public const string DockKey = "spawn:evacdock";
         public const string DockLabel = "Evac Dock";
+
+        /// <summary>The airlock the cargo shuttle docks at, facing out of the station.</summary>
+        public const string CargoDockKey = "spawn:cargodock";
+        public const string CargoDockLabel = "Cargo Dock";
 
         private static Func<IReadOnlyList<(string Id, string Name)>> CreatureSource;
 
@@ -47,9 +54,11 @@ namespace SS3D.Systems.Tile.MapEditor
 
         /// <summary>
         /// Job tags available for authoring. Mirrors current <c>RoleData</c> names
-        /// (Captain / Assistant / Security / Engineer / Doctor / Chemist / Bartender / Botanist / Janitor); extend when new roles ship.
+        /// (Captain / Assistant / Security / Engineer / Doctor / Chemist / Bartender / Botanist / Janitor / Cargo Technician /
+        /// Quartermaster); extend when new roles ship.
         /// </summary>
-        public static readonly string[] DefaultJobNames = { "Captain", "Assistant", "Security", "Engineer", "Doctor", "Chemist", "Bartender", "Botanist", "Janitor" };
+        public static readonly string[] DefaultJobNames = { "Captain", "Assistant", "Security", "Engineer", "Doctor", "Chemist", "Bartender", "Botanist", "Janitor",
+            "Cargo Technician", "Quartermaster" };
 
         public static string EncodeJob(string jobName) => $"{JobPrefix}{jobName}";
 
@@ -64,7 +73,9 @@ namespace SS3D.Systems.Tile.MapEditor
                 SpawnPointKind.Job => EncodeJob(record.JobName),
                 SpawnPointKind.Creature => EncodeCreature(record.CreatureId),
                 SpawnPointKind.PatrolBeacon => BeaconKey,
+                SpawnPointKind.DeliveryBeacon => DeliveryKey,
                 SpawnPointKind.EvacDock => DockKey,
+                SpawnPointKind.CargoDock => CargoDockKey,
                 _ => EncodeAntagonist(record.AntagonistCategory),
             };
 
@@ -116,9 +127,21 @@ namespace SS3D.Systems.Tile.MapEditor
                 return true;
             }
 
+            if (string.Equals(assetName, DeliveryKey, StringComparison.OrdinalIgnoreCase))
+            {
+                kind = SpawnPointKind.DeliveryBeacon;
+                return true;
+            }
+
             if (string.Equals(assetName, DockKey, StringComparison.OrdinalIgnoreCase))
             {
                 kind = SpawnPointKind.EvacDock;
+                return true;
+            }
+
+            if (string.Equals(assetName, CargoDockKey, StringComparison.OrdinalIgnoreCase))
+            {
+                kind = SpawnPointKind.CargoDock;
                 return true;
             }
 
@@ -167,7 +190,9 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 SpawnPointKind.Job => $"Job: {jobName}",
                 SpawnPointKind.PatrolBeacon => BeaconLabel,
+                SpawnPointKind.DeliveryBeacon => DeliveryLabel,
                 SpawnPointKind.EvacDock => DockLabel,
+                SpawnPointKind.CargoDock => CargoDockLabel,
                 _ => $"Antag: {FormatAntagonist(category)}",
             };
         }
@@ -200,7 +225,9 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 SpawnPointKind.Job => SpawnPointRecord.ForJob(jobName, position, direction),
                 SpawnPointKind.PatrolBeacon => SpawnPointRecord.ForPatrolBeacon(null, null, position, direction),
+                SpawnPointKind.DeliveryBeacon => SpawnPointRecord.ForDeliveryBeacon(null, position, direction),
                 SpawnPointKind.EvacDock => SpawnPointRecord.ForEvacDock(position, direction),
+                SpawnPointKind.CargoDock => SpawnPointRecord.ForCargoDock(position, direction),
                 _ => SpawnPointRecord.ForAntagonist(category, position, direction),
             };
         }

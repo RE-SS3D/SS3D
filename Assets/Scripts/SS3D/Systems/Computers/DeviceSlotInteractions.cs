@@ -22,6 +22,11 @@ namespace SS3D.Systems.Computers
 
         public string GetName(InteractionEvent interactionEvent)
         {
+            if (_device.TakesCash(HeldItems.GetHeldItem(interactionEvent)))
+            {
+                return "Deposit cash";
+            }
+
             if (!_device.TryGetKind(HeldItems.GetHeldItem(interactionEvent), out DeviceSlotKind kind))
             {
                 return "Insert";
@@ -39,7 +44,7 @@ namespace SS3D.Systems.Computers
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.ContainerStore;
 
         public bool CanInteract(InteractionEvent interactionEvent) =>
-            _device != null && _device.TryGetKind(HeldItems.GetHeldItem(interactionEvent), out _)
+            _device != null && HeldItems.GetHeldItem(interactionEvent) is { } held && (_device.TakesCash(held) || _device.TryGetKind(held, out _))
             && _device.CanReach(interactionEvent);
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)

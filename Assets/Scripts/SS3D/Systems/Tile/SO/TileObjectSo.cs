@@ -58,6 +58,12 @@ namespace SS3D.Systems.Tile
         [Tooltip("Furniture: a walking creature can't pass it (lockers, machines, tanks, counters). A tabletop machine blocks only when it stands on the floor. Leave off for what it walks under (tables, chairs) or over (vents, pads). A Draggable one blocks where it stands, not where it was placed (npcs.md §8). AssetAudit WalkerBlockingAuditTests checks every FurnitureBase asset.")]
         public bool blocksWalkers;
 
+        [Tooltip("Furniture a creature walks under but a MULEbot can't: tables, seats. Needless with blocksWalkers, which stops both. Leave off for what lies flat on the floor (vents, pads, belts). AssetAudit WalkerBlockingAuditTests checks it.")]
+        public bool blocksRollers;
+
+        /// <summary>A machine as wide as its tile can't pass it (bots.md §3a).</summary>
+        public bool StopsRollers => blocksWalkers || blocksRollers;
+
         [Tooltip("Reinforced walls and windows: repairable, never deconstructed or built (construction.md §9, D10).")]
         public bool reinforced;
 
