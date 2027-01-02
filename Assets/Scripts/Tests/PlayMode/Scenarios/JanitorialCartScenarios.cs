@@ -150,15 +150,21 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator CartPack_StandsTheCartBesideItsCrate()
+        public IEnumerator CartPack_StandsTheCartBesideItsCrate_OnceItIsOpened()
         {
             ChangesRoom = true;
             SupplyPack pack = Resources.FindObjectsOfTypeAll<SupplyCatalog>().SelectMany(catalog => catalog.Packs).First(found => found.Id == "supplies-janitorial-cart");
             SupplyCrate crate = Place("SupplyCrate", CartCell).GetComponent<SupplyCrate>();
             yield return Hold(0.2f);
-            crate.ServerPack(pack, 1);
+            crate.ServerPack(pack, new CrateShipment { OrderId = 1 });
+            yield return Hold(0.2f);
+            Assert.IsNull(Object.FindAnyObjectByType<JanitorialCart>(), "It is packed in the crate");
+            Assert.AreEqual(1, crate.Furniture.Count);
+
+            Assert.IsTrue(crate.ServerOpen(), "The lid comes off");
             JanitorialCart cart = null;
-            yield return WaitFor(() => (cart = Object.FindAnyObjectByType<JanitorialCart>()) != null, "the cart comes with its crate");
+            yield return WaitFor(() => (cart = Object.FindAnyObjectByType<JanitorialCart>()) != null, "the cart comes out of its crate");
+            Assert.AreEqual(0, crate.Furniture.Count, "Nothing is left inside");
             Assert.Less(Vector3.Distance(cart.transform.position, crate.transform.position), 1.6f, "It stands beside the crate");
         }
 

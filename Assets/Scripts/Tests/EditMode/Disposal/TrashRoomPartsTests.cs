@@ -55,7 +55,8 @@ namespace SS3D.Tests.EditMode
             string[] marked = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Content/WorldObjects/Items" })
                 .Select(AssetDatabase.GUIDToAssetPath).Select(AssetDatabase.LoadAssetAtPath<GameObject>)
                 .Where(prefab => prefab.TryGetComponent(out SheetMaterial _)).Select(prefab => prefab.name).ToArray();
-            CollectionAssert.AreEquivalent(new[] { "SteelSheet", "SteelReinforcedSheet", "GlassSheet", "GlassReinforcedSheet", "PlasmaSheet", "WoodPlank" }, marked);
+            CollectionAssert.AreEquivalent(new[] { "SteelSheet", "SteelReinforcedSheet", "GlassSheet", "GlassReinforcedSheet", "PlasmaSheet", "WoodPlank",
+                "SilverSheet", "GoldSheet", "TitaniumSheet", "UraniumSheet", "BluespaceCrystalSheet", "DiamondSheet" }, marked);
         }
 
         [Test]

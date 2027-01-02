@@ -2,6 +2,8 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SS3D.Core;
+using SS3D.Data.Generated;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -176,6 +178,20 @@ namespace SS3D.Tests
             yield return WaitFor(() => hand.ItemInHand != null, "A sheet comes out of the bin", timeout: 2f);
             Assert.AreEqual(14, bin.Count);
             Item sheet = hand.ItemInHand;
+
+            // A clipboard keeps papers in order and a pen of its own, which comes off first.
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            Clipboard clipboard = items.SpawnItem(Items.Clipboard, Body.transform.position, Quaternion.identity).GetComponent<Clipboard>();
+            PaperStack clipped = clipboard.GetComponent<PaperStack>();
+            Item first = items.SpawnItem(Items.Paper, Body.transform.position, Quaternion.identity);
+            Item second = items.SpawnItem(Items.Paper, Body.transform.position, Quaternion.identity);
+            yield return Hold(0.2f);
+            Assert.IsTrue(clipped.TryAdd(first) && clipped.TryAdd(second));
+            Assert.AreSame(second.gameObject, clipped.Top.gameObject);
+            clipped.Turn();
+            yield return Hold(0.2f);
+            Assert.AreEqual((2, first.gameObject), (clipped.Count, clipped.Top.gameObject), "the other page comes to the top");
+            ItemLifecycle.ServerDelete(clipboard.GetComponent<Item>());
 
             // Two sheets make a bundle; taking the top sheet off leaves the stamped page on its own again.
             PaperStack.Bundle(hand, sheet, page.GetComponent<Item>(),

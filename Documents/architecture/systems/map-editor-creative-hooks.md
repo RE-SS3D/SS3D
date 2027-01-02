@@ -33,12 +33,14 @@ Spawn Points authoring (**Scripts → Spawn Points**):
 
 Creatures (**Scripts → Creatures**): `spawn:creature:{id}` entries, stored as spawn points (`SpawnPointKind.Creature`) with the same commands, pins and save chunk, so Delete in either sub-tab clears both. [npcs](npcs.md) `NpcMapMarkers` spawns them. A fallback that wants any crew marker must use `SpawnPointRegistry.TryGetAnyCrewSpawn`, never `Records[0]`.
 
-Evac dock (**Scripts → Spawn Points**, [evacuation](evacuation.md)): one marker with a direction, stored as a spawn point (`SpawnPointKind.EvacDock`). The hull's outline shows where the shuttle will stand; Validate Map warns when there is none, or when something is built on the one tile in front of it. The rest of the hull's room only the outline shows.
+Evac dock (**Scripts → Spawn Points**, [evacuation](evacuation.md)): one marker with a direction, stored as a spawn point (`SpawnPointKind.EvacDock`). While it is held, `DockGhost` draws the hull where the shuttle will stand, red on tiles in the way, and the hint bar says what is wrong. It can still be placed. Validate Map warns when there is none, or when something is built under the hull. Both ask `DockSpace.ProblemAt`, and the cargo dock (`SpawnPointKind.CargoDock`, which also has to stay out of the emergency shuttle's lane) works the same. The **cargo dock** (`SpawnPointKind.CargoDock`, [cargo](cargo.md)) is the same kind of marker for the cargo shuttle, with its own outline; a map may do without.
 
 Patrol beacons (**Scripts → Patrol**, [bots](bots.md)): the `spawn:beacon` entry, stored as spawn points (`SpawnPointKind.PatrolBeacon` with a name and a next name), so they share pins, save chunk and one marker a tile.
 
 - Commands: placing, clearing and `SetPatrolBeacon` go through `Commands/PatrolBeaconCommands.cs`, which changes the neighbours in the same undo step (`SpawnPoints/PatrolBeaconRoute`)
 - List: `UI/MapEditorPatrolPanel.cs` (names and next stops), held with the room panel by `UI/MapEditorSidePanels.cs`
+
+Delivery beacons (same panel, below the patrol list): the `spawn:delivery` entry (`SpawnPointKind.DeliveryBeacon`), a name and the side a MULEbot puts its load down on, which is the marker's direction. Commands: `Commands/DeliveryBeaconCommands.cs`. One marker a tile here too, so a MULEbot's own marker goes beside its home beacon (`DeliveryBeacons.TryFindBeside`).
 
 Gas markers authoring (**Substances → Starting Air**, [atmos-machinery](../../archive/plans/atmos-machinery.plan.md)):
 
@@ -46,6 +48,7 @@ Gas markers authoring (**Substances → Starting Air**, [atmos-machinery](../../
 - Registry: `TileSubSystem.GasMarkers` (`GasMarkerRegistry`); one marker per tile, whatever its kind. `GasMarkerRecord` holds kind, position, line, pressure and gas fractions, and is the saved, wire and command shape alike. Unlike spawn points it syncs to clients (`TileSubSystem.GasMarkers.cs`), so remote editors see pins and can delete
 - Persist: `GasMarkerPersistenceContributor` (`gas-markers` station-template chunk)
 - Form: `UI/MapEditorGasMarkerView.cs`. Picking a kind opens it on `MapEditorViewModel.GasMarkerDraft`, which placement reads, so placing needs no Apply. Select opens a placed marker with **Apply to marker**; Dropper copies one into the draft. The Move tool doesn't move markers
+- **Picking a spawn marker:** a Select click on a shown pin or its name (`MapMarkerPin.IsHit`, `MapMarkerEditorView.TryPick`) picks the marker alone; Delete then sends `ClearSpawnPoint` and leaves what it stands on. A click on the tile beside the pin picks the tile, whose Delete empties it, marker and all.
 - Pins: `MapMarkerEditorView` draws spawn, beacon and gas markers under the Scripts layer, which shows on the Scripts tab and on Starting Air
 - Runtime: [atmospherics](atmospherics.md) `AtmosGasMarkers`
 

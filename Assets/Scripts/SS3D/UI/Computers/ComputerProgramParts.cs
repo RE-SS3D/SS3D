@@ -20,6 +20,15 @@ namespace SS3D.UI.Computers
         /// <summary>Tabs, and under them the sheet of the one that is open, which is returned to be filled.</summary>
         public static VisualElement Tabs(VisualElement into, IReadOnlyList<string> names, int open, Action<int> pick)
         {
+            VisualElement sheet = ComputerParts.Box("pda-sheet");
+            into.Add(TabBar(names, open, pick));
+            into.Add(sheet);
+            return sheet;
+        }
+
+        /// <summary>Only the tabs.</summary>
+        public static VisualElement TabBar(IReadOnlyList<string> names, int open, Action<int> pick)
+        {
             VisualElement tabs = ComputerParts.Box("pda-tabs");
             for (int i = 0; i < names.Count; i++)
             {
@@ -30,10 +39,7 @@ namespace SS3D.UI.Computers
                 tabs.Add(one);
             }
 
-            VisualElement sheet = ComputerParts.Box("pda-sheet");
-            into.Add(tabs);
-            into.Add(sheet);
-            return sheet;
+            return tabs;
         }
 
         /// <summary>A line of a list to pick from.</summary>

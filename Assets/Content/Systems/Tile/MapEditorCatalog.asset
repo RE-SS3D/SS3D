@@ -599,6 +599,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: BluespaceCrystalSheet
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: BluespaceMatterBin
     Mode: 2
     Subcategory: 301
@@ -698,6 +707,23 @@ MonoBehaviour:
     SearchTags:
     - item
     - botany
+  - AssetName: BountyCube
+    Mode: 2
+    Subcategory: 300
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
+  - AssetName: BountyPad
+    Mode: 0
+    Subcategory: 105
+    Heading: Supply
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: BoxCutter
     Mode: 2
     Subcategory: 300
@@ -925,6 +951,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: CargoCoupon
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: CargoOrderingConsole
     Mode: 0
     Subcategory: 105
@@ -1185,6 +1220,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: CircuitBoardBountyPad
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: CircuitBoardCargoPad
     Mode: 2
     Subcategory: 301
@@ -1293,6 +1337,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: CircuitBoardPhotocopier
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: CircuitBoardSMES
     Mode: 2
     Subcategory: 301
@@ -1379,6 +1432,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: Clipboard
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: ClownPDA
     Mode: 2
     Subcategory: 305
@@ -1568,6 +1630,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: DiamondSheet
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: DinnerBooth
     Mode: 0
     Subcategory: 104
@@ -2572,6 +2643,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: GoldSheet
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: GravityGenerator
     Mode: 0
     Subcategory: 105
@@ -2588,6 +2668,24 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: HandLabeler
+    Mode: 2
+    Subcategory: 300
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
+  - AssetName: HandLabelerRefill
+    Mode: 2
+    Subcategory: 300
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: Handcuffs
     Mode: 2
     Subcategory: 300
@@ -3929,6 +4027,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - food & drink
+  - AssetName: MailEnvelope
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: MailLetter
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: MaintenanceAirlock
     Mode: 0
     Subcategory: 102
@@ -4310,6 +4426,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - food & drink
+  - AssetName: OrderCase
+    Mode: 2
+    Subcategory: 309
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - containers
   - AssetName: OriginalFrenchWine
     Mode: 2
     Subcategory: 304
@@ -4462,6 +4587,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: Photocopier
+    Mode: 0
+    Subcategory: 105
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: PicoManipulator
     Mode: 2
     Subcategory: 301
@@ -5335,6 +5468,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: PowerCellUpgraded
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: ProximitySensor
     Mode: 2
     Subcategory: 305
@@ -6129,6 +6271,15 @@ MonoBehaviour:
     VariantLabel: Command
     SearchTags:
     - furniture
+  - AssetName: SilverSheet
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: Sink
     Mode: 0
     Subcategory: 104
@@ -6241,6 +6392,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - food & drink
+  - AssetName: SpaceCash
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: SpaceCleaner
     Mode: 2
     Subcategory: 300
@@ -6574,6 +6734,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - walls & windows
+  - AssetName: StockBlock
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: StunBaton
     Mode: 2
     Subcategory: 306
@@ -6879,6 +7048,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: TelescopicBatonBronze
+    Mode: 2
+    Subcategory: 306
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - weapons
   - AssetName: Tequilla
     Mode: 2
     Subcategory: 304
@@ -7056,6 +7234,24 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - floors
+  - AssetName: TitaniumSheet
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: TonerCartridge
+    Mode: 2
+    Subcategory: 300
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: Toolbelt
     Mode: 2
     Subcategory: 302
@@ -7111,6 +7307,24 @@ MonoBehaviour:
     - item
     - clothing
   - AssetName: UltraHighPowerMicroLaser
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: UniversalScanner
+    Mode: 2
+    Subcategory: 300
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
+  - AssetName: UraniumSheet
     Mode: 2
     Subcategory: 301
     Heading: 

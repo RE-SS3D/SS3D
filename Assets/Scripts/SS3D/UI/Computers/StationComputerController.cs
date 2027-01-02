@@ -1,6 +1,7 @@
 using FishNet.Connection;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
+using SS3D.Systems.Audio;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.UI.MachineInterface;
 
@@ -36,8 +37,14 @@ namespace SS3D.UI.Computers
 
         protected override void SendOpenToViewer(NetworkConnection conn)
         {
+            bool works = _turns.Join(conn);
+            if (works)
+            {
+                ServerSeat(conn);
+            }
+
             base.SendOpenToViewer(conn);
-            ServerSetViewOnly(conn, !_turns.Join(conn));
+            ServerSetViewOnly(conn, !works);
         }
 
         protected override void OnViewerRemoved(NetworkConnection conn)
@@ -45,8 +52,21 @@ namespace SS3D.UI.Computers
             base.OnViewerRemoved(conn);
             if (_turns.Leave(conn, out NetworkConnection next))
             {
+                ServerSeat(next);
                 ServerSetViewOnly(next, false);
             }
+            else if (_turns.IsEmpty)
+            {
+                Device.ServerSetUser(null);
+            }
+        }
+
+        /// <summary>Server: the computer goes by the ID card of whoever's turn it is, unless there is one in it.</summary>
+        private void ServerSeat(NetworkConnection conn)
+        {
+            if (this.RefuseOnClient()) return;
+            MachineInterfaceOperatorResolver.TryResolveHand(conn, out HumanInventory inventory, out _);
+            Device.ServerSetUser(inventory);
         }
 
         protected override void OnRequest()

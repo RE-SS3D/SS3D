@@ -56,7 +56,6 @@ namespace SS3D.Systems.Comms
             InstanceFinder.ServerManager.RegisterBroadcast<CommsMessage>(OnServerReceiveCommsMessage);
             RegisterOocBroadcasts();
             RegisterStationCueBroadcast();
-            RegisterDeviceSpeechBroadcast();
             ListenForRoundStartSpawns();
             InstanceFinder.ServerManager.RegisterBroadcast<AnnouncementRequest>(OnServerReceiveAnnouncement);
         }
@@ -194,7 +193,6 @@ namespace SS3D.Systems.Comms
         {
             UnregisterOocBroadcasts();
             UnregisterStationCueBroadcast();
-            UnregisterDeviceSpeechBroadcast();
             if (InstanceFinder.ClientManager != null)
             {
                 InstanceFinder.ClientManager.UnregisterBroadcast<CommsMessage>(OnClientReceiveCommsMessage);
@@ -222,7 +220,7 @@ namespace SS3D.Systems.Comms
                 return;
             }
 
-            if (!TryNormalizeText(text, out text))
+            if (!CommsText.TryNormalize(text, out text))
             {
                 return;
             }
@@ -258,7 +256,7 @@ namespace SS3D.Systems.Comms
                 return;
             }
 
-            if (!TryNormalizeText(text, out text))
+            if (!CommsText.TryNormalize(text, out text))
             {
                 return;
             }
@@ -318,7 +316,7 @@ namespace SS3D.Systems.Comms
                 return;
             }
 
-            if (!TryNormalizeText(text, out text))
+            if (!CommsText.TryNormalize(text, out text))
             {
                 return;
             }
@@ -343,7 +341,7 @@ namespace SS3D.Systems.Comms
         /// </summary>
         public void SendDeviceRadio(string channelId, string sender, string text)
         {
-            if (!IsServerInitialized || !TryNormalizeText(text, out text))
+            if (!IsServerInitialized || !CommsText.TryNormalize(text, out text))
             {
                 return;
             }
@@ -370,7 +368,7 @@ namespace SS3D.Systems.Comms
         /// </summary>
         public void SendPrivateFeed(NetworkConnection target, string header, string text, string soundId = null)
         {
-            if (!IsServerInitialized || target == null || !target.IsActive || !TryNormalizeText(text, out text))
+            if (!IsServerInitialized || target == null || !target.IsActive || !CommsText.TryNormalize(text, out text))
             {
                 return;
             }
@@ -429,28 +427,6 @@ namespace SS3D.Systems.Comms
         private void OnClientReceiveCommsMessage(CommsMessage message, Channel channel)
         {
             OnCommsMessageReceived?.Invoke(message);
-        }
-
-        internal static bool TryNormalizeText(string text, out string normalized)
-        {
-            normalized = null;
-            if (string.IsNullOrWhiteSpace(text))
-            {
-                return false;
-            }
-
-            normalized = text.Replace("\r", string.Empty).Replace("\n", " ").Trim();
-            if (normalized.Length == 0)
-            {
-                return false;
-            }
-
-            if (normalized.Length > MaxMessageLength)
-            {
-                normalized = normalized.Substring(0, MaxMessageLength);
-            }
-
-            return true;
         }
     }
 }

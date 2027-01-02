@@ -10,32 +10,26 @@ namespace SS3D.Systems.Comms.Emotes
     /// </summary>
     public static class EmoteTable
     {
-        /// <summary>Seconds before a heard emote may be repeated, and a scream, as /tg/ has them.</summary>
-        private const float HeardRepeatSeconds = 5f;
-        private const float ScreamRepeatSeconds = 10f;
-
         private static readonly EmoteDefinition[] Emotes =
         {
             new(EmoteId.Wave, EmoteGroup.Gestures, "waves.", needsHands: true, gesture: EmoteGesture.Wave),
             new(EmoteId.Salute, EmoteGroup.Gestures, "salutes.", needsHands: true, gesture: EmoteGesture.Salute),
             new(EmoteId.Bow, EmoteGroup.Gestures, "bows.", needsHands: true, gesture: EmoteGesture.Bow),
-            new(EmoteId.Clap, EmoteGroup.Gestures, "claps.", heard: true, needsHands: true, gesture: EmoteGesture.Clap,
-                repeatSeconds: HeardRepeatSeconds),
+            new(EmoteId.Clap, EmoteGroup.Gestures, "claps.", heard: true, needsHands: true, gesture: EmoteGesture.Clap),
             new(EmoteId.Nod, EmoteGroup.Gestures, "nods.", gesture: EmoteGesture.Nod),
             new(EmoteId.Shake, EmoteGroup.Gestures, "shakes their head.", gesture: EmoteGesture.Shake),
             new(EmoteId.Shrug, EmoteGroup.Gestures, "shrugs.", gesture: EmoteGesture.Shrug),
             new(EmoteId.Smile, EmoteGroup.Mood, "smiles."),
             new(EmoteId.Frown, EmoteGroup.Mood, "frowns."),
-            new(EmoteId.Laugh, EmoteGroup.Mood, "laughs.", heard: true, repeatSeconds: HeardRepeatSeconds),
-            new(EmoteId.Sigh, EmoteGroup.Mood, "sighs.", heard: true, repeatSeconds: HeardRepeatSeconds),
-            new(EmoteId.Cough, EmoteGroup.Sounds, "coughs!", heard: true, clips: MouthAudio.Cough, repeatSeconds: HeardRepeatSeconds),
-            new(EmoteId.Burp, EmoteGroup.Sounds, "burps.", heard: true, clips: MouthAudio.Burp, repeatSeconds: HeardRepeatSeconds),
-            new(EmoteId.Gasp, EmoteGroup.Sounds, "gasps!", heard: true, clips: new[] { HealthAudioTrackIds.MaleGasp }, volume: 0.8f,
-                repeatSeconds: HeardRepeatSeconds),
+            new(EmoteId.Laugh, EmoteGroup.Mood, "laughs.", heard: true),
+            new(EmoteId.Sigh, EmoteGroup.Mood, "sighs.", heard: true),
+            new(EmoteId.Cough, EmoteGroup.Sounds, "coughs!", heard: true, clips: MouthAudio.Cough),
+            new(EmoteId.Burp, EmoteGroup.Sounds, "burps.", heard: true, clips: MouthAudio.Burp),
+            new(EmoteId.Gasp, EmoteGroup.Sounds, "gasps!", heard: true, clips: new[] { HealthAudioTrackIds.MaleGasp }, volume: 0.8f),
             new(EmoteId.Groan, EmoteGroup.Sounds, "groans!", heard: true, clips: new[] { HealthAudioTrackIds.MaleGasp },
-                pitch: HealthVocalAudio.GroanPitch, volume: 0.55f, repeatSeconds: HeardRepeatSeconds),
+                pitch: HealthVocalAudio.GroanPitch, volume: 0.55f),
             new(EmoteId.Scream, EmoteGroup.Sounds, "screams!", heard: true, clips: HealthAudioTrackIds.MaleScreams, volume: 0.85f,
-                carriesAs: SpeechMode.Shout, repeatSeconds: ScreamRepeatSeconds),
+                carriesAs: SpeechMode.Shout),
         };
 
         public static IReadOnlyList<EmoteDefinition> All => Emotes;

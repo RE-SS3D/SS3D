@@ -561,7 +561,7 @@
     border-left-width: 2px;
     border-color: var(--ui-info);
     background-color: var(--ui-info-soft);
-    font-size: 10.5px;
+    font-size: var(--ui-type-note);
     color: var(--ui-info);
     white-space: normal;
 }
@@ -2172,28 +2172,28 @@
     padding: 8px 12px;
     border-left-width: 3px;
     border-left-color: var(--ui-warn);
-    background-color: rgba(255, 255, 255, 0.04);
+    background-color: var(--ui-section);
 }
 
 .lobby .lobby-prompt__list-title {
     margin-bottom: 4px;
-    font-size: 12px;
+    font-size: var(--ui-type-body);
     color: var(--ui-warn);
 }
 
 .lobby .lobby-prompt__list-line {
-    font-size: 11.5px;
+    font-size: var(--ui-type-body);
     white-space: normal;
 }
 
 /* What stays private is what a player looks for, so it stands out most. */
 .lobby #ai-notice-never {
     border-left-color: var(--ui-ok);
-    background-color: rgba(92, 214, 122, 0.12);
+    background-color: var(--ui-ok-wash);
 }
 
 .lobby #ai-notice-never .lobby-prompt__list-title {
-    font-size: 14px;
+    font-size: var(--ui-type-state);
     color: var(--ui-ok);
 }
 

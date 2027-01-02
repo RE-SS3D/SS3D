@@ -138,12 +138,13 @@ namespace SS3D.Editor
             StyleSheet healthScannerStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.HealthScannerTemplateStyle, missing);
             StyleSheet[] healthScannerComponents = LoadStyleSheets(MachineUiAssetPaths.HealthScannerComponentStyles, missing);
 
-            VisualTreeAsset cargoConsoleTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.CargoConsoleTemplate, missing);
-            StyleSheet cargoConsoleStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.CargoConsoleTemplateStyle, missing);
-            StyleSheet[] cargoConsoleComponents = LoadStyleSheets(MachineUiAssetPaths.CargoConsoleComponentStyles, missing);
 
             VisualTreeAsset wirePanelTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.WirePanelTemplate, missing);
             StyleSheet wirePanelStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.WirePanelTemplateStyle, missing);
+            VisualTreeAsset handLabelerTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.HandLabelerTemplate, missing);
+            StyleSheet handLabelerStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.HandLabelerTemplateStyle, missing);
+            VisualTreeAsset photocopierTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.PhotocopierTemplate, missing);
+            StyleSheet photocopierStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.PhotocopierTemplateStyle, missing);
             VisualTreeAsset machinePanelTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.MachinePanelTemplate, missing);
             StyleSheet machinePanelStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.MachinePanelTemplateStyle, missing);
 
@@ -229,11 +230,12 @@ namespace SS3D.Editor
                 healthScannerTemplate,
                 healthScannerStyle,
                 healthScannerComponents,
-                cargoConsoleTemplate,
-                cargoConsoleStyle,
-                cargoConsoleComponents,
                 wirePanelTemplate,
                 wirePanelStyle,
+                handLabelerTemplate,
+                handLabelerStyle,
+                photocopierTemplate,
+                photocopierStyle,
                 machinePanelTemplate,
                 machinePanelStyle,
                 supermatterMonitorTemplate,

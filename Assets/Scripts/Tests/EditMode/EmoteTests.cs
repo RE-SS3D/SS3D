@@ -134,20 +134,13 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void Cooldowns_AnyHeardAndSame()
+        public void Cooldowns_OneShortWait_HeardOrNot_TheSameOneIncluded()
         {
             EmoteCooldowns body = new();
-            Assert.IsTrue(body.TryUse(Get(EmoteId.Wave), 10f));
-            Assert.IsFalse(body.TryUse(Get(EmoteId.Nod), 10.7f), "any two");
-            Assert.IsTrue(body.TryUse(Get(EmoteId.Cough), 10.9f), "a refused one starts no wait");
-            Assert.IsTrue(body.TryUse(Get(EmoteId.Nod), 11.8f), "a silent one doesn't wait for a heard one");
-            Assert.IsFalse(body.TryUse(Get(EmoteId.Burp), 12.7f), "two heard ones");
-            Assert.IsTrue(body.TryUse(Get(EmoteId.Burp), 13f));
-            Assert.IsFalse(body.TryUse(Get(EmoteId.Cough), 15.8f), "the same one again");
-            Assert.IsTrue(body.TryUse(Get(EmoteId.Cough), 16f));
-            Assert.IsTrue(body.TryUse(Get(EmoteId.Scream), 20f));
-            Assert.IsFalse(body.TryUse(Get(EmoteId.Scream), 29f));
-            Assert.IsTrue(body.TryUse(Get(EmoteId.Scream), 30.1f));
+            Assert.IsTrue(body.TryUse(10f));
+            Assert.IsFalse(body.TryUse(10.7f), "not at once");
+            Assert.IsTrue(body.TryUse(10.9f), "a refused one starts no wait");
+            Assert.IsTrue(body.TryUse(11.8f), "a second scream waits no longer than a nod");
         }
 
         [TestCase(false, true, true, AudibilityTier.Inaudible, EmoteNotice.Full, TestName = "Perception_SeenIsEnough")]
@@ -215,8 +208,5 @@ namespace SS3D.Tests.EditMode
 
         private static EmoteBody Body(HealthState state, bool isAwake = true, bool hasHands = true, bool handsBound = false) =>
             new(state, isAwake, hasHands, handsBound);
-
-        private static EmoteDefinition Get(EmoteId id) =>
-            EmoteTable.TryGet(id, out EmoteDefinition emote) ? emote : throw new ArgumentException(id.ToString());
     }
 }

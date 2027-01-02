@@ -56,7 +56,7 @@ namespace SS3D.Tests
 
         // Guards: a camera hears plain speech in its view and not a whisper, the AI's line out loud reaches a player in earshot
         // from the camera by them and nobody out of reach, and a cut wire makes it deaf and dumb (ai-cyborgs.md §10,
-        // CommsSubSystem.SendDeviceSpeech, StationAiEyes.Mouths) · Not cheaper because: needs a hung camera, a live body and
+        // DeviceSpeechChannel, StationAiEyes.Mouths) · Not cheaper because: needs a hung camera, a live body and
         // the broadcast to its client
         [UnityTest]
         public IEnumerator ACameraHearsAndSpeaks_UntilItIsCut()
@@ -73,9 +73,9 @@ namespace SS3D.Tests
             List<LocalLineSent> said = new();
             List<DeviceSpeechMessage> heard = new();
             void Said(ref EventContext context, in LocalLineSent line) => said.Add(line);
-            void Heard(DeviceSpeechMessage message) => heard.Add(message);
+            void Heard(DeviceSpeechMessage message, FishNet.Transporting.Channel channel) => heard.Add(message);
             EventHandle handle = LocalLineSent.AddListener(Said);
-            comms.DeviceSpeechReceived += Heard;
+            DeviceSpeechChannel.Listen(Heard);
             try
             {
                 Body.GetComponent<LocalSpeechEmitter>().CmdSpeak("AI, hello", SpeechMode.Speak);
@@ -85,10 +85,10 @@ namespace SS3D.Tests
                 Assert.IsNull(eyes.RoomHearing(body, SpeechMode.Whisper), "a whisper is private");
 
                 List<DeviceSpeechSource> mouths = eyes.Mouths(room, new[] { body.Ckey });
-                comms.SendDeviceSpeech(mouths, "Vesper", "Hello.", false);
+                DeviceSpeechChannel.Send(comms, mouths, "Vesper", "Hello.", false);
                 yield return WaitFor(() => heard.Count == 1, "the player hears it");
                 Assert.AreEqual("Hello.", heard[0].Text);
-                comms.SendDeviceSpeech(new[] { new DeviceSpeechSource(mouths[0].Point + (Vector3.right * 100f)) }, "Vesper", "Far off.", false);
+                DeviceSpeechChannel.Send(comms, new[] { new DeviceSpeechSource(mouths[0].Point + (Vector3.right * 100f)) }, "Vesper", "Far off.", false);
                 yield return Hold(0.5f);
                 Assert.AreEqual(1, heard.Count, "out of earshot");
 
@@ -98,7 +98,7 @@ namespace SS3D.Tests
             }
             finally
             {
-                comms.DeviceSpeechReceived -= Heard;
+                DeviceSpeechChannel.StopListening(Heard);
                 ServiceLocator.GetChecked<IEventService>().RemoveListener(handle);
             }
         }
@@ -129,7 +129,7 @@ namespace SS3D.Tests
             Assert.AreEqual(pad.Mouth, mouths.Single().Point);
             Assert.IsFalse(pad.Figure.IsShown);
 
-            SubSystems.Get<CommsSubSystem>().SendDeviceSpeech(mouths, "Vesper", "Hello.", false);
+            DeviceSpeechChannel.Send(SubSystems.Get<CommsSubSystem>(), mouths, "Vesper", "Hello.", false);
             yield return WaitFor(() => pad.Figure.IsShown, "the figure shows with the line", 10f);
             yield return WaitFor(() => !pad.Figure.gameObject.activeSelf, "and goes with it", 20f);
         }

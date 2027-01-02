@@ -1,194 +1,122 @@
+using System;
 using System.Collections.Generic;
 using SS3D.Systems.Economy;
 using SS3D.Systems.IdAccess;
 
 namespace SS3D.Systems.Cargo
 {
-    public enum CargoOrderState : byte
-    {
-        /// <summary>Over the threshold: waiting for an approver at the console. Nothing deducted yet.</summary>
-        Pending = 0,
-
-        /// <summary>Paid for; the crate is on its way to the cargo pad.</summary>
-        Approved = 1,
-
-        /// <summary>Turned down at the console. Cost nothing.</summary>
-        Denied = 2,
-
-        /// <summary>The crate is on the pad.</summary>
-        Delivered = 3,
-
-        /// <summary>Its packing slip came back to the console approved (APPROVED or RECEIVED).</summary>
-        Received = 4,
-
-        /// <summary>Its packing slip came back to the console DENIED: something was wrong with the shipment.</summary>
-        Disputed = 5,
-    }
-
-    public enum CargoLedgerKind : byte
-    {
-        Order = 0,
-        Approved = 1,
-        Denied = 2,
-        /// <summary>The station's grant to the budget (economy.md §3).</summary>
-        Grant = 3,
-        Delivered = 4,
-        Received = 5,
-        Disputed = 6,
-
-        /// <summary>Cargo staff paid out of the budget.</summary>
-        Payroll = 7,
-
-        /// <summary>A vendor earning for Cargo sold something.</summary>
-        Sale = 8,
-    }
-
-    public enum CargoRefusal : byte
-    {
-        None = 0,
-        NoSuchPack,
-        CannotAfford,
-        NoSuchOrder,
-        NotPending,
-        NoAuthority,
-    }
-
-    public sealed class CargoOrder
-    {
-        public int Id;
-        public string PackId;
-        public string PackName;
-        public int Cost;
-        public string OrderedBy;
-
-        /// <summary>The orderer's crew record (<c>CrewRecordId.Value</c>), set by the console; zero when they carried no ID.</summary>
-        public uint OrderedByRecord;
-
-        public int OrderedAtSeconds;
-        public CargoOrderState State;
-        public string DecidedBy;
-
-        /// <summary>Round time the crate is due on the pad; meaningful once approved.</summary>
-        public int DueAtSeconds;
-    }
-
-    public sealed class CargoLedgerEntry
-    {
-        public int Number;
-        public int RoundSeconds;
-        public CargoLedgerKind Kind;
-
-        /// <summary>The line as the ledger tab shows it, e.g. "Order #3: Medical resupply, by Ada Price".</summary>
-        public string Text;
-
-        /// <summary>Credits in (positive) or out (negative); 0 for lines that move nothing.</summary>
-        public int Delta;
-
-        public int BalanceAfter;
-    }
-
     /// <summary>
     /// The cargo orders and the ledger of the Cargo budget (cargo.md §2–§4). The money is the bank's Cargo budget
-    /// (economy.md §6). Every credit that moves is a ledger line with a reason: an order paid, an approval, the
-    /// grant, the payroll. A denial and a pending order are lines too, though they move nothing. Plain C# so the
+    /// (economy.md §6). Every credit that moves is a ledger line with a reason: an order shipped, the grant, the
+    /// payroll. Orders placed, approved, denied and cancelled are lines too, though they move nothing. Plain C# so the
     /// rules are EditMode-testable; one <see cref="Shared"/> instance per server, reset when the round changes (the
     /// same round-keyed shape as the uplink's squad stock).
     /// </summary>
-    public sealed class CargoLedger
+    public sealed partial class CargoLedger
     {
         public static readonly CargoLedger Shared = new();
 
         private readonly List<CargoOrder> _orders = new();
-        private readonly List<CargoLedgerEntry> _entries = new();
-        private readonly List<CargoOrder> _dueScratch = new();
+        private readonly CargoBooks _books = new();
         private SupplyCatalog _rules;
-        private DepartmentBudget _budget;
+        private StationBank _bank;
         private int _roundId = int.MinValue;
         private int _nextOrderId = 1;
 
-        /// <summary>The last of the budget's own lines copied into the ledger.</summary>
-        private int _lastBudgetLine;
+        public CargoLedger() => Sheets = new CargoSheetOrders(this);
+
+        /// <summary>What was ordered from the materials market.</summary>
+        public CargoSheetOrders Sheets { get; }
 
         /// <summary>What Cargo sells this round and on what terms; null until a console has opened the books.</summary>
         public SupplyCatalog Rules => _rules;
 
-        public int Balance => _budget?.Balance ?? 0;
+        public int Balance => _books.Balance;
 
         public IReadOnlyList<CargoOrder> Orders => _orders;
 
-        public IReadOnlyList<CargoLedgerEntry> Entries => _entries;
+        public IReadOnlyList<CargoLedgerEntry> Entries => _books.Entries;
 
         /// <summary>
         /// Binds the ledger to this round, these rules and the budget it spends. A new round id or another budget (or
-        /// a first call) starts the books over; within a round, the first catalog seen keeps the rules.
+        /// a first call) starts the books over; within a round, the first catalog seen keeps the rules. The
+        /// <paramref name="bank"/> holds the other departments' budgets and the crew's accounts.
         /// </summary>
-        public void Sync(int roundId, SupplyCatalog rules, DepartmentBudget budget)
+        public void Sync(int roundId, SupplyCatalog rules, DepartmentBudget budget, StationBank bank = null)
         {
-            if (roundId == _roundId && _rules != null && ReferenceEquals(budget, _budget))
+            _bank = bank;
+            if (roundId == _roundId && _rules != null && _books.AreOf(budget))
             {
                 return;
             }
 
             _roundId = roundId;
             _rules = rules;
-            _budget = budget;
+            _books.Open(budget);
             _orders.Clear();
-            _entries.Clear();
             _nextOrderId = 1;
-            _lastBudgetLine = 0;
+            _departmentReadyAt.Clear();
+            _nextAnnouncement = 0;
         }
 
         /// <summary>
-        /// Places an order for <paramref name="pack"/>. At or under the approval threshold it's paid at once and
-        /// approved; over it, it waits for an approver and nothing is deducted (§2, §3).
+        /// Puts <paramref name="amount"/> of <paramref name="pack"/> in the cart, at the console or for whoever holds a budget, which the
+        /// caller has checked; anyone else asks for it (<see cref="TryRequest"/>). Nothing is paid before it ships.
+        /// <paramref name="orderedByRecord"/> is their card, zero for none, and <paramref name="chargedTo"/> pays when that isn't Cargo.
         /// </summary>
-        public CargoRefusal TryOrder(SupplyPack pack, string orderedBy, int roundSeconds, out CargoOrder order)
+        public CargoRefusal TryOrder(SupplyPack pack, string orderedBy, uint orderedByRecord, int roundSeconds, out CargoOrder order,
+            int amount = 1, CargoCoupons coupons = null, Department chargedTo = Department.None)
+        {
+            CargoRefusal refusal = Place(pack, amount, coupons, placed =>
+            {
+                placed.OrderedBy = Who(orderedBy);
+                placed.OrderedByRecord = orderedByRecord;
+                placed.ChargedTo = PayerOf(chargedTo);
+                placed.State = CargoOrderState.Approved;
+            }, roundSeconds, out order);
+            if (refusal == CargoRefusal.None)
+            {
+                Post(roundSeconds, CargoLedgerKind.Order, $"{Numbered(order)}, in the cart, by {order.OrderedBy}{ChargedText(order)}", 0);
+            }
+
+            return refusal;
+        }
+
+        /// <summary>
+        /// Asks for <paramref name="pack"/>, at the console or from a PDA: it waits for an approver.
+        /// <paramref name="orderedByRecord"/> is the card that asks, zero for none. To have a department pay
+        /// (<paramref name="chargedTo"/>), a restricted pack needs its <paramref name="access"/> on that card.
+        /// </summary>
+        public CargoRefusal TryRequest(SupplyPack pack, string orderedBy, uint orderedByRecord, int roundSeconds, out CargoOrder order,
+            string reason = null, Department chargedTo = Department.None, AccessMask access = default, int amount = 1, CargoCoupons coupons = null)
         {
             order = null;
-            if (pack == null || _rules == null)
+            if (pack != null && PayerOf(chargedTo) != Department.None && !access.HasAll(new AccessMask(pack.BuyAccess)))
             {
-                return CargoRefusal.NoSuchPack;
+                return CargoRefusal.NoPackAccess;
             }
 
-            bool needsApproval = pack.Cost > _rules.ApprovalThreshold;
-            if (!needsApproval && pack.Cost > Balance)
+            CargoRefusal refusal = Place(pack, amount, coupons, placed =>
             {
-                return CargoRefusal.CannotAfford;
+                placed.OrderedBy = Who(orderedBy);
+                placed.OrderedByRecord = orderedByRecord;
+                placed.Reason = CleanWords(reason);
+                placed.ChargedTo = PayerOf(chargedTo);
+            }, roundSeconds, out order);
+            if (refusal == CargoRefusal.None)
+            {
+                Post(roundSeconds, CargoLedgerKind.Order, $"{Numbered(order)}, by {order.OrderedBy}{ChargedText(order)} (awaiting approval)", 0);
             }
 
-            if (needsApproval)
-            {
-                return TryRequest(pack, orderedBy, CrewRecordId.None, roundSeconds, out order);
-            }
-
-            order = Add(pack, orderedBy, roundSeconds);
-            Approve(order, null, roundSeconds);
-            return CargoRefusal.None;
+            return refusal;
         }
 
         /// <summary>
-        /// Asks for <paramref name="pack"/> from away from the console: whatever it costs, it waits for an approver and
-        /// nothing is deducted. <paramref name="orderedByRecord"/> is the card that asks, zero for none.
+        /// Puts pending order <paramref name="orderId"/> in the cart for <paramref name="approver"/>, whom the caller has checked. A
+        /// budget holder who approves it away from the console pays for it from their own department's budget
+        /// (<paramref name="payer"/>), as in /tg/; otherwise whoever was asked to pays.
         /// </summary>
-        public CargoRefusal TryRequest(SupplyPack pack, string orderedBy, uint orderedByRecord, int roundSeconds, out CargoOrder order)
-        {
-            order = null;
-            if (pack == null || _rules == null)
-            {
-                return CargoRefusal.NoSuchPack;
-            }
-
-            order = Add(pack, orderedBy, roundSeconds);
-            order.OrderedByRecord = orderedByRecord;
-            Post(roundSeconds, CargoLedgerKind.Order, $"Order #{order.Id}: {order.PackName}, by {order.OrderedBy} (awaiting approval)", 0);
-            return CargoRefusal.None;
-        }
-
-        /// <summary>
-        /// Approves pending order <paramref name="orderId"/> for <paramref name="approver"/>, who the caller has
-        /// already checked holds the approval access (<paramref name="hasAuthority"/>). Deducts the cost now.
-        /// </summary>
-        public CargoRefusal TryApprove(int orderId, string approver, bool hasAuthority, int roundSeconds)
+        public CargoRefusal TryApprove(int orderId, string approver, int roundSeconds, Department? payer = null)
         {
             CargoOrder order = Find(orderId);
             if (order == null)
@@ -201,22 +129,15 @@ namespace SS3D.Systems.Cargo
                 return CargoRefusal.NotPending;
             }
 
-            if (!hasAuthority)
-            {
-                return CargoRefusal.NoAuthority;
-            }
-
-            if (order.Cost > Balance)
-            {
-                return CargoRefusal.CannotAfford;
-            }
-
-            Approve(order, Who(approver), roundSeconds);
+            order.State = CargoOrderState.Approved;
+            order.ChargedTo = payer is { } department ? PayerOf(department) : order.ChargedTo;
+            order.DecidedBy = Who(approver);
+            Post(roundSeconds, CargoLedgerKind.Approved, $"Order #{order.Id}: {order.PackName}, approved by {order.DecidedBy}{ChargedText(order)}", 0);
             return CargoRefusal.None;
         }
 
         /// <summary>Denies pending order <paramref name="orderId"/>. It costs nothing (§2).</summary>
-        public CargoRefusal TryDeny(int orderId, string approver, bool hasAuthority, int roundSeconds)
+        public CargoRefusal TryDeny(int orderId, string approver, int roundSeconds)
         {
             CargoOrder order = Find(orderId);
             if (order == null)
@@ -227,11 +148,6 @@ namespace SS3D.Systems.Cargo
             if (order.State != CargoOrderState.Pending)
             {
                 return CargoRefusal.NotPending;
-            }
-
-            if (!hasAuthority)
-            {
-                return CargoRefusal.NoAuthority;
             }
 
             order.State = CargoOrderState.Denied;
@@ -240,45 +156,47 @@ namespace SS3D.Systems.Cargo
             return CargoRefusal.None;
         }
 
-        /// <summary>
-        /// Brings the ledger up to date with what the bank moved, and returns the approved orders now due on the pad.
-        /// The caller spawns each crate and then calls <see cref="MarkDelivered"/>. Safe to call every frame.
-        /// </summary>
-        public IReadOnlyList<CargoOrder> Tick(int roundSeconds)
+        /// <summary>Denies every pending order. False when there is none.</summary>
+        public bool TryDenyAll(string approver, int roundSeconds)
         {
-            _dueScratch.Clear();
-            if (_rules == null)
+            List<CargoOrder> pending = _orders.FindAll(order => order.State == CargoOrderState.Pending);
+            foreach (CargoOrder order in pending)
             {
-                return _dueScratch;
+                order.State = CargoOrderState.Denied;
+                order.DecidedBy = Who(approver);
             }
 
-            PullBudgetLines();
-
-            foreach (CargoOrder order in _orders)
+            if (pending.Count > 0)
             {
-                if (order.State == CargoOrderState.Approved && order.DueAtSeconds <= roundSeconds)
-                {
-                    _dueScratch.Add(order);
-                }
+                Post(roundSeconds, CargoLedgerKind.Denied, $"All {pending.Count} pending orders denied by {Who(approver)}", 0);
             }
 
-            return _dueScratch;
+            return pending.Count > 0;
         }
 
-        /// <summary>The order's crate is on the pad.</summary>
+        /// <summary>Brings the ledger up to date with what the bank moved. Safe to call every frame.</summary>
+        public void Tick()
+        {
+            if (_rules != null)
+            {
+                _books.Pull();
+            }
+        }
+
+        /// <summary>The shuttle docked with the order aboard.</summary>
         public void MarkDelivered(CargoOrder order, int roundSeconds)
         {
-            if (order == null || order.State != CargoOrderState.Approved)
+            if (order == null || order.State != CargoOrderState.Shipped)
             {
                 return;
             }
 
             order.State = CargoOrderState.Delivered;
-            Post(roundSeconds, CargoLedgerKind.Delivered, $"Order #{order.Id}: {order.PackName}, delivered to the cargo pad", 0);
+            Post(roundSeconds, CargoLedgerKind.Delivered, $"Order #{order.Id}: {order.PackName}, delivered by the cargo shuttle", 0);
         }
 
         /// <summary>
-        /// The order's packing slip came back to the console, graded (<see cref="PackingSlipAudit"/>): a good stamp
+        /// The order's packing slip came back to CentCom, graded (<see cref="PackingSlipAudit"/>): a good stamp
         /// job earns its reward or refund, a bad one costs its penalty. The order is Received when it was approved,
         /// Disputed when it was denied. The line names no one: a stamp can be stolen, and the paperwork can't tell.
         /// Only a delivered order, and only once.
@@ -292,12 +210,21 @@ namespace SS3D.Systems.Cargo
             }
 
             order.State = approvedStamp ? CargoOrderState.Received : CargoOrderState.Disputed;
-            // A penalty takes what's left, never more: the budget doesn't go below zero (orders and approvals
-            // already refuse what it can't cover).
-            int delta = System.Math.Max(verdict.Delta, -Balance);
+            // As in /tg/, a penalty the budget can't pay in full takes nothing.
+            int delta = verdict.Delta + Balance < 0 ? 0 : verdict.Delta;
             Post(roundSeconds, approvedStamp ? CargoLedgerKind.Received : CargoLedgerKind.Disputed,
                 $"Order #{order.Id}: {order.PackName}, paperwork returned. {verdict.Summary}", delta);
             return true;
+        }
+
+        /// <summary>
+        /// Goods the cargo shuttle brought to CentCom (cargo.md §7), one line for each kind: "Sold: steel sheets (30) for 150." The crew's
+        /// cuts are paid by Central, so only what is left comes to the budget.
+        /// </summary>
+        public void PostExport(int roundSeconds, ExportLine line)
+        {
+            string cut = line.Cuts > 0 ? $", {line.Cuts} of it to the crew on its barcode" : string.Empty;
+            Post(roundSeconds, CargoLedgerKind.Export, $"Sold: {line.Row.Name} ({line.Amount}) for {line.Credits}{cut}", line.Credits - line.Cuts);
         }
 
         public CargoOrder Find(int orderId)
@@ -313,89 +240,75 @@ namespace SS3D.Systems.Cargo
             return null;
         }
 
-        public static string Explain(CargoRefusal refusal) => refusal switch
+        /// <summary>
+        /// Adds <paramref name="amount"/> orders of <paramref name="pack"/>, each with its own number, set up by
+        /// <paramref name="setUp"/> and with a coupon each while there are any. The limit on a pack counts the cart and the requests.
+        /// </summary>
+        private CargoRefusal Place(SupplyPack pack, int amount, CargoCoupons coupons, Action<CargoOrder> setUp, int roundSeconds, out CargoOrder first)
         {
-            CargoRefusal.None => string.Empty,
-            CargoRefusal.NoSuchPack => "That pack isn't in the catalog.",
-            CargoRefusal.CannotAfford => "Insufficient funds in the Cargo budget.",
-            CargoRefusal.NoSuchOrder => "That order no longer exists.",
-            CargoRefusal.NotPending => "That order has already been decided.",
-            CargoRefusal.NoAuthority => "Approval needs a Head of Staff's ID.",
-            _ => "Refused.",
-        };
-
-        private CargoOrder Add(SupplyPack pack, string orderedBy, int roundSeconds)
-        {
-            CargoOrder order = new()
+            first = null;
+            if (pack == null || _rules == null)
             {
-                Id = _nextOrderId++,
-                PackId = pack.Id,
-                PackName = pack.Name,
-                Cost = pack.Cost,
-                OrderedBy = Who(orderedBy),
-                OrderedAtSeconds = roundSeconds,
-                State = CargoOrderState.Pending,
-            };
-            _orders.Add(order);
-            return order;
-        }
-
-        private void Approve(CargoOrder order, string approver, int roundSeconds)
-        {
-            order.State = CargoOrderState.Approved;
-            order.DecidedBy = approver;
-            order.DueAtSeconds = roundSeconds + (_rules != null ? _rules.DeliverySeconds : 0);
-            string text = approver == null
-                ? $"Order #{order.Id}: {order.PackName}, by {order.OrderedBy}"
-                : $"Order #{order.Id}: {order.PackName}, approved by {approver}";
-            Post(roundSeconds, approver == null ? CargoLedgerKind.Order : CargoLedgerKind.Approved, text, -order.Cost);
-        }
-
-        private void Post(int roundSeconds, CargoLedgerKind kind, string text, int delta)
-        {
-            // What the bank moved first, so the lines stay in the order the money moved.
-            PullBudgetLines();
-            int moved = _budget?.Adjust(delta) ?? 0;
-            Add(roundSeconds, kind, text, moved, Balance);
-        }
-
-        private void PullBudgetLines()
-        {
-            if (_budget == null)
-            {
-                return;
+                return CargoRefusal.NoSuchPack;
             }
 
-            foreach (BudgetLine line in _budget.Lines)
+            int waiting = 0;
+            foreach (CargoOrder placed in _orders)
             {
-                if (line.Number <= _lastBudgetLine)
+                waiting += placed.PackId == pack.Id && placed.State is (CargoOrderState.Pending or CargoOrderState.Approved) ? 1 : 0;
+            }
+
+            if (waiting >= MaxOfAPack)
+            {
+                return CargoRefusal.TooMany;
+            }
+
+            amount = Math.Clamp(amount, 1, MaxOfAPack - waiting);
+            for (int i = 0; i < amount; i++)
+            {
+                CargoOrder order = new()
                 {
-                    continue;
+                    Id = _nextOrderId,
+                    PackId = pack.Id,
+                    PackName = pack.Name,
+                    Cost = pack.Cost,
+                    IsGoody = pack.IsGoody,
+                    OrderedBy = UnknownName,
+                    OrderedAtSeconds = roundSeconds,
+                    State = CargoOrderState.Pending,
+                    Batch = amount,
+                };
+                setUp(order);
+                if (pack.IsGoody && !order.IsPrivate)
+                {
+                    return CargoRefusal.GoodyNeedsAccount;
                 }
 
-                _lastBudgetLine = line.Number;
-                CargoLedgerKind kind = line.Kind switch
-                {
-                    BudgetLineKind.Grant => CargoLedgerKind.Grant,
-                    BudgetLineKind.Payroll => CargoLedgerKind.Payroll,
-                    _ => CargoLedgerKind.Sale,
-                };
-                Add(line.RoundSeconds, kind, line.Text, line.Delta, line.BalanceAfter);
+                _nextOrderId++;
+                order.CouponPercent = coupons?.Take(pack.Id) ?? 0;
+                order.Price = PriceOf(pack.Cost, pack.IsGoody, order.IsPrivate, order.CouponPercent);
+                first ??= order;
+                _orders.Add(order);
             }
+
+            return CargoRefusal.None;
         }
 
-        private void Add(int roundSeconds, CargoLedgerKind kind, string text, int delta, int balanceAfter)
+        /// <summary>"Order #3: Medical supplies" or "Orders #3–#5: Medical supplies ×3".</summary>
+        internal static string Numbered(CargoOrder first) => first.Batch > 1
+            ? $"Orders #{first.Id}–#{first.Id + first.Batch - 1}: {first.PackName} ×{first.Batch}"
+            : $"Order #{first.Id}: {first.PackName}";
+
+        internal StationBank Bank => _bank;
+
+        /// <summary>Gives <paramref name="order"/> the next number and books it.</summary>
+        internal void Add(CargoOrder order)
         {
-            _entries.Add(new CargoLedgerEntry
-            {
-                Number = _entries.Count + 1,
-                RoundSeconds = roundSeconds,
-                Kind = kind,
-                Text = text,
-                Delta = delta,
-                BalanceAfter = balanceAfter,
-            });
+            order.Id = _nextOrderId++;
+            _orders.Add(order);
         }
+
+        internal void Post(int roundSeconds, CargoLedgerKind kind, string text, int delta) => _books.Post(roundSeconds, kind, text, delta);
 
         /// <summary>What the ledger writes for someone it has no name for.</summary>
         public const string UnknownName = "Unknown";
@@ -403,6 +316,9 @@ namespace SS3D.Systems.Cargo
         /// <summary>Whether <paramref name="name"/> names someone, rather than being empty or <see cref="UnknownName"/>.</summary>
         public static bool IsNamed(string name) => !string.IsNullOrWhiteSpace(name) && name.Trim() != UnknownName;
 
-        private static string Who(string name) => string.IsNullOrWhiteSpace(name) ? UnknownName : name.Trim();
+        /// <summary><paramref name="name"/> as the ledger writes it.</summary>
+        public static string NameOf(string name) => Who(name);
+
+        internal static string Who(string name) => string.IsNullOrWhiteSpace(name) ? UnknownName : name.Trim();
     }
 }

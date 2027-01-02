@@ -24,6 +24,7 @@ namespace SS3D.UI.Computers
                 DeviceName = deviceName,
                 Kind = device.Kind,
                 HasCard = hasCard,
+                CardIsWorn = device.CardIsWorn,
                 UserName = hasCard ? device.Card.OwnerName : string.Empty,
                 UserJob = hasCard ? device.Card.RoleName : string.Empty,
                 UserDepartment = hasCard ? DepartmentDisplay.GetName(device.Card.Department) : string.Empty,

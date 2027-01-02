@@ -179,7 +179,7 @@
 
 .settings-theme .settings-panel__fine-print-text,
 .settings-theme .settings-panel__fine-print-link {
-    font-size: 11px;
+    font-size: var(--ui-type-label);
     color: var(--ui-text-dim);
 }
 

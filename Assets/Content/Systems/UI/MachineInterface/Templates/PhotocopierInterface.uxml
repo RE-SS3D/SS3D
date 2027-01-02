@@ -1,0 +1,97 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ui-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tones.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceIdentityBlock.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/GlanceableStatusChip.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/PanelSection.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/ToggleSwitch.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/NumericStepper.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/PhotocopierInterface.uss" />
+
+    <ss3d:DiegeticDeviceShell name="device-shell"
+        class="device-cat--cargo diegetic-device-shell--photocopier"
+        model-label="NT Copy 5"
+        power-ok="true">
+        <ss3d:DeviceIdentityBlock name="identity"
+            title="PHOTOCOPIER"
+            subtitle="Photocopier" />
+
+        <ui:VisualElement class="copier-columns">
+            <ui:VisualElement class="copier-column copier-column--left">
+                <ui:VisualElement class="panel-section" name="status-section">
+                    <ui:VisualElement class="panel-section__clip">
+                        <ui:VisualElement class="panel-section__header">
+                            <ui:Label class="panel-section__header-title font-titling" text="Status" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="panel-section__content">
+                            <ui:VisualElement class="copier-row">
+                                <ui:Label class="copier-row__label font-body" text="Toner" />
+                                <ui:VisualElement class="copier-bar"><ui:VisualElement name="toner-fill" class="copier-bar__fill" /></ui:VisualElement>
+                                <ui:Label name="toner-value" class="copier-row__value font-terminal" text="" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="copier-row">
+                                <ui:Label class="copier-row__label font-body" text="Paper" />
+                                <ui:VisualElement class="copier-bar"><ui:VisualElement name="paper-fill" class="copier-bar__fill" /></ui:VisualElement>
+                                <ui:Label name="paper-value" class="copier-row__value font-terminal" text="" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="copier-row">
+                                <ui:Label class="copier-row__label font-body" text="Tray" />
+                                <ui:Label name="tray-value" class="copier-row__text font-terminal" text="" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="copier-row">
+                                <ui:Label class="copier-row__label font-body" text="Queue" />
+                                <ui:Label name="job-value" class="copier-row__text font-terminal" text="" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="copier-row">
+                                <ui:Label class="copier-row__label font-body" text="Form" />
+                                <ui:Label name="picked-form" class="copier-row__text font-terminal" text="" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="panel-section" name="action-section">
+                    <ui:VisualElement class="panel-section__clip">
+                        <ui:VisualElement class="panel-section__header">
+                            <ui:Label class="panel-section__header-title font-titling" text="Copy" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="panel-section__content">
+                            <ss3d:NumericStepper name="copies" hint-text="Copies" typed="true" />
+                            <ui:VisualElement class="copier-buttons">
+                                <ss3d:SteelButton name="copy" class="copier-button" text="COPY" variant="Blue" />
+                                <ss3d:SteelButton name="print" class="copier-button" text="PRINT FORM" variant="Blue" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="copier-buttons">
+                                <ss3d:SteelButton name="eject-original" class="copier-button" text="EJECT ITEM" />
+                                <ss3d:SteelButton name="eject-toner" class="copier-button" text="EJECT TONER" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="copier-column copier-column--right">
+                <ui:VisualElement class="panel-section" name="forms-section">
+                    <ui:VisualElement class="panel-section__clip">
+                        <ui:VisualElement class="panel-section__header">
+                            <ui:Label class="panel-section__header-title font-titling" text="Blank forms" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="panel-section__content">
+                            <ui:TextField name="form-search" class="copier-search font-body" />
+                            <ui:VisualElement name="category-list" class="copier-categories" />
+                            <ui:VisualElement name="form-list" class="copier-forms" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ss3d:DeviceFooter name="footer" text="SS3D Office — First copy free, then 5 cr each" />
+    </ss3d:DiegeticDeviceShell>
+</ui:UXML>

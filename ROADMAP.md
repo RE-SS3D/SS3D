@@ -19,7 +19,7 @@ runs side by side, and regular public playtests try out whatever is new.
 | [Bodies and senses](#bodies-and-senses) | Move, fight, carry and get hurt as a physical body, and know only what you can see and hear | 3 of 10 done, 7 partial |
 | [Crew life](#crew-life) | Hold a job other people rely on, get paid, eat, drink, trade and keep the place running | 2 of 11 done, 9 partial |
 | [The story of a round](#the-story-of-a-round) | Traitors and operatives, arrests, disasters, and an evacuation that ends it | 3 of 9 done, 5 partial |
-| [The station AI](#the-station-ai) | A voice that hears the radio, works the doors and answers to its laws | 0 of 5 done, 3 partial |
+| [The station AI](#the-station-ai) | A voice that hears the radio, works the doors and answers to its laws | 0 of 5 done, 4 partial |
 | [Playing together](#playing-together) | Download a release, join a server that's always up, and build your own station | 3 of 8 done, 5 partial |
 
 What already works, system by system, is in the
@@ -209,13 +209,13 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | **Joining with a job** | Pick a job and start the shift with its uniform, ID, headset and tools | ✅✅✅✅✅✅✅✅✅✅✅✅✅ |
 | 🟡 | **Access and command** | Ask for access or a new job, and get it on your ID (not placed on a map yet) | 🟡🟡🟡⬜⬜⬜ |
 | 🟡 | **Medbay** | A medbay that knows who is hurt, fetches them and operates (treating the patients who reach it works) | 🟡⬜⬜⬜⬜⬜⬜⬜ |
-| 🟡 | **Cargo** | Order supplies, get them delivered and stamped, and sell goods to pay for more (no selling yet) | ✅✅✅✅🟡🟡🟡🟡⬜⬜⬜⬜⬜ |
+| 🟡 | **Cargo** | Order supplies, get them delivered and stamped, and sell goods to pay for more | ✅✅✅✅✅✅✅✅✅✅✅✅🟡 |
 | 🟡 | **Cleaning and upkeep** | Join as the Janitor: mop, bag the trash, push the cart and replace the lights | ✅✅✅✅🟡 |
 | 🟡 | **Food and drink** | Grow it, cook it, pour it, and get drunk (growing, the drinks and getting drunk work) | ✅✅✅✅✅✅✅✅🟡🟡🟡🟡⬜⬜⬜ |
 | ✅ | **Pay and vending** | Get a paycheck on your ID and spend it at vending machines | ✅✅ |
 | 🟡 | **Maintenance tunnels** | Scavenge the tunnels for odd gear (only posters so far) | 🟡⬜ |
 | 🟡 | **Animals and bots** | Pet Ian, chase rats, fight space carp and let a Cleanbot do the mopping | ✅🟡🟡 |
-| 🟡 | **Heads of staff** | Lead a department (not yet) | 🟡🟡⬜⬜⬜⬜⬜ |
+| 🟡 | **Heads of staff** | Lead a department (not yet) | ✅🟡🟡⬜⬜⬜⬜ |
 | 🟡 | **Riding the janicart** | Drive the janitor's cart round the station, cleaning as you go | 🟡 |
 
 <details><summary>Everything in this goal, piece by piece</summary>
@@ -249,19 +249,19 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ⬜ | Medbay | Locate the injured (handheld crew monitor) |
 | 🟡 | Medbay | Move a patient on a roller bed |
 | ⬜ | Medbay | Bag a body and carry it |
-| ⬜ | Cargo | Join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay |
-| 🟡 | Cargo | A cargo bay on a station map: console, pad, a stamp set and spare crates |
+| ✅ | Cargo | Join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay |
+| 🟡 | Cargo | A cargo bay on a station map: console, dock, a stamp set and spare crates |
 | ✅ | Cargo | Order a pack at the console against the shared budget |
-| 🟡 | Cargo | Approve or deny crew requests at the ordering console (Cargo access) |
-| ⬜ | Cargo | Order on someone's behalf: recipient (and reason) on the order and the crate label |
+| ✅ | Cargo | Approve or deny crew requests at the ordering console |
+| ✅ | Cargo | Ask Cargo for something: a reason on the request, and whose budget pays |
 | ✅ | Cargo | Receive the crate: lid by hand, wooden crate with a crowbar, secure crate with an ID |
-| ✅ | Cargo | Paperwork: check the slip, stamp APPROVED/DENIED, recipient signs, hand in for credits |
-| 🟡 | Cargo | Supply radio: hear pending orders, take requests from the crew |
-| ⬜ | Cargo | Sell: put goods in a crate on an export pad, credits post to the ledger |
-| ⬜ | Cargo | Appraisal tool: read an item's sale price |
-| 🟡 | Cargo | Request supplies from Cargo at a cargo console |
+| ✅ | Cargo | Paperwork: check the slip, stamp APPROVED/DENIED, send back on the shuttle for credits |
+| ✅ | Cargo | Supply radio: hear pending orders, take requests from the crew |
+| ✅ | Cargo | Sell: put goods aboard the cargo shuttle, credits post to the ledger |
+| ✅ | Cargo | Appraisal tool: read an item's sale price |
+| ✅ | Cargo | Request supplies from Cargo at a cargo console |
 | ✅ | Cargo | Approve or deny orders at the console |
-| ⬜ | Cargo | Earn the budget back: exports and the cargo shuttle |
+| ✅ | Cargo | Earn the budget back: exports and the cargo shuttle |
 | 🟡 | Cleaning and upkeep | Join as Janitor: Service + Maintenance access, janitor jumpsuit, galoshes, headset, a janitor closet on the map |
 | ✅ | Cleaning and upkeep | Trash bag: scoop up small loose items, empty the bag into a disposal chute |
 | ✅ | Cleaning and upkeep | Replace broken lights: take out the broken bulb, put in a spare |
@@ -295,7 +295,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | Heads of staff | Lead Service: hear and direct the Service channel and speak for it on Command |
 | ⬜ | Heads of staff | Head role: Command plus all Engineering access, Command and Engineering channels |
 | ⬜ | Heads of staff | Head role: Command plus all Medical access, Command and Medical channels |
-| ⬜ | Heads of staff | Join as Quartermaster with cargo-budget approval access |
+| ✅ | Heads of staff | Join as Quartermaster with cargo-budget approval access |
 | 🟡 | Riding the janicart | Ride the janicart: put the key in, drive it, hook a trash bag on, fit a floor buffer or a vacuum |
 
 </details>
@@ -378,7 +378,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **It talks** | Say "AI" on the radio and it answers you |
 | 🟡 | **It works the doors** | Ask it for a door, talk it into one, or cut it off from one; it warns you of danger |
 | 🟡 | **It sees through cameras** | Say "open this door" and it knows which; cut a camera to do something unseen |
-| ⬜ | **Its core** | Find its room, talk to it there, protect it or pull its plug |
+| 🟡 | **Its core** | Find its room, talk to it there, protect it or pull its plug |
 | ⬜ | **Characters and the admin's window** | A different AI from round to round |
 
 **Finish line:** most players say it made the round better, and people still talk to it in the third.
@@ -410,9 +410,9 @@ job worth playing, **full shift** what an SS13 player expects of it.
 | Security Officer | ✅✅✅✅✅✅🟡 | ✅🟡🟡⬜⬜ |
 | Station Engineer | ✅✅✅✅✅✅ | ✅✅✅✅✅✅🟡🟡🟡🟡⬜⬜ |
 | Medical Doctor | ✅✅✅✅✅ | ✅✅🟡⬜⬜⬜⬜ |
-| Cargo Technician | ✅✅✅🟡🟡⬜ | ✅🟡⬜⬜⬜ |
+| Cargo Technician | ✅✅✅✅✅🟡 | ✅✅✅✅✅ |
 | Janitor | ✅✅🟡 | ✅✅✅✅✅✅✅✅🟡🟡 |
-| Assistant | ✅✅✅ | ✅✅✅✅✅🟡🟡⬜ |
+| Assistant | ✅✅✅ | ✅✅✅✅✅✅🟡⬜ |
 | Head of Security | 🟡⬜⬜ | — |
 | Warden | 🟡⬜⬜⬜ | — |
 | Chief Engineer | ✅⬜ | — |
@@ -420,7 +420,7 @@ job worth playing, **full shift** what an SS13 player expects of it.
 | Chief Medical Officer | ⬜⬜ | — |
 | Chemist | ✅✅🟡🟡 | — |
 | Paramedic | 🟡🟡⬜⬜ | — |
-| Quartermaster | ✅⬜⬜ | — |
+| Quartermaster | ✅✅✅ | — |
 | Head of Personnel | 🟡⬜⬜⬜ | 🟡 |
 | Research Director | ⬜⬜ | — |
 | Scientist | 🟡⬜⬜ | — |

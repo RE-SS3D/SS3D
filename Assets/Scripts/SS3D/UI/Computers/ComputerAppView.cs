@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using SS3D.Systems.Computers;
+using UnityEngine;
 
 namespace SS3D.UI.Computers
 {
@@ -14,6 +15,7 @@ namespace SS3D.UI.Computers
         private ComputerScreen _screen;
         private byte[] _data = Array.Empty<byte>();
         private bool _showsNoSignal;
+        private float _keptAt;
 
         public abstract string Id { get; }
 
@@ -28,6 +30,9 @@ namespace SS3D.UI.Computers
         /// type; one with a layout of its own there keeps it in a file beside the first (<c>NotesView.Computer.cs</c>).
         /// </summary>
         protected bool OnComputer => Device.Kind == ComputerKinds.Computer;
+
+        /// <summary>What to do for the device to have a card to go by; a station computer reads the one its user wears.</summary>
+        protected string AskForCard => OnComputer ? "Wear or insert an ID card" : "Insert an ID card";
 
         /// <summary>It shows something of <see cref="Device"/>, so it is drawn again when that changes and not only its own data.</summary>
         protected virtual bool ShowsDevice => false;
@@ -63,6 +68,12 @@ namespace SS3D.UI.Computers
 
         /// <summary>Changes the open window's title without drawing the page again.</summary>
         protected void ShowTitle(string title) => _screen.ShowTitle(title);
+
+        /// <summary>
+        /// How many of the <paramref name="seconds"/> that arrived are left by now, so a clock on the page runs by itself
+        /// (<see cref="ComputerParts.Clock"/>) and the server half needn't send one every second.
+        /// </summary>
+        protected float Left(int seconds) => Mathf.Max(0f, seconds - (Time.realtimeSinceStartup - _keptAt));
 
         /// <summary>Another page of the app comes up, written in from the top.</summary>
         protected void TurnPage() => _screen.TurnPage();
@@ -115,6 +126,7 @@ namespace SS3D.UI.Computers
         private void Keep(in ComputerSnapshot device)
         {
             Device = device;
+            _keptAt = Time.realtimeSinceStartup;
             _data = device.AppData ?? Array.Empty<byte>();
             if (_data.Length > 0)
             {

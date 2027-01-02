@@ -17,7 +17,7 @@ namespace SS3D.Systems.Paper
     /// (<see cref="PaperForm"/>), and two flat sheets put together make a bundle (<see cref="PaperStack"/>).
     /// </summary>
     [RequireComponent(typeof(NetworkedCanvas))]
-    public sealed class Paper : InteractionTargetBehaviour, IExamineContentProvider, IUseTarget
+    public sealed class Paper : InteractionTargetBehaviour, IExamineContentProvider, IExamineNameProvider, IUseTarget
     {
         [Tooltip("What two sheets put together become.")]
         [SerializeField]
@@ -51,6 +51,8 @@ namespace SS3D.Systems.Paper
             new ShapeInteraction(this, PaperShape.Flat),
             new BundleInteraction(this),
         };
+
+        string IExamineNameProvider.ExamineName(string name) => string.IsNullOrEmpty(Canvas.Title) ? name : Canvas.Title;
 
         /// <summary>What it's stamped, and up close by whom. A crumpled sheet or a plane hides its page.</summary>
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)

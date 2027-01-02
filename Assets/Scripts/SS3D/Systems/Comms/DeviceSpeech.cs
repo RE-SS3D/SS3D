@@ -181,7 +181,7 @@ namespace SS3D.Systems.Comms
 
         private void Play(Line line, float[] samples, int rate, float now)
         {
-            _voice ??= LocalVoice.Create("DeviceVoice", _voiceParent, FullVolumeWithin, CommsSubSystem.DeviceSpeechReach);
+            _voice ??= LocalVoice.Create("DeviceVoice", _voiceParent, FullVolumeWithin, DeviceSpeechChannel.Reach);
             _clip = AudioClip.Create("DeviceSpeech", samples.Length, 1, rate, false);
             _clip.SetData(samples, 0);
             // Speech is muffled by walls and closed doors only (comms.md §3); the sounds' own check counts furniture too.

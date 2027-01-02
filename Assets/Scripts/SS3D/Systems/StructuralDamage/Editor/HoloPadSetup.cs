@@ -18,7 +18,7 @@ using DB = UnityEditor.AssetDatabase;
 namespace SS3D.Systems.StructuralDamage.Editor
 {
     /// <summary>
-    /// Builds the holopad (design/ai-cyborgs.md §10): SS3D-Art's pad (<c>Tools/export_holopad.py</c>) with the station AI's
+    /// Builds the holopad (design/ai-cyborgs.md §10): SS3D-Art's pad with the station AI's
     /// figure over it, a hooded robe from the character model, posed once and baked to a plain mesh so that it needs no
     /// Animator. Rerunning rebuilds it in place. Tier B recipe, no MenuItem: call <see cref="Run"/>.
     /// </summary>

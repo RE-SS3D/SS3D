@@ -18,7 +18,7 @@ namespace SS3D.Systems.Evacuation
     internal static class EvacShuttleBuilder
     {
         /// <summary>The official template (<see cref="TileGroupStore"/>) every evacuation flies.</summary>
-        public const string Template = "Evacuation";
+        public const string Template = TileGroupStore.EvacuationShuttle;
 
         /// <summary>The round goes on while it is built, so a frame takes less than a map load's would.</summary>
         private const int PlacedPerFrame = 64;

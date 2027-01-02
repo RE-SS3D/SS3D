@@ -27,7 +27,7 @@ namespace SS3D.Systems.Furniture.Disposal
     /// they were.
     /// </summary>
     public sealed class FurnitureParcel : InteractionTargetNetworkBehaviour, IObjectCover, IDisposalDelivery,
-        IExamineContentProvider, IPersistentSetup
+        IExamineContentProvider, IPersistentSetup, ISaleTagged
     {
         /// <summary>/tg/ <c>use(3)</c>.</summary>
         public const int Sheets = 3;
@@ -47,6 +47,11 @@ namespace SS3D.Systems.Furniture.Disposal
         private readonly SyncVar<bool> _wrapped = new();
         private readonly SyncVar<byte> _destination = new();
         private readonly SyncVar<bool> _stowed = new();
+
+        // The sales barcode (ISaleTagged): who is paid when it is exported.
+        private readonly SyncVar<uint> _salePayee = new();
+        private readonly SyncVar<string> _salePayeeName = new(string.Empty);
+        private readonly SyncVar<float> _saleCut = new();
 
         // What this peer switched off, so only that comes back on.
         private readonly List<Renderer> _hidden = new();
@@ -103,6 +108,12 @@ namespace SS3D.Systems.Furniture.Disposal
                     ExamineText.Get(DisposalExamineKeys.Tag, DisposalExamineKeys.TagFallback,
                         DisposalDestinations.NameOf(Destination)), ExamineBand.Close));
             }
+
+            if (SalePayee != 0)
+            {
+                sections?.Add(new ExamineSection(
+                    ExamineText.Get(DisposalExamineKeys.Barcode, DisposalExamineKeys.BarcodeFallback), ExamineBand.Close));
+            }
         }
 
         string IPersistentSetup.SetupKey => "disposal.wrapping";
@@ -122,6 +133,21 @@ namespace SS3D.Systems.Furniture.Disposal
         {
             _destination.Value = (byte)destination;
             ApplyLabel();
+        }
+
+        public uint SalePayee => _salePayee.Value;
+
+        public string SalePayeeName => _salePayeeName.Value;
+
+        public float SaleCut => _saleCut.Value;
+
+        public bool CanTagForSale => Wrapped && _salePayee.Value == 0;
+
+        public void ServerTagForSale(uint payee, string payeeName, float cut)
+        {
+            _salePayee.Value = payee;
+            _salePayeeName.Value = payeeName;
+            _saleCut.Value = cut;
         }
 
         /// <summary>Server: seals it. The caller has checked that it is shut and loose.</summary>
@@ -288,8 +314,10 @@ namespace SS3D.Systems.Furniture.Disposal
                 ItemLifecycle.ServerReleaseToWorld(note, at, Quaternion.identity, onSurface: true);
             }
 
+            SubSystems.GetOrNull<NameLabelSubSystem>()?.ServerSet(NetworkObject, null, onCover: true); // it was on the paper
             _wrapped.Value = false;
             _destination.Value = 0;
+            ServerTagForSale(0, string.Empty, 0f);
             ApplyLook();
         }
 

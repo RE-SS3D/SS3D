@@ -236,7 +236,7 @@ namespace SS3D.Tests.EditMode
                 PackName = "Medical resupply",
                 Cost = 200,
                 OrderedBy = "Ada Lovelace",
-                Crate = "Medical",
+                Destination = "Delta Outpost 7",
                 ShippedAtSeconds = 872,
             };
             for (int i = 0; i < 12; i++)
@@ -252,7 +252,8 @@ namespace SS3D.Tests.EditMode
             string printed = string.Join("\n", ops.Where(op => op.Kind == CanvasOpKind.Text).Select(op => op.Text));
             StringAssert.Contains("#0007", printed);
             StringAssert.Contains("Ada Lovelace", printed);
-            StringAssert.Contains("Auto (under limit)", printed, "no approver: it was under the threshold");
+            StringAssert.Contains("Delta Outpost 7", printed, "and the station, to check it against");
+            StringAssert.Contains("Cargo", printed, "no approver: Cargo ordered it itself");
             StringAssert.Contains("Thing 0", printed);
             StringAssert.Contains("more (see the crate)", printed, "a long list says how many more");
             StringAssert.Contains("TOTAL ITEMS  78", printed);

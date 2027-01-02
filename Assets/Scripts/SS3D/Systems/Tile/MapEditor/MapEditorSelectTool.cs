@@ -22,6 +22,7 @@ namespace SS3D.Systems.Tile.MapEditor
     /// selection along when you switch to it, to save. A plain click still
     /// inspects what is under the cursor, as the tool always did, and opens its Settings panel when it has setup to change (<see cref="MapEditorObjectSettingsPanel"/>). The object
     /// a click picked is marked with corner brackets (<see cref="MapEditorSelectionBrackets"/>) instead of the cell's fill.
+    /// A click on a spawn marker's pin picks the marker alone, and Delete then removes it and leaves what it stands on.
     /// </summary>
     public sealed class MapEditorSelectTool : IDisposable
     {
@@ -40,6 +41,7 @@ namespace SS3D.Systems.Tile.MapEditor
         private MapEditorSelectionOverlay _overlay;
         private MapEditorObjectSettingsPanel _settings;
         private MapEditorSelectionBrackets _brackets;
+        private MapMarkerPin _marker;
         private Gesture _gesture;
         private Vector2Int _anchor;
         private Vector2Int _hover;
@@ -80,6 +82,16 @@ namespace SS3D.Systems.Tile.MapEditor
 
             if (_gesture == Gesture.None)
             {
+                // Gone since: another edit drew the pins again.
+                if (_marker is not null && _marker == null)
+                    Clear();
+
+                if (_marker != null && DeletePressed())
+                {
+                    DeleteMarker();
+                    return;
+                }
+
                 if (_cells.Count > 0 && DeletePressed())
                 {
                     DeleteSelection();
@@ -91,7 +103,7 @@ namespace SS3D.Systems.Tile.MapEditor
 
                 if (mouse.leftButton.wasPressedThisFrame)
                     Begin(cell);
-                else if (_editor.RightClicked && _cells.Count > 0)
+                else if (_editor.RightClicked && (_cells.Count > 0 || _marker != null))
                     Clear();
 
                 return;
@@ -147,6 +159,7 @@ namespace SS3D.Systems.Tile.MapEditor
         public void Clear()
         {
             _gesture = Gesture.None;
+            _marker = null;
             _cells.Clear();
             _preview.Clear();
             _overlay?.ClearPreview();
@@ -184,6 +197,15 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
             }
 
+            if (!EnsurePanels())
+                return;
+
+            _brackets.Show(picked.gameObject);
+            _settings.Show(picked.ObjectId);
+        }
+
+        private bool EnsurePanels()
+        {
             // The editor rebuilds its view each time it opens; a panel left on an old one is made again.
             if (_settings != null && !_settings.IsAttached)
             {
@@ -203,14 +225,38 @@ namespace SS3D.Systems.Tile.MapEditor
                 VisualElement root = _editor.TryGetComponent(out UIDocument document) ? document.rootVisualElement : null;
                 VisualElement layer = root?.Q<VisualElement>("hud-layer");
                 if (layer == null)
-                    return;
+                    return false;
 
                 _brackets ??= new MapEditorSelectionBrackets(layer);
                 _settings ??= new MapEditorObjectSettingsPanel(layer, _viewModel.Catalog, _editor.ShowLocalToast);
             }
 
-            _brackets.Show(picked.gameObject);
-            _settings.Show(picked.ObjectId);
+            return true;
+        }
+
+        /// <summary>Picks the spawn marker whose pin is under the cursor, letting go of everything else.</summary>
+        private bool TrySelectMarker()
+        {
+            Camera camera = _editor.PickCamera;
+            if (camera == null || Mouse.current == null
+                || !MapMarkerEditorView.TryPick(camera.ScreenPointToRay(Mouse.current.position.ReadValue()), out MapMarkerPin pin))
+            {
+                return false;
+            }
+
+            Clear();
+            _marker = pin;
+            if (EnsurePanels())
+                _brackets.Show(pin.gameObject);
+            _editor.SetPlacementHint($"{pin.Label} marker — Del removes it — right-click lets go");
+            return true;
+        }
+
+        private void DeleteMarker()
+        {
+            Vector3 position = _marker.Position;
+            Clear();
+            _editor.SubmitCommands(new[] { new MapEditorCommandDto { Kind = MapEditorCommandKind.ClearSpawnPoint, Position = position } });
         }
 
         /// <summary>Server: a move names its cells itself, so each one and its landing spot must be inside the station.</summary>
@@ -293,7 +339,10 @@ namespace SS3D.Systems.Tile.MapEditor
             Gesture gesture = _gesture;
             _gesture = Gesture.None;
             _overlay?.ClearPreview();
+            if (!_dragged && !_additive && _quarters == 0 && TrySelectMarker())
+                return;
 
+            _marker = null;
             if (gesture == Gesture.Move)
             {
                 if (DragTurn.IsIdentity)

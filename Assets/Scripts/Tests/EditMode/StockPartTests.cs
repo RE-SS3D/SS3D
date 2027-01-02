@@ -43,7 +43,7 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void TheCatalog_IsReadFromEachPartsPrefab()
         {
-            Assert.AreEqual(32, StockPartCatalog.All.Count, "20 stock parts, 6 power cells and 6 megacells");
+            Assert.AreEqual(33, StockPartCatalog.All.Count, "20 stock parts, 7 power cells and 6 megacells");
             foreach (StockPartInfo part in StockPartCatalog.All)
             {
                 bool cell = part.Family is StockPartFamily.PowerCell or StockPartFamily.Megacell;
@@ -58,6 +58,8 @@ namespace SS3D.Tests.EditMode
 
             Assert.AreEqual(4, StockPartCatalog.TierOf("QuadraticCapacitor"));
             Assert.AreEqual(6, StockPartCatalog.TierOf("MegacellBluespace"));
+            Assert.Less(StockPartCatalog.TierOf("PowerCell"), StockPartCatalog.TierOf("PowerCellUpgraded"), "graded by capacity");
+            Assert.Less(StockPartCatalog.TierOf("PowerCellUpgraded"), StockPartCatalog.TierOf("PowerCellHigh"));
             Assert.AreEqual(StockPartFamily.None, StockPartCatalog.FamilyOf(AssemblyNames.SteelSheet));
         }
 

@@ -16,9 +16,9 @@ Regular public playtests try out whatever the latest release holds. They are how
 
 - **[A working station](working-station.md)** is where most recent work went: gas, liquids, chemistry, fire, the engine, tools. The gap that hurts a round most is W3: a broken APC can't be repaired.
 - **[The story of a round](round-story.md)** is the largest hole. There is no hidden antagonist, nobody can be cuffed, and only a nuke, the operatives' death or the clock ends a round. R3 and R4 (traitor and arrest) come first and need each other, then R5 (evacuation).
-- **[Crew life](crew-life.md)**: L4 (a Cargo Technician who can join, and exports) and L5 (the Janitor) finish the first jobs.
+- **[Crew life](crew-life.md)**: L4 (exports) and L5 (the Janitor) finish the first jobs.
 - **[Bodies and senses](bodies-and-senses.md)**: polish what's there (B4 magazines and a flash, B9 fog-of-war cost, B10 animation).
-- **[The station AI](station-ai.md)**, beside the rest: A1 (it talks), A2 (it works the doors) and A5 (it sees through cameras) are built and need their first run in Unity. It doesn't displace the traitor.
+- **[The station AI](station-ai.md)**, beside the rest: A1 (it talks), A2 (it works the doors), A3 (its core) and A5 (it sees through cameras) are built and need a round with several people. It doesn't displace the traitor.
 - **[Playing together](playing-together.md)**: T4, smooth sessions for everyone.
 
 When two candidates are equal, prefer the pillar recent work hasn't touched ([vision.md](../design/vision.md) §4). Today that is pillar 3, hidden antagonists.
@@ -31,7 +31,7 @@ When two candidates are equal, prefer the pillar recent work hasn't touched ([vi
 | Bodies and senses | in-progress | 6, 5 | — | [bodies-and-senses.md](bodies-and-senses.md) |
 | Crew life | in-progress | 1 | — | [crew-life.md](crew-life.md) |
 | The story of a round | in-progress | 3, 4 | — | [round-story.md](round-story.md) |
-| The station AI | planned | 1, 2, 3 | — | [station-ai.md](station-ai.md) |
+| The station AI | in-progress | 1, 2, 3 | — | [station-ai.md](station-ai.md) |
 | Playing together | in-progress | enabler for the four above | — | [playing-together.md](playing-together.md) |
 
 ### Beyond these

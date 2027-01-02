@@ -12,7 +12,6 @@ GameObject:
   - component: {fileID: 1871071288925904272}
   - component: {fileID: -6400919321394903666}
   - component: {fileID: 7822853192344291767}
-  - component: {fileID: 1536286812622844236}
   - component: {fileID: 2429472114549983984}
   - component: {fileID: 8200191131437300733}
   - component: {fileID: 7161134865610900943}
@@ -137,18 +136,6 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 1871071288925904272}
   _asset: {fileID: 0}
   _tileObjectSo: {fileID: 0}
---- !u!114 &1536286812622844236
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2658310835758749969}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 206943502fab1194fa308bd2a6249a9c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cargo.CargoPad
 --- !u!114 &2429472114549983984
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -340,8 +327,8 @@ Transform:
   m_GameObject: {fileID: 6146240278044364555}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.01, z: 0}
-  m_LocalScale: {x: 0.96, y: 0.02, z: 0.96}
+  m_LocalPosition: {x: 0, y: 0.0004, z: 0}
+  m_LocalScale: {x: 0.96, y: 0.0008, z: 0.96}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2658310835758750061}
@@ -430,8 +417,8 @@ Transform:
   m_GameObject: {fileID: 6828013899212426301}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.015, z: 0}
-  m_LocalScale: {x: 0.82, y: 0.03, z: 0.82}
+  m_LocalPosition: {x: 0, y: 0.0006, z: 0}
+  m_LocalScale: {x: 0.82, y: 0.0012, z: 0.82}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2658310835758750061}

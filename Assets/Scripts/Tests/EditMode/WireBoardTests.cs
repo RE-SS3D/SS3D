@@ -51,6 +51,18 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void EitherOfAMulebotsPowerWires_SwitchesItOff_AndBothMotorsStopIt()
+        {
+            Build(WireKind.Mule);
+            Assert.That(_board.Act(WireVerb.Cut, Wire(WireJob.Power2), "pink").Message, Does.Contain("It powers down."));
+            Assert.That(_host.Powered, Is.False);
+            Assert.That(_board.Act(WireVerb.Mend, Wire(WireJob.Power2), "pink").Message, Does.Contain("Its lights come back on."));
+
+            Assert.That(_board.Act(WireVerb.Cut, Wire(WireJob.Motor1), "blue").Message, Does.Contain("Its motors speed up!"));
+            Assert.That(_board.Act(WireVerb.Cut, Wire(WireJob.Motor2), "grey").Message, Does.Contain("Its motors go silent."));
+        }
+
+        [Test]
         public void CuttingAPowerWire_ShocksOnlyWhilePowered()
         {
             Assert.That(_board.Act(WireVerb.Cut, Power, "red").Shocks, Is.True);
@@ -340,6 +352,20 @@ namespace SS3D.Tests.EditMode
             _host.Board = _board;
         }
 
+        private int Wire(WireJob job)
+        {
+            IReadOnlyList<WireSpec> wires = WireSets.For(_board.Kind);
+            for (int i = 0; i < wires.Count; i++)
+            {
+                if (wires[i].Job == job)
+                {
+                    return i;
+                }
+            }
+
+            throw new ArgumentOutOfRangeException(nameof(job));
+        }
+
         private sealed class FakeHost : IWireBoardHost
         {
             public const string OpenLine = "The door slides open.";
@@ -353,8 +379,13 @@ namespace SS3D.Tests.EditMode
             /// <summary>The APC side of the machine's power.</summary>
             public bool Apc { get; set; } = true;
 
-            // As AirLockOpener.IsPowered: the APC, and for an airlock its own power wires.
-            public bool Powered => Apc && (Board.Kind != WireKind.Airlock || Board.HasWirePower);
+            // As AirLockOpener.IsPowered: the APC, and for an airlock its own power wires. A MULEbot needs both of its two.
+            public bool Powered => Apc && Board.Kind switch
+            {
+                WireKind.Airlock => Board.HasWirePower,
+                WireKind.Mule => !Board.IsJobCut(WireJob.Power) && !Board.IsJobCut(WireJob.Power2),
+                _ => true,
+            };
 
             public bool DoorOpen { get; set; }
 

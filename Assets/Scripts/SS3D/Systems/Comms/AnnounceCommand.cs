@@ -26,7 +26,7 @@ namespace SS3D.Systems.Comms
         /// <summary>Client: asks for an all-station announcement; the server refuses anyone but an admin.</summary>
         public static void Request(string text)
         {
-            if (!CommsSubSystem.TryNormalizeText(text, out text) || InstanceFinder.ClientManager == null || !InstanceFinder.ClientManager.Started)
+            if (!CommsText.TryNormalize(text, out text) || InstanceFinder.ClientManager == null || !InstanceFinder.ClientManager.Started)
             {
                 return;
             }
@@ -61,7 +61,7 @@ namespace SS3D.Systems.Comms
             }
 
             string ckey = players.GetCkey(conn);
-            if (string.IsNullOrEmpty(ckey) || !CommsSubSystem.TryNormalizeText(text, out text))
+            if (string.IsNullOrEmpty(ckey) || !CommsText.TryNormalize(text, out text))
             {
                 return;
             }

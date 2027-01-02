@@ -1220,12 +1220,12 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
             if (_selectedFloorDecal != null || _selectedMarkerAssetName != null)
             {
-                TileSubSystem tileSystem = SubSystems.Get<TileSubSystem>();
-                bool canPlace = HasPlenumAt(tileSystem?.CurrentMap, hologram.TargetPosition);
-                string reason = canPlace ? null : BuildFailMessages.Format(BuildFailReason.MissingOrInvalidPlenum);
-                hologram.ChangeHologramColor(canPlace ? ConstructionMode.Valid : ConstructionMode.Invalid);
+                TileMap station = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+                string reason = HasPlenumAt(station, hologram.TargetPosition) ? null : BuildFailMessages.Format(BuildFailReason.MissingOrInvalidPlenum);
+                hologram.ChangeHologramColor(reason == null ? ConstructionMode.Valid : ConstructionMode.Invalid);
+                string dockProblem = DockGhost.Refresh(hologram, station);
                 if (reportHoverFeedback)
-                    ReportInvalidHover(reason);
+                    ReportInvalidHover(reason ?? dockProblem);
                 return reason;
             }
 

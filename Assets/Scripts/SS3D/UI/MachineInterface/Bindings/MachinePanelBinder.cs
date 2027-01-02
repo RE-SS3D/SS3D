@@ -14,6 +14,7 @@ namespace SS3D.UI.MachineInterface.Bindings
     {
         private readonly DiegeticDeviceShell _shell;
         private readonly DeviceIdentityBlock _identity;
+        private readonly DeviceFooter _footer;
         private readonly Label _status;
         private readonly VisualElement _list;
         private readonly List<RowView> _rows = new();
@@ -23,6 +24,7 @@ namespace SS3D.UI.MachineInterface.Bindings
             _shell = root.Q<DiegeticDeviceShell>("device-shell") ?? root.Q<DiegeticDeviceShell>();
             VisualElement queryRoot = _shell?.ScreenContent ?? root;
             _identity = queryRoot.Q<DeviceIdentityBlock>("identity");
+            _footer = queryRoot.Q<DeviceFooter>("footer");
             _status = queryRoot.Q<Label>("panel-status");
             _list = queryRoot.Q<VisualElement>("panel-rows");
             if (_shell != null)
@@ -58,11 +60,18 @@ namespace SS3D.UI.MachineInterface.Bindings
             if (_shell != null)
             {
                 _shell.PowerOk = true;
+                _shell.ModelLabel = model.Model;
             }
 
             if (_identity != null)
             {
                 _identity.Title = model.Title;
+                _identity.Subtitle = model.Purpose;
+            }
+
+            if (_footer != null)
+            {
+                _footer.Text = $"SS3D Logistics — {model.Purpose}";
             }
 
             if (_status != null)

@@ -109,7 +109,7 @@ An emote is something a character does to be noticed: a wave, a nod, a cough. It
 - **Hands cuffed, or held by someone:** nothing done with the hands. Things in the hands stop nothing: the arm waves with what it holds, though a clap then stays a line. With both hands on one gun, the hand that only steadies it waves, and while one hand holds something out to someone ([inventory-storage.md](inventory-storage.md) §9), the other.
 - **Choked:** a voice makes no sound, and only those who see it read the line.
 - **On the floor, or an arm too hurt to rise:** the line goes out and the body stays as it is, as with pointing. A shrug is then only the shoulders, as it is while an arm is taken: aiming, dragging, holding something out, or both hands on one gun, which then stay on it.
-- **Too soon:** 0.8 s between any two, 2 s between two that are heard, 5 s before the same heard one again and 10 s before another scream. These are /tg/'s. The player is told.
+- **Too soon:** 0.8 s between any two, whichever they are, so nobody can fill a room with screams. The player is told. /tg/ also waits 2 s between two that are heard, 5 s before the same one again and 10 s before another scream; in a playtest that read as lag, so those are left out (2027-01-01).
 
 A robot has no hands and no human voice: it can't wave, and its cough is only a line.
 

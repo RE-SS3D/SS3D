@@ -2,11 +2,11 @@
 using System;
 using FishNet.Object;
 using SS3D.Data.AssetDatabases;
+using SS3D.Systems.Computers;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Containers.Editor;
 using SS3D.Systems.Tile;
-using SS3D.UI.MachineInterface;
 using UnityEditor;
 using UnityEngine;
 using DB = UnityEditor.AssetDatabase;
@@ -15,12 +15,13 @@ namespace SS3D.Systems.Cargo.Editor
 {
     /// <summary>
     /// Tier-B recipe for the cargo ordering console (cargo.md §2), run by <see cref="CargoContentPrefabRecipes"/> after the
-    /// catalog and the crate. The model is Eiko's retro Cargo Computer (<c>ClassicComputers.fbx</c> from
+    /// catalog. The model is Eiko's retro Cargo Computer (<c>ClassicComputers.fbx</c> from
     /// <c>Tools/export_classic_computers.py</c>), whose Monitor slot plays the supply screen video
     /// (<c>Art/Videos/Consoles/ConsoleSupply.webm</c>) through <see cref="MachineScreenVideo"/>. The prefab is a copy of a
     /// vending machine stripped to its machine base (networked tile object, selectable, power connection and light
-    /// dimming), with a box collider so interaction needs reach, a <see cref="BasicPowerConsumer"/> (the controller reads
-    /// that one) and a <see cref="CargoConsoleController"/> pointing at the catalog and the crate. Registered as a furniture-layer
+    /// dimming), with a box collider so interaction needs reach, a <see cref="BasicPowerConsumer"/> (the console reads
+    /// that one), what makes a station computer one (copied from <c>StationComputer.prefab</c>, with its card and disk slots)
+    /// and a <see cref="CargoConsole"/> pointing at the catalog. Registered as a furniture-layer
     /// tile object so the map editor and station JSON can place it. Idempotent.
     /// </summary>
     public static class CargoConsoleSetup
@@ -30,6 +31,8 @@ namespace SS3D.Systems.Cargo.Editor
         public const string TileAssetPath = "Assets/Content/Data/TileMap/Resources/Furniture/Machines/Supply/CargoOrderingConsole.asset";
 
         private const string Template = "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorHotDrinks.prefab";
+        private const string ComputerTemplate = "Assets/Content/WorldObjects/Furniture/Machines/General/StationComputer.prefab";
+        private const string ScreenType = "StationComputerController";
         private const string Art = "Assets/Art/Models/Furniture/Machines/Computers/";
         private const string Model = Art + "ClassicComputers.fbx";
         private const string MeshName = "ClassicComputerCargo";
@@ -47,17 +50,12 @@ namespace SS3D.Systems.Cargo.Editor
             "ElectricDeviceAdjacencyConnector", nameof(ConsumerPowerVisual), nameof(PlacedTileObject),
         };
 
-        public static ObjectAssetReference SetupAll(ObjectAssetReference crate)
+        public static ObjectAssetReference SetupAll()
         {
             SupplyCatalog catalog = DB.LoadAssetAtPath<SupplyCatalog>(SupplyCatalogSetup.CatalogPath);
             if (catalog == null)
             {
                 throw new InvalidOperationException("Missing supply catalog " + SupplyCatalogSetup.CatalogPath + " (SupplyCatalogSetup)");
-            }
-
-            if (crate == null)
-            {
-                throw new InvalidOperationException("Build the supply crate first (SupplyCrateSetup)");
             }
 
             DB.ImportAsset(Model, ImportAssetOptions.ForceSynchronousImport);
@@ -113,17 +111,16 @@ namespace SS3D.Systems.Cargo.Editor
                 screenSo.FindProperty("_offMaterial").objectReferenceValue = screenOff;
                 screenSo.ApplyModifiedPropertiesWithoutUndo();
 
-                CargoConsoleController controller = root.AddComponent<CargoConsoleController>();
-                SerializedObject controllerSo = new(controller);
-                controllerSo.FindProperty("_catalog").objectReferenceValue = catalog;
-                controllerSo.FindProperty("_crate").objectReferenceValue = crate;
-                controllerSo.ApplyModifiedPropertiesWithoutUndo();
+                AddComputer(root);
+                SerializedObject console = new(root.AddComponent<CargoConsole>());
+                console.FindProperty("_catalog").objectReferenceValue = catalog;
+                console.ApplyModifiedPropertiesWithoutUndo();
 
                 ImportedItemPrefab.WireExamine(root, "furniture.machines.supply.cargo_ordering_console", ExaminePath,
                     "Supply ordering console",
-                    "The cargo bay's supply console. Order crates from the off-station supplier against the station budget; "
-                    + "an order over the approval limit waits for a Head of Staff's ID. An approved crate arrives on the "
-                    + "cargo pad after a short delay.");
+                    "The cargo bay's supply console. Cargo orders crates from the off-station supplier on its own budget; "
+                    + "anyone else's order waits for Cargo's approval. What is in the cart is paid for and comes on "
+                    + "the cargo shuttle, which also takes away what Cargo sells.");
 
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }
@@ -135,6 +132,32 @@ namespace SS3D.Systems.Cargo.Editor
             CargoRecipeKit.EnsureTileObject(TileAssetPath, reference, TileLayer.FurnitureBase, 0f);
             DB.SaveAssets();
             return reference;
+        }
+
+        /// <summary>The station computer's parts: its slots, each on a child of its own, the computer itself and its screen.</summary>
+        private static void AddComputer(GameObject root)
+        {
+            GameObject template = DB.LoadAssetAtPath<GameObject>(ComputerTemplate);
+            SerializedObject from = new(template.GetComponent<DeviceSlots>());
+            SerializedObject slots = new(root.AddComponent<DeviceSlots>());
+            foreach (string slot in new string[] { "_cardSlot", "_diskSlot" })
+            {
+                Component original = (Component)from.FindProperty(slot).objectReferenceValue;
+                GameObject copy = UnityEngine.Object.Instantiate(original.gameObject, root.transform);
+                copy.name = original.name;
+                slots.FindProperty(slot).objectReferenceValue = copy.GetComponent(original.GetType());
+            }
+
+            slots.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.CopySerialized(template.GetComponent<ComputerDevice>(), root.AddComponent<ComputerDevice>());
+
+            // The screen is of an assembly this one doesn't know.
+            Component screen = template.GetComponent(ScreenType);
+            Component shown = root.AddComponent(screen.GetType());
+            EditorUtility.CopySerialized(screen, shown);
+            SerializedObject label = new(shown);
+            label.FindProperty("_modelLabel").stringValue = "SUPPLY";
+            label.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>The lit screen's template: URP Unlit, so the CRT glows in a dark room. The component copies it per video.</summary>

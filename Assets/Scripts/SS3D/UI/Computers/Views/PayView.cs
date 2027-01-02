@@ -62,7 +62,7 @@ namespace SS3D.UI.Computers.Views
         {
             if (!_pay.HasAccount)
             {
-                page.Body.Add(ComputerParts.Prompt("Insert an ID card with a bank account"));
+                page.Body.Add(ComputerParts.Prompt(AskForCard + " with a bank account"));
             }
             else if (_sending)
             {

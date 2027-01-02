@@ -11,14 +11,16 @@ The first pass of [economy.md](../../design/economy.md) (§2–§6), on /tg/'s n
 - **Accounts:** a job opens one at spawn or late join, with five paychecks of starting money. The holder is told its number. A role with no paying department (Operative) gets none.
 - **Budgets and pay:** seven department budgets. Every five minutes of round time each gets the grant and pays one paycheck per account; the first payout follows the round-start spawns. Whoever carries the card hears the payday, the refusal and every debit.
 - **Vending:** choosing an item charges the account behind the presented ID; see [machine-interface](machine-interface.md).
-- **Cargo:** the console spends the Cargo budget; see [cargo](cargo.md).
+- **Cargo:** the console spends the Cargo budget, another department's for a request charged to it, or the buyer's own account; see [cargo](cargo.md).
 - **Balance:** examining an ID card shows its account's balance and its paying department's budget.
 
-Not built: cash and holochips (so a card that can't cover a price simply buys nothing), paying by department or privately for cargo orders, the account console (multipliers, advances, purchase log), and any admin correction.
+Cash on a card: `Cargo/Mail/SpaceCash.cs`, the bills that come in the mail ([cargo](cargo.md)), deposits through `ServerCredit`. `DeviceSlots` takes any `ICash` for the card in a PDA or computer.
+
+Not built: withdrawing and holochips (so a card that can't cover a price simply buys nothing), the account console (multipliers, advances, purchase log), and any admin correction.
 
 ## Start here
 
-- `Assets/Scripts/SS3D/Systems/Economy/StationBank.cs`: the rules, plain C#: budgets, accounts, `PayOut`, `TrySpend`, `Reset`. `DepartmentBudget` and `BankAccount` are its parts; only the bank moves an account's money.
+- `Assets/Scripts/SS3D/Systems/Economy/StationBank.cs`: the rules, plain C#: budgets, accounts, `PayOut`, `TrySpend`, `TryPay` (money that leaves the station, as a private cargo order's), `Credit` (a payment from off-station, as an export barcode's cut), `Reset`. `DepartmentBudget` and `BankAccount` are its parts; only the bank moves an account's money.
 - `EconomyRules.cs` (grades, grant, interval, paycheck arithmetic) and `VendorPricing.cs` (shelf price by tier, the staff discount).
 - `EconomySubSystem.cs`: on the `NetworkSystemsHub` prefab (`Editor/EconomyHubRecipe.cs`, **SS3D → Economy → Add Economy To Network Hub**). Server: `ServerOpenAccount`, `ServerChangeJob`, `ServerTryCharge`, `ServerRunPayout`, `Bank`. Client and server: `TryGetBudget`.
 - `RoleData.PayGrade` / `PayDepartment` (`Assets/Content/Data/Roles/`): who pays a job and how much. `RoleSubSystem` opens the account beside the crew record and moves it on an admin job change.
@@ -44,7 +46,7 @@ Not built: cash and holochips (so a card that can't cover a price simply buys no
 ## Depends on / Used by
 
 - **Depends on:** [id-access](id-access.md) (crew records, ID cards), [rounds-lobby](rounds-lobby.md) (round clock, round-start spawns), [chat-audio-screens](chat-audio-screens.md) (private feed lines).
-- **Used by:** [gamemodes-roles-traits](gamemodes-roles-traits.md) (jobs), [machine-interface](machine-interface.md) (vendors, cargo console), [cargo](cargo.md), [examine](examine.md).
+- **Used by:** [gamemodes-roles-traits](gamemodes-roles-traits.md) (jobs), [machine-interface](machine-interface.md) (vendors), [cargo](cargo.md), [examine](examine.md).
 
 ## Related docs
 

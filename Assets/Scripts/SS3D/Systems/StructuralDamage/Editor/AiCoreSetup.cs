@@ -17,7 +17,7 @@ using DB = UnityEditor.AssetDatabase;
 namespace SS3D.Systems.StructuralDamage.Editor
 {
     /// <summary>
-    /// Builds the station AI's core (design/ai-cyborgs.md §2) from SS3D-Art's model (<c>Tools/export_ai_core.py</c>) and its
+    /// Builds the station AI's core (design/ai-cyborgs.md §2) from SS3D-Art's model and its
     /// six faces. Rerunning rebuilds it in place. Tier B recipe, no MenuItem: call <see cref="Run"/>.
     /// </summary>
     public static class AiCoreSetup

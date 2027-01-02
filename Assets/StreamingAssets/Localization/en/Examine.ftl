@@ -1090,6 +1090,8 @@ examine-item-size = Size: { $arg0 }.
 
 examine-item-stack = <k=amount>{ $arg0 }</k> in the stack.
 
+examine-item-labelled = It has a label with some words written on it. Use a hand labeler to remove it.
+
 examine-item-size-tiny = <k=size:tiny>tiny</k>
 
 examine-item-size-small = <k=size:small>small</k>
@@ -1261,6 +1263,10 @@ examine-health-shock-other = He is <k=warn>pale and shaking</k>.
 items-weapons-stunbaton-name = Stun Baton
 
 items-weapons-stunbaton-desc = A Security baton with a charged head. A hit knocks the target down and tires them out; it goes through armor.
+
+items-weapons-telescopic_baton_bronze-name = Bronze-capped telescopic baton
+
+items-weapons-telescopic_baton_bronze-desc = A compact yet robust personal defense weapon. It folds up to fit a pocket. Use it to extend it.
 
 items-weapons-c20r-name = C-20r SMG
 
@@ -1510,19 +1516,49 @@ items-paper-paperbin-name = Paper bin
 
 items-paper-paperbin-desc = A tray of blank paper. Take a sheet, or put one back.
 
+items-paper-clipboard-name = Clipboard
+
+items-paper-clipboard-desc = It holds papers, and a pen in its clip.
+
 items-storage-supply_crate-name = Supply Crate
 
 items-storage-supply_crate-desc = A supply crate. Too heavy to pick up.
 
 furniture-machines-supply-cargo_ordering_console-name = Supply ordering console
 
-furniture-machines-supply-cargo_ordering_console-desc = The cargo bay's supply console. Order crates from the off-station supplier against the station budget; an order over the approval limit waits for a Head of Staff's ID. An approved crate arrives on the cargo pad after a short delay.
+furniture-machines-supply-cargo_ordering_console-desc = The cargo bay's supply console. Cargo orders crates from the off-station supplier on its own budget; anyone else's order waits for Cargo's approval. What is in the cart is paid for and comes on the cargo shuttle, which also takes away what Cargo sells.
 
 examine-cargo-crate_sealed = <k=warn>Nailed shut</k>: it needs a crowbar.
 
 examine-cargo-crate_locked = <k=danger>Locked</k>: opens for { $arg0 } access.
 
 examine-cargo-crate_open = <k=good>Open</k>.
+
+examine-cargo-crate_blocked = <k=warn>Something big is still inside</k>: clear the floor around it, then close and reopen it.
+
+examine-cargo-crate_delivery = An electronic delivery lock prevents this from opening until it reaches its destination, <k=warn>{ $arg0 }</k>.
+
+examine-cargo-crate_delivery_sale = This crate cannot be sold until it is opened.
+
+examine-cargo-department_computer = It is set up to order supplies for <k=amount>{ $arg0 }</k>.
+
+examine-cargo-bounty_terminal = It assigns civilian bounties to inserted ID cards, and controls the bounty pad.
+examine-cargo-market_terminal = It trades sheets on the galactic materials market. Use a stack of them on it to turn it into a stock block.
+examine-cargo-stock_locked = Its value is still locked in. Sell it before it becomes liquid!
+examine-cargo-stock_liquid = It is liquid: its value follows the market price.
+examine-cargo-stock_worth = It is worth <k=amount>{ $arg0 }</k> credits, from selling { $arg1 } sheets of { $arg2 }.
+examine-cargo-cube_bonus = { $arg0 } remains until the { $arg1 } credits speedy delivery bonus is lost.
+examine-cargo-cube_tip = Scan this on the cargo shuttle with an export scanner to register your bank account for the { $arg0 } credits handling tip.
+examine-cargo-card_bounty = There is an active civilian bounty.
+examine-cargo-scanner_scans = It is set to scan for export value.
+
+examine-cargo-scanner_tags = It is set to tag packages for sale.
+
+examine-cargo-scanner_paper = It has { $arg0 }/{ $arg1 } available barcodes. Refill with paper.
+
+examine-cargo-scanner_pays = Its barcodes pay { $arg0 }% of the sale to { $arg1 }.
+
+examine-cargo-scanner_nobody = It has no ID card registered.
 
 examine-cargo-crate_order = Ordered by { $arg1 } (order #{ $arg0 }).
 
@@ -1531,8 +1567,6 @@ examine-cargo-crate_manifest = It contains { $arg0 }.
 examine-cargo-crate_closed = The lid comes off by hand.
 
 examine-cargo-crate_locked_orderer = <k=danger>Locked</k>: opens for { $arg0 }'s ID.
-
-examine-cargo-crate_locked_both = <k=danger>Locked</k>: opens for { $arg0 }'s ID or { $arg1 } access.
 
 examine-cargo-crate_locked_any = <k=danger>Locked</k>: any ID opens it.
 
@@ -1573,6 +1607,22 @@ items-tools-pinpointer-name = Pinpointer
 items-tools-pinpointer-desc = A handheld tracking device. Turn it on and hold it to see which way the target is and how close. It is tracking: the nuclear authentication disk.
 
 examine-cargo-crate_pack_orderer = { $arg0 }, ordered by { $arg1 }.
+
+examine-cargo-crate_pack_buyer = { $arg0 }, purchased by { $arg1 }.
+
+examine-cargo-order_case = goody case - purchased by { $arg0 }
+
+examine-cargo-coupon = coupon - { $arg0 }% off { $arg1 }
+
+examine-cargo-mail = Certified NT mail for <k=amount>{ $arg0 }</k>. Distribute by hand, or with a destination tagger and the disposal system.
+
+examine-cargo-cash = { $arg0 } credit bill
+
+examine-smoke-pack_coupon = There's a coupon on the back of the pack! You can tear it off once it's empty.
+
+examine-smoke-torn_pack = Discarded cigarette packet
+
+examine-smoke-torn_pack_description = An old cigarette packet with the back torn off, worth less than nothing now.
 
 examine-cargo-crate_pack = { $arg0 }.
 
@@ -1785,6 +1835,10 @@ examine-apc-cover = Its cover is { $arg0 } and the power cell is { $arg1 }.
 examine-powercell-charge = Its charge reads <k=amount>{ $arg0 }%</k>.
 
 examine-cellcharger-charge = Current charge: <k=amount>{ $arg0 }%</k>.
+
+items-parts-power_cells-power_cell_upgraded-name = Upgraded Power Cell
+
+items-parts-power_cells-power_cell_upgraded-desc = Holds two and a half times what a standard cell does.
 
 items-parts-power_cells-power_cell_high-name = High-Capacity Power Cell
 
@@ -2328,11 +2382,11 @@ items-parts-circuit_boards-pacman_generator-desc = A machine circuit board for b
 
 items-parts-circuit_boards-cargo_pad-name = Cargo pad circuit board
 
-items-parts-circuit_boards-cargo_pad-desc = A machine circuit board for building a cargo delivery pad.
+items-parts-circuit_boards-cargo_pad-desc = A machine circuit board for building a cargo pad.
 
 furniture-machines-cargo_pad-name = Cargo pad
 
-furniture-machines-cargo_pad-desc = A heavy receiving pad for station cargo deliveries.
+furniture-machines-cargo_pad-desc = A marked floor plate to stand crates on.
 
 items-weapons-shotgunshellspent-name = Spent shotgun shell
 
@@ -2446,6 +2500,8 @@ action-disposal_unwrapped = { $arg0 } unwraps a parcel.
 
 examine-disposal-tagger = It is set to { $arg0 }.
 
+examine-disposal-barcode = There's a barcode on its side. The package is marked for export.
+
 furniture-delivery_chute-name = Delivery Chute
 
 furniture-delivery_chute-desc = A chute for big and small packages alike!
@@ -2537,6 +2593,22 @@ action-disposal_wrap_fastened = Unfasten it from the port first.
 action-disposal_note_attached = { $arg0 } attaches a note to the parcel.
 
 action-disposal_note_there = This package already has a note attached.
+
+action-mail_not_yours = You can't open somebody else's mail! That's illegal!
+
+action-cash_no_account = There is no bank account behind that card.
+
+action-market_no_power = It has no power!
+
+action-market_alloy = Alloy sheets are not allowed on the market.
+
+action-market_worthless = The materials in that stack are worthless.
+
+action-market_block = You have created a stock block worth { $arg0 } credits! Sell it before it becomes liquid!
+
+action-stock_turning = The { $arg1 } is starting to become liquid!
+
+action-stock_liquid = The { $arg1 } becomes liquid!
 
 action-disposal_tagger_hung = { $arg0 } snaps a destination tagger onto the disposal unit.
 
@@ -3026,6 +3098,22 @@ action-light_replacer_status = Your light replacer holds { $arg0 }.
 
 action-bot_locked = The { $arg2 }'s controls are locked.
 
+action-hatch_locked = The maintenance panel is locked!
+
+action-hatch_open = The maintenance panel must be closed!
+
+action-mule_knocks = The { $arg1 } knocks over { $arg0 }!
+
+action-mule_knocks_felt = The { $arg2 } knocks you over!
+
+action-mule_drives_over = The { $arg1 } drives over { $arg0 }!
+
+action-mule_drives_over_felt = The { $arg2 } drives over you!
+
+action-mule_slows = The { $arg1 } slows down to avoid crushing { $arg0 }.
+
+action-mule_blows_apart = The { $arg0 } blows apart!
+
 action-stasis_lie_down = { $arg0 } lies down on the { $arg1 }.
 
 action-stasis_put_start = { $arg0 } starts putting { $arg1 } on the { $arg2 }.
@@ -3064,6 +3152,8 @@ action-poster_no_room = There's no room for a poster there.
 
 action-baton_stun = { $arg0 } stuns { $arg1 } with the { $arg2 }!
 
+action-baton_knock = { $arg0 } knocks { $arg1 } down with the { $arg2 }!
+
 action-baton_no_cell = The { $arg2 } has no power cell.
 
 action-baton_no_charge = The { $arg2 } is out of charge.
@@ -3083,6 +3173,10 @@ examine-weapon-baton_off = It is switched off.
 examine-weapon-baton_charge = It is <k=amount>{ $arg0 }%</k> charged.
 
 examine-weapon-baton_no_cell = It has <k=warn>no power cell</k>.
+
+examine-weapon-baton_extended = It is <k=warn>extended</k>.
+
+examine-weapon-baton_collapsed = It is collapsed.
 
 items-tools-space_cleaner-name = Space Cleaner
 
@@ -3310,6 +3404,26 @@ examine-device-pen_in = { $arg0 } is in its pen slot.
 
 examine-device-cell_none = It has <k=warn>no power cell</k>.
 
+items-functional-generic-cargo_coupon-name = Coupon
+
+items-functional-generic-cargo_coupon-desc = It doesn't matter if you didn't want it before, what matters now is that you've got a coupon for it!
+
+items-functional-generic-mail_letter-name = Mail
+
+items-functional-generic-mail_letter-desc = An officially postmarked, tamper-evident parcel regulated by CentCom and made of high-quality materials.
+
+items-functional-generic-mail_envelope-name = Envelope
+
+items-functional-generic-mail_envelope-desc = An officially postmarked, tamper-evident parcel regulated by CentCom and made of high-quality materials.
+
+items-functional-generic-space_cash-name = Space cash
+
+items-functional-generic-space_cash-desc = It's worth some credits. Use it on an ID card to pay it into the account.
+
+items-functional-storage-order_case-name = Order lockbox
+
+items-functional-storage-order_case-desc = A box used to secure small cargo orders from being looted by those who didn't order it. Yeah, cargo tech, that means you.
+
 items-functional-generic-data_disk-name = Data disk
 
 items-functional-generic-data_disk-desc = A disk for carrying apps from one PDA or computer to another.
@@ -3473,6 +3587,34 @@ furniture-machines-engineering-shuttle_console-desc = The computer that flies th
 items-materials-plasma_sheet-name = Plasma Sheet
 
 items-materials-plasma_sheet-desc = Solid plasma pressed into a sheet. Portable generators burn it for power.
+
+items-materials-silver_sheet-name = Silver Sheet
+
+items-materials-silver_sheet-desc = Silver pressed into a sheet. Electronics and medicine are full of it.
+
+items-materials-gold_sheet-name = Gold Sheet
+
+items-materials-gold_sheet-desc = Gold pressed into a sheet. It conducts well and it is worth more than you are.
+
+items-materials-titanium_sheet-name = Titanium Sheet
+
+items-materials-titanium_sheet-desc = Titanium pressed into a sheet. It is light, and it takes a shuttle to dent it.
+
+items-materials-uranium_sheet-name = Uranium Sheet
+
+items-materials-uranium_sheet-desc = Uranium pressed into a sheet. It is warm to the touch.
+
+items-materials-bluespace_crystal-name = Bluespace Crystal
+
+items-materials-bluespace_crystal-desc = Bluespace crystal pressed into a sheet. It is not quite where it seems to be.
+
+items-materials-diamond_sheet-name = Diamond
+
+items-materials-diamond_sheet-desc = Diamond pressed into a sheet. Nothing scratches it.
+
+items-materials-stock_block-name = Stock Block
+
+items-materials-stock_block-desc = A block of stock. It's worth a certain amount of money, based on a sale on the materials market. Ship it on the cargo shuttle to claim your money.
 
 examine-generator-fuel = Plasma sheets loaded: <k=amount>{ $arg0 }</k>.
 
@@ -3661,6 +3803,8 @@ action-smoke_in_face = { $arg0 } blows a cloud of smoke right in { $arg1 }'s fac
 action-smoke_coughs = { $arg0 } coughs.
 
 action-cigarette_pack_empty = The { $arg2 } is empty.
+
+action-cigarette_pack_coupon = Ooh, free coupon!
 
 action-smoke_dipped = You dip your smoke in the { $arg2 }. It soaks up { $arg3 }.
 
@@ -4072,6 +4216,38 @@ furniture-machines-science-aicore-desc = The station's artificial intelligence l
 examine-ai_core-on_battery = It runs on its battery.
 examine-ai_core-battery_low = Its battery is nearly empty.
 examine-ai_core-dark = Its battery is empty. Nobody is in there now.
+items-tools-universal_scanner-name = Universal Scanner
+items-tools-universal_scanner-desc = A device used to check objects against Nanotrasen exports database, and to put sales barcodes on packages.
+items-tools-hand_labeler-name = Hand Labeler
+items-tools-hand_labeler-desc = A combined label printer, applicator, and remover, all in a single portable device. Designed to be easy to operate and use.
+items-tools-hand_labeler_refill-name = Hand Labeler Paper Roll
+items-tools-hand_labeler_refill-desc = A roll of paper. Use it on a hand labeler to refill it.
+items-tools-toner_cartridge-name = Toner Cartridge
+items-tools-toner_cartridge-desc = A small, lightweight cartridge of Nanotrasen ValueBrand toner. Fits photocopiers and autopainters alike.
+furniture-machines-photocopier-name = Photocopier
+furniture-machines-photocopier-desc = Used to copy important documents and anatomy studies.
+items-parts-circuit_boards-photocopier-name = Photocopier circuit board
+items-parts-circuit_boards-photocopier-desc = A machine circuit board for building a photocopier.
+examine-cargo-labeler_left = It looks like it could label { $arg0 } more things.
+examine-cargo-labeler_empty = It's out of labels.
+examine-cargo-labeler_off = It is off: it takes labels off things.
+examine-cargo-labeler_no_text = It is on, with no text set.
+examine-cargo-labeler_text = It is on, set to write "{ $arg0 }".
+examine-cargo-copier_tray = There is something inside the scanner tray.
+examine-cargo-copier_paper = Put blank paper in it to print a form on, or to copy something onto.
+examine-cargo-toner_level = The ink level gauge on the side reads { $arg0 }%.
+examine-character-held = Someone has hold of them.
+examine-self-held = Someone has hold of you.
+examine-character-choked = Is being strangled!
+examine-self-choked = You are being strangled!
+furniture-machines-bounty_pad-name = Civilian bounty pad
+furniture-machines-bounty_pad-desc = A machine designed to send civilian bounty targets to CentCom.
+items-tools-bounty_cube-name = Bounty Cube
+items-tools-bounty_cube-desc = A bundle of compressed hardlight data, containing a completed bounty. Sell this on the cargo shuttle to claim it!
+items-parts-circuit_boards-bounty_pad-name = Civilian bounty pad circuit board
+items-parts-circuit_boards-bounty_pad-desc = A machine circuit board for building a civilian bounty pad.
+entities-fauna-mulebot-name = MULEbot
+entities-fauna-mulebot-desc = A Multiple Utility Load Effector bot.
 
 items-produce-wheat-name = Wheat
 

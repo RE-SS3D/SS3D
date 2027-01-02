@@ -56,7 +56,7 @@ Power circuit simulation, APC channel gating, SMES storage, and tile-linked elec
 
 **Dispenser cells:** the `PowerCell` the chem and booze dispenser boards take is one of their kept parts (`MachineComponentParts`): a mapped dispenser starts with a new one, a frame-built one keeps the frame's, and teardown drops it with its charge. The dispensers draw nothing from it yet.
 
-**Balancing defaults (prefabs):** cells 10 kJ (high 100, super 200, hyper 300, bluespace 400) at 10 kW in and out; megacells 1 MJ (upgraded 2.5, the APC's start; high 10, super 20, hyper 30, bluespace 40) at 10 kW out, filled by an APC at 1% a second; all stored as kWh (the Admin cell is infinite, shown as 1000 kWh / 1000 kW); SMES five high-capacity megacells (50 MJ), input and output 50 kW and set 0–200 on the panel (`SmesController`), starts charged with output enabled; tube fixture 0.16 kW, bulb 0.08 kW; airlock 0.01 kW plus 50 J per open or shut (`BasicPowerConsumer.UseEnergyOnce`, which adds to `PowerNeeded` for one tick); solar panel peak 2 kW.
+**Balancing defaults (prefabs):** cells 10 kJ (upgraded 25, the MULEbot's; high 100, super 200, hyper 300, bluespace 400) at 10 kW in and out; megacells 1 MJ (upgraded 2.5, the APC's start; high 10, super 20, hyper 30, bluespace 40) at 10 kW out, filled by an APC at 1% a second; all stored as kWh (the Admin cell is infinite, shown as 1000 kWh / 1000 kW); SMES five high-capacity megacells (50 MJ), input and output 50 kW and set 0–200 on the panel (`SmesController`), starts charged with output enabled; tube fixture 0.16 kW, bulb 0.08 kW; airlock 0.01 kW plus 50 J per open or shut (`BasicPowerConsumer.UseEnergyOnce`, which adds to `PowerNeeded` for one tick); solar panel peak 2 kW.
 
 ## Start here
 

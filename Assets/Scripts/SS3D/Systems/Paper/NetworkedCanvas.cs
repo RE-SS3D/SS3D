@@ -61,6 +61,8 @@ namespace SS3D.Systems.Paper
         /// </summary>
         private readonly SyncHashSet<string> _flags = new();
 
+        private readonly SyncVar<string> _title = new(string.Empty);
+
         /// <summary>Server only: who set each flag. Never sent to clients.</summary>
         private readonly Dictionary<string, string> _stampers = new();
 
@@ -76,9 +78,6 @@ namespace SS3D.Systems.Paper
         private float _nextEditAllowed;
         private RectInt? _stampArea;
 
-        /// <summary>Server only: the characters who wrote or drew on this page (not stamps). Never sent to clients or shown.</summary>
-        private readonly HashSet<string> _writers = new();
-
         /// <summary>Quick stamps without a stamp area stay this far inside the page's edges (page units).</summary>
         private const int QuickStampMargin = 80;
 
@@ -86,6 +85,9 @@ namespace SS3D.Systems.Paper
         public event Action<int> SideChanged;
 
         public int SideCount => _sideCount;
+
+        /// <summary>What the sheet is called when it isn't just paper: a printed form's name, or its copy's.</summary>
+        public string Title => _title.Value;
 
         public ushort PageWidth => (ushort)_pageWidth;
 
@@ -124,6 +126,8 @@ namespace SS3D.Systems.Paper
         }
 
         public bool IsBlank(int side) => GetOps(side).Count == 0;
+
+        private void Awake() => _title.OnChange += HandleTitleChanged;
 
         public override void OnStartServer()
         {
@@ -335,7 +339,6 @@ namespace SS3D.Systems.Paper
                 _sides[side] = packed;
                 _decoded[side] = merged;
                 SetStampFlags(added, stamper);
-                RecordWriter(added, session.Writer);
                 _log.Add(session.Writer, CanvasEditLog.Describe(added, side));
                 SideChanged?.Invoke(side);
             }
@@ -361,8 +364,24 @@ namespace SS3D.Systems.Paper
             merged.AddRange(ops);
             _sides[side] = CanvasSerializer.Pack(merged);
             _decoded[side] = merged;
+            SetStampFlags(ops, "a printer");
             _log.Add((Entity)null, $"printed a form on {CanvasEditLog.SideName(side)}");
             SideChanged?.Invoke(side);
+        }
+
+        /// <summary>Server: names the sheet ("Paper - 'Lunch Bill'"); the name goes with its copies and is saved with the map.</summary>
+        public void ServerSetTitle(string title)
+        {
+            if (this.RefuseOnClient()) return;
+            _title.Value = title ?? string.Empty;
+        }
+
+        private void HandleTitleChanged(string old, string title, bool asServer)
+        {
+            if (!string.IsNullOrEmpty(title) && TryGetComponent(out Item item))
+            {
+                item.Rename(title);
+            }
         }
 
         /// <summary>
@@ -441,31 +460,6 @@ namespace SS3D.Systems.Paper
             _log.Add(stamper, "quick " + CanvasEditLog.Describe(_scratchAccepted, 0));
             SideChanged?.Invoke(0);
             return true;
-        }
-
-        /// <summary>Server: whether <paramref name="characterName"/> wrote or drew on this page (signing for a delivery, say).</summary>
-        public bool ServerHasWriter(string characterName)
-        {
-            if (this.RefuseOnClient()) return false;
-            return !string.IsNullOrWhiteSpace(characterName) && _writers.Contains(characterName.Trim());
-        }
-
-        /// <summary>Server: remembers who put writing (not just a stamp) on the page.</summary>
-        private void RecordWriter(IEnumerable<CanvasOp> added, Entity writer)
-        {
-            if (writer == null || writer.Mind == null || string.IsNullOrWhiteSpace(writer.Mind.DisplayName))
-            {
-                return;
-            }
-
-            foreach (CanvasOp op in added)
-            {
-                if (op.Kind != CanvasOpKind.Stamp)
-                {
-                    _writers.Add(writer.Mind.DisplayName.Trim());
-                    return;
-                }
-            }
         }
 
         /// <summary>Server: a stamp that carries a flag sets it, once, with the stamper's name. Flags can't be cleared.</summary>

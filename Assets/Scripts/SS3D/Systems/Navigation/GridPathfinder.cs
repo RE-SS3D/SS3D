@@ -30,6 +30,17 @@ namespace SS3D.Systems.Navigation
         private readonly Dictionary<Vector2Int, int> _index = new();
         private readonly List<Node> _nodes = new();
         private readonly OpenHeap _open = new();
+        private readonly int _maxNodes;
+        private readonly int _maxPathLength;
+        private INavGrid _grid;
+        private Vector2Int _goal;
+        private NavResult? _outcome;
+
+        public GridPathfinder(int maxNodes = MaxNodes, int maxPathLength = MaxPathLength)
+        {
+            _maxNodes = maxNodes;
+            _maxPathLength = maxPathLength;
+        }
 
         /// <summary>Tiles opened by the last search; for tests and perf logs.</summary>
         public int LastNodesOpened => _nodes.Count;
@@ -41,7 +52,18 @@ namespace SS3D.Systems.Navigation
         /// </summary>
         public NavResult FindPath(INavGrid grid, Vector2Int start, Vector2Int goal, List<Vector2Int> path)
         {
-            path.Clear();
+            Begin(grid, start, goal);
+            int steps = int.MaxValue;
+            Continue(ref steps, path, out NavResult result);
+            return result;
+        }
+
+        /// <summary>Starts a search that <see cref="Continue"/> carries out in parts; it ends the one before.</summary>
+        public void Begin(INavGrid grid, Vector2Int start, Vector2Int goal)
+        {
+            _grid = grid;
+            _goal = goal;
+            _outcome = null;
             _index.Clear();
             _nodes.Clear();
             _open.Clear();
@@ -49,17 +71,40 @@ namespace SS3D.Systems.Navigation
 
             if (start == goal)
             {
-                return NavResult.Found;
+                _outcome = NavResult.Found;
             }
-
-            if (!grid.IsPassable(goal))
+            else if (!grid.IsPassable(goal))
             {
-                return NavResult.NoPath;
+                _outcome = NavResult.NoPath;
             }
+            else
+            {
+                Open(start, -1, 0f, goal);
+            }
+        }
 
-            Open(start, -1, 0f, goal);
+        /// <summary>
+        /// Searches on for at most <paramref name="steps"/> tiles and takes off what it used. True when the search is over;
+        /// <paramref name="path"/> and <paramref name="result"/> then are as <see cref="FindPath"/> gives them.
+        /// </summary>
+        public bool Continue(ref int steps, List<Vector2Int> path, out NavResult result)
+        {
+            path.Clear();
+            _outcome ??= Search(ref steps, path);
+            result = _outcome ?? NavResult.NoPath;
+            return _outcome.HasValue;
+        }
+
+        /// <summary>Null when the steps ran out first.</summary>
+        private NavResult? Search(ref int steps, List<Vector2Int> path)
+        {
             while (_open.Count > 0)
             {
+                if (steps <= 0)
+                {
+                    return null;
+                }
+
                 int current = _open.Pop();
                 Node node = _nodes[current];
                 if (node.Closed)
@@ -67,19 +112,20 @@ namespace SS3D.Systems.Navigation
                     continue;
                 }
 
+                steps--;
                 node.Closed = true;
                 _nodes[current] = node;
-                if (node.Cell == goal)
+                if (node.Cell == _goal)
                 {
                     return BuildPath(current, path);
                 }
 
-                if (_nodes.Count >= MaxNodes)
+                if (_nodes.Count >= _maxNodes)
                 {
                     return NavResult.TooFar;
                 }
 
-                Expand(grid, current, node, goal);
+                Expand(_grid, current, node, _goal);
             }
 
             return NavResult.NoPath;
@@ -147,7 +193,7 @@ namespace SS3D.Systems.Navigation
             }
 
             path.Reverse();
-            if (path.Count > MaxPathLength)
+            if (path.Count > _maxPathLength)
             {
                 path.Clear();
                 return NavResult.TooFar;

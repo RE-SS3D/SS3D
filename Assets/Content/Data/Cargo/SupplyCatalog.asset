@@ -12,166 +12,571 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9802c5f171380fa48bf3be3b9339eb82, type: 3}
   m_Name: SupplyCatalog
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cargo.SupplyCatalog
-  _approvalThreshold: 500
-  _approvalAccessBits: 1
-  _deliverySeconds: 60
   _categories:
   - Medical
   - Engineering
+  - Materials
+  - Science
   - Security
+  - Emergency
+  - Service
+  - Food
   - Supplies
+  - Goodies
   _packs:
   - _id: medical-basic
     _category: Medical
-    _name: Medical supplies
-    _cost: 350
-    _description: Two medkits, a health scanner and gauze for the medbay shelves.
+    _department: 4
+    _name: Medical supplies crate
+    _cost: 800
+    _description: Ten medical supplies picked at random. German doctor not included.
     _contents:
     - {fileID: 11400000, guid: d9cc887ee78f4f64f9c399b8aaffe9f9, type: 2}
     - {fileID: 11400000, guid: d9cc887ee78f4f64f9c399b8aaffe9f9, type: 2}
-    - {fileID: 11400000, guid: 8b24dd8aaf23acb41b038d6e4394f749, type: 2}
+    - {fileID: 11400000, guid: d9cc887ee78f4f64f9c399b8aaffe9f9, type: 2}
+    - {fileID: 11400000, guid: d9cc887ee78f4f64f9c399b8aaffe9f9, type: 2}
+    - {fileID: 11400000, guid: d9cc887ee78f4f64f9c399b8aaffe9f9, type: 2}
+    - {fileID: 11400000, guid: 4cc1691fd8fca4e7a840b0538053bab8, type: 2}
     - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
     - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
+    - {fileID: 11400000, guid: e9a02be1b18e41d4eaeac166ac98f651, type: 2}
+    - {fileID: 11400000, guid: 11c0e4536fb1dfdbaaf76139bf9a5e2e, type: 2}
+    - {fileID: 11400000, guid: cc0f81acd8c69985eb16e281b19df623, type: 2}
+    - {fileID: 11400000, guid: 325d68bec144aa576909f2fae9ca8b68, type: 2}
+    _picks: 10
+    _creature: 
     _lockAccessBits: 0
-    _crateStyle: 5
-    _secure: 0
-  - _id: medical-trauma
-    _category: Medical
-    _name: Trauma response kit
-    _cost: 300
-    _description: Brute and burn patches and gauze, for when the clinic runs dry.
-    _contents:
-    - {fileID: 11400000, guid: 8ec2a780fae01344a9431a9cb06d8a7c, type: 2}
-    - {fileID: 11400000, guid: 8ec2a780fae01344a9431a9cb06d8a7c, type: 2}
-    - {fileID: 11400000, guid: 8ec2a780fae01344a9431a9cb06d8a7c, type: 2}
-    - {fileID: 11400000, guid: 8ec2a780fae01344a9431a9cb06d8a7c, type: 2}
-    - {fileID: 11400000, guid: e28b644ad26ceae45acf3ceb84b8cbff, type: 2}
-    - {fileID: 11400000, guid: e28b644ad26ceae45acf3ceb84b8cbff, type: 2}
-    - {fileID: 11400000, guid: e28b644ad26ceae45acf3ceb84b8cbff, type: 2}
-    - {fileID: 11400000, guid: e28b644ad26ceae45acf3ceb84b8cbff, type: 2}
-    - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
-    - {fileID: 11400000, guid: 8dad7140627d125a1ac6cb366630a3e3, type: 2}
-    _lockAccessBits: 0
+    _buyAccessBits: 8
+    _goody: 0
+    _coupons: 0
     _crateStyle: 5
     _secure: 0
   - _id: medical-defib
     _category: Medical
-    _name: Portable defibrillator
-    _cost: 800
-    _description: 'A portable defibrillator with a spare scanner and patches. Heart
-      stopped? Start here. Locked: Medical access.'
+    _department: 4
+    _name: Defibrillator crate
+    _cost: 1000
+    _description: Two defibrillators for bringing the recently deceased back to life.
     _contents:
     - {fileID: 11400000, guid: 4cc1691fd8fca4e7a840b0538053bab8, type: 2}
-    - {fileID: 11400000, guid: 8b24dd8aaf23acb41b038d6e4394f749, type: 2}
-    - {fileID: 11400000, guid: 1a9f9df755637c3478bf4649e7ab04fd, type: 2}
-    - {fileID: 11400000, guid: 1a9f9df755637c3478bf4649e7ab04fd, type: 2}
-    _lockAccessBits: 8
+    - {fileID: 11400000, guid: 4cc1691fd8fca4e7a840b0538053bab8, type: 2}
+    _picks: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 8
+    _goody: 0
+    _coupons: 0
     _crateStyle: 5
     _secure: 0
   - _id: engineering-tools
     _category: Engineering
-    _name: Engineering toolkit
-    _cost: 400
-    _description: Two toolboxes with a wrench, crowbar, wirecutters and screwdriver
-      each.
+    _department: 3
+    _name: Toolbox crate
+    _cost: 1000
+    _description: Three mechanical and three electrical toolboxes, with the tools for them.
     _contents:
     - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
+    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
+    - {fileID: 11400000, guid: fd8e3cf550cdc704281d3b94b5c8d631, type: 2}
+    - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
+    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
+    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
     - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
+    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
     - {fileID: 11400000, guid: fd8e3cf550cdc704281d3b94b5c8d631, type: 2}
-    - {fileID: 11400000, guid: fd8e3cf550cdc704281d3b94b5c8d631, type: 2}
-    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
+    - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
     - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
     - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
+    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
+    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
+    - {fileID: 11400000, guid: fd8e3cf550cdc704281d3b94b5c8d631, type: 2}
+    - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
+    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
     - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
+    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
     - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
+    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
+    - {fileID: 11400000, guid: a30b28aad0e932646840f8eae651ef53, type: 2}
+    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
+    - {fileID: 11400000, guid: 40f2a5ef12396ce469ae6fa7474a6bc6, type: 2}
+    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
     - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
+    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
+    - {fileID: 11400000, guid: a30b28aad0e932646840f8eae651ef53, type: 2}
+    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
+    - {fileID: 11400000, guid: 40f2a5ef12396ce469ae6fa7474a6bc6, type: 2}
+    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
+    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
+    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
+    - {fileID: 11400000, guid: a30b28aad0e932646840f8eae651ef53, type: 2}
+    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
+    - {fileID: 11400000, guid: 40f2a5ef12396ce469ae6fa7474a6bc6, type: 2}
+    _picks: 0
+    _fillsBoxes: 1
+    _creature: 
     _lockAccessBits: 0
+    _buyAccessBits: 4
+    _goody: 0
+    _coupons: 0
     _crateStyle: 1
     _secure: 0
-  - _id: engineering-materials
+  - _id: engineering-gear
     _category: Engineering
-    _name: Construction materials
-    _cost: 600
-    _description: 'Steel and glass sheets and rods for building and repairs. Nailed
-      shut: bring a crowbar.'
+    _department: 3
+    _name: Engineering gear crate
+    _cost: 800
+    _description: Three toolbelts, welding masks and hard hats, and two pairs of meson goggles.
     _contents:
-    - {fileID: 11400000, guid: 8cfc0ba9b0715224ca017ad6ddfbd66b, type: 2}
-    - {fileID: 11400000, guid: 8cfc0ba9b0715224ca017ad6ddfbd66b, type: 2}
-    - {fileID: 11400000, guid: 8cfc0ba9b0715224ca017ad6ddfbd66b, type: 2}
-    - {fileID: 11400000, guid: 8cfc0ba9b0715224ca017ad6ddfbd66b, type: 2}
-    - {fileID: 11400000, guid: 3c8e8f4d958f81744a729dc344342955, type: 2}
-    - {fileID: 11400000, guid: 3c8e8f4d958f81744a729dc344342955, type: 2}
-    - {fileID: 11400000, guid: 3c8e8f4d958f81744a729dc344342955, type: 2}
-    - {fileID: 11400000, guid: 3c8e8f4d958f81744a729dc344342955, type: 2}
-    - {fileID: 11400000, guid: 3f647cba5228eee4c96dcb4d68c089af, type: 2}
-    - {fileID: 11400000, guid: 3f647cba5228eee4c96dcb4d68c089af, type: 2}
+    - {fileID: 11400000, guid: 9cf2801a7b335074190840fc9112d582, type: 2}
+    - {fileID: 11400000, guid: 9cf2801a7b335074190840fc9112d582, type: 2}
+    - {fileID: 11400000, guid: 9cf2801a7b335074190840fc9112d582, type: 2}
+    - {fileID: 11400000, guid: 3039583aaf7edeb1ea4bf9f06802fce2, type: 2}
+    - {fileID: 11400000, guid: 3039583aaf7edeb1ea4bf9f06802fce2, type: 2}
+    - {fileID: 11400000, guid: 3039583aaf7edeb1ea4bf9f06802fce2, type: 2}
+    - {fileID: 11400000, guid: 3382f491f257a3d8aaae2c0014959b0b, type: 2}
+    - {fileID: 11400000, guid: 3382f491f257a3d8aaae2c0014959b0b, type: 2}
+    - {fileID: 11400000, guid: 3382f491f257a3d8aaae2c0014959b0b, type: 2}
+    - {fileID: 11400000, guid: 78d20e2cb9c3219f48a440ae5ac1902e, type: 2}
+    - {fileID: 11400000, guid: 78d20e2cb9c3219f48a440ae5ac1902e, type: 2}
+    _picks: 0
+    _creature: 
     _lockAccessBits: 0
-    _crateStyle: 13
+    _buyAccessBits: 4
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 1
+    _secure: 0
+  - _id: engineering-gloves
+    _category: Engineering
+    _department: 3
+    _name: Insulated gloves crate
+    _cost: 1600
+    _description: Three pairs of insulated gloves. The backbone of modern society, barely ever ordered for actual engineering.
+    _contents:
+    - {fileID: 11400000, guid: 55deb25596d5d314b8b7dd58eafb8aec, type: 2}
+    - {fileID: 11400000, guid: 55deb25596d5d314b8b7dd58eafb8aec, type: 2}
+    - {fileID: 11400000, guid: 55deb25596d5d314b8b7dd58eafb8aec, type: 2}
+    _picks: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 4
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 2
     _secure: 0
   - _id: engineering-fuel
     _category: Engineering
+    _department: 3
     _name: Generator fuel
-    _cost: 400
-    _description: Fifty plasma sheets for the portable generators.
+    _cost: 2200
+    _description: Ten plasma sheets for the portable generators.
     _contents:
     - {fileID: 11400000, guid: f10741b09f28c4f92a9ab50e2ed743f7, type: 2}
-    - {fileID: 11400000, guid: f10741b09f28c4f92a9ab50e2ed743f7, type: 2}
-    - {fileID: 11400000, guid: f10741b09f28c4f92a9ab50e2ed743f7, type: 2}
-    - {fileID: 11400000, guid: f10741b09f28c4f92a9ab50e2ed743f7, type: 2}
-    - {fileID: 11400000, guid: f10741b09f28c4f92a9ab50e2ed743f7, type: 2}
+    _picks: 0
+    _creature: 
     _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
     _crateStyle: 2
     _secure: 0
-  - _id: engineering-hazard
+  - _id: engineering-cells
     _category: Engineering
-    _name: Hazard gear
-    _cost: 450
-    _description: Insulated gloves, hard hats, welding masks, meson goggles and welders.
+    _department: 3
+    _name: Power cell crate
+    _cost: 600
+    _description: Looking for power overwhelming? Look no further. Contains three high-voltage power cells.
     _contents:
-    - {fileID: 11400000, guid: 55deb25596d5d314b8b7dd58eafb8aec, type: 2}
-    - {fileID: 11400000, guid: 55deb25596d5d314b8b7dd58eafb8aec, type: 2}
-    - {fileID: 11400000, guid: 3382f491f257a3d8aaae2c0014959b0b, type: 2}
-    - {fileID: 11400000, guid: 3382f491f257a3d8aaae2c0014959b0b, type: 2}
-    - {fileID: 11400000, guid: 3039583aaf7edeb1ea4bf9f06802fce2, type: 2}
-    - {fileID: 11400000, guid: 3039583aaf7edeb1ea4bf9f06802fce2, type: 2}
-    - {fileID: 11400000, guid: 78d20e2cb9c3219f48a440ae5ac1902e, type: 2}
-    - {fileID: 11400000, guid: 78d20e2cb9c3219f48a440ae5ac1902e, type: 2}
-    - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
-    - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
+    - {fileID: 11400000, guid: 5688f6b09af9e30419d8dd111b780c86, type: 2}
+    - {fileID: 11400000, guid: 5688f6b09af9e30419d8dd111b780c86, type: 2}
+    - {fileID: 11400000, guid: 5688f6b09af9e30419d8dd111b780c86, type: 2}
+    _picks: 0
+    _creature: 
     _lockAccessBits: 0
-    _crateStyle: 9
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 2
+    _secure: 0
+  - _id: engineering-pacman
+    _category: Engineering
+    _department: 3
+    _name: PACMAN generator crate
+    _cost: 1000
+    _description: Engineers can't set up the engine? Not an issue for you, once you get your hands on this generator! Takes in plasma and spits out sweet sweet energy.
+    _contents:
+    - {fileID: 11400000, guid: 70c5d3dd9aae4924ca510544b02d153f, type: 2}
+    _picks: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 4
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 1
+    _secure: 0
+  - _id: engineering-emitters
+    _category: Engineering
+    _department: 3
+    _name: Emitter crate
+    _cost: 1400
+    _description: 'Two high-powered energy emitters. Locked: Command, Engineering access.'
+    _contents:
+    - {fileID: 11400000, guid: 3448c0f511ddf048b89840e8c9d5c17e, type: 2}
+    - {fileID: 11400000, guid: 3448c0f511ddf048b89840e8c9d5c17e, type: 2}
+    _picks: 0
+    _creature: 
+    _lockAccessBits: 5
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 1
+    _secure: 0
+  - _id: engineering-grounding-rods
+    _category: Engineering
+    _department: 3
+    _name: Grounding rod crate
+    _cost: 1600
+    _description: Four grounding rods guaranteed to keep any uppity tesla coil's lightning under control.
+    _contents:
+    - {fileID: 11400000, guid: ffd1be17db0839b78bd4ea1dd40960f6, type: 2}
+    - {fileID: 11400000, guid: ffd1be17db0839b78bd4ea1dd40960f6, type: 2}
+    - {fileID: 11400000, guid: ffd1be17db0839b78bd4ea1dd40960f6, type: 2}
+    - {fileID: 11400000, guid: ffd1be17db0839b78bd4ea1dd40960f6, type: 2}
+    _picks: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 2
+    _secure: 0
+  - _id: engineering-tesla-coils
+    _category: Engineering
+    _department: 3
+    _name: Tesla coil crate
+    _cost: 2000
+    _description: Whether it's high-voltage executions or just plain old assistant electrofrying, this pack of four tesla coils can do it all!
+    _contents:
+    - {fileID: 11400000, guid: 115ff20aa9754655d8749225a29b1a5d, type: 2}
+    - {fileID: 11400000, guid: 115ff20aa9754655d8749225a29b1a5d, type: 2}
+    - {fileID: 11400000, guid: 115ff20aa9754655d8749225a29b1a5d, type: 2}
+    - {fileID: 11400000, guid: 115ff20aa9754655d8749225a29b1a5d, type: 2}
+    _picks: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 2
+    _secure: 0
+  - _id: engineering-wood
+    _category: Materials
+    _department: 3
+    _name: 50 wood planks
+    _cost: 800
+    _description: Turn cargo's boring metal groundwork into beautiful panelled flooring and much more with fifty wooden planks!
+    _contents:
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    - {fileID: 11400000, guid: 76027f7163b6f874f8e6d0cb5ae45b29, type: 2}
+    _picks: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
+    _secure: 0
+  - _id: engineering-fuel-tank
+    _category: Materials
+    _department: 3
+    _name: Fuel tank crate
+    _cost: 320
+    _description: Contains a welding fuel tank. Caution, highly flammable.
+    _contents:
+    - {fileID: 11400000, guid: 96ca9ccd597fc434d8b4c00f1143ebee, type: 2}
+    _picks: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 13
+    _secure: 0
+  - _id: engineering-water-tank
+    _category: Materials
+    _department: 3
+    _name: Water tank crate
+    _cost: 240
+    _description: Contains a tank of dihydrogen monoxide. Sounds dangerous.
+    _contents:
+    - {fileID: 11400000, guid: 3b3e7d5b83122c048bf3679e7e38edd2, type: 2}
+    _picks: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 13
+    _secure: 0
+  - _id: materials-oxygen
+    _category: Materials
+    _department: 3
+    _name: Oxygen canister
+    _cost: 1210
+    _description: Contains a canister of oxygen.
+    _contents:
+    - {fileID: 11400000, guid: 1ac2d2c8fb6c3f9c9a87acd446123121, type: 2}
+    _picks: 0
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 13
+    _secure: 0
+  - _id: materials-nitrogen
+    _category: Materials
+    _department: 3
+    _name: Nitrogen canister
+    _cost: 610
+    _description: Contains a canister of nitrogen.
+    _contents:
+    - {fileID: 11400000, guid: f3dcb945f51415641b44dfac83c4f78e, type: 2}
+    _picks: 0
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 13
+    _secure: 0
+  - _id: materials-carbon-dioxide
+    _category: Materials
+    _department: 3
+    _name: Carbon dioxide canister
+    _cost: 1210
+    _description: Contains a canister of carbon dioxide. Only Engineering can buy it.
+    _contents:
+    - {fileID: 11400000, guid: 735a0ba0de7052c6a8c209fd1bdfa87d, type: 2}
+    _picks: 0
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 4
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 13
+    _secure: 0
+  - _id: supplies-cleanbot
+    _category: Science
+    _department: 5
+    _name: Robotics assembly crate
+    _cost: 600
+    _description: 'Four proximity sensors, two medkits, health scanners, toolboxes and hard hats, and the parts of two cleanbots. Locked: Science access.'
+    _contents:
+    - {fileID: 11400000, guid: c1b2cf462b4bc4f4d8c38d6639424ead, type: 2}
+    - {fileID: 11400000, guid: c1b2cf462b4bc4f4d8c38d6639424ead, type: 2}
+    - {fileID: 11400000, guid: c1b2cf462b4bc4f4d8c38d6639424ead, type: 2}
+    - {fileID: 11400000, guid: c1b2cf462b4bc4f4d8c38d6639424ead, type: 2}
+    - {fileID: 11400000, guid: c1b2cf462b4bc4f4d8c38d6639424ead, type: 2}
+    - {fileID: 11400000, guid: c1b2cf462b4bc4f4d8c38d6639424ead, type: 2}
+    - {fileID: 11400000, guid: 8b24dd8aaf23acb41b038d6e4394f749, type: 2}
+    - {fileID: 11400000, guid: 8b24dd8aaf23acb41b038d6e4394f749, type: 2}
+    - {fileID: 11400000, guid: 3382f491f257a3d8aaae2c0014959b0b, type: 2}
+    - {fileID: 11400000, guid: 3382f491f257a3d8aaae2c0014959b0b, type: 2}
+    - {fileID: 11400000, guid: d9cc887ee78f4f64f9c399b8aaffe9f9, type: 2}
+    - {fileID: 11400000, guid: d9cc887ee78f4f64f9c399b8aaffe9f9, type: 2}
+    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
+    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
+    - {fileID: 11400000, guid: 4937e05dc2940524f978fe34350f86e6, type: 2}
+    - {fileID: 11400000, guid: 4937e05dc2940524f978fe34350f86e6, type: 2}
+    - {fileID: 11400000, guid: ace0664febee6594d94f161a0828167b, type: 2}
+    - {fileID: 11400000, guid: ace0664febee6594d94f161a0828167b, type: 2}
+    _picks: 0
+    _creature: 
+    _lockAccessBits: 16
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 10
+    _secure: 0
+  - _id: supplies-parts
+    _category: Science
+    _department: 5
+    _name: Part replacer crate
+    _cost: 600
+    _description: A rapid part exchange device, with ten of each basic machine part.
+    _contents:
+    - {fileID: 11400000, guid: dd3ee104ba2c77448aeb6985b1f38b48, type: 2}
+    - {fileID: 11400000, guid: 3d2b47394f3626d4186a608a74f94303, type: 2}
+    - {fileID: 11400000, guid: 3d2b47394f3626d4186a608a74f94303, type: 2}
+    - {fileID: 11400000, guid: 3d2b47394f3626d4186a608a74f94303, type: 2}
+    - {fileID: 11400000, guid: 3d2b47394f3626d4186a608a74f94303, type: 2}
+    - {fileID: 11400000, guid: 3d2b47394f3626d4186a608a74f94303, type: 2}
+    - {fileID: 11400000, guid: 3d2b47394f3626d4186a608a74f94303, type: 2}
+    - {fileID: 11400000, guid: 3d2b47394f3626d4186a608a74f94303, type: 2}
+    - {fileID: 11400000, guid: 3d2b47394f3626d4186a608a74f94303, type: 2}
+    - {fileID: 11400000, guid: 3d2b47394f3626d4186a608a74f94303, type: 2}
+    - {fileID: 11400000, guid: 3d2b47394f3626d4186a608a74f94303, type: 2}
+    - {fileID: 11400000, guid: c585959930006f84d994c205a335117d, type: 2}
+    - {fileID: 11400000, guid: c585959930006f84d994c205a335117d, type: 2}
+    - {fileID: 11400000, guid: c585959930006f84d994c205a335117d, type: 2}
+    - {fileID: 11400000, guid: c585959930006f84d994c205a335117d, type: 2}
+    - {fileID: 11400000, guid: c585959930006f84d994c205a335117d, type: 2}
+    - {fileID: 11400000, guid: c585959930006f84d994c205a335117d, type: 2}
+    - {fileID: 11400000, guid: c585959930006f84d994c205a335117d, type: 2}
+    - {fileID: 11400000, guid: c585959930006f84d994c205a335117d, type: 2}
+    - {fileID: 11400000, guid: c585959930006f84d994c205a335117d, type: 2}
+    - {fileID: 11400000, guid: c585959930006f84d994c205a335117d, type: 2}
+    - {fileID: 11400000, guid: d0b88b714e6c23b4f872d10cc56d8325, type: 2}
+    - {fileID: 11400000, guid: d0b88b714e6c23b4f872d10cc56d8325, type: 2}
+    - {fileID: 11400000, guid: d0b88b714e6c23b4f872d10cc56d8325, type: 2}
+    - {fileID: 11400000, guid: d0b88b714e6c23b4f872d10cc56d8325, type: 2}
+    - {fileID: 11400000, guid: d0b88b714e6c23b4f872d10cc56d8325, type: 2}
+    - {fileID: 11400000, guid: d0b88b714e6c23b4f872d10cc56d8325, type: 2}
+    - {fileID: 11400000, guid: d0b88b714e6c23b4f872d10cc56d8325, type: 2}
+    - {fileID: 11400000, guid: d0b88b714e6c23b4f872d10cc56d8325, type: 2}
+    - {fileID: 11400000, guid: d0b88b714e6c23b4f872d10cc56d8325, type: 2}
+    - {fileID: 11400000, guid: d0b88b714e6c23b4f872d10cc56d8325, type: 2}
+    - {fileID: 11400000, guid: 57ac37b5fd825134a8d8d08b9d87ba70, type: 2}
+    - {fileID: 11400000, guid: 57ac37b5fd825134a8d8d08b9d87ba70, type: 2}
+    - {fileID: 11400000, guid: 57ac37b5fd825134a8d8d08b9d87ba70, type: 2}
+    - {fileID: 11400000, guid: 57ac37b5fd825134a8d8d08b9d87ba70, type: 2}
+    - {fileID: 11400000, guid: 57ac37b5fd825134a8d8d08b9d87ba70, type: 2}
+    - {fileID: 11400000, guid: 57ac37b5fd825134a8d8d08b9d87ba70, type: 2}
+    - {fileID: 11400000, guid: 57ac37b5fd825134a8d8d08b9d87ba70, type: 2}
+    - {fileID: 11400000, guid: 57ac37b5fd825134a8d8d08b9d87ba70, type: 2}
+    - {fileID: 11400000, guid: 57ac37b5fd825134a8d8d08b9d87ba70, type: 2}
+    - {fileID: 11400000, guid: 57ac37b5fd825134a8d8d08b9d87ba70, type: 2}
+    - {fileID: 11400000, guid: d09858427deec014fb0abe5ea0b79bdd, type: 2}
+    - {fileID: 11400000, guid: d09858427deec014fb0abe5ea0b79bdd, type: 2}
+    - {fileID: 11400000, guid: d09858427deec014fb0abe5ea0b79bdd, type: 2}
+    - {fileID: 11400000, guid: d09858427deec014fb0abe5ea0b79bdd, type: 2}
+    - {fileID: 11400000, guid: d09858427deec014fb0abe5ea0b79bdd, type: 2}
+    - {fileID: 11400000, guid: d09858427deec014fb0abe5ea0b79bdd, type: 2}
+    - {fileID: 11400000, guid: d09858427deec014fb0abe5ea0b79bdd, type: 2}
+    - {fileID: 11400000, guid: d09858427deec014fb0abe5ea0b79bdd, type: 2}
+    - {fileID: 11400000, guid: d09858427deec014fb0abe5ea0b79bdd, type: 2}
+    - {fileID: 11400000, guid: d09858427deec014fb0abe5ea0b79bdd, type: 2}
+    _picks: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
+    _secure: 0
+  - _id: science-plasma
+    _category: Science
+    _department: 5
+    _name: Plasma assembly crate
+    _cost: 400
+    _description: 'For burning something to the ground: three plasma tanks and three proximity sensors. Warranty void if exposed to high temperatures. Locked: Science access.'
+    _contents:
+    - {fileID: 11400000, guid: a34baef34dca37c449a6f5872216edfc, type: 2}
+    - {fileID: 11400000, guid: a34baef34dca37c449a6f5872216edfc, type: 2}
+    - {fileID: 11400000, guid: a34baef34dca37c449a6f5872216edfc, type: 2}
+    - {fileID: 11400000, guid: c1b2cf462b4bc4f4d8c38d6639424ead, type: 2}
+    - {fileID: 11400000, guid: c1b2cf462b4bc4f4d8c38d6639424ead, type: 2}
+    - {fileID: 11400000, guid: c1b2cf462b4bc4f4d8c38d6639424ead, type: 2}
+    _picks: 0
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 16
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 8
     _secure: 0
   - _id: security-armor
     _category: Security
-    _name: Riot armor
-    _cost: 700
-    _description: 'Armored vests, helmets and HUD glasses. Locked: Security access.'
+    _department: 2
+    _name: Armor crate
+    _cost: 600
+    _description: 'Three vests of well-rounded, decently protective armor. Locked: Security access.'
     _contents:
     - {fileID: 11400000, guid: 4da8a4c35199b3417828e81d2b903c37, type: 2}
     - {fileID: 11400000, guid: 4da8a4c35199b3417828e81d2b903c37, type: 2}
     - {fileID: 11400000, guid: 4da8a4c35199b3417828e81d2b903c37, type: 2}
-    - {fileID: 11400000, guid: 8e57b1e1d9b7a8b55823d77e562a4597, type: 2}
-    - {fileID: 11400000, guid: 8e57b1e1d9b7a8b55823d77e562a4597, type: 2}
-    - {fileID: 11400000, guid: 8e57b1e1d9b7a8b55823d77e562a4597, type: 2}
-    - {fileID: 11400000, guid: 1d46e679073c04069896f66c8d13dd94, type: 2}
-    - {fileID: 11400000, guid: 1d46e679073c04069896f66c8d13dd94, type: 2}
+    _picks: 0
+    _creature: 
     _lockAccessBits: 2
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
     _crateStyle: 11
     _secure: 0
-  - _id: security-sidearms
+  - _id: security-helmets
     _category: Security
-    _name: Security sidearms
-    _cost: 900
-    _description: 'Three security pistols. Locked: Security access.'
+    _department: 2
+    _name: Helmets crate
+    _cost: 600
+    _description: 'Three standard-issue brain buckets. Locked: Security access.'
     _contents:
-    - {fileID: 11400000, guid: 4a2a9822c275d2db7a581057fba1cb36, type: 2}
-    - {fileID: 11400000, guid: 4a2a9822c275d2db7a581057fba1cb36, type: 2}
-    - {fileID: 11400000, guid: 4a2a9822c275d2db7a581057fba1cb36, type: 2}
+    - {fileID: 11400000, guid: 8e57b1e1d9b7a8b55823d77e562a4597, type: 2}
+    - {fileID: 11400000, guid: 8e57b1e1d9b7a8b55823d77e562a4597, type: 2}
+    - {fileID: 11400000, guid: 8e57b1e1d9b7a8b55823d77e562a4597, type: 2}
+    _picks: 0
+    _creature: 
     _lockAccessBits: 2
-    _crateStyle: 12
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 11
     _secure: 0
   - _id: security-tasers
     _category: Security
+    _department: 2
     _name: Taser crate
     _cost: 600
     _description: 'Three tasers. Locked: Security access.'
@@ -179,28 +584,235 @@ MonoBehaviour:
     - {fileID: 11400000, guid: c023289bfe65e6fb78be1944ced31875, type: 2}
     - {fileID: 11400000, guid: c023289bfe65e6fb78be1944ced31875, type: 2}
     - {fileID: 11400000, guid: c023289bfe65e6fb78be1944ced31875, type: 2}
+    _picks: 0
+    _creature: 
     _lockAccessBits: 2
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 11
+    _secure: 0
+  - _id: security-lasers
+    _category: Security
+    _department: 2
+    _name: Laser rifle crate
+    _cost: 800
+    _description: 'Three laser rifles, for when the going gets tough. Locked: Armory access.'
+    _contents:
+    - {fileID: 11400000, guid: 58b35fcf6b04f1813967340e78371b69, type: 2}
+    - {fileID: 11400000, guid: 58b35fcf6b04f1813967340e78371b69, type: 2}
+    - {fileID: 11400000, guid: 58b35fcf6b04f1813967340e78371b69, type: 2}
+    _picks: 0
+    _creature: 
+    _lockAccessBits: 4096
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 8
+    _secure: 0
+  - _id: security-batons
+    _category: Security
+    _department: 2
+    _name: Stun batons crate
+    _cost: 600
+    _description: Three stun batons. Batteries included.
+    _contents:
+    - {fileID: 11400000, guid: 711a5ee0617bbf3bc9a5029373a16fac, type: 2}
+    - {fileID: 11400000, guid: 711a5ee0617bbf3bc9a5029373a16fac, type: 2}
+    - {fileID: 11400000, guid: 711a5ee0617bbf3bc9a5029373a16fac, type: 2}
+    _picks: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 2
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
+    _secure: 0
+  - _id: security-supplies
+    _category: Security
+    _department: 2
+    _name: Security supplies crate
+    _cost: 700
+    _description: Seven flashbangs and seven pairs of handcuffs.
+    _contents:
+    - {fileID: 11400000, guid: 7381205ef6eb45241af170cf2add3e04, type: 2}
+    - {fileID: 11400000, guid: 7381205ef6eb45241af170cf2add3e04, type: 2}
+    - {fileID: 11400000, guid: 7381205ef6eb45241af170cf2add3e04, type: 2}
+    - {fileID: 11400000, guid: 7381205ef6eb45241af170cf2add3e04, type: 2}
+    - {fileID: 11400000, guid: 7381205ef6eb45241af170cf2add3e04, type: 2}
+    - {fileID: 11400000, guid: 7381205ef6eb45241af170cf2add3e04, type: 2}
+    - {fileID: 11400000, guid: 7381205ef6eb45241af170cf2add3e04, type: 2}
+    - {fileID: 11400000, guid: 46b8071d192f6504a957068a2926f9f8, type: 2}
+    - {fileID: 11400000, guid: 46b8071d192f6504a957068a2926f9f8, type: 2}
+    - {fileID: 11400000, guid: 46b8071d192f6504a957068a2926f9f8, type: 2}
+    - {fileID: 11400000, guid: 46b8071d192f6504a957068a2926f9f8, type: 2}
+    - {fileID: 11400000, guid: 46b8071d192f6504a957068a2926f9f8, type: 2}
+    - {fileID: 11400000, guid: 46b8071d192f6504a957068a2926f9f8, type: 2}
+    - {fileID: 11400000, guid: 46b8071d192f6504a957068a2926f9f8, type: 2}
+    _picks: 0
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 4096
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
+    _secure: 0
+  - _id: security-sunglasses
+    _category: Security
+    _department: 2
+    _name: Sunglasses crate
+    _cost: 400
+    _description: A single pair of flash-proof sunglasses.
+    _contents:
+    - {fileID: 11400000, guid: c0a5c4fc200a5ae4693d9b02fee23b49, type: 2}
+    _picks: 0
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 2
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
+    _secure: 0
+  - _id: security-incendiary
+    _category: Security
+    _department: 2
+    _name: Incendiary weapons crate
+    _cost: 1400
+    _description: 'Burn, baby, burn. A flamethrower and three plasma tanks. Locked: Command access.'
+    _contents:
+    - {fileID: 11400000, guid: 03d72fd84afd0ef919e316d0df8656c0, type: 2}
+    - {fileID: 11400000, guid: a34baef34dca37c449a6f5872216edfc, type: 2}
+    - {fileID: 11400000, guid: a34baef34dca37c449a6f5872216edfc, type: 2}
+    - {fileID: 11400000, guid: a34baef34dca37c449a6f5872216edfc, type: 2}
+    _picks: 0
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 1
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 8
+    _secure: 0
+  - _id: security-shells
+    _category: Security
+    _department: 2
+    _name: Shotgun shell crate
+    _cost: 2000
+    _description: 'Twenty-one lethal shotgun shells, heavily taxed despite being legal. We hope the price tag is worth it. Locked: Armory access.'
+    _contents:
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    - {fileID: 11400000, guid: fe72c8d5e0654e442bc5462229225ad8, type: 2}
+    _picks: 0
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 4096
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
     _crateStyle: 12
     _secure: 0
   - _id: supplies-oxygen
-    _category: Supplies
-    _name: Emergency oxygen
-    _cost: 250
-    _description: Emergency oxygen tanks and gas masks, for the day the hull goes.
+    _category: Emergency
+    _department: 0
+    _name: Internals crate
+    _cost: 400
+    _description: Three gas masks, three emergency oxygen tanks and three large oxygen tanks.
     _contents:
-    - {fileID: 11400000, guid: 4f4a376e135b3e46dbe041dbca673357, type: 2}
-    - {fileID: 11400000, guid: 4f4a376e135b3e46dbe041dbca673357, type: 2}
-    - {fileID: 11400000, guid: 4f4a376e135b3e46dbe041dbca673357, type: 2}
-    - {fileID: 11400000, guid: 4f4a376e135b3e46dbe041dbca673357, type: 2}
     - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
     - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
     - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
-    - {fileID: 11400000, guid: 4a50e327a934cd3438e1b88d2bb547cb, type: 2}
+    - {fileID: 11400000, guid: 4f4a376e135b3e46dbe041dbca673357, type: 2}
+    - {fileID: 11400000, guid: 4f4a376e135b3e46dbe041dbca673357, type: 2}
+    - {fileID: 11400000, guid: 4f4a376e135b3e46dbe041dbca673357, type: 2}
+    - {fileID: 11400000, guid: b42f227c43baa2141938339b7dda3f71, type: 2}
+    - {fileID: 11400000, guid: b42f227c43baa2141938339b7dda3f71, type: 2}
+    - {fileID: 11400000, guid: b42f227c43baa2141938339b7dda3f71, type: 2}
+    _picks: 0
+    _creature: 
     _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 2
     _crateStyle: 6
     _secure: 0
+  - _id: emergency-radiation
+    _category: Emergency
+    _department: 0
+    _name: Radiation protection crate
+    _cost: 400
+    _description: Two sets of a radiation hood, a suit and a Geiger counter. We even throw in a bottle of vodka and two glasses, considering the life expectancy of people who order this.
+    _contents:
+    - {fileID: 11400000, guid: 68a0ef9c207cd3b52b9f9cc4ccfce3ca, type: 2}
+    - {fileID: 11400000, guid: 68a0ef9c207cd3b52b9f9cc4ccfce3ca, type: 2}
+    - {fileID: 11400000, guid: 37deab86de74e00d6a9b96ffe418387f, type: 2}
+    - {fileID: 11400000, guid: 37deab86de74e00d6a9b96ffe418387f, type: 2}
+    - {fileID: 11400000, guid: 9f2e0820b5b726f86a720145c1a74bcf, type: 2}
+    - {fileID: 11400000, guid: 9f2e0820b5b726f86a720145c1a74bcf, type: 2}
+    - {fileID: 11400000, guid: 4c2f3659791703b41945598d75dbfcd4, type: 2}
+    - {fileID: 11400000, guid: 03958347c1a434b47a991abb80e10892, type: 2}
+    - {fileID: 11400000, guid: 03958347c1a434b47a991abb80e10892, type: 2}
+    _picks: 0
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 9
+    _secure: 0
+  - _id: emergency-bio
+    _category: Emergency
+    _department: 0
+    _name: Biological emergency crate
+    _cost: 400
+    _description: Two complete biosuits and nine pairs of latex gloves, against anything catching.
+    _contents:
+    - {fileID: 11400000, guid: 59ff761256f3c924f9d294157debe4a0, type: 2}
+    - {fileID: 11400000, guid: 59ff761256f3c924f9d294157debe4a0, type: 2}
+    - {fileID: 11400000, guid: 92c74b2b50381d34aa0c8a6030233308, type: 2}
+    - {fileID: 11400000, guid: 92c74b2b50381d34aa0c8a6030233308, type: 2}
+    - {fileID: 11400000, guid: 89c2100626337884b85153a33b906e82, type: 2}
+    - {fileID: 11400000, guid: 89c2100626337884b85153a33b906e82, type: 2}
+    - {fileID: 11400000, guid: 89c2100626337884b85153a33b906e82, type: 2}
+    - {fileID: 11400000, guid: 89c2100626337884b85153a33b906e82, type: 2}
+    - {fileID: 11400000, guid: 89c2100626337884b85153a33b906e82, type: 2}
+    - {fileID: 11400000, guid: 89c2100626337884b85153a33b906e82, type: 2}
+    - {fileID: 11400000, guid: 89c2100626337884b85153a33b906e82, type: 2}
+    - {fileID: 11400000, guid: 89c2100626337884b85153a33b906e82, type: 2}
+    - {fileID: 11400000, guid: 89c2100626337884b85153a33b906e82, type: 2}
+    _picks: 0
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
+    _secure: 0
   - _id: supplies-lighting
-    _category: Supplies
+    _category: Service
+    _department: 7
     _name: Replacement lights
     _cost: 400
     _description: 'Three boxes of replacement lights: forty-two tubes and twenty-one
@@ -209,11 +821,13 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 52ab08f10ae3d944897187a0117b6e43, type: 2}
     - {fileID: 11400000, guid: 52ab08f10ae3d944897187a0117b6e43, type: 2}
     - {fileID: 11400000, guid: 52ab08f10ae3d944897187a0117b6e43, type: 2}
+    _creature: 
     _lockAccessBits: 0
     _crateStyle: 2
     _secure: 0
   - _id: supplies-janitorial
-    _category: Supplies
+    _category: Service
+    _department: 7
     _name: Janitorial supplies
     _cost: 400
     _description: Three buckets, caution signs and cleaner grenades, with a mop,
@@ -232,41 +846,280 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 5d84af2ef1671cf48ab2c9fd1ff3f2dd, type: 2}
     - {fileID: 11400000, guid: 5d84af2ef1671cf48ab2c9fd1ff3f2dd, type: 2}
     - {fileID: 11400000, guid: 5d84af2ef1671cf48ab2c9fd1ff3f2dd, type: 2}
+    _creature: 
     _lockAccessBits: 0
+    _buyAccessBits: 64
     _crateStyle: 0
     _secure: 0
   - _id: supplies-janitorial-cart
-    _category: Supplies
+    _category: Service
+    _department: 7
     _name: Janitorial cart and galoshes
     _cost: 800
-    _description: A cart for the Janitor's kit, with a pair of galoshes. The cart
-      is delivered beside its crate.
+    _description: A cart for the Janitor's kit, with a pair of galoshes.
     _contents:
     - {fileID: 11400000, guid: c59558041816c1d40bdda92c5d334187, type: 2}
     - {fileID: 11400000, guid: 7d828a1de714df549aa3a90cedb80fa9, type: 2}
+    _creature: 
     _lockAccessBits: 0
+    _buyAccessBits: 64
     _crateStyle: 0
     _secure: 0
-  - _id: supplies-cleanbot
-    _category: Supplies
-    _name: Cleanbot parts
-    _cost: 600
-    _description: Proximity sensors and robot arms. Bring your own buckets.
+  - _id: supplies-mulebot
+    _category: Service
+    _department: 7
+    _name: MULEbot crate
+    _cost: 800
+    _description: Quartermaster not doing the job? Replace them with this tireless
+      worker, today! Contains one MULEbot, delivered beside its crate.
+    _contents: []
+    _creature: mulebot
+    _lockAccessBits: 0
+    _crateStyle: 13
+    _secure: 0
+  - _id: supplies-cargo
+    _category: Service
+    _department: 7
+    _name: Cargo supplies crate
+    _cost: 350
+    _description: Sold everything that wasn't bolted down? Get right back to work with stamps, a universal scanner, a destination tagger, a hand labeler and some package wrapping.
     _contents:
-    - {fileID: 11400000, guid: c1b2cf462b4bc4f4d8c38d6639424ead, type: 2}
-    - {fileID: 11400000, guid: c1b2cf462b4bc4f4d8c38d6639424ead, type: 2}
-    - {fileID: 11400000, guid: c1b2cf462b4bc4f4d8c38d6639424ead, type: 2}
-    - {fileID: 11400000, guid: c1b2cf462b4bc4f4d8c38d6639424ead, type: 2}
-    - {fileID: 11400000, guid: ace0664febee6594d94f161a0828167b, type: 2}
-    - {fileID: 11400000, guid: ace0664febee6594d94f161a0828167b, type: 2}
-    _lockAccessBits: 16
-    _crateStyle: 2
+    - {fileID: 11400000, guid: a6f179ec66b1a4046817589c8004838f, type: 2}
+    - {fileID: 11400000, guid: fc14eec1692bae0439f3345640fb799a, type: 2}
+    - {fileID: 11400000, guid: 6f6313579a308a1459a59b9fddd4b3cd, type: 2}
+    - {fileID: 11400000, guid: d849454ad9d1b5f49a7992a3e39a457c, type: 2}
+    - {fileID: 11400000, guid: 03b48cdc7bc2ac34a9755408bcb7297d, type: 2}
+    - {fileID: 11400000, guid: 08dca8bc24e3ab14f822b3703b6df95d, type: 2}
+    _picks: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
+    _secure: 0
+  - _id: supplies-boombox
+    _category: Service
+    _department: 7
+    _name: Boombox crate
+    _cost: 600
+    _description: A top of the line boombox, for you, and possibly even your coworkers, to enjoy.
+    _contents:
+    - {fileID: 11400000, guid: d81d46f903aad014aa4728a8b47ab7ea, type: 2}
+    _picks: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
+    _secure: 0
+  - _id: supplies-ids
+    _category: Service
+    _department: 7
+    _name: Grey ID card crate
+    _cost: 600
+    _description: Seven cheap ID cards. They come in every colour you can imagine, as long as it's grey.
+    _contents:
+    - {fileID: 11400000, guid: d4a76ab7d8dbea34cb528fc2b784fd70, type: 2}
+    - {fileID: 11400000, guid: d4a76ab7d8dbea34cb528fc2b784fd70, type: 2}
+    - {fileID: 11400000, guid: d4a76ab7d8dbea34cb528fc2b784fd70, type: 2}
+    - {fileID: 11400000, guid: d4a76ab7d8dbea34cb528fc2b784fd70, type: 2}
+    - {fileID: 11400000, guid: d4a76ab7d8dbea34cb528fc2b784fd70, type: 2}
+    - {fileID: 11400000, guid: d4a76ab7d8dbea34cb528fc2b784fd70, type: 2}
+    - {fileID: 11400000, guid: d4a76ab7d8dbea34cb528fc2b784fd70, type: 2}
+    _picks: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
+    _secure: 0
+  - _id: supplies-empty
+    _category: Service
+    _department: 7
+    _name: Empty crate
+    _cost: 280
+    _description: It's an empty crate, for all your storage needs.
+    _contents: []
+    _picks: 0
+    _shipsEmpty: 1
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
+    _secure: 0
+  - _id: service-party
+    _category: Service
+    _department: 7
+    _name: Party equipment
+    _cost: 1000
+    _description: Celebrate both life and death on the station! Six glasses and a shaker, with six beers, six sodas, two ales and a bottle of tequila.
+    _contents:
+    - {fileID: 11400000, guid: 03958347c1a434b47a991abb80e10892, type: 2}
+    - {fileID: 11400000, guid: 03958347c1a434b47a991abb80e10892, type: 2}
+    - {fileID: 11400000, guid: 03958347c1a434b47a991abb80e10892, type: 2}
+    - {fileID: 11400000, guid: 03958347c1a434b47a991abb80e10892, type: 2}
+    - {fileID: 11400000, guid: 03958347c1a434b47a991abb80e10892, type: 2}
+    - {fileID: 11400000, guid: 03958347c1a434b47a991abb80e10892, type: 2}
+    - {fileID: 11400000, guid: 2de6a316d7ca10df68cd1081e6dd90f4, type: 2}
+    - {fileID: 11400000, guid: 627d9bee496077147b2cde6c6abca232, type: 2}
+    - {fileID: 11400000, guid: d805b924e9ac37848a4deaec407b2d8d, type: 2}
+    - {fileID: 11400000, guid: d805b924e9ac37848a4deaec407b2d8d, type: 2}
+    - {fileID: 11400000, guid: e0e497ca5ed90094cbe9e9d51b6c53a6, type: 2}
+    - {fileID: 11400000, guid: e0e497ca5ed90094cbe9e9d51b6c53a6, type: 2}
+    - {fileID: 11400000, guid: e0e497ca5ed90094cbe9e9d51b6c53a6, type: 2}
+    - {fileID: 11400000, guid: e0e497ca5ed90094cbe9e9d51b6c53a6, type: 2}
+    - {fileID: 11400000, guid: e0e497ca5ed90094cbe9e9d51b6c53a6, type: 2}
+    - {fileID: 11400000, guid: e0e497ca5ed90094cbe9e9d51b6c53a6, type: 2}
+    - {fileID: 11400000, guid: 1c4488c42b15c364b91b3ebc97c3a840, type: 2}
+    - {fileID: 11400000, guid: 1c4488c42b15c364b91b3ebc97c3a840, type: 2}
+    - {fileID: 11400000, guid: 1c4488c42b15c364b91b3ebc97c3a840, type: 2}
+    - {fileID: 11400000, guid: 1c4488c42b15c364b91b3ebc97c3a840, type: 2}
+    - {fileID: 11400000, guid: 1c4488c42b15c364b91b3ebc97c3a840, type: 2}
+    - {fileID: 11400000, guid: 1c4488c42b15c364b91b3ebc97c3a840, type: 2}
+    _picks: 0
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
+    _secure: 0
+  - _id: service-carpet
+    _category: Service
+    _department: 7
+    _name: Premium carpet crate
+    _cost: 400
+    _description: Steel floor tiles getting on your nerves? A hundred tiles of extra soft red carpet will tie any room together.
+    _contents:
+    - {fileID: 11400000, guid: 9d4a4256ae5c6464c9fe82a762dce997, type: 2}
+    - {fileID: 11400000, guid: 9d4a4256ae5c6464c9fe82a762dce997, type: 2}
+    - {fileID: 11400000, guid: 9d4a4256ae5c6464c9fe82a762dce997, type: 2}
+    - {fileID: 11400000, guid: 9d4a4256ae5c6464c9fe82a762dce997, type: 2}
+    - {fileID: 11400000, guid: 9d4a4256ae5c6464c9fe82a762dce997, type: 2}
+    - {fileID: 11400000, guid: 9d4a4256ae5c6464c9fe82a762dce997, type: 2}
+    - {fileID: 11400000, guid: 9d4a4256ae5c6464c9fe82a762dce997, type: 2}
+    - {fileID: 11400000, guid: 9d4a4256ae5c6464c9fe82a762dce997, type: 2}
+    - {fileID: 11400000, guid: 9d4a4256ae5c6464c9fe82a762dce997, type: 2}
+    - {fileID: 11400000, guid: 9d4a4256ae5c6464c9fe82a762dce997, type: 2}
+    _picks: 0
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 2
+    _crateStyle: 0
+    _secure: 0
+  - _id: service-costume
+    _category: Service
+    _department: 7
+    _name: Standard costume crate
+    _cost: 400
+    _description: 'Everything the station''s entertainer needs: a clown''s mask, jumpsuit, shoes and bike horn, and a pair of black sneakers.'
+    _contents:
+    - {fileID: 11400000, guid: 6ef218e5b1bef1a43a1e868635b921e4, type: 2}
+    - {fileID: 11400000, guid: 80f387d94c86aed42a4d69f354856809, type: 2}
+    - {fileID: 11400000, guid: 237431f936a04b94f9e087955c8f064e, type: 2}
+    - {fileID: 11400000, guid: 3747dddbc41cad94bbbfc43bfed384c3, type: 2}
+    - {fileID: 11400000, guid: 3faf266634e2a1c4eb092d0952f28335, type: 2}
+    _picks: 0
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
+    _secure: 0
+  - _id: food-ingredients
+    _category: Food
+    _department: 7
+    _name: Food crate
+    _cost: 400
+    _description: Get things cooking with a dozen eggs, three bananas and a slab of raw meat.
+    _contents:
+    - {fileID: 11400000, guid: 569e4ccb783486547bb2ac749cd23cf1, type: 2}
+    - {fileID: 11400000, guid: 165441a698074d140a13dc111c03359f, type: 2}
+    - {fileID: 11400000, guid: 027127d8f632d9c499e2c2ee347e9ba0, type: 2}
+    - {fileID: 11400000, guid: 027127d8f632d9c499e2c2ee347e9ba0, type: 2}
+    - {fileID: 11400000, guid: 027127d8f632d9c499e2c2ee347e9ba0, type: 2}
+    _picks: 0
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
+    _secure: 0
+  - _id: food-fruit
+    _category: Food
+    _department: 7
+    _name: Fruit crate
+    _cost: 600
+    _description: Rich in vitamins. Fifteen limes, oranges, apples and lemons, picked at random.
+    _contents:
+    - {fileID: 11400000, guid: c6b50390b5281d94b9aae01f00764e8b, type: 2}
+    - {fileID: 11400000, guid: 2cab5dcdea219f7469b03cdde5e7a74d, type: 2}
+    - {fileID: 11400000, guid: 3d410bfea8f64214a8ae3681353006df, type: 2}
+    - {fileID: 11400000, guid: 736ab1db99514824e9993ac5cbeb7064, type: 2}
+    _picks: 15
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
+    _secure: 0
+  - _id: food-vegetables
+    _category: Food
+    _department: 7
+    _name: Vegetables crate
+    _cost: 360
+    _description: Grown in vats. Fifteen potatoes and pumpkins, picked at random.
+    _contents:
+    - {fileID: 11400000, guid: 35ee198c72dbfe643b528e444ab0f52c, type: 2}
+    - {fileID: 11400000, guid: e51229a0182cf51499e4ba153acc2bbf, type: 2}
+    _picks: 15
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
+    _secure: 0
+  - _id: food-plants
+    _category: Food
+    _department: 7
+    _name: Potted plants crate
+    _cost: 300
+    _description: Spruce up the station with five potted plants, picked at random. Warranty void if thrown.
+    _contents:
+    - {fileID: 11400000, guid: 7f81f6e487d7acc449f47ee1bb0c8cb7, type: 2}
+    - {fileID: 11400000, guid: 9f69d24f5d22e8a4ebc1e60eb6c74d98, type: 2}
+    _picks: 5
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
     _secure: 0
   - _id: supplies-snacks
     _category: Supplies
-    _name: Snack crate
-    _cost: 150
-    _description: Donk pockets and a few cans, kept cold.
+    _department: 0
+    _name: Snack supply crate
+    _cost: 400
+    _description: Donk pockets and a few cans. The number one dentist recommended order!
     _contents:
     - {fileID: 11400000, guid: 5ebf0777f77019c469729ac80e12720b, type: 2}
     - {fileID: 11400000, guid: 5ebf0777f77019c469729ac80e12720b, type: 2}
@@ -280,6 +1133,218 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 532f39f1310fc5d41b37195bc4d0ae11, type: 2}
     - {fileID: 11400000, guid: 532f39f1310fc5d41b37195bc4d0ae11, type: 2}
     - {fileID: 11400000, guid: 532f39f1310fc5d41b37195bc4d0ae11, type: 2}
+    _picks: 0
+    _creature: 
     _lockAccessBits: 0
-    _crateStyle: 3
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
+    _secure: 0
+  - _id: supplies-toner
+    _category: Supplies
+    _department: 0
+    _name: Toner crate
+    _cost: 400
+    _description: Spent too much ink printing pictures? Fret not, with these six toner refills.
+    _contents:
+    - {fileID: 11400000, guid: 674ec608d87ad354bb5d63f2cd6f9abc, type: 2}
+    - {fileID: 11400000, guid: 674ec608d87ad354bb5d63f2cd6f9abc, type: 2}
+    - {fileID: 11400000, guid: 674ec608d87ad354bb5d63f2cd6f9abc, type: 2}
+    - {fileID: 11400000, guid: 674ec608d87ad354bb5d63f2cd6f9abc, type: 2}
+    - {fileID: 11400000, guid: 674ec608d87ad354bb5d63f2cd6f9abc, type: 2}
+    - {fileID: 11400000, guid: 674ec608d87ad354bb5d63f2cd6f9abc, type: 2}
+    _picks: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
+    _secure: 0
+  - _id: supplies-bureaucracy
+    _category: Supplies
+    _department: 0
+    _name: Bureaucracy crate
+    _cost: 640
+    _description: 'For whoever has high stacks of paper on their desk: a paper bin, three pens, a hand labeler with two refills and two stamps.'
+    _contents:
+    - {fileID: 11400000, guid: 03b48cdc7bc2ac34a9755408bcb7297d, type: 2}
+    - {fileID: 11400000, guid: 0ea17bdc71af6f4498bcc06714b58ded, type: 2}
+    - {fileID: 11400000, guid: 0ea17bdc71af6f4498bcc06714b58ded, type: 2}
+    - {fileID: 11400000, guid: a64d9c2cf0abfb141b67ac8237c1f60c, type: 2}
+    - {fileID: 11400000, guid: 42a3195b0aac10843b5d2e41fa1faf42, type: 2}
+    - {fileID: 11400000, guid: 5db6de004c9bb034090ec17a5bb335ce, type: 2}
+    - {fileID: 11400000, guid: 0bfcffa1662f972449389cd74713d1aa, type: 2}
+    - {fileID: 11400000, guid: a6f179ec66b1a4046817589c8004838f, type: 2}
+    - {fileID: 11400000, guid: fc14eec1692bae0439f3345640fb799a, type: 2}
+    _picks: 0
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
+    _secure: 0
+  - _id: supplies-water-cooler
+    _category: Supplies
+    _department: 0
+    _name: Water cooler
+    _cost: 400
+    _description: A water cooler, stocked with the freshest water around. Perfect for wasting time at the office!
+    _contents:
+    - {fileID: 11400000, guid: e00ebdb1aa55d3a40ab6a8c03d1d0529, type: 2}
+    _picks: 0
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 0
+    _coupons: 0
+    _crateStyle: 0
+    _secure: 0
+  - _id: goody-gloves
+    _category: Goodies
+    _department: 0
+    _name: Insulated gloves
+    _cost: 400
+    _description: The backbone of modern society. Barely ever ordered for actual engineering.
+    _contents:
+    - {fileID: 11400000, guid: 55deb25596d5d314b8b7dd58eafb8aec, type: 2}
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 1
+    _coupons: 1
+    _crateStyle: 13
+    _secure: 0
+  - _id: goody-medkit
+    _category: Goodies
+    _department: 0
+    _name: First aid kit
+    _cost: 150
+    _description: A medkit, for healing most types of bodily harm.
+    _contents:
+    - {fileID: 11400000, guid: d9cc887ee78f4f64f9c399b8aaffe9f9, type: 2}
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 1
+    _coupons: 1
+    _crateStyle: 13
+    _secure: 0
+  - _id: goody-toolbox
+    _category: Goodies
+    _department: 0
+    _name: Mechanical toolbox
+    _cost: 150
+    _description: A fully stocked mechanical toolbox, for when you are too lazy to just print them out.
+    _contents:
+    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
+    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
+    - {fileID: 11400000, guid: fd8e3cf550cdc704281d3b94b5c8d631, type: 2}
+    - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
+    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
+    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
+    _fillsBoxes: 1
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 1
+    _coupons: 1
+    _crateStyle: 13
+    _secure: 0
+  - _id: goody-medipens
+    _category: Goodies
+    _department: 0
+    _name: Medipen two-pak
+    _cost: 100
+    _description: Two epinephrine medipens, for a friend in need.
+    _contents:
+    - {fileID: 11400000, guid: 4475ba69938ace24cb60bb0cf486788d, type: 2}
+    - {fileID: 11400000, guid: 4475ba69938ace24cb60bb0cf486788d, type: 2}
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 1
+    _coupons: 1
+    _crateStyle: 13
+    _secure: 0
+  - _id: goody-mug
+    _category: Goodies
+    _department: 0
+    _name: Coffee mug
+    _cost: 25
+    _description: A plain mug to drink your coffee from.
+    _contents:
+    - {fileID: 11400000, guid: 162ccd1fc7d534046874df3d9dcf2315, type: 2}
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 1
+    _coupons: 1
+    _crateStyle: 13
+    _secure: 0
+  - _id: goody-taser
+    _category: Goodies
+    _department: 0
+    _name: Taser
+    _cost: 300
+    _description: One taser, the non-lethal workhorse of Nanotrasen security everywhere. Only Security can buy it.
+    _contents:
+    - {fileID: 11400000, guid: c023289bfe65e6fb78be1944ced31875, type: 2}
+    _picks: 0
+    _fillsBoxes: 0
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 2
+    _goody: 1
+    _coupons: 1
+    _crateStyle: 0
+    _secure: 0
+  - _id: goody-laser
+    _category: Goodies
+    _department: 0
+    _name: Laser rifle
+    _cost: 600
+    _description: One laser rifle. Only Security can buy it.
+    _contents:
+    - {fileID: 11400000, guid: 58b35fcf6b04f1813967340e78371b69, type: 2}
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 2
+    _goody: 1
+    _coupons: 1
+    _crateStyle: 13
+    _secure: 0
+  - _id: goody-shotgun
+    _category: Goodies
+    _department: 0
+    _name: Double-barrelled shotgun
+    _cost: 1800
+    _description: A beautiful antique, sold by request. Only Security can buy it.
+    _contents:
+    - {fileID: 11400000, guid: f8ab9a5ac990b7f448af942fb06c4014, type: 2}
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 2
+    _goody: 1
+    _coupons: 1
+    _crateStyle: 13
+    _secure: 0
+  - _id: goody-clear-pda
+    _category: Goodies
+    _department: 0
+    _name: Clear PDA
+    _cost: 100000
+    _description: Showcase your status as a collector of fine, see-through electronics.
+    _contents:
+    - {fileID: 11400000, guid: 8dbe5adee70b52478a5b3766785becc5, type: 2}
+    _creature: 
+    _lockAccessBits: 0
+    _buyAccessBits: 0
+    _goody: 1
+    _coupons: 1
+    _crateStyle: 13
     _secure: 0

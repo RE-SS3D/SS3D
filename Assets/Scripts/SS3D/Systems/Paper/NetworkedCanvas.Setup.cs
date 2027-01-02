@@ -19,6 +19,7 @@ namespace SS3D.Systems.Paper
         {
             public string[] sides;
             public string[] flags;
+            public string title;
         }
 
         public string SetupKey => "canvas";
@@ -36,7 +37,7 @@ namespace SS3D.Systems.Paper
                 return null;
             }
 
-            CanvasSetup setup = new() { sides = new string[_sides.Count], flags = new string[_flags.Count] };
+            CanvasSetup setup = new() { sides = new string[_sides.Count], flags = new string[_flags.Count], title = Title };
             for (int side = 0; side < _sides.Count; side++)
             {
                 setup.sides[side] = Convert.ToBase64String(_sides[side] ?? CanvasSerializer.Empty());
@@ -87,6 +88,7 @@ namespace SS3D.Systems.Paper
                 SideChanged?.Invoke(side);
             }
 
+            _title.Value = setup.title ?? string.Empty;
             _flags.Clear();
             _stampers.Clear();
             if (setup.flags != null)

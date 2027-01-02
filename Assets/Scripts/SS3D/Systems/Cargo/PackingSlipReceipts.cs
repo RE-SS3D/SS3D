@@ -12,16 +12,12 @@ namespace SS3D.Systems.Cargo
         public int OrderId;
         public int Cost;
 
-        /// <summary>The real orderer's name (the person whose writing on the slip counts as signing for it).</summary>
-        public string OrderedBy;
-
         public ManifestError Error;
     }
 
     /// <summary>
     /// Server: which sheet is which order's packing slip (cargo.md). Stamping a slip changes nothing by itself; it's
-    /// graded when it's handed back at the cargo console (<see cref="PackingSlipAudit"/>), and a slip can be handed
-    /// back once.
+    /// graded when the cargo shuttle brings it to CentCom (<see cref="PackingSlipAudit"/>).
     /// </summary>
     public static class PackingSlipReceipts
     {
@@ -53,16 +49,15 @@ namespace SS3D.Systems.Cargo
             return found;
         }
 
-        /// <summary>Server: the slip was handed back and graded; it can't be handed back again.</summary>
+        /// <summary>Server: the slip reached CentCom and was graded.</summary>
         public static void Forget(NetworkedCanvas canvas) => Slips.Remove(canvas);
 
-        /// <summary>Grades a slip as it stands: its approval and denial stamps, its mistake, and whether its recipient wrote on it.</summary>
+        /// <summary>Grades a slip as it stands: its approval and denial stamps, and its mistake.</summary>
         public static PaperworkVerdict Grade(NetworkedCanvas canvas, PackingSlipRecord record)
         {
             bool approved = canvas.HasFlag(ApprovedFlag) || canvas.HasFlag(ReceivedFlag);
             bool denied = canvas.HasFlag(DeniedFlag);
-            bool signed = !string.IsNullOrWhiteSpace(record.OrderedBy) && canvas.ServerHasWriter(record.OrderedBy);
-            return PackingSlipAudit.Judge(record.Error, approved, denied, signed, record.Cost);
+            return PackingSlipAudit.Judge(record.Error, approved, denied, record.Cost);
         }
 
         /// <summary>Forgets slips that were destroyed (burned, despawned, or left behind by a past round).</summary>

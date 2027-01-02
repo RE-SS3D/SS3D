@@ -60,6 +60,7 @@ namespace EditorTests.Npc
                 {
                     HasPlenum = c is '.' or 'd' or 'D' or 'W' or 'F' or 'L' or 'T',
                     BlocksWalker = c == 'L',
+                    BlocksRoller = c is 'L' or 'T',
                     HasWall = c is '#' or 'W' or 'F',
                     IsWindow = c is 'W' or 'F',
                     IsEmptyWindowFrame = c == 'F',
@@ -160,6 +161,15 @@ namespace EditorTests.Npc
         }
 
         [Test]
+        public void ARollerGoesRoundATable()
+        {
+            string[] table = { "#####", ".TTT.", "....." };
+            Assert.AreEqual(NavResult.Found,
+                _finder.FindPath(new TextGrid(NavMode.Roller, table), new Vector2Int(0, 1), new Vector2Int(4, 1), _path));
+            CollectionAssert.DoesNotContain(_path, new Vector2Int(2, 1), "a MULEbot doesn't fit under it");
+        }
+
+        [Test]
         public void AWalkerPassesUnderATable()
         {
             string[] table = { "#####", ".TTT.", "#####" };
@@ -237,6 +247,62 @@ namespace EditorTests.Npc
             TextGrid grid = new(NavMode.Flyer, row);
             Assert.AreEqual(NavResult.TooFar, _finder.FindPath(grid, new Vector2Int(0, 0), new Vector2Int(150, 0), _path));
             Assert.IsEmpty(_path);
+        }
+
+        [Test]
+        public void AFarSearchGoes200Tiles_AndNoFurther()
+        {
+            TextGrid grid = new(NavMode.Roller, new string('.', 300));
+            FarPathSearch far = new();
+            Assert.AreEqual(NavResult.Found, FarResult(far, grid, new Vector2Int(200, 0), out _));
+            Assert.AreEqual(200, _path.Count);
+            Assert.AreEqual(NavResult.TooFar, FarResult(far, grid, new Vector2Int(201, 0), out _));
+            Assert.IsEmpty(_path);
+        }
+
+        [Test]
+        public void AFarSearchIsSpreadOverTicks_OneAtATime()
+        {
+            // The goal is walled off, so the whole 70 by 70 room is searched first.
+            string[] rows = new string[72];
+            for (int i = 0; i < rows.Length; i++)
+            {
+                rows[i] = new string(i == 1 ? '#' : '.', 70);
+            }
+
+            TextGrid grid = new(NavMode.Roller, rows);
+            FarPathSearch far = new();
+            Vector2Int walledOff = new(0, 71);
+            Assert.IsFalse(far.TryFindPath(grid, Vector2Int.zero, walledOff, _path, out _));
+            Assert.IsFalse(far.TryFindPath(grid, Vector2Int.zero, Vector2Int.right, _path, out _), "another has to wait");
+            Assert.AreEqual(NavResult.NoPath, FarResult(far, grid, walledOff, out int ticks));
+            Assert.AreEqual(4900 / FarPathSearch.StepsPerTick, ticks, 1);
+            Assert.AreEqual(NavResult.Found, FarResult(far, grid, Vector2Int.right, out _), "then it is its turn");
+        }
+
+        [Test]
+        public void AFarAnswerNobodyComesFor_MakesRoom()
+        {
+            TextGrid grid = new(NavMode.Roller, new string('.', 300));
+            FarPathSearch far = new();
+            string[] rows = new string[40];
+            Array.Fill(rows, new string('.', 40));
+            rows[1] = new string('#', 40);
+            Assert.IsFalse(far.TryFindPath(new TextGrid(NavMode.Roller, rows), Vector2Int.zero, new Vector2Int(0, 39), _path, out _));
+            Assert.AreEqual(NavResult.Found, FarResult(far, grid, new Vector2Int(5, 0), out int ticks));
+            Assert.Greater(ticks, FarPathSearch.UnclaimedTicks);
+        }
+
+        private NavResult FarResult(FarPathSearch far, INavGrid grid, Vector2Int goal, out int ticks)
+        {
+            NavResult result;
+            for (ticks = 0; !far.TryFindPath(grid, Vector2Int.zero, goal, _path, out result); ticks++)
+            {
+                Assert.Less(ticks, 200, "no answer");
+                far.Tick();
+            }
+
+            return result;
         }
 
         [Test]

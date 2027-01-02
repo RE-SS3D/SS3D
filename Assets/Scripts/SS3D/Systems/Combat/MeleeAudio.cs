@@ -31,6 +31,12 @@ namespace SS3D.Systems.Combat
         /// <summary>/tg/ <c>egloves.ogg</c>, the security baton's <c>on_stun_sound</c>: a stunning hit.</summary>
         public static readonly string[] StunHit = { "d706a7c5d56d4b99a94ed33d1182c5a7" };
 
+        /// <summary>/tg/ <c>woodhit.ogg</c>, a plain baton's <c>on_stun_sound</c>: a hit that knocks someone down by its weight.</summary>
+        public static readonly string[] WoodHit = { "0de3415e076f45882c97c0c81885dfe3" };
+
+        /// <summary>/tg/ <c>batonextend.ogg</c>: a telescopic baton extended or collapsed.</summary>
+        public const string BatonExtend = "dfcf81e88c98ba8682b186678460b05b";
+
         /// <summary>/tg/ <c>welder.ogg</c> and <c>welder2.ogg</c>, a lit welder's <c>hitsound</c>: a hit that only burns.</summary>
         public static readonly string[] BurnHit = { "d51c22cac1214820a6ccfe7c58a858c6", "32b7c24d52fa498abf7f8aa5ec1276dd" };
 
@@ -52,7 +58,7 @@ namespace SS3D.Systems.Combat
         {
             if (profile.KnockdownSeconds > 0f)
             {
-                return StunHit;
+                return profile.KnocksByBlow ? WoodHit : StunHit;
             }
 
             if (profile.BurnDamage > 0f && profile.BruteDamage <= 0f)

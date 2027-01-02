@@ -211,6 +211,8 @@ namespace SS3D.Systems.IdAccess
                 "Bartender" => Department.Service,
                 "Botanist" => Department.Service,
                 "Janitor" => Department.Service,
+                "Quartermaster" => Department.Cargo,
+                "Cargo Technician" => Department.Cargo,
                 "Captain" => Department.Command,
                 "Head of Personnel" => Department.Command,
                 _ => Department.None,

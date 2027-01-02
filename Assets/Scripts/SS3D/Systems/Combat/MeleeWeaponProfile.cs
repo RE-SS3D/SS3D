@@ -50,6 +50,9 @@ namespace SS3D.Systems.Combat
         /// </summary>
         public float KnockdownSeconds;
 
+        /// <summary>The knockdown is the blow's own, with no charge in it: it sounds like wood on a body. Never on a prefab.</summary>
+        [System.NonSerialized] public bool KnocksByBlow;
+
         /// <summary>Bare hands: the hit sounds like a punch (<see cref="MeleeAudio.HitClipsFor"/>). Never on a prefab.</summary>
         [System.NonSerialized] public bool Unarmed;
 
@@ -219,6 +222,39 @@ namespace SS3D.Systems.Combat
             StructuralForce = 7f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 Stunbaton, Blunt 7
             StaminaDamage = 5f,
             KnockdownSeconds = StunBatonRules.KnockdownSeconds,
+        };
+
+        /// <summary>An extended telescopic baton's blow (/tg/ <c>active_force = 10</c>): it hurts and doesn't stun.</summary>
+        public static MeleeWeaponProfile TelescopicBaton => new()
+        {
+            BruteDamage = 10f,
+            BurnDamage = 0f,
+            WindupSeconds = 0.15f,
+            RecoverySeconds = 0.75f,
+            StaminaCost = 10f,
+            BruteType = BruteType.Blunt,
+            StructuralForce = 7f * StructuralIntegrityRules.ForcePerSs14Damage, // as the stun baton's
+        };
+
+        /// <summary>Collapsed, it is a handle: /tg/ <c>force = 0</c>.</summary>
+        public static MeleeWeaponProfile TelescopicBatonCollapsed => new()
+        {
+            WindupSeconds = 0.15f,
+            RecoverySeconds = 0.75f,
+            StaminaCost = 10f,
+            BruteType = BruteType.Blunt,
+        };
+
+        /// <summary>
+        /// What a telescopic baton's stun does (/tg/ <c>stamina_damage = 55</c>, <c>knockdown_time = 1.5 SECONDS</c>): short, and it
+        /// tires them out. Like any contact stun, armour doesn't stop it.
+        /// </summary>
+        public static MeleeWeaponProfile TelescopicBatonStun => new()
+        {
+            BruteType = BruteType.Blunt,
+            StaminaDamage = 55f,
+            KnockdownSeconds = 1.5f,
+            KnocksByBlow = true,
         };
     }
 }

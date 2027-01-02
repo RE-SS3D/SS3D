@@ -16,6 +16,10 @@ namespace SS3D.UI.Computers
         public string DeviceName;
         public ComputerKinds Kind;
         public bool HasCard;
+
+        /// <summary>The card is on whoever works the computer, not in it.</summary>
+        public bool CardIsWorn;
+
         public string UserName;
         public string UserJob;
         public string UserDepartment;
@@ -59,6 +63,7 @@ namespace SS3D.UI.Computers
             LightOn = 1 << 2,
             HasSignal = 1 << 3,
             Starting = 1 << 4,
+            CardIsWorn = 1 << 5,
         }
 
         public static void WriteComputerSnapshot(this Writer writer, ComputerSnapshot value)
@@ -70,7 +75,8 @@ namespace SS3D.UI.Computers
                 | (value.Muted ? Switches.Muted : 0)
                 | (value.LightOn ? Switches.LightOn : 0)
                 | (value.HasSignal ? Switches.HasSignal : 0)
-                | (value.Starting ? Switches.Starting : 0)));
+                | (value.Starting ? Switches.Starting : 0)
+                | (value.CardIsWorn ? Switches.CardIsWorn : 0)));
             writer.WriteString(value.UserName);
             writer.WriteString(value.UserJob);
             writer.WriteString(value.UserDepartment);
@@ -104,6 +110,7 @@ namespace SS3D.UI.Computers
             value.LightOn = (switches & Switches.LightOn) != 0;
             value.HasSignal = (switches & Switches.HasSignal) != 0;
             value.Starting = (switches & Switches.Starting) != 0;
+            value.CardIsWorn = (switches & Switches.CardIsWorn) != 0;
             value.UserName = reader.ReadStringAllocated();
             value.UserJob = reader.ReadStringAllocated();
             value.UserDepartment = reader.ReadStringAllocated();

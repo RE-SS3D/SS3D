@@ -25,6 +25,12 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             { "FloorTile", HoldStyle.Briefcase },
             { "SteelSheet", HoldStyle.Briefcase },
             { "PlasmaSheet", HoldStyle.Briefcase },
+            { "SilverSheet", HoldStyle.Briefcase },
+            { "GoldSheet", HoldStyle.Briefcase },
+            { "TitaniumSheet", HoldStyle.Briefcase },
+            { "UraniumSheet", HoldStyle.Briefcase },
+            { "BluespaceCrystalSheet", HoldStyle.Briefcase },
+            { "DiamondSheet", HoldStyle.Briefcase },
             { "SteelReinforcedSheet", HoldStyle.Briefcase },
             { "GlassSheet", HoldStyle.Briefcase },
             { "GlassReinforcedSheet", HoldStyle.Briefcase },
@@ -40,6 +46,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             { "MedicalBelt", HoldStyle.Briefcase },
             // A broken light tube is short: carried at the side, not over the shoulder like a whole one.
             { "LightTubeBroken", HoldStyle.Briefcase },
+            // Big boxes rest on the forearms against the chest: hung from one hand they cut into the body.
+            { "ParcelBulky", HoldStyle.FrontCarry },
+            { "ParcelHuge", HoldStyle.FrontCarry },
             // Long things over the shoulder.
             { "SteelRod", HoldStyle.ShoulderCarry },
             { "WoodPlank", HoldStyle.ShoulderCarry },
@@ -55,6 +64,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             // Hangs at the side, weight forward of the grip: pistols (each also sets it on its own ItemHoldStyle).
             { "SecurityPistol", HoldStyle.BriefcaseFrontHeavy },
             { "Stechkin", HoldStyle.BriefcaseFrontHeavy },
+            // By its edge, as a sheet of paper.
+            { "Clipboard", HoldStyle.Pinch },
             // Upright in the fist: things with a business end, and things holding a fluid. Everything else small
             // enough hangs at the side (ForSize).
             { "SodaCan", HoldStyle.Soda },
@@ -62,6 +73,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             { "EpinephrineMedipen", HoldStyle.Soda },
             { "Taser", HoldStyle.Soda },
             { "StunBaton", HoldStyle.Soda },
+            { "TelescopicBatonBronze", HoldStyle.Soda },
             { "KitchenKnife", HoldStyle.Soda },
             { "BoxCutter", HoldStyle.Soda },
             { "GlassShard", HoldStyle.Soda },

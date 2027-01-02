@@ -177,7 +177,7 @@ namespace SS3D.Systems.Engineering
                     }
 
                     _cutMask &= ~(1 << index);
-                    said = OnMend(wire.Job);
+                    said = OnMend(wire.Job, wasPowered);
                     did = "You splice";
                     break;
                 case WireVerb.Pulse:
@@ -196,7 +196,7 @@ namespace SS3D.Systems.Engineering
             }
 
             Recompute();
-            if (verb == WireVerb.Mend && wire.Job == WireJob.Power && !MainPowerOff && _host.Powered)
+            if (Kind == WireKind.Airlock && verb == WireVerb.Mend && wire.Job == WireJob.Power && !MainPowerOff && _host.Powered)
             {
                 said = "The lights steady.";
             }
@@ -212,6 +212,21 @@ namespace SS3D.Systems.Engineering
             }
 
             return new WireBoardResult(true, message, shocks);
+        }
+
+        /// <summary>The wire that does <paramref name="job"/> is cut.</summary>
+        public bool IsJobCut(WireJob job)
+        {
+            IReadOnlyList<WireSpec> wires = WireSets.For(Kind);
+            for (int i = 0; i < wires.Count; i++)
+            {
+                if (wires[i].Job == job && IsCut(i))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>The status lamps, in <see cref="WireSets.LampLabels"/> order. With no power every lamp is dark.</summary>
@@ -230,6 +245,17 @@ namespace SS3D.Systems.Engineering
                 lamps[2] = ExtraStock ? WireLampTone.Ok : WireLampTone.Off;
                 lamps[3] = IdScanEnabled ? WireLampTone.Ok : WireLampTone.Off;
                 lamps[4] = SpeakerMuted ? WireLampTone.Off : WireLampTone.Ok;
+                return lamps;
+            }
+
+            if (Kind == WireKind.Mule)
+            {
+                lamps[0] = WireLampTone.Ok;
+                lamps[1] = IsJobCut(WireJob.Avoidance) ? WireLampTone.Danger : WireLampTone.Ok;
+                lamps[2] = IsJobCut(WireJob.LoadCheck) ? WireLampTone.Warn : WireLampTone.Ok;
+                lamps[3] = MotorsDead ? WireLampTone.Off
+                    : IsJobCut(WireJob.Motor1) || IsJobCut(WireJob.Motor2) ? WireLampTone.Warn : WireLampTone.Ok;
+                lamps[4] = IsJobCut(WireJob.Receive) || IsJobCut(WireJob.Transmit) ? WireLampTone.Off : WireLampTone.Ok;
                 return lamps;
             }
 
@@ -257,7 +283,7 @@ namespace SS3D.Systems.Engineering
                     parts.Add("bolted");
                 }
             }
-            else
+            else if (Kind == WireKind.Vending)
             {
                 if (Throwing)
                 {
@@ -282,9 +308,40 @@ namespace SS3D.Systems.Engineering
             return string.Join(" · ", parts);
         }
 
+        /// <summary>A MULEbot with both motor wires cut.</summary>
+        private bool MotorsDead => IsJobCut(WireJob.Motor1) && IsJobCut(WireJob.Motor2);
+
+        /// <summary>What a MULEbot does about a wire just cut or mended (/tg/ <c>on_cut</c>).</summary>
+        private string MuleWireChanged(WireJob job, bool cut, bool wasPowered) => job switch
+        {
+            WireJob.Power or WireJob.Power2 => wasPowered != _host.Powered ? (cut ? "It powers down." : "Its lights come back on.") : string.Empty,
+            WireJob.Avoidance => "Something inside it clicks ominously!",
+            WireJob.Motor1 or WireJob.Motor2 when MotorsDead => "Its motors go silent.",
+            WireJob.Motor1 or WireJob.Motor2 when !cut && IsJobCut(job == WireJob.Motor1 ? WireJob.Motor2 : WireJob.Motor1) => "Its motors whir to life!",
+            WireJob.Motor1 or WireJob.Motor2 when IsJobCut(WireJob.Motor1) => "Its motors speed up!",
+            WireJob.Motor1 or WireJob.Motor2 when IsJobCut(WireJob.Motor2) => "Its motors whir.",
+            WireJob.Motor1 or WireJob.Motor2 => "Its motors move gently.",
+            _ => string.Empty,
+        };
+
+        /// <summary>What pulsing a MULEbot's wire shows (/tg/ <c>on_pulse</c>); nothing without power.</summary>
+        private string PulseMule(WireJob job) => !_host.Powered ? string.Empty : job switch
+        {
+            WireJob.Power or WireJob.Power2 => "The charge light flickers.",
+            WireJob.Avoidance => "The external warning lights flash briefly.",
+            WireJob.LoadCheck => "The load platform clunks.",
+            WireJob.Motor1 or WireJob.Motor2 => "The drive motor whines briefly.",
+            _ => "You hear a radio crackle.",
+        };
+
         private string OnCut(WireJob job, bool wasPowered, out bool shocksAnyway)
         {
             shocksAnyway = false;
+            if (Kind == WireKind.Mule)
+            {
+                return MuleWireChanged(job, cut: true, wasPowered);
+            }
+
             switch (job)
             {
                 case WireJob.Power:
@@ -328,8 +385,13 @@ namespace SS3D.Systems.Engineering
             }
         }
 
-        private string OnMend(WireJob job)
+        private string OnMend(WireJob job, bool wasPowered)
         {
+            if (Kind == WireKind.Mule)
+            {
+                return MuleWireChanged(job, cut: false, wasPowered);
+            }
+
             switch (job)
             {
                 case WireJob.Bolts:
@@ -361,6 +423,11 @@ namespace SS3D.Systems.Engineering
         private string OnPulse(WireJob job, out bool shocksAnyway)
         {
             shocksAnyway = false;
+            if (Kind == WireKind.Mule)
+            {
+                return PulseMule(job);
+            }
+
             switch (job)
             {
                 case WireJob.Power:
@@ -464,7 +531,7 @@ namespace SS3D.Systems.Engineering
                 shockCut |= wires[i].Job == WireJob.Shock;
             }
 
-            // A vending machine has no power wires: it is always fed while its APC channel is.
+            // A vending machine has no power wires: it is always fed while its APC channel is. A MULEbot minds its own.
             bool hasPowerWires = Kind == WireKind.Airlock;
             MainPowerOff = hasPowerWires && (powerCut || _mainPulses > 0);
             BackupPowerOff = hasPowerWires && (backupCut || _backupPulses > 0);

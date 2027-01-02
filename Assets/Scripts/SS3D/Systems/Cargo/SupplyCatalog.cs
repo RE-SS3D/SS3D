@@ -1,46 +1,22 @@
 using System.Collections.Generic;
-using SS3D.Systems.IdAccess;
 using UnityEngine;
 
 namespace SS3D.Systems.Cargo
 {
     /// <summary>
     /// What the cargo ordering console sells and its ordering rules (cargo.md §2–§4). Catalog
-    /// contents, prices and the approval threshold are a balancing pass (§12), so they live on this asset,
+    /// contents and prices are a balancing pass (§12), so they live on this asset,
     /// not in code.
     /// </summary>
     [CreateAssetMenu(menuName = "SS3D/Cargo/Supply Catalog", fileName = "SupplyCatalog")]
     public sealed class SupplyCatalog : ScriptableObject
     {
-        public const int DefaultApprovalThreshold = 500;
-        public const int DefaultDeliverySeconds = 60;
-
-        [SerializeField]
-        [Min(0)]
-        [Tooltip("Orders costing more than this wait for approval at the console (§3).")]
-        private int _approvalThreshold = DefaultApprovalThreshold;
-
-        [SerializeField]
-        [Tooltip("Access bits an approver's ID needs: Quartermaster or a Head of Staff (§3). Command until a Quartermaster job exists.")]
-        private ulong _approvalAccessBits = (ulong)AccessLevel.Command; // a ulong: Unity can't save a ulong-backed enum
-
-        [SerializeField]
-        [Min(0)]
-        [Tooltip("Seconds from approval until the crate arrives on the cargo pad (first pass, §2).")]
-        private int _deliverySeconds = DefaultDeliverySeconds;
-
         [SerializeField]
         [Tooltip("Tab order. Every pack's category must be one of these.")]
         private List<string> _categories = new();
 
         [SerializeField]
         private List<SupplyPack> _packs = new();
-
-        public int ApprovalThreshold => _approvalThreshold;
-
-        public AccessLevel ApprovalAccess => (AccessLevel)_approvalAccessBits;
-
-        public int DeliverySeconds => _deliverySeconds;
 
         public IReadOnlyList<string> Categories => _categories;
 
@@ -62,19 +38,9 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>Content problems, empty when the catalog is sound. EditMode tests run this on the shipped asset.</summary>
-        public List<string> Validate(int maxPacks, int maxCategories)
+        public List<string> Validate()
         {
             List<string> problems = new();
-            if (_packs.Count > maxPacks)
-            {
-                problems.Add($"{_packs.Count} packs; the console sends at most {maxPacks}");
-            }
-
-            if (_categories.Count > maxCategories)
-            {
-                problems.Add($"{_categories.Count} categories; the console sends at most {maxCategories}");
-            }
-
             HashSet<string> ids = new();
             HashSet<string> used = new();
             for (int i = 0; i < _packs.Count; i++)
@@ -92,7 +58,7 @@ namespace SS3D.Systems.Cargo
                 if (string.IsNullOrEmpty(pack.Name)) problems.Add(where + ": no name");
                 if (pack.Cost <= 0) problems.Add(where + ": costs nothing");
                 if (!_categories.Contains(pack.Category)) problems.Add($"{where}: unknown category '{pack.Category}'");
-                if (pack.Contents.Count == 0) problems.Add(where + ": ships an empty crate");
+                if (pack.Contents.Count == 0 && pack.Creature.Length == 0 && !pack.ShipsEmpty) problems.Add(where + ": ships an empty crate");
                 for (int j = 0; j < pack.Contents.Count; j++)
                 {
                     if (pack.Contents[j] == null) problems.Add($"{where}: item {j} is empty");
@@ -109,16 +75,11 @@ namespace SS3D.Systems.Cargo
             return problems;
         }
 
-        public static SupplyCatalog Create(IEnumerable<string> categories, IEnumerable<SupplyPack> packs,
-            int approvalThreshold = DefaultApprovalThreshold,
-            int deliverySeconds = DefaultDeliverySeconds, AccessLevel approvalAccess = AccessLevel.Command)
+        public static SupplyCatalog Create(IEnumerable<string> categories, IEnumerable<SupplyPack> packs)
         {
             SupplyCatalog catalog = CreateInstance<SupplyCatalog>();
             catalog._categories = new List<string>(categories);
             catalog._packs = new List<SupplyPack>(packs);
-            catalog._approvalThreshold = approvalThreshold;
-            catalog._deliverySeconds = deliverySeconds;
-            catalog._approvalAccessBits = (ulong)approvalAccess;
             return catalog;
         }
     }

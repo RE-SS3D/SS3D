@@ -74,6 +74,8 @@ Everything here comes from what is pulled into the lungs. A smoke that burns awa
 
 **A pack holds six cigarettes.** Using the pack in one hand flips it open and pulls a cigarette into the other, which must be empty. An empty hand can also take one from the menu of any pack it can get at: lying about, in the other hand, in a pocket or a bag. A click on a pack on the floor still picks the pack up. Examining it up close says how many are left, and the open pack shows them.
 
+**An empty pack has a coupon on its back,** as in /tg/. Using the empty pack tears it off into the other hand; what it is for is in `cargo.md` §2. That leaves a discarded cigarette packet, good for nothing. /tg/'s one coupon that curses whoever tears it off isn't here.
+
 ## 6. The smoke
 
 - **Off the tip**, one unbroken stream climbs thin and straight, then curls, spreads and frays into wisps. While someone pulls, less of it rises.

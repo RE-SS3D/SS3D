@@ -23,11 +23,13 @@ namespace EditorTests
         [TestCase("Bartender", "BartenderPDA", "PDABartender")]
         [TestCase("Botanist", "BotanistPDA", "PDAHydroponics")]
         [TestCase("Captain", "CaptainPDA", "PDACaptain")]
+        [TestCase("CargoTechnician", "CargoPDA", "PDACargo")]
         [TestCase("Chemist", "ChemistPDA", "PDAChemistry")]
         [TestCase("Doctor", "MedicalPDA", "PDAMedical")]
         [TestCase("Engineer", "EngineeringPDA", "PDAEngineer")]
         [TestCase("Janitor", "JanitorPDA", "PDAJanitor")]
         [TestCase("Operative", "SyndicatePDA", "PDASyndi")]
+        [TestCase("Quartermaster", "QuartermasterPDA", "PDAQuartermaster")]
         [TestCase("Security", "SecurityPDA", "PDASecurity")]
         public void Job_SpawnsWithItsPda(string job, string pda, string model)
         {

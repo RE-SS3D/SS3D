@@ -55,6 +55,7 @@ Using a card, pen item or disk on a full slot swaps the two, and the old one com
 The card slot matters most:
 
 - **You can see whether a card is in it**, on the device itself: its top edge shows above the case (/tg/ draws an `id_overlay`).
+- **A station computer needs no card in it** (owner, 2026-12-31). With its slot empty it goes by the card of whoever works it, in the ID slot or a PDA there, and stops when they leave or it is the next one's turn (§3). A card in the slot comes first. /tg/ does this in its ordering programs and most of its consoles; here every app does.
 - **Taking the card out has a price.** A worn PDA with no card presents no ID, so doors, vendors and your name on examine all go with it (`id-access.md` §3).
 
 **The card inside is the PDA's identity.** Its name and job are what the screen shows, what messages are sent as, and what every access check on the device reads. Swap the card and the identity changes at once. An app that is open starts again for the new card, so nothing half done passes to the next person; only the device's own apps (Notes, the Hub, Settings) carry on. /tg/ instead remembers a name until someone imprints a new one. Here the card alone decides, so there is no second identity to keep in step, and a stolen PDA works as §9 describes.
@@ -89,15 +90,19 @@ The home page shows the apps installed on this device. A PDA has a small touch s
 | Every device, can't be removed | **Settings** (ID summary, light, sounds, theme, about this device) and **Software Hub** |
 | Every device | **Messaging**, **Notes**, **Crew manifest**, **Pay** |
 | A PDA issued to a job | The above plus that job's own apps |
+| A computer set up for a department | The above plus Department orders, which is up when the computer is turned on |
+| The supply ordering console | The above plus Supply, which is up when the computer is turned on (`cargo.md` §2) |
 
 A job's apps are part of its starting gear, like its uniform. They follow /tg/'s lists (`role_tablet_presets.dm`), as far as the apps exist:
 
 | Job | Extra apps |
 |---|---|
 | Engineer, Atmospheric Technician | Supermatter monitor, atmospheric scan |
-| Chief Engineer | The same, and twice the storage |
-| Cargo Technician | Supply requests |
-| Captain, Head of Personnel, Quartermaster | Supply requests, and twice the storage |
+| Chief Engineer | The same, BotKeeper, and twice the storage |
+| Cargo Technician | Supply, BotKeeper |
+| Captain, Head of Personnel, Quartermaster | Supply, BotKeeper, and twice the storage |
+| Chief Medical Officer, Head of Security, Research Director | BotKeeper, and twice the storage |
+| Security Officer, Warden, Detective, Medical Doctor, Roboticist | BotKeeper |
 | Janitor | Custodial locator |
 | Everyone else | None |
 
@@ -108,7 +113,9 @@ A job's apps are part of its starting gear, like its uniform. They follow /tg/'s
 - **Pay** — your balance, your history, and sending credits to someone (`economy.md` §11).
 - **Supermatter monitor** — the crystal's health, power and gas (`/tg/ supermatter_monitor.dm`).
 - **Atmospheric scan** — the air where the device is.
-- **Supply requests** — the cargo catalogue. It asks for a pack; approving stays at the console (`cargo.md` §3).
+- **Supply** — the cargo catalogue. It asks for a pack or buys it privately, one at a time. For a head of staff it orders at once, and has the crew's requests to approve and the next shipment. The shuttle stays at the ordering console (`cargo.md` §3).
+- **Department orders** — a department's free packs from Cargo, for the department's own ID card (`cargo.md` §3). Computers only, and the Software Hub doesn't offer it: a mapper sets a computer up for a department. /tg/ also has a head link a blank computer with a silver ID card, which waits for that card.
+- **BotKeeper** — the station's bots that the device's ID card has access to, and orders for them (/tg/ `robocontrol.dm`): everything a MULEbot can be told, and a Cleanbot's patrol (`bots.md` §3a).
 - **Custodial locator** — where the mops, buckets, carts and cleanbots are (`cleaning.md`).
 
 ### Getting and removing apps
@@ -140,7 +147,7 @@ Comms (`comms.md`) deliberately scopes to proximity-based local speech and chann
 
 **This doc takes Option B.** The use case is real and distinct from radio: quiet one-to-one coordination without broadcasting to an entire department channel, which matters for ordinary crew and matters even more for an antagonist who specifically doesn't want a channel full of witnesses.
 
-- **A message goes to a person's PDA.** You pick a name from the crew, and it arrives at the device holding that person's card.
+- **A message goes to a person's PDA.** You pick a name from the crew, and it arrives at the device holding that person's card, and at the station computer they are working at.
 - **The nuclear operatives aren't on that list**, nor on the crew manifest: a card in a Syndicate PDA is left out, as in /tg/ (`messenger.invisible`). An operative can write to the crew, which gives them away to that person, who can then answer.
 - **Both ends need a card and a signal.** With no card in it, a PDA can't send and nobody can reach it. The sender is told when a message couldn't be delivered.
 - **Conversations stay on the device**, on both sides. Whoever holds a PDA can read and answer them, with any card in it.
@@ -176,12 +183,12 @@ No new permanent chrome — same discipline as every other doc in this project.
 | Physical possession as the gate | Existing tool-possession convention (`surgery.md` §7) |
 | Card slot, identity | Existing ID/access system (`id-access.md` §3) |
 | Power cell, charging | Cells and the cell charger (`electricity.md` §4) |
-| Access to download or run an app | The shared access check (`id-access.md` §6), read from the inserted card |
+| Access to download or run an app | The shared access check (`id-access.md` §6), read from the card the device goes by (§2) |
 | A job's starting apps | Job starting gear (`lobby.md` §7) |
 | Pay app | Accounts (`economy.md`) |
 | Crew manifest app | ID/access + connection data |
 | Messaging app | Comms message/log backend (`comms.md` §11) — new address mode (§4) |
-| Supply requests app | The cargo catalogue and its orders (`cargo.md` §3) |
+| Supply app | The cargo catalogue and its orders (`cargo.md` §3) |
 | Station computer | The room's power (`electricity.md`), the console sounds (`audio.md`) |
 | A message's line | The comms feed (`comms.md` §9) |
 | The light | Carried lights (`rendering-lighting.md` §3) |
@@ -216,9 +223,8 @@ No new permanent chrome — same discipline as every other doc in this project.
 
 - Live location/tracking tied to the manifest (§5) — deferred pending a tracking-implant or AI-sensor system that would actually gate it
 - Objectives, admin help, the comms feed, recipes and a traitor's uplink as apps. /tg/ has no such apps, and each has its own place: the Notes panel (`objectives.md` §8), the chat (`admin-tools.md` §3, `comms.md` §9), examine (`crafting.md` §2) and the disguised device (`antagonist-content.md` §4)
-- Approving supply orders from a PDA: it can ask for a pack, but approval stays at the console (`cargo.md` §3)
 - What each virus disk does, and rigged messages that make a PDA explode. The disk slot (§2) is where they will go
-- Laptops, and replacing the consoles that have a screen of their own (cargo, the supermatter monitor). A station computer is a machine of its own that mappers place
+- Laptops, and replacing the consoles that still have a screen of their own (the supermatter monitor). A station computer is a machine of its own that mappers place
 
 These are part of the design, and each waits for something that doesn't exist yet:
 
@@ -227,4 +233,4 @@ These are part of the design, and each waits for something that doesn't exist ye
 - Losing the network when its relay is down: telecommunications
 - Hacking a PDA (§3): the cryptographic sequencer
 - Charging a whole PDA without taking its cell out: the wall recharger (`electricity.md` §11)
-- pAIs, photos kept on a PDA, and tapping cash on it to pay it in: those items
+- pAIs, and photos kept on a PDA: those items

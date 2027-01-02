@@ -25,6 +25,10 @@ namespace SS3D.Systems.Evacuation
 
         public int Count => _found.Count;
 
+        public GameObject At(int index) => _found[index];
+
+        public bool Contains(GameObject thing) => _seen.Contains(thing);
+
         /// <summary>Finds everything whose place on the floor <paramref name="isThere"/>.</summary>
         public void Collect(Func<Vector3, bool> isThere)
         {

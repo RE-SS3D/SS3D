@@ -1,4 +1,5 @@
 using Coimbra.Services.Events;
+using FishNet.Transporting;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Comms.Emotes;
@@ -89,7 +90,7 @@ namespace SS3D.Systems.Comms
             {
                 _commsSubSystem.OnLocalSpeechReceived += HandleSpeechReceived;
                 _commsSubSystem.OocMessageReceived += HandleDeadChatLine;
-                _commsSubSystem.DeviceSpeechReceived += HandleDeviceSpeech;
+                DeviceSpeechChannel.Listen(HandleDeviceSpeech);
             }
 
             _inputSubSystem = SubSystems.Get<InputSubSystem>();
@@ -111,7 +112,7 @@ namespace SS3D.Systems.Comms
             {
                 _commsSubSystem.OnLocalSpeechReceived -= HandleSpeechReceived;
                 _commsSubSystem.OocMessageReceived -= HandleDeadChatLine;
-                _commsSubSystem.DeviceSpeechReceived -= HandleDeviceSpeech;
+                DeviceSpeechChannel.StopListening(HandleDeviceSpeech);
             }
 
             if (_inputSubSystem != null)
@@ -514,7 +515,7 @@ namespace SS3D.Systems.Comms
             _nextRerankTime = 0f;
         }
 
-        private void HandleDeviceSpeech(DeviceSpeechMessage message) => _deviceSpeech.Hear(message, _localViewer, Time.time);
+        private void HandleDeviceSpeech(DeviceSpeechMessage message, Channel channel) => _deviceSpeech.Hear(message, _localViewer, Time.time);
 
         private void Update()
         {

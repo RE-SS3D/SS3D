@@ -13,7 +13,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
 {
     /// <summary>
     /// Builds the security camera (design/ai-cyborgs.md §3) on the shell <see cref="FireSafetySetup"/> gives its fixtures.
-    /// The model comes from SS3D-Art by <c>Tools/export_security_camera.py</c>: the bracket, the head that turns on it, the wire, and the wire cut.
+    /// The model comes from SS3D-Art: the bracket, the head that turns on it, the wire, and the wire cut.
     /// Rerunning rebuilds it in place. Tier B recipe, no MenuItem: call <see cref="Run"/>.
     /// </summary>
     public static class SecurityCameraSetup

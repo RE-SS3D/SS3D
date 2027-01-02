@@ -13,7 +13,8 @@ namespace SS3D.Editor
     /// <summary>
     /// Quickplay on the left of the main editor toolbar, beside the Scene Switcher: one click enters Play Mode from Boot as a host,
     /// skips the intro and main menu, readies you up and starts the round (<c>QuickplaySubSystem</c>). The dropdown
-    /// next to it picks which saved map that round is on. While it runs the button becomes Stop.
+    /// next to it picks which saved map that round is on, and <see cref="QuickplayRoleTool"/> beside that the role you
+    /// play. While it runs the button becomes Stop.
     /// <para>
     /// It replaces the Quickplay Multiplayer Play Mode scenario. The button raises
     /// <see cref="MultiplayerPlayModePlayer.QuickplaySessionKey"/> for the Play Mode it starts, which is what
@@ -25,7 +26,7 @@ namespace SS3D.Editor
     [InitializeOnLoad]
     public static class QuickplayTool
     {
-        private const string ButtonPath = "Tools/Quickplay";
+        internal const string ButtonPath = "Tools/Quickplay";
         private const string MapPath = "Tools/Quickplay Map";
         private const string BootScenePath = "Assets/Content/Scenes/Boot.unity";
 
@@ -82,7 +83,7 @@ namespace SS3D.Editor
                     text = "Quickplay",
                     image = ToolbarStyle.Icon(ToolbarGlyph.Play, enabled ? ToolbarStyle.Go : ToolbarStyle.Off),
                     tooltip = enabled
-                        ? $"Play as a host on {where}: skips the intro, readies you up and starts the round. Pick the map in the dropdown beside it."
+                        ? $"Play as a host on {where}, {QuickplayRoleTool.Summary}: skips the intro, readies you up and starts the round. Pick the map and the role in the dropdowns beside it."
                         : "Quickplay is off while Play Mode is running or scripts are compiling.",
                 };
             }
@@ -144,6 +145,7 @@ namespace SS3D.Editor
             SessionState.SetString(PreviousStartSceneKey, AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene));
             SessionState.SetBool(RestoreStartSceneKey, true);
             SessionState.SetBool(MultiplayerPlayModePlayer.QuickplaySessionKey, true);
+            SessionState.SetString(MultiplayerPlayModePlayer.QuickplayRoleKey, QuickplayRoleTool.SelectedRole);
             EditorSceneManager.playModeStartScene = boot;
             EditorApplication.isPlaying = true;
             MainToolbar.Refresh(ButtonPath);
@@ -175,6 +177,7 @@ namespace SS3D.Editor
             }
 
             SessionState.SetBool(MultiplayerPlayModePlayer.QuickplaySessionKey, false);
+            SessionState.EraseString(MultiplayerPlayModePlayer.QuickplayRoleKey);
             MainToolbar.Refresh(ButtonPath);
         }
 

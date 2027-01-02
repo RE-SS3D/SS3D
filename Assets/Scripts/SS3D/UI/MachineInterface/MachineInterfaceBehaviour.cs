@@ -8,6 +8,7 @@ using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Audio;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Entities.Observing;
@@ -23,6 +24,9 @@ namespace SS3D.UI.MachineInterface
     public abstract class MachineInterfaceBehaviour : InteractionTargetNetworkBehaviour, IMachineInterfaceProvider, IMachineInterfaceClientBridge, IUseTarget,
         IGhostViewable
     {
+        /// <summary>The most a typed control may carry.</summary>
+        private const int MaxControlText = 128;
+
         private readonly HashSet<NetworkConnection> _viewers = new();
         private ElectricitySubSystem _tickSource;
 
@@ -90,6 +94,12 @@ namespace SS3D.UI.MachineInterface
         public void SetActionControl(byte controlId, int value)
         {
             CmdSetActionControl(controlId, value);
+        }
+
+        /// <summary>Sends a control with something typed, for a panel that takes it (<see cref="ApplyTextControl"/>).</summary>
+        public void SetTextControl(byte controlId, int value, string text)
+        {
+            CmdSetTextControl(controlId, value, text);
         }
 
         public void RequestClose()
@@ -243,6 +253,25 @@ namespace SS3D.UI.MachineInterface
 
         [AuthorityCheck(AuthorityKind.Viewer)]
         [ServerRpc(RequireOwnership = false)]
+        public void CmdSetTextControl(byte controlId, int value, string text, NetworkConnection conn = null)
+        {
+            if (conn == null || !conn.IsValid || !_viewers.Contains(conn) || _readOnlyViewers.Contains(conn) || IsCuffedBody(conn)
+                || text == null || text.Length > MaxControlText || !ScreenPowered)
+            {
+                return;
+            }
+
+            LastControlConnection = conn;
+            ActingViewer = conn;
+            MapEditorSetupTracker.Track(conn, () => ApplyTextControl(controlId, value, text), gameObject);
+            LastControlConnection = null;
+            ActingViewer = null;
+            RecordAdminControl(conn, controlId, value);
+            PlayKeyPress();
+        }
+
+        [AuthorityCheck(AuthorityKind.Viewer)]
+        [ServerRpc(RequireOwnership = false)]
         public void CmdCloseInterface(NetworkConnection conn = null)
         {
             if (conn == null || !conn.IsValid)
@@ -357,6 +386,13 @@ namespace SS3D.UI.MachineInterface
 
         protected virtual bool ApplyActionControl(byte controlId, int value)
         {
+            return false;
+        }
+
+        /// <summary>Server: a control that came with something typed, at most <see cref="MaxControlText"/> long and otherwise unchecked.</summary>
+        protected virtual bool ApplyTextControl(byte controlId, int value, string text)
+        {
+            if (this.RefuseOnClient()) return false;
             return false;
         }
 

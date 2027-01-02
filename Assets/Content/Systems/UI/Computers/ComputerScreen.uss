@@ -107,6 +107,9 @@
 .pda-push--last { margin-left: auto; }
 .pda-ends { flex-direction: row; flex-shrink: 0; min-height: 56px; margin-top: 10px; }
 
+/* Under a row of a list, of which it is a part. */
+.pda-ends--row { margin-top: 8px; margin-bottom: 8px; padding: 0 18px; }
+
 /* How much of something: the filled part of a thin frame. */
 .pda-gauge { flex-shrink: 0; height: 16px; padding: 2px; border-width: 1px; border-color: var(--pda-ink); }
 .pda-gauge__fill { height: 100%; background-color: var(--pda-ink); }
@@ -158,6 +161,14 @@
 .pda .pda-compose > .pda-field { flex-basis: 0; border-width: 1px; border-color: var(--pda-line); background-color: var(--pda-field); }
 .pda-compose > .pda-push { min-width: 120px; margin-left: 10px; }
 .pda .pda-push:disabled { opacity: 0.4; }
+
+/* Paid for from one's own account: the switch that turns it on, and what it then turns yellow. */
+.pda-own:disabled { opacity: 0.6; }
+.pda .pda-own.is-on Label, .pda .pda-row.is-own .pda-row__now, .pda .pda-push.is-own Label, .pda Label.is-own { color: var(--pda-own); }
+.pda-own.is-on > .pda-tick { border-color: var(--pda-own); }
+.pda-own.is-on > .pda-tick > .pda-tick__mark { background-color: var(--pda-own); }
+.pda-push.is-own { border-color: var(--pda-own); }
+.pda .pda-own.is-touched Label, .pda .pda-row.is-own.is-touched .pda-row__now, .pda .pda-push.is-own.is-touched Label { color: var(--pda-bg); }
 
 /* ── Settings ── */
 .pda-lamp { flex-shrink: 0; width: 44px; height: 34px; border-width: 2px; border-color: var(--pda-edge); }

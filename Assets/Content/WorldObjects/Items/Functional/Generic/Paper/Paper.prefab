@@ -24,8 +24,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1482927691604096075}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.26769617, y: -0.32673946, z: 0.70439017, w: 0.5704513}
-  m_LocalPosition: {x: 0.111, y: 0, z: 0}
+  m_LocalRotation: {x: -0.17384449, y: 0.24977985, z: -0.73323184, w: -0.60807836}
+  m_LocalPosition: {x: 0.05285, y: 0.00826, z: -0.02888}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -356,6 +356,7 @@ MonoBehaviour:
     Y: 0
     Z: 0
   _synchronizeRotation: 1
+  _rotationSensitivity: 0.5
   _rotationSnapping:
     X: 0
     Y: 0
@@ -449,6 +450,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 8712720992454278083}
   AttachmentPoint: {fileID: 104152118591794821}
   AttachmentPointAlt: {fileID: 104152118591794821}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 0
   _overrideIconRotation: 0
@@ -595,6 +597,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.ItemHoldStyle
   _style: 11
+  _drunkByHandle: 0
 --- !u!1 &5370885862116588923
 GameObject:
   m_ObjectHideFlags: 0

@@ -35,6 +35,21 @@ namespace SS3D.Systems.Area
             return !IsTurfWall(query, coord);
         }
 
+        /// <summary>How many walkable tiles each area has on <paramref name="map"/>, by its id.</summary>
+        public static Dictionary<ushort, int> CountWalkable(TileMap map, ITileQueryService query)
+        {
+            Dictionary<ushort, int> counts = new();
+            foreach (TileChunk chunk in map.GetAllChunks())
+                for (int y = 0; y < TileConstants.ChunkSize; y++)
+                    for (int x = 0; x < TileConstants.ChunkSize; x++)
+                    {
+                        ushort id = chunk.GetAreaId(x, y);
+                        if (id != AreaId.None && IsWalkable(query, TileCoord.At(chunk.GetWorldPosition(x, y), map.MapId)))
+                            counts[id] = counts.GetValueOrDefault(id) + 1;
+                    }
+            return counts;
+        }
+
         /// <summary>Ids of the areas that own at least one walkable tile on any of the maps.</summary>
         public static HashSet<ushort> CollectWalkableAreaIds(IEnumerable<TileMap> maps, ITileQueryService query)
         {

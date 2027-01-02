@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text;
 using SS3D.Data.AssetDatabases;
+using SS3D.Systems.Npc;
 
 namespace SS3D.Systems.Cargo
 {
@@ -10,12 +11,14 @@ namespace SS3D.Systems.Cargo
     /// </summary>
     public static class SupplyManifest
     {
-        public static string Describe(SupplyPack pack) => pack == null ? string.Empty : Describe(pack.Contents);
+        public static string Describe(SupplyPack pack) => pack == null ? string.Empty
+            : pack.Picks > 0 ? $"{pack.Picks} at random of: {string.Join(", ", Count(pack).ConvertAll(line => line.Key))}"
+            : Describe(Count(pack));
 
-        public static string Describe(IReadOnlyList<ObjectAssetReference> contents)
+        private static string Describe(List<KeyValuePair<string, int>> lines)
         {
             StringBuilder line = new();
-            foreach (KeyValuePair<string, int> entry in Count(contents))
+            foreach (KeyValuePair<string, int> entry in lines)
             {
                 if (line.Length > 0)
                 {
@@ -28,7 +31,29 @@ namespace SS3D.Systems.Cargo
             return line.ToString();
         }
 
-        /// <summary>The contents counted by readable name, in catalog order: what a packing slip lists.</summary>
+        /// <summary>All a pack brings, counted by readable name in catalog order: what a packing slip lists. Its creature comes last.</summary>
+        public static List<KeyValuePair<string, int>> Count(SupplyPack pack) => Count(pack.Contents, pack.Creature);
+
+        /// <summary>The same for <paramref name="contents"/> and the creature with this catalog id, if any.</summary>
+        public static List<KeyValuePair<string, int>> Count(IReadOnlyList<ObjectAssetReference> contents, string creatureId)
+        {
+            List<KeyValuePair<string, int>> lines = Count(contents);
+            if (!string.IsNullOrEmpty(creatureId))
+            {
+                NpcActor creature = null;
+                NpcCatalog catalog = NpcCatalog.Instance;
+                if (catalog != null)
+                {
+                    catalog.TryGet(creatureId, out creature);
+                }
+
+                lines.Add(new KeyValuePair<string, int>(creature != null ? creature.Profile.DisplayName : creatureId, 1));
+            }
+
+            return lines;
+        }
+
+        /// <summary>The contents counted by readable name, in catalog order.</summary>
         public static List<KeyValuePair<string, int>> Count(IReadOnlyList<ObjectAssetReference> contents)
         {
             List<KeyValuePair<string, int>> lines = new();

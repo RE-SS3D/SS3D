@@ -18,7 +18,8 @@ namespace SS3D.Systems.Entities.Humanoid
     /// Presentation only: every peer already knows what each hand holds, so no data is sent. A throw, swing or
     /// weapon stance on the Upper Body layer, an action or readied throw of the procedural body, a reach with that
     /// hand, a full-body interaction or lying down lets go of the hold and the arm comes back to it after. A drink or a
-    /// can opening takes the arms but keeps the grip points, so what is held stays where it sits in the hand. Runs after
+    /// can opening takes the arms but keeps the grip points, so what is held stays where it sits in the hand. A big box
+    /// (<see cref="HoldAnimation.TakesBothArms"/>) has an empty other hand go under it too, from the same data. Runs after
     /// <see cref="HumanoidTurnLean"/> and the procedural body (<see cref="ProceduralHumanoidAnimator"/>, 10), whose
     /// walking arm the hold replaces, and before <see cref="HumanoidReachIk"/>.
     /// </summary>
@@ -41,7 +42,10 @@ namespace SS3D.Systems.Entities.Humanoid
             public Vector3 RestPosition;
             public Quaternion RestRotation;
             public HoldStyle Playing = HoldStyle.None;
+            /// <summary>What the arm holds up: the item in its hand, or the big one in the other hand that it helps with (<see cref="SharedLoad"/>).</summary>
             public Item Held;
+            /// <summary><see cref="Held"/> is in this arm's own hand.</summary>
+            public bool InHand;
             public ItemHoldStyle HeldOwn;
             public HoldStyle HeldOwnStyle;
             public HoldStyle HeldStyle = HoldStyle.None;
@@ -168,7 +172,14 @@ namespace SS3D.Systems.Entities.Humanoid
                 // Resolve only when the hand takes something new, or the item changes its own hold (a sheet crumpled
                 // in the hand): resolving reads the item's name, which allocates.
                 Item held = HeldBy(arm.Side);
-                if (held != arm.Held || (arm.HeldOwn != null && arm.HeldOwn.Style != arm.HeldOwnStyle))
+                arm.InHand = held != null;
+                if (!arm.InHand)
+                {
+                    held = SharedLoad(arm);
+                }
+
+                // By reference: an item used up since the last pose is destroyed, and Unity's != takes that for the empty hand (#2139).
+                if (!ReferenceEquals(held, arm.Held) || (arm.HeldOwn != null && arm.HeldOwn.Style != arm.HeldOwnStyle))
                 {
                     arm.Held = held;
                     arm.HeldOwn = held != null && held.TryGetComponent(out ItemHoldStyle own) ? own : null;
@@ -276,6 +287,13 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 HoldGuide.Apply(own, ownBones, left, weight);
             }
+        }
+
+        /// <summary>What an arm with an empty hand helps the other one hold: a load whose hold takes both arms, else null.</summary>
+        private Item SharedLoad(Arm arm)
+        {
+            Arm other = arm == _arms[0] ? _arms[1] : _arms[0];
+            return other.InHand && HoldAnimation.TakesBothArms(other.HeldStyle) ? other.Held : null;
         }
 
         private Item HeldBy(HandSide side)

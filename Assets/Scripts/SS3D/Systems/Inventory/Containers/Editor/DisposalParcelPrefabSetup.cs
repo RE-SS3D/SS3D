@@ -20,8 +20,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     /// <summary>
     /// Tier-B recipe for wrapped parcels (design disposal.md §4): a parcel per size, the package wrapper that makes them,
     /// the destination tagger that labels them, the box cutter that opens them, the shreds that tearing one leaves and the
-    /// tube a used-up roll leaves; also the rapid pipe dispenser. The art's paper roll stands for the wrapper, a tape roll's core for the tube, its hand labeler for the tagger and, until it has one, the kitchen
-    /// knife for the box cutter. Idempotent. No MenuItem: call <see cref="SetupAll"/>, or <c>-executeMethod
+    /// tube a used-up roll leaves; also the rapid pipe dispenser. The art's tape roll core stands for
+    /// the tube, its hand labeler for the tagger and, until the game has one, the kitchen knife for the box cutter. Idempotent. No MenuItem: call <see cref="SetupAll"/>, or <c>-executeMethod
     /// SS3D.Systems.Inventory.Containers.Editor.DisposalParcelPrefabSetup.SetupAll</c>.
     /// </summary>
     public static class DisposalParcelPrefabSetup
@@ -30,7 +30,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string SizeTableFolder = "Functional/Tools/Logistics/";
         private const string Art = "Assets/Art/Models/Items/Functional/Tools/Logistics";
         private const string Packages = "Assets/Art/Models/Items/Functional/Storage/Objects/";
-        private const string RollModel = "Assets/Art/Models/Items/Functional/Tools/Custodial/ToiletPaper.fbx";
+        private const string RollModel = Packages + "PackageWrapper.fbx";
         private const string LabelerModel = "Assets/Art/Models/Items/Functional/Generic/HandLabeler.fbx";
         private const string TubeModel = "Assets/Art/Models/Items/Functional/Tools/Generic/CardboardTube.fbx";
         private const string DispenserModel = "Assets/Art/Models/Items/Functional/Tools/Engineering/RapidPipingDeviceRPD.fbx";
@@ -120,7 +120,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         private static ObjectAssetReference BuildWrapper(IReadOnlyList<ObjectAssetReference> parcels, ObjectAssetReference tube)
         {
-            Mesh mesh = Fitted(RollModel, "PackageWrapper", 0.22f, out Material[] materials);
+            Mesh mesh = Fitted(RollModel, "PackageWrapper", 0.84f, out Material[] materials);
             return Build("PackageWrapper", "Package Wrapper", "items.tools.package_wrapper",
                 "You can use this to wrap items in.", mesh, materials,
                 keepContainer: false, (root, reference) =>
@@ -180,7 +180,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 });
         }
 
-        private static ObjectAssetReference Build(string name, string title, string key, string description, Mesh mesh,
+        /// <summary>A hand tool of Cargo's from <paramref name="mesh"/>, on the shared small-box base.</summary>
+        public static ObjectAssetReference Build(string name, string title, string key, string description, Mesh mesh,
             Material[] materials, bool keepContainer, Action<GameObject, ObjectAssetReference> configure)
         {
             string path = Folder + name + ".prefab";
@@ -348,11 +349,14 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             EditorUtility.SetDirty(mesh);
         }
 
-        /// <summary>The art's mesh in the game's palette, its longest side <paramref name="length"/> m.</summary>
-        private static Mesh Fitted(string model, string name, float length, out Material[] materials)
+        /// <summary>
+        /// The art's mesh in the game's palette, its longest side <paramref name="length"/> m. Of a model with several,
+        /// the one called <paramref name="part"/>.
+        /// </summary>
+        public static Mesh Fitted(string model, string name, float length, out Material[] materials, string part = null)
         {
             ImportedItemPrefab.EnsureFolder(Art);
-            Mesh mesh = ImportedItemPrefab.BakeMesh(model, name, Art + "/" + name + "Mesh.asset", true, out _, out Material[] source);
+            Mesh mesh = ImportedItemPrefab.BakeMesh(model, part ?? name, Art + "/" + name + "Mesh.asset", true, out _, out Material[] source);
             float scale = length / Mathf.Max(mesh.bounds.size.x, mesh.bounds.size.y, mesh.bounds.size.z);
             Scale(mesh, scale);
             materials = ImportedItemPrefab.PaletteMaterials(source);

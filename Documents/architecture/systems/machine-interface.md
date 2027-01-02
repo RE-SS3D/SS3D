@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/UI/MachineInterface/, Assets/Content/Systems/UI/MachineInterface/
 > Entry points: MachineInterfaceSubSystem, MachineInterfaceHost, MachineInterfaceRegistry, MachineUiAssetCatalog
 > Status: shipped
-> Verified: 7dd1a8965 — 2026-12-25
+> Verified: cd2155173 — 2026-12-31
 
 # Machine interface UI
 
@@ -33,6 +33,7 @@ UI Toolkit panels for station machines, networked via FishNet snapshots. Templat
 - The APC's cell cover is `ApcCover` in `Systems/Electricity/` ([electricity](electricity.md)), not in this assembly. The panel reads the cell, not a stored value: a cell-less APC's screen is dark, so `ApcBatteryState.Missing` never shows
 - `Assets/Scripts/SS3D/UI/MachineInterface/SupermatterMonitorController.cs` — supermatter monitor console, read-only and open to anyone, on Equipment power: reads the nearest crystal's model and refreshes once per crystal step. `SupermatterMonitor*` snapshot/builder/serializer/mapper/view model, `Bindings/SupermatterMonitorBinder.cs` (rows open on click and stay open client-side; rows are reused, never rebuilt), `Templates/SupermatterMonitorInterface.uxml`. Rules in [supermatter](supermatter.md)
 - `Assets/Scripts/SS3D/UI/MachineInterface/StasisBedInterfaceController.cs` — the stasis bed's readout: the health scanner's screen and binder under its own id (`medical.stasis-bed`) for whoever lies on the bed, live, offered only while it is occupied and never to the patient; closes a viewer who walks off, and everyone once the bed empties. Dark without power. Adds " · In stasis" to the sub-title (`HealthScanSnapshot.InStasis`); `HealthScanSnapshotBuilder.Read` builds the reading for this and the handheld
+- `Assets/Scripts/SS3D/UI/MachineInterface/PhotocopierInterfaceController.cs` and `HandLabelerInterfaceController.cs` — the copier's levels, job and form list, and the labeler's one text field ([paper](paper.md)). Text fields go through `Components/PanelTextEntry.cs`, which keeps typing out of the game's own keys. A `SteelButton`'s blue look hides that it's disabled: switch its variant with it, as `Bindings/PhotocopierBinder.cs` does
 - `Assets/Scripts/SS3D/UI/MachineInterface/DisposalUnitInterfaceController.cs` — disposal unit window: pressure gauge, contents, Handle and Pump toggles (`MachineInterfaceControlIds.Disposal`) and Eject. Open with no power and no ID gate; closes a viewer who walks off, falls or climbs in. `DisposalUnitInterface*` snapshot/serializer/mapper/view model, `Bindings/DisposalUnitBinder.cs`, `Templates/DisposalUnitInterface.uxml`. Rules in [disposal](disposal.md)
 - `Assets/Scripts/SS3D/UI/MachineInterface/GravityGeneratorInterfaceController.cs` — gravity generator panel (the UI bible's "Gravity generator", after /tg/ `GravityGenerator.jsx`; built on the bible's shell as the reagent dispenser's is): the breaker switch (`MachineInterfaceControlIds.Gravity.Breaker`), the gravity charge with its Charge Mode tag and time to full or empty, and the room's power. Opens without power (`ScreenPowered => true`) and has no ID gate. `GravityGeneratorInterface*` snapshot/serializer/mapper/view model, `Bindings/GravityGeneratorBinder.cs`, `Templates/GravityGeneratorInterface.uxml`/`.uss`; map: [gravity](gravity.md)
 - `Assets/Scripts/SS3D/UI/MachineInterface/GeneratorInterfaceController.cs` — fuel generator panel (after /tg/ `PortableGenerator.jsx`), in the gravity generator's look and sharing its USS classes: switch, power level, fuel with eject, heat (`MachineInterfaceControlIds.Generator`). No ID gate, opens without power. It also holds the multitool interaction that takes the limiter out behind the maintenance hatch. `GeneratorInterface*` files, `Bindings/GeneratorBinder.cs`, `Templates/GeneratorInterface.uxml`/`.uss`; map: [electricity](electricity.md)
@@ -108,7 +109,7 @@ Connection-row text comes from `MachineStatusLine` (APC/SMES grid feed, vending 
 
 **UI Toolkit masking:** never combine `border-radius` and `overflow: hidden` on the same `VisualElement` (renders as a flat white block). Split painted and clipping layers — see `DiegeticDeviceShell` (`_screen` vs `_screenContent`) and `PanelSection` (`panel-section` vs `panel-section__clip`).
 
-**Terminal sounds:** a console's controller overrides `MachineInterfaceBehaviour.IsConsole` (false by default) to play /tg/'s `terminal_on` / `terminal_off` as its screen opens and closes and a key press per control, from `ConsoleAudio`, at the machine for everyone near it. `IdConsoleController` is always a console, `CargoConsoleController` and `CommsConsoleController` only while powered; panels such as vents, APCs and vendors leave it off.
+**Terminal sounds:** a console's controller overrides `MachineInterfaceBehaviour.IsConsole` (false by default) to play /tg/'s `terminal_on` / `terminal_off` as its screen opens and closes and a key press per control, from `ConsoleAudio`, at the machine for everyone near it. `IdConsoleController` is always a console, `CommsConsoleController` only while powered; panels such as vents, APCs and vendors leave it off.
 
 Dev harness: `MachineInterfaceDevHarness.cs`; editor previews via `SS3D → Machine Interface` menu.
 
@@ -152,14 +153,14 @@ Dev harness: `MachineInterfaceDevHarness.cs`; editor previews via `SS3D → Mach
 - EditMode: `StepperLimitTests` (MIN/MAX lands each atmos setting on its range's ends), `MachineInterfaceSnapshotTests.AirAlarmDevices_CarryRoomAndLinePressure_AndListThem`.
 - EditMode: `HealthScanSnapshotTests` (builder, thresholds, arrest flat line, round trip); `MatterBodyChemistryTests` (the bloodstream list).
 - EditMode: `ReagentDispenserPanelTests` (round trip, every bible state), `ReagentDispenserTests` (snapshot from a dispenser, panel on both prefabs).
-- EditMode: `CommsConsoleTests` ([evacuation](evacuation.md)), `CargoConsoleTests` (serializer, mapper); PlayMode `CargoScenarios` ([cargo](cargo.md)).
+- EditMode: `CommsConsoleTests` ([evacuation](evacuation.md)).
 - EditMode: `WireBoardTests` (every wire's cut, mend and pulse, when a touch shocks, pulses wearing off, lamps, state line), `WireSchemesTests` (one scheme per group per round, unique colours, shuffled rows), `SpeechStutterTests` (the shock stutter).
 - PlayMode: `AtmosDeviceScenarios` opens the filter, mixer and meter panels through their snapshot RPCs.
 
 ## Depends on / Used by
 
 - **Depends on:** [health](health.md) (scanner reads `Snapshot`, `DebugDetail`, organ function), [electricity](electricity.md), [area](area.md), [atmospherics](atmospherics.md), [id-access](id-access.md), [interactions-framework](interactions-framework.md), [selection](selection.md), [inventory](inventory.md)
-- **Used by:** `ApcController`, `SmesController`, `VendingMachineController`, `IdConsoleController` (debug ID console, [id-access](id-access.md)), `AirAlarmInterfaceController`, `ScrubberInterfaceController`, `VentInterfaceController`, `PumpInterfaceController`, `FilterInterfaceController`, `MixerInterfaceController`, `MeterInterfaceController`, `CanisterInterfaceController` ([atmospherics](atmospherics.md) canisters), `OperativeUplinkController`, `CargoConsoleController` ([cargo](cargo.md)), `CommsConsoleController` ([evacuation](evacuation.md)), `HealthScannerInterfaceController`, `StasisBedInterfaceController` ([health](health.md)), `WirePanelController` (airlocks and vending machines), `SupermatterMonitorController` ([supermatter](supermatter.md)), `ReagentDispenserInterfaceController` ([chemistry](chemistry.md)); Main HUD observes open/close for suppress
+- **Used by:** `ApcController`, `SmesController`, `VendingMachineController`, `IdConsoleController` (debug ID console, [id-access](id-access.md)), `AirAlarmInterfaceController`, `ScrubberInterfaceController`, `VentInterfaceController`, `PumpInterfaceController`, `FilterInterfaceController`, `MixerInterfaceController`, `MeterInterfaceController`, `CanisterInterfaceController` ([atmospherics](atmospherics.md) canisters), `OperativeUplinkController`, `PhotocopierInterfaceController` and `HandLabelerInterfaceController` ([paper](paper.md)), `CommsConsoleController` ([evacuation](evacuation.md)), `HealthScannerInterfaceController`, `StasisBedInterfaceController` ([health](health.md)), `WirePanelController` (airlocks and vending machines), `SupermatterMonitorController` ([supermatter](supermatter.md)), `ReagentDispenserInterfaceController` ([chemistry](chemistry.md)); Main HUD observes open/close for suppress
 
 ## Related docs
 

@@ -133,7 +133,7 @@ The emergency shuttle is a shuttle instance on a scripted route between a statio
 Kept brief — the point of §§2–8 is that none of this needs re-deriving per type:
 
 - **Mining/exploration shuttles** — manual-piloted by default, since flying somewhere is the point of the trip; same helm, same collision model.
-- **Cargo shuttles** — automated hauling on a fixed route, structurally identical to the emergency shuttle's autopilot behavior, just without the round-end hook. Its use is in `cargo.md` §6; cargo's first pass doesn't need it (`cargo.md` §2).
+- **Cargo shuttles** — automated hauling between CentCom and the cargo bay, flown by the clock like the emergency shuttle but without its round-end hook, and throwing nobody off their feet. What it carries and when it leaves is in `cargo.md` §6.
 - **Nuclear Operative shuttle** — manual-piloted by default, same reasoning as mining/exploration; starts docked off-station. A later pass of `antagonist-content.md` §6 (operatives start on a spawn pad in the first pass).
 - **Escape pods** — the minimal case: autopilot-only, likely no helm console object at all, so manual override simply isn't reachable rather than being specifically disabled.
 
@@ -159,7 +159,7 @@ None of these need a new system — they're the same shuttle framework with diff
 ## 12. Out of scope for this pass
 
 - Round-end's call/timer/point-of-no-return logic itself — defined in `round-end.md` §3
-- **Later passes after the first pass (§1):** manual piloting and the open helm (§5), autopilot obstacle handling (§4), collisions (§6), crew-built shuttles, ships that make their own power (§7), cargo, mining and Nuclear Operative shuttles and escape pods (§10)
+- **Later passes after the first pass (§1):** manual piloting and the open helm (§5), autopilot obstacle handling (§4), collisions (§6), crew-built shuttles, ships that make their own power (§7), mining and Nuclear Operative shuttles and escape pods (§10)
 - Exact numeric values — thrust, mass, integrity, impact-damage thresholds, velocity caps (a balancing pass, not a design decision)
 - Full physics/netcode implications of continuous shuttle movement and docking under multiplayer prediction (an implementation question)
 - Ship-to-ship weapons or shuttle combat (plausible for some gamemodes, not a base mechanic designed here)

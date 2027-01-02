@@ -158,7 +158,7 @@ namespace SS3D.Systems.StationAi
         {
             List<DeviceSpeechSource> mouths = _eyes.Mouths(room, accounts);
             if (mouths.Count == 0 || !SubSystems.TryGet(out CommsSubSystem comms)) return false;
-            comms.SendDeviceSpeech(mouths, Mind.Character.Name, text, isUrgent, _core != null ? _core.VoiceTempo : 1f);
+            DeviceSpeechChannel.Send(comms, mouths, Mind.Character.Name, text, isUrgent, _core != null ? _core.VoiceTempo : 1f);
             return true;
         }
 

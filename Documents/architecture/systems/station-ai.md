@@ -1,13 +1,13 @@
 > Code paths: Assets/Scripts/SS3D/Systems/StationAi/, Assets/Resources/StationAi/, Testing/station-ai/
 > Entry points: StationAiSubSystem, StationAiMind, IStationAiModel (ChatApiModel), StationAiCommand
 > Status: partial
-> Verified: a5c139b2c — 2026-12-31
+> Verified: 4b31d80fa — 2027-01-02
 
 # Station AI
 
 ## Overview
 
-A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-cyborgs.md), effort [station-ai](../2026-12_station-ai.md)). It hears the radio, announcements and what is said to it in front of a camera, answers where it was asked, works the station's doors, hears its air, fire and power alarms, and sees through security cameras. It has no core yet. Played in Unity against the real service by a scripted player, not yet in a round with people: [what to try](../2026-12_station-ai.md#handover-the-first-run-in-unity).
+A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-cyborgs.md), effort [station-ai](../2026-12_station-ai.md)). It hears the radio, announcements and what is said to it in front of a camera, answers where it was asked, works the station's doors, hears its air, fire and power alarms, and sees through security cameras. It lives in a core that the crew can cut off. Played against the real service by a scripted player and by the owner alone, not yet in a round with several people: [what to try](../2026-12_station-ai.md#handover-the-first-run-in-unity).
 
 **A turn, all on the server:**
 1. `CommsSubSystem.BroadcastCommsMessage` raises `CommsLineSent` for every radio line and announcement. `StationAiSubSystem` passes on General, Command and the departments' channels, and announcements. OOC, LOOC, dead chat, admin help, Syndicate and CentCom never reach it.
@@ -18,7 +18,7 @@ A language model plays the station AI for a round ([ai-cyborgs](../../design/ai-
 
 **What it knows of the station:** `StationAiSurvey` reads the map once as the round starts: rooms, doors named by the rooms they join (`StationAiDoorNames`), whose jobs open them. A door or room added later, and the evacuation shuttle, are unknown to it. **The room mark** (`AreaRecord.AiAccess`, map editor → Rooms → Station AI) makes a room normal, off limits (known, its doors can't be worked) or hidden (left out with its doors and alarms). A door takes the stricter mark of its two rooms. **A new enemy base on a map must be marked hidden.**
 
-**Talking in a room:** `CommsSubSystem` raises `LocalLineSent` for local speech; `StationAiEyes.RoomHearing` gives the room if a working camera sees the speaker and it isn't a whisper; `StationAiMind.HearAloud` keeps only what is meant for it. An answer to "Aloud in <room>" goes through `IStationAiBody.SayAloud` to the cameras nearest the people it answers (`Mouths`) and on as `CommsSubSystem.SendDeviceSpeech`, 15 m around each. The client's `DeviceSpeech` shows the chip at the camera and queues the voice ([chat-audio-screens](chat-audio-screens.md)). Radio lines have no voice.
+**Talking in a room:** `CommsSubSystem` raises `LocalLineSent` for local speech; `StationAiEyes.RoomHearing` gives the room if a working camera sees the speaker and it isn't a whisper; `StationAiMind.HearAloud` keeps only what is meant for it. An answer to "Aloud in <room>" goes through `IStationAiBody.SayAloud` to the cameras nearest the people it answers (`Mouths`) and on as `DeviceSpeechChannel.Send`, 15 m around each. The client's `DeviceSpeech` shows the chip at the camera and queues the voice ([chat-audio-screens](chat-audio-screens.md)). Radio lines have no voice.
 
 **"Now", and a look:** the model gets two levels. Every sense's `Standing` lines go into every question, so they hold **only what isn't normal**, in words, and `StationAiText.Some` cuts a long list to ten ("and 14 more"). Everything else waits in `IStationSense.About(room)`: when the model puts a room in `look`, `StationAiMind.Look` logs what the cameras see and then every sense's `About`, and asks again. **A new machine goes into `About`**; give it a `Standing` line only for what is wrong. A calm Firststation is three lines. The brief says that anything unlisted is shut or normal, so **what can't be read must be listed as unknown**: a door with its AI wire cut or without power, a room without power or without a measuring air alarm.
 

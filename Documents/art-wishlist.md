@@ -17,25 +17,17 @@ column names the /tg/station object to use as a visual reference. Small texture 
 the game already has are listed separately under [Recolours](#recolours), and models that exist
 but aren't in the game yet under [Already modelled](#already-modelled-waiting-for-import).
 
-## Needed next
-
-What an SS13 player expects of a round and of the first jobs.
-
-| # | Art to make | What it's for |
-|---|---|---|
-| 1 | Appraisal tool (handheld price scanner) | Cargo Technician: appraisal tool: read an item's sale price (CGO11) |
-
 ## Second wave of jobs
 
 Heads of staff and the second job in each department.
 
 | # | Art to make | What it's for |
 |---|---|---|
-| 2 | Handheld crew monitor | Chief Medical Officer: track the crew's condition from a handheld crew monitor (CMO2)<br>Paramedic: locate the injured (handheld crew monitor) (PAR1) |
-| 3 | Grounding rod (a stand-in built from primitives is in game) | Chief Engineer: start and keep a main engine running (the station's long-term power) (CE2) |
-| 4 | Head of Personnel uniform | Head of Personnel: spawn as HoP: Command, Change ID and EVA access; Head of Personnel headset (HOP4) |
-| 5 | Torn heat-exchange pipe end | Atmospheric Technician: lay and re-route pipes (ATM5) |
-| 6 | Wall-mounted brig timer (SS3D-Art `timer` is a handheld assembly part) | Warden: set a sentence on the cell's brig timer; the door opens when it ends (WRD1) |
+| 1 | Handheld crew monitor | Chief Medical Officer: track the crew's condition from a handheld crew monitor (CMO2)<br>Paramedic: locate the injured (handheld crew monitor) (PAR1) |
+| 2 | Grounding rod (a stand-in built from primitives is in game) | Chief Engineer: start and keep a main engine running (the station's long-term power) (CE2) |
+| 3 | Head of Personnel uniform | Head of Personnel: spawn as HoP: Command, Change ID and EVA access; Head of Personnel headset (HOP4) |
+| 4 | Torn heat-exchange pipe end | Atmospheric Technician: lay and re-route pipes (ATM5) |
+| 5 | Wall-mounted brig timer (SS3D-Art `timer` is a handheld assembly part) | Warden: set a sentence on the cell's brig timer; the door opens when it ends (WRD1) |
 
 ## Unscheduled
 
@@ -43,8 +35,8 @@ Wanted, but nobody has decided when.
 
 | # | Art to make | What it's for |
 |---|---|---|
-| 7 | Research Director outfit | Research Director: head role: Command plus all Research access, Command and Science channels (RD1) |
-| 8 | Xenoarchaeology artifact, anomaly and artifact analyzer | Scientist: earn research points by studying an artifact or anomaly (SCI1) |
+| 6 | Research Director outfit | Research Director: head role: Command plus all Research access, Command and Science channels (RD1) |
+| 7 | Xenoarchaeology artifact, anomaly and artifact analyzer | Scientist: earn research points by studying an artifact or anomaly (SCI1) |
 
 ## Later
 
@@ -52,7 +44,7 @@ Nice to have.
 
 | # | Art to make | What it's for |
 |---|---|---|
-| 9 | War declarator (a handheld Syndicate device) | declare war (+40 TC, crew warned, departure delayed) (N13) |
+| 8 | War declarator (a handheld Syndicate device) | declare war (+40 TC, crew warned, departure delayed) (N13) |
 
 ## Recolours
 
@@ -73,8 +65,6 @@ Importing is developer work, not art work; it's listed here so nobody models the
 | Model | Where | What it's for |
 |---|---|---|
 | `bulldogshotgun` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
-| `Cargo Cap.fbx` | *old Google Drive* | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |
-| `Cargo Technician Jumpsuit.fbx` | *old Google Drive* | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |
 | `energyswords` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
 | `fraggrenades` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
 | `l6` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |

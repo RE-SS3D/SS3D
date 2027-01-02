@@ -115,6 +115,23 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(_body.Names(), Is.EqualTo("nicotine, alcohol"));
         }
 
+        [TestCase(1, 1, 0, 0.3f)]
+        [TestCase(2, 1, 0, 0.5f)]
+        [TestCase(3, 0, 3, 0.75f)]
+        [TestCase(3, 3, 0, 1f)]
+        [TestCase(3, 3, 3, 1f)]
+        public void SeveralWithdrawals_ShakeTogether_UpToTheHardest(int nicotine, int alcohol, int opioid, float shake)
+        {
+            _body.Set(AddictionKind.Nicotine, nicotine);
+            _body.Set(AddictionKind.Alcohol, alcohol);
+            _body.Set(AddictionKind.Opioid, opioid);
+
+            Run(1);
+
+            Assert.That(_body.Shake, Is.EqualTo(shake).Within(1e-4f));
+            Assert.That(_body.Stage, Is.EqualTo(System.Math.Max(nicotine, System.Math.Max(alcohol, opioid))), "the stages don't add up");
+        }
+
         [Test]
         public void EveryKindOfDrug_HasOneProfile()
         {

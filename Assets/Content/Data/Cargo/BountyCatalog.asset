@@ -1,0 +1,287 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 694f2a9599a115648a83155b2650a860, type: 3}
+  m_Name: BountyCatalog
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cargo.Bounties.BountyCatalog
+  _rows:
+  - _id: spears
+    _list: 0
+    _kind: 0
+    _name: Spears
+    _description: CentCom's security forces are going through budget cuts. You will
+      be paid if you ship a set of spears.
+    _reward: 800
+    _rewardSteps: 0
+    _rewardStep: 0
+    _count: 5
+    _countUpTo: 0
+    _weight: 1
+    _foundOnly: 0
+    _goods:
+    - {fileID: 11400000, guid: 1dea926c0bc92024eb712528a47c9d5d, type: 2}
+    _tools: []
+    _reagents: []
+  - _id: stocked-toolbox
+    _list: 0
+    _kind: 1
+    _name: Stocked Toolbox
+    _description: There's an absence of robustness at Central Command. Ship them
+      a fully packed toolbox as a solution, containing a screwdriver, wrench, welding
+      tool, crowbar, analyzer, and wirecutters.
+    _reward: 800
+    _rewardSteps: 0
+    _rewardStep: 0
+    _count: 1
+    _countUpTo: 0
+    _weight: 1
+    _foundOnly: 0
+    _goods:
+    - {fileID: 11400000, guid: 734468cf273e2144d945698e4793b7c5, type: 2}
+    _tools:
+    - {fileID: 11400000, guid: 9e4b9aa465bc48d4faa9b53cd0132f11, type: 2}
+    - {fileID: 11400000, guid: fd8e3cf550cdc704281d3b94b5c8d631, type: 2}
+    - {fileID: 11400000, guid: 715777b8c0a0f1b4cb29ee4dab0326e4, type: 2}
+    - {fileID: 11400000, guid: 9310ba3e563558e42bdbd19ee6b8440c, type: 2}
+    - {fileID: 11400000, guid: 18c0689983981c925a9a2618c4cf8b1e, type: 2}
+    - {fileID: 11400000, guid: f784858d359bb434c9a7ea797c27552d, type: 2}
+    _reagents: []
+  - _id: donk-pockets
+    _list: 0
+    _kind: 0
+    _name: Donk-Pockets
+    _description: 'Consumer safety recall: Warning. Donk-Pockets manufactured in
+      the past year contain hazardous lizard biomatter. Return units to CentCom immediately.'
+    _reward: 1200
+    _rewardSteps: 0
+    _rewardStep: 0
+    _count: 10
+    _countUpTo: 0
+    _weight: 1
+    _foundOnly: 0
+    _goods:
+    - {fileID: 11400000, guid: 5ebf0777f77019c469729ac80e12720b, type: 2}
+    _tools: []
+    _reagents: []
+  - _id: paper-bins
+    _list: 0
+    _kind: 0
+    _name: Paper Bins
+    _description: Our accounting division is all out of paper. We need a new shipment
+      immediately.
+    _reward: 1000
+    _rewardSteps: 0
+    _rewardStep: 0
+    _count: 5
+    _countUpTo: 0
+    _weight: 1
+    _foundOnly: 1
+    _goods:
+    - {fileID: 11400000, guid: a64d9c2cf0abfb141b67ac8237c1f60c, type: 2}
+    _tools: []
+    _reagents: []
+  - _id: water-tank
+    _list: 0
+    _kind: 0
+    _name: Water Tank
+    _description: We need more water for our hydroponics bay. Find a water tank and
+      ship it out to us.
+    _reward: 1000
+    _rewardSteps: 0
+    _rewardStep: 0
+    _count: 1
+    _countUpTo: 0
+    _weight: 1
+    _foundOnly: 1
+    _goods:
+    - {fileID: 11400000, guid: 3b3e7d5b83122c048bf3679e7e38edd2, type: 2}
+    _tools: []
+    _reagents: []
+  - _id: emitter
+    _list: 1
+    _kind: 0
+    _name: Emitter
+    _description: We think there may be a defect in your station's emitter designs,
+      based on the sheer number of delaminations your sector seems to see. Ship us
+      one of yours.
+    _reward: 1000
+    _rewardSteps: 0
+    _rewardStep: 0
+    _count: 1
+    _countUpTo: 0
+    _weight: 1
+    _foundOnly: 1
+    _goods:
+    - {fileID: 11400000, guid: 3448c0f511ddf048b89840e8c9d5c17e, type: 2}
+    _tools: []
+    _reagents: []
+  - _id: pacman
+    _list: 1
+    _kind: 0
+    _name: P.A.C.M.A.N. Generator
+    _description: Our backup generator blew a fuse, we need a new one ASAP.
+    _reward: 1000
+    _rewardSteps: 0
+    _rewardStep: 0
+    _count: 1
+    _countUpTo: 0
+    _weight: 1
+    _foundOnly: 1
+    _goods:
+    - {fileID: 11400000, guid: 70c5d3dd9aae4924ca510544b02d153f, type: 2}
+    _tools: []
+    _reagents: []
+  - _id: tesla-coil
+    _list: 1
+    _kind: 0
+    _name: Tesla Coil
+    _description: Our electricity bill is too high, get us a tesla coil to offset
+      this.
+    _reward: 1000
+    _rewardSteps: 0
+    _rewardStep: 0
+    _count: 1
+    _countUpTo: 0
+    _weight: 1
+    _foundOnly: 1
+    _goods:
+    - {fileID: 11400000, guid: 115ff20aa9754655d8749225a29b1a5d, type: 2}
+    _tools: []
+    _reagents: []
+  - _id: welding-tank
+    _list: 1
+    _kind: 0
+    _name: Welding Fuel Tank
+    _description: We need more welding fuel for the engineering team, send us a tank.
+    _reward: 1000
+    _rewardSteps: 0
+    _rewardStep: 0
+    _count: 1
+    _countUpTo: 0
+    _weight: 1
+    _foundOnly: 1
+    _goods:
+    - {fileID: 11400000, guid: 96ca9ccd597fc434d8b4c00f1143ebee, type: 2}
+    _tools: []
+    _reagents: []
+  - _id: simple-drink
+    _list: 2
+    _kind: 2
+    _name: '{0}'
+    _description: CentCom is thirsty! Send a shipment of {0} to CentCom to quench
+      the company's thirst.
+    _reward: 600
+    _rewardSteps: 2
+    _rewardStep: 500
+    _count: 50
+    _countUpTo: 0
+    _weight: 1
+    _foundOnly: 0
+    _goods: []
+    _tools: []
+    _reagents:
+    - antifreeze
+    - andalusia
+    - arnold_palmer
+    - b52
+    - between_the_sheets
+    - black_russian
+    - bloody_mary
+    - brave_bull
+    - martini
+    - cuba_libre
+    - gin_fizz
+    - gin_and_tonic
+    - grog
+    - iced_beer
+    - irish_car_bomb
+    - manhattan
+    - margarita
+    - gargle_blaster
+    - rum_and_coke
+    - screwdriver
+    - snow_white
+    - syndicate_bomb
+    - tequila_sunrise
+    - thirteen_loko
+    - triple_citrus
+    - vodka_martini
+    - whiskey_soda
+    - whiskey_sour
+    - daiquiri
+  - _id: complex-drink
+    _list: 2
+    _kind: 2
+    _name: '{0}'
+    _description: CentCom is offering a reward for talented mixologists. Ship a container
+      of {0} to claim the prize.
+    _reward: 1600
+    _rewardSteps: 4
+    _rewardStep: 500
+    _count: 50
+    _countUpTo: 0
+    _weight: 1
+    _foundOnly: 0
+    _goods: []
+    _tools: []
+    _reagents:
+    - quadruple_sec
+    - sangria
+  - _id: chemical
+    _list: 3
+    _kind: 2
+    _name: '{0}'
+    _description: CentCom is in desperate need of the chemical {0}. Ship a container
+      of it to be rewarded.
+    _reward: 1600
+    _rewardSteps: 4
+    _rewardStep: 500
+    _count: 30
+    _countUpTo: 0
+    _weight: 1
+    _foundOnly: 0
+    _goods: []
+    _tools: []
+    _reagents:
+    - convermol
+  - _id: patrol
+    _list: 4
+    _kind: 3
+    _name: 'Patrol Station: {0}'
+    _description: Perform a routine patrol of {0}. You must travel at least {1} meters
+      within the area. Your ID card will update you as you progress.
+    _reward: 1000
+    _rewardSteps: 0
+    _rewardStep: 0
+    _count: 0
+    _countUpTo: 0
+    _weight: 3
+    _foundOnly: 0
+    _goods: []
+    _tools: []
+    _reagents: []
+  _jobs:
+  - Role: Assistant
+    List: 0
+  - Role: Janitor
+    List: 0
+  - Role: Captain
+    List: 0
+  - Role: Operative
+    List: 0
+  - Role: Engineer
+    List: 1
+  - Role: Chemist
+    List: 3
+  - Role: Bartender
+    List: 2
+  - Role: Security
+    List: 4

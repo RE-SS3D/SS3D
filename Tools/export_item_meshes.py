@@ -64,12 +64,16 @@ ITEMS = {
     'SurvivalBox': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBox', [], []),
     # A parcel per size, one sticker for them all (the game keeps it one size), and the shreds a torn-open one leaves.
     'ParcelSmall': ('Items/Functional/Storage/Objects/Packages', 'ParcelSmall', [], []),
+    # The case small cargo orders come in, lid shut.
+    'SecureCase': ('Items/Functional/Storage/Objects/Briefcases', 'SecureCase', [], ['SecureCaseLid', 'SecureCaseLight']),
     'Parcel': ('Items/Functional/Storage/Objects/Packages', 'Parcel', ['ParcelLabel'], []),
     'ParcelBulky': ('Items/Functional/Storage/Objects/Packages', 'ParcelBulky', [], []),
     'ParcelHuge': ('Items/Functional/Storage/Objects/Packages', 'ParcelHuge', [], []),
-    'WrappingShreds1': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBoxTorn1', [], []),
-    'WrappingShreds2': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBoxTorn2', [], []),
-    'WrappingShreds3': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBoxTorn3', [], []),
+    'UniversalScanner': ('Items/Functional/Tools/Supply/UniversalScanner', 'UniversalScanner', [], []),
+    'PackageWrapper': ('Items/Functional/Storage/Objects/Packages', 'PackageWrapper', [], []),
+    'WrappingShreds1': ('Items/Functional/Storage/Objects/Packages', 'WrappingShreds1', [], []),
+    'WrappingShreds2': ('Items/Functional/Storage/Objects/Packages', 'WrappingShreds2', [], []),
+    'WrappingShreds3': ('Items/Functional/Storage/Objects/Packages', 'WrappingShreds3', [], []),
     'Mop': ('Items/Functional/Tools/Custodial/Mop', 'Mop', [], ['MopFlaps']),
     'WetFloorSign': ('Items/Functional/Tools/Custodial/WetFloorSign', 'WetFloorSign', [], []),
     'CleanerGrenade': ('Items/Weapons/Explosive/Grenades', 'ChemicalGrenade', [],
@@ -86,6 +90,7 @@ ITEMS = {
     # Two machines, exported as an item is: their prefabs stand the centred mesh on its feet.
     'ChemicalHeater': ('Furniture/Machines/Medical/ChemicalHeaterV2', 'ChemicalHeater', [], ['ChemicalHeaterDoor']),
     'ChemMaster': ('Furniture/Machines/Medical/ChemMaster3000', 'ChemMaster3000', [], []),
+    'Photocopier': ('Furniture/Machines/Generic/Photocopier', 'Photocopier', [], ['PhotocopierCover', 'PhotocopierDrawer']),
     # The graduated one of the blend's three, stood up as the other vessels are.
     'Dropper': ('Items/Functional/Tools/Medical/Dropper', 'DropperV2', [], []),
     'Syringe': ('Items/Functional/Tools/Medical/Syringe', 'Syringe', [], []),

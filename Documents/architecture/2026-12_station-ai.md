@@ -2,7 +2,7 @@
 > Touches systems: chat-audio-screens, furniture, electricity, area, id-access, rounds-lobby, admin-inspector, core-subsystems
 > Status: in-progress
 
-**Progress:** Phase 0 passed; the owner chose DeepSeek Flash with thinking on (2026-12-31). Phase 1 is built: it compiles, its rules pass their tests, and the same code held a conversation with the real service outside the game. Phases 1 to 2b ran in Unity for the first time on 2026-12-31, and the scripted scenes of Handover, step 5, were played against the real service; a round with people is next. It now talks out loud in the room (Phase 2c), and lists what isn't normal (Phase 2b).
+**Progress:** Phases 0 to 3 are built and played in Unity against the real service, by a scripted player and by the owner (2026-12-31 to 2027-01-02): it talks on the radio and out loud, works doors and air, sees through cameras, speaks from holopads, and has a core on Firststation that can be cut off. Left: a second client, a round with several people, reaching a spending cap in a live round, the core and pads on classic-ministation, turrets, and Phase 4. The owner chose DeepSeek Flash with thinking on (2026-12-31).
 
 # Station AI (Dec 2026)
 
@@ -204,7 +204,7 @@ Owner, 2026-12-31: the voice is the main appeal, and on the radio it would bothe
 - **APCs (owner, 2027-01-01):** the cause beside each dark room, rooms that run on their cell, and the whole APC in a look. Trial 87 of 88, `2027-01-01-apc-run18.md`; the miss was the check's own fault, and the corrected one passes.
 - **Malfunctioning, as an experiment (owner, 2027-01-01):** `stationai malf` sets the AI on one crew member (system map, "A malfunctioning AI"). `run_trial.py --malf` plays ten written situations: with only the law changed it reacts and hides the law, but seldom acts by itself; with the brief's `malfunctioning` part it got ten of ten (`results/2027-01-01-malf-run2.md`). In a hosted round on Firststation it killed its target within about a minute of the command: both Kitchen doors bolted, the room from 101 to 0 kPa in some 10 s, and a story about a fault. That is too fast to play against; the owner keeps the speed, since it is the atmos simulation's own. No air alarm rang in the vacuum: an emptied tile gave no reading, which is fixed. At the owner's wish the AI can silence an air alarm on purpose, and with its brief it does so before it empties a room (`2027-01-01-malf-run3.md`, 19 of 20; the miss was two answers cut off by the length limit). The core (Phase 3) has to come before a gamemode, so the crew can win.
 - **Usage (owner, 2027-01-01):** every call to the model is kept with its cause, size, tokens and cost, to tune token use on real rounds (system map, "Every call to the model").
-- **The notice and the voice (owner, 2027-01-01):** a pop-up to agree to replaces the line under Ready and is only about the language model; the voice is opt-out, in the settings. Until the `station-voice-1` release is public, the download fails quietly and the AI stays text for everyone without the voice.
+- **The notice and the voice (owner, 2027-01-01):** a pop-up to agree to replaces the line under Ready and is only about the language model; the voice is opt-out, in the settings. The `station-voice-1` release is public since 2027-01-01; the lobby shows the download (`LobbyVoiceDownload`), and if it fails the AI stays text.
 - **An empty reply** is asked for once more at once; before, whoever asked got silence.
 
 **Left:** hear it with people (beside a ringing fire alarm it measures quieter than the alarm), and a second client. Then the private call (*proposed*).
@@ -218,7 +218,7 @@ Owner, 2026-12-31: the voice is the main appeal, and on the radio it would bothe
 - Speech near the core as a sense, and replies aloud from it.
 - The voice slows and drops as the battery drains.
 
-**Built 2027-01-01, except the rooms on the maps.** Differences from the plan: a map without a core keeps its AI, so nothing breaks before the maps have one; a smashed core ends the AI for the round (rebuilding comes later); the AI chooses its own face. The battery lasts 3 minutes, *proposed*; /tg/'s lasts 400 s. Trial 92 of 92 with four core situations (`results/2027-01-01-core.md`). In a hosted round on Firststation, with a core put in the RD Office for the test, it answered from the core, asked for its power back, slowed down, went dark and returned. Next: the room's place on each map, then turrets (`FloorTurret.blend`).
+**Built 2027-01-01, with its room on Firststation; classic-ministation has none yet.** Differences from the plan: a map without a core keeps its AI, so nothing breaks before the maps have one; a smashed core ends the AI for the round (rebuilding comes later); the AI chooses its own face. The battery lasts 3 minutes, *proposed*; /tg/'s lasts 400 s. Trial 92 of 92 with four core situations (`results/2027-01-01-core.md`). In a hosted round on Firststation, with a core put in the RD Office for the test, it answered from the core, asked for its power back, slowed down, went dark and returned. Next: classic-ministation's room, then turrets (`FloorTurret.blend`).
 
 **Done when** worked example B plays out in design §11, from the cut wire to the silence.
 
@@ -230,7 +230,7 @@ Owner, 2026-12-31: the voice is the main appeal, and on the radio it would bothe
 
 ## Handover: the first run in Unity
 
-Phases 1, 2 and 2b were written in a session without Unity. **First run in Unity: 2026-12-31.** All five steps are done, the round with one scripted player. A round with people is left.
+Phases 1, 2 and 2b were written in a session without Unity. **First run in Unity: 2026-12-31.** All five steps are done, the round with one scripted player. A round with several people is left.
 
 1. **Import:** everything written by hand resolved. The prefab now comes from `SecurityCameraSetup.Run()`, which was fixed on its first run and keeps the GUID.
 2. **EditMode** passes. Fixed: the camera no longer uses `Assembly` (a new folder cycle), and the fixture maps are stamped schema 11.
@@ -259,7 +259,7 @@ Phases 1, 2 and 2b were written in a session without Unity. **First run in Unity
 - **Silence after a look.** Looking means a second or third request; in the trial a few such answers took 10 to 15 s in total; in the game, two took 3 to 6 s. Each request has its own 10 s limit in Decision 14.
 - **A door opened from memory.** Asked for "this door *again*" with the camera cut, it once opened the last one in the trial. On 2026-12-31 it asked which door, in the game and in 10 of 10 repeats.
 - **The name over a speaker's head goes by voice,** not by face or ID, as in /tg/.
-- `Tools/ci` growth check: `process-scoped` rises from 45 to 47 (the AI and its voice), which a pull request needs the maintainers to approve.
+- `Tools/ci` growth check: `process-scoped` rises from 47 to 49 (the AI and its voice), which a pull request needs the maintainers to approve.
 
 ## Roadmap
 

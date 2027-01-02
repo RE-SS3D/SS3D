@@ -72,15 +72,43 @@ Players get the clues in the world: the handwriting, the ink, the stamps, and wh
 | Stamps on examine | `examine.md` |
 | Thrown sheets, balls and planes | Throwing (`main-hud.md` §7, `combat.md` §3) |
 | A cyborg's writer | `ai-cyborgs.md` §6 |
+| Copy charges | Crew accounts (`economy.md`) |
+| Labels on names | `examine.md` |
 
-## 9. Later passes
+## 9. The photocopier
 
-- Clipboards and folders.
+An office machine that copies a sheet or prints a blank form. It follows /tg/ (`code/modules/paperwork/photocopier.dm`).
+
+- **Copying.** Put a sheet in its tray, set up to 10 copies and press Copy. Each one comes out of the chute on its left side, or at the front when something solid stands there, with the same writing, drawings, stamps and title, front and back, in greys. A copied stamp counts as one on examine, but Cargo takes only the slip it printed (`cargo.md` §5).
+- **Forms.** It holds /tg/'s blank forms, sorted by department. Search or pick one and print it, then fill it in by hand.
+- **It runs on paper and toner.** It holds 30 sheets, topped up with blank sheets or a paper bin. A full cartridge prints 80 sheets, and prints pale once two fifths are left. A better matter bin holds more paper, a better scanning module works faster and a better micro laser takes less toner.
+- **The first copy is free.** Each further one in the same job costs 5 credits, from the account on your ID. If that can't be paid, the whole job is scrapped. An emagged copier charges nobody.
+- **Destroying it** leaves its paper, whatever was in the tray and an empty cartridge in a puddle of ink.
+
+Left out: copying a person, photographs or a whole bundle at once.
+
+## 10. The hand labeler
+
+A tool that sticks a name on things (/tg/ `code/modules/paperwork/handlabeler.dm`), so the third crate of steel can say whose it is.
+
+- **Turn it on, type a text, click the thing.** Its name becomes "supply crate (Engineering)" everywhere a name shows, for everyone, and examine says it has a label.
+- **Anything can be labelled** but people and animals: items, crates, lockers, machines. A wrapped locker's label is on its paper, and goes with it.
+- **It works like Cargo's scanner**: held out and aimed, it shows what a click would do.
+- **A roll holds 30 labels.** Changing the text on a labelled thing takes none. A new roll refills it.
+- **Turned off, it takes labels off.**
+- A text has at most 42 letters, and the name and label together at most 64.
+
+It never says who wrote a label. Labels last until the thing is gone, and aren't saved with a map.
+
+## 11. Later passes
+
+- Folders.
+
+**The clipboard** is in the game, as in /tg/: papers clip on top of each other, in order, and the top one shows and can be read, written on or stamped where it is. Its clip also holds one pen. A pen used on it goes in the clip if that is empty; an empty hand takes the pen out first, then the top sheet. In place of /tg/'s list of papers, **Turn page** in its menu brings the bottom sheet to the top.
 - Photographs: a picture on the front, writing on the back.
 - A cyborg's built-in writer.
-- A photocopier.
 
-## 10. Out of scope
+## 12. Out of scope
 
 - Erasing or washing ink off a page.
 - Forging someone else's handwriting.

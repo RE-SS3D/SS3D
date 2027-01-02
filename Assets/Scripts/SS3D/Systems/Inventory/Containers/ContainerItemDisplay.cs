@@ -123,6 +123,28 @@ namespace SS3D.Systems.Inventory.Containers
             PlaceAtPoint(item, display, attachmentPoint, mirrored && attachmentPoint == item.AttachmentPoint);
         }
 
+        /// <summary>Seats a held item again after its grip or its size changed in the hand. Does nothing for one that isn't held.</summary>
+        public static void Reseat(Item item)
+        {
+            if (item == null || item.Container == null || !TryGetPivot(item, out Transform pivot) || pivot.parent == null)
+            {
+                return;
+            }
+
+            bool mirrored = false;
+            foreach (ContainerItemDisplay display in SceneRegistry<ContainerItemDisplay>.All)
+            {
+                if (display.attachedContainer == item.Container)
+                {
+                    mirrored = display.Mirrored;
+                    break;
+                }
+            }
+
+            PlaceAtDisplay(item, pivot.parent, mirrored);
+            pivot.gameObject.Dispose(true);
+        }
+
         /// <summary>
         /// Parent <paramref name="item"/> to <paramref name="display"/> so <paramref name="point"/> (a transform in
         /// the item) lands exactly on it, mirrored (<see cref="MirrorGrip"/>) when <paramref name="mirror"/>.

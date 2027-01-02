@@ -71,9 +71,10 @@ Junctions merge and rotators turn; only sorting junctions choose. Pipes join whe
 
 Only something wrapped carries a destination, as in /tg/: a parcel, or a wrapped crate, locker or gas canister. Loose things go wherever the pipes lead.
 
-- **Wrapping.** A roll of package wrapper seals one loose item, off the floor or in the hand, into a parcel drawn to the size and shape of what's in it, so a rod makes a long thin one. Its weight and what it fits in follow the item's size class, as /tg/'s do. Cardboard boxes are wrapped; other storage and anything too heavy to lift isn't. A parcel wrapped off the floor ends up in a free hand. A roll is good for twenty-five, and using up the last leaves its cardboard tube at your feet.
+- **Wrapping.** A roll of package wrapper seals one loose item, off the floor or in the hand, into a parcel drawn to the size and shape of what's in it, so a rod makes a long thin one. Its weight and what it fits in follow the item's size class, as /tg/'s do. Cardboard boxes are wrapped; other storage and anything too heavy to lift isn't. A parcel wrapped off the floor ends up in a free hand. A big one is carried upright against the chest, on both forearms while the other hand is empty. A roll is good for twenty-five, and using up the last leaves its cardboard tube at your feet.
 - **Crates, lockers and canisters.** Three sheets wrap a shut one that isn't bolted down, or a gas canister that isn't fastened to a port, into a large parcel. It stays where it stands and can still be dragged and shoved, with what it held and its lock inside; nothing else can be done with it until the paper comes off. An empty hand tears it off. Only a delivery chute takes one into the pipes, and only the outlet or the pipe's end lets it out, sliding the way it comes.
 - **Tagging.** A destination tagger is set to one of /tg/'s destinations from its window, opened by using it in hand; using it on a parcel tags the parcel, with a beep and the destination's name; a parcel already bound there takes no notice. A tagged parcel shows a barcode sticker on its side, the same size on every parcel and only smaller where the side has no room. Examine up close reads the tag (`examine.md` §5, §7), the same "printed on the object" convention Cargo's crates use (`cargo.md` §5).
+- **Setting one in the Map Editor.** On the Disposal Pipes tab, a Select click on a sort junction opens its settings: whether it takes wrapped parcels, and its destination.
 - **Setting a junction.** Using the tagger on a sort junction adds its destination to what the junction turns aside, or takes it off.
 - **A note.** One flat sheet of paper (`paper.md` §5) used on a parcel is stuck on top of it, and the sheet shows there; a parcel takes one. The sheet can be pointed at on its own: clicking it reads it where it lies, and the paper round it is still the parcel. Examining the parcel says there is a note. It can't be taken off: it comes away when the parcel is unwrapped.
 - **Unwrapping.** Use the parcel in hand; after a second and a half the paper rips off, leaving wrapping shreds at your feet, which a wet mop takes up (`cleaning.md` §3). A wrapped crate, locker or canister torn open leaves them too.
@@ -97,7 +98,7 @@ A load rides the pipes piece by piece at /tg/'s pace — not a physics simulatio
 
 An outlet buzzes when a load arrives, opens its doors, then a moment later hisses and throws it out in front, the doors shutting only after. Things leave one behind another, a fraction of a second apart, low along the floor: a 3D adaptation, since /tg/ throws the lot at once and its items pass through each other. A multitool turns the throw up or back down, and a light on the outlet shows the setting to anyone who looks.
 
-What arrives stays where it lands until someone takes it. Nothing is deleted, and nothing is sold by itself: waste that reaches Cargo is exported only if someone carries it to the export pad (`cargo.md` §7). An earlier draft let Cargo sweep unclaimed waste straight from the outlet into its exports; that is dropped, as /tg/'s outlet only throws. An outlet that faces out into space throws into space.
+What arrives stays where it lands until someone takes it. Nothing is deleted, and nothing is sold by itself: waste that reaches Cargo is exported only if someone carries it aboard the cargo shuttle (`cargo.md` §7). An earlier draft let Cargo sweep unclaimed waste straight from the outlet into its exports; that is dropped, as /tg/'s outlet only throws. An outlet that faces out into space throws into space.
 
 ### The trash room
 
@@ -158,7 +159,7 @@ No new permanent chrome.
 | 1 | An engineer clears scrap from a repair job, drops it into the nearest chute and pulls the handle | The unit flushes; the load enters the pipes |
 | 2 | It passes through junctions, merging with the main run | In transit, travel time scaling with distance |
 | 3 | No sorting junction takes it aside, so it reaches the outlet at the end of the run | Buzz, hiss, thrown out |
-| 4 | A cargo tech carries it to the export pad, or leaves it | Feeds Cargo's appraisal and ledger only if carried there |
+| 4 | A cargo tech carries it aboard the cargo shuttle, or leaves it | Feeds Cargo's appraisal and ledger only if carried there |
 
 **B — A parcel to another department:**
 

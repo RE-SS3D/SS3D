@@ -185,7 +185,7 @@ namespace SS3D.Systems.Tile.MapEditor
                     out SpawnPoints.AntagonistSpawnCategory category))
                 return null;
 
-            if (kind == SpawnPoints.SpawnPointKind.PatrolBeacon)
+            if (kind is SpawnPoints.SpawnPointKind.PatrolBeacon or SpawnPoints.SpawnPointKind.DeliveryBeacon)
                 return GetSubcategoryIcon(MapEditorSubcategory.Patrol);
 
             if (kind == SpawnPoints.SpawnPointKind.Creature)

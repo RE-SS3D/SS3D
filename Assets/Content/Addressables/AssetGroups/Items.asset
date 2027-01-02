@@ -20,6 +20,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 00650d0c1a208ef44b5e17f0c4bf937a
+    m_Address: HandLabeler
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0093915e8d4bab14a89227b85146dc6a
     m_Address: CardboardTube
     m_ReadOnly: 0
@@ -480,6 +485,41 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 345383e22135d8071ab3250c57f8eb5d
+    m_Address: SilverSheet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9fd2c532e46e715f2c879e6e9c2cef2b
+    m_Address: GoldSheet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 130be1afde6ce916b066c37d2169282b
+    m_Address: TitaniumSheet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0360088ca16d9f141e2a3a21f5693a51
+    m_Address: UraniumSheet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: deea24861e8cf1f2edc00a933e15d81f
+    m_Address: BluespaceCrystalSheet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4884d9e2cd612db3356356f6dbecd74e
+    m_Address: DiamondSheet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e91782a3786cc1cc81d2882c250363da
+    m_Address: StockBlock
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1ae18785d74e9fa4699b6f6de889c243
     m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Command/NuclearAuthenticationDisk.prefab
     m_ReadOnly: 0
@@ -687,6 +727,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 26215c3e91b4565e4ae7708e0361dea9
     m_Address: Cultivator
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ba3502476419f4e338ae0bb164945860
+    m_Address: Clipboard
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -902,6 +947,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2f04e2d645d68de03b21f9166a88af3d
     m_Address: Glowcap
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2f4847c44b667e44bb3c4ae32e0ade95
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardPhotocopier.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2720,6 +2770,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 092ac8921028b4b2b5351aa2c54d4329
+    m_Address: TelescopicBatonBronze
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 97e0a705aa3dd4148a0fb436ca80663b
     m_Address: Pumpkin
     m_ReadOnly: 0
@@ -2752,6 +2807,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9a473edf6a92aaf3d88cfa1f6a8dbc39
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterPlasma.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9a76cbd92d46eb246a41aefbbf57d920
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardBountyPad.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2992,6 +3052,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a4cdaa01c2e4e802585967ddf6aa83ed
     m_Address: LightTube
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a5d1b73f55da7ca41adedd77f4debd82
+    m_Address: BountyCube
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -3335,6 +3400,36 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8d27a898593b4505b0b314c77206b021
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Storage/Objects/OrderCase.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e80811c4651b4c9985527d90cd20a2a4
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/CargoCoupon.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 240d1893297b5a6789540cc63752e135
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/MailLetter.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cecb3bd39e0fabee5e4488b1b4c9fee2
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/MailEnvelope.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 479f81fc20532b6bf30714188c957a59
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/SpaceCash.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bbdfe91deb4446a3b7935f67b9a52841
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/PowerCellUpgraded.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bbe10087772e51d28dc9c138e629e097
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterRobots.prefab
     m_ReadOnly: 0
@@ -3590,6 +3685,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cc0ea305802f1d84f87f938ed210df12
+    m_Address: HandLabelerRefill
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: cc1b7e8558e50594089a64af537ff781
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorYouTool.prefab
     m_ReadOnly: 0
@@ -3722,6 +3822,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d5222e435d7aa2d45b959a73ebc874c9
     m_Address: C4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d554a82b48d006e4fabf53e0987d1ead
+    m_Address: UniversalScanner
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -4015,6 +4120,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e45335c287b45834f8edf0d6f48d8901
+    m_Address: BountyPad
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e4673ea958f65aa58b29b5b45070a10c
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterERPYes.prefab
     m_ReadOnly: 0
@@ -4275,6 +4385,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f35e540c188707b4daf41144b129da1a
+    m_Address: TonerCartridge
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f490a74616c067c4f83995017e10b420
     m_Address: Assets/Content/WorldObjects/Items/Consumable/Drinks/Soda/SodaCanBeepsSoda.prefab
     m_ReadOnly: 0
@@ -4432,6 +4547,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: febb5704a85754a3841e934a15e07daa
     m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/Identification/RoboticistPDA.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fec05ffd47ffd3d4eaf0757c6a6ed888
+    m_Address: Photocopier
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
