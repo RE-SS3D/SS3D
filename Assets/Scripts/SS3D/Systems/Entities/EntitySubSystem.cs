@@ -212,16 +212,8 @@ namespace SS3D.Systems.Entities
 
         public bool TryGetOwnedEntity(NetworkConnection conn, out Entity entity)
         {
-            foreach(Entity e in SpawnedPlayers)
-            {
-                if(e.Owner == conn)
-                {
-                    entity = e;
-                    return true;
-                }
-            }
-            entity = null;
-            return false;
+            entity = _spawnedPlayers.Find(e => e != null && e.Owner == conn);
+            return entity != null;
         }
 
         /// <summary>
@@ -242,6 +234,8 @@ namespace SS3D.Systems.Entities
 
             entity.GiveOwnership(conn);
             entity.Mind?.GiveOwnership(conn);
+            // Only ghosts see a ghost, so the list this client got on connecting has null for its own. Sent again now it has it.
+            _spawnedPlayers.Dirty(entity);
             SubSystems.Get<MindSubSystem>().ServerFocus(conn, entity);
 
             RpcInvokeClientSpawned(entity.Owner);

@@ -134,6 +134,7 @@ only open SS3D editor):
 ```bash
 Testing/ui/validate.sh --steps mppm:late-join
 Testing/ui/validate.sh --steps mppm:reconnect
+Testing/ui/validate.sh --steps mppm:observer-reconnect # an observer drops and comes back to their ghost, twice
 Testing/ui/validate.sh --steps mppm:breach         # breach wind reaches a remote owner
 Testing/ui/validate.sh --steps mppm:blast          # blast shoves, throws and recovers a remote owner
 Testing/ui/validate.sh --steps mppm:breach-budget  # atmos tick cost and traffic on atmostest, logged
