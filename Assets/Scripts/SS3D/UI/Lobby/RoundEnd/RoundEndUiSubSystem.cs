@@ -81,6 +81,7 @@ namespace SS3D.UI.Lobby
             if (_model == null || _model.Outcome != outcome)
                 _model = new RoundSummaryModel(outcome, SS3D.Core.Settings.LocalPlayer.Ckey);
             _overlay.Show(_model, rounds.EndSecondsLeft, rounds.EndHeld);
+            _overlay.ShowRestart(ServerRestartRules.ShowsOnSummary(outcome, rounds.PlannedRestart));
         }
 
         private void Hide()

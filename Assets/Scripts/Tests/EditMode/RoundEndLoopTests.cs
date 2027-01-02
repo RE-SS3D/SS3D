@@ -130,21 +130,32 @@ namespace SS3D.Tests.EditMode
             Assert.IsFalse(model.Crew.Any(r => r.IsViewer));
         }
 
-        [TestCase(true, 2)]
-        [TestCase(false, 0)]
-        public void Overlay_ShowsRestartNotice_OnlyOnTheLastRound(bool restarts, int expected)
+        [Test]
+        public void Overlay_RestartNotice_FollowsAnAdminWhileTheSummaryIsUp()
         {
-            RoundOutcome outcome = Outcome(RoundEndRequest.Timer, Player("ada", "Ada", "Engineer", alive: true));
-            outcome.ServerRestarts = restarts;
+            RoundSummaryModel model = new(Outcome(RoundEndRequest.Timer, Player("ada", "Ada", "Engineer", alive: true)), "ada");
             RoundEndOverlay overlay = new(null);
             VisualElement layer = new();
             overlay.Attach(layer);
+            int Notices() => layer.Query<Label>("round-end-restart").ToList().Count(l => l.style.display != DisplayStyle.None);
 
-            overlay.Show(new RoundSummaryModel(outcome, "ada"), 30, held: false);
+            overlay.Show(model, 30, held: false);
+            Assert.AreEqual(0, Notices());
 
-            // Once on the panel's footer, once on the collapsed banner.
-            Assert.AreEqual(expected, layer.Query<Label>("round-end-restart").ToList().Count);
+            overlay.ShowRestart(true);
+            overlay.Show(model, 29, held: false);
+            Assert.AreEqual(2, Notices(), "Once on the panel's footer, once on the collapsed banner");
+
+            overlay.ShowRestart(false);
+            Assert.AreEqual(0, Notices(), "An admin called it off");
         }
+
+        [TestCase(false, ServerRestart.None, false)]
+        [TestCase(false, ServerRestart.AfterRound, true)]
+        [TestCase(false, ServerRestart.Now, true)]
+        [TestCase(true, ServerRestart.None, true, Description = "the round limit, which no admin can call off")]
+        public void TheSummary_SaysTheServerRestarts(bool byLimit, ServerRestart planned, bool says) =>
+            Assert.AreEqual(says, ServerRestartRules.ShowsOnSummary(new RoundOutcome { ServerRestarts = byLimit }, planned));
 
         [Test]
         public void Overlay_HeldThenResumed_DropsThePauseIconsAndThePulse()

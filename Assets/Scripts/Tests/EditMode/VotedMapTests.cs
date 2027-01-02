@@ -62,6 +62,28 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void ThePick_IsPromised_UntilARoundStartsOnIt()
+        {
+            Assert.AreEqual("voted", _voted.Pick);
+            _voted.Started("old");
+            Assert.AreEqual("voted", _voted.Pick);
+            _voted.Started("voted");
+            Assert.IsNull(_voted.Pick);
+        }
+
+        [Test]
+        public void VotedForTheMapAlreadySet_IsAPromiseToo_ButHasNoneToGoBackTo()
+        {
+            _voted.Forget();
+            Assert.IsNull(_voted.Pick, "an admin chose");
+            _voted.Keep("current");
+            Assert.AreEqual("current", _voted.Pick);
+            Assert.IsFalse(_voted.TryDrop("current", out _));
+            _voted.Started("current");
+            Assert.IsNull(_voted.Pick);
+        }
+
+        [Test]
         public void VotedOverAnAdminsChoice_GoesBackToThat()
         {
             _voted.Forget();

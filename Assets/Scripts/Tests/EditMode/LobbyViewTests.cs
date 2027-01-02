@@ -4,6 +4,7 @@ using SS3D.Systems.Inputs;
 using SS3D.Systems.Roles;
 using SS3D.Systems.Rounds;
 using SS3D.UI.Lobby;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -129,6 +130,102 @@ namespace SS3D.Tests.EditMode
             Assert.IsTrue(view.Root.Q<LobbySegments>("server-auto-start").enabledSelf, "a server rule");
             Assert.IsTrue(Shown(view.Root.Q("server-stop")));
             Assert.IsFalse(Shown(view.Root.Q("server-start")));
+        }
+
+        [Test]
+        public void ServerRestart_IsOfferedOnlyWhereTheServerComesBack()
+        {
+            LobbyServerSettingsView view = new(new InputTextEntryScope());
+            LobbySessionInfo session = PreRound();
+            view.SetSession(session, 0, 1);
+            Assert.IsFalse(Shown(view.Root.Q("server-restart")), "a hosted game would just end");
+
+            session.CanRestartServer = true;
+            view.SetSession(session, 0, 1);
+            Assert.IsTrue(Shown(view.Root.Q("server-restart")));
+            Assert.IsTrue(Shown(view.Root.Q("server-restart-now")));
+            Assert.IsFalse(Shown(view.Root.Q("server-restart-after")), "no round to wait for");
+
+            session.State = RoundState.Ongoing;
+            view.SetSession(session, 0, 1);
+            Assert.IsTrue(Shown(view.Root.Q("server-restart-after")));
+            Assert.IsFalse(Shown(view.Root.Q("server-restart-cancel")));
+
+            session.PlannedRestart = ServerRestart.AfterRound;
+            view.SetSession(session, 0, 1);
+            Assert.IsFalse(Shown(view.Root.Q("server-restart-after")));
+            Assert.IsTrue(Shown(view.Root.Q("server-restart-now")), "an admin may stop waiting");
+            Assert.IsTrue(Shown(view.Root.Q("server-restart-cancel")));
+        }
+
+        [Test]
+        public void RestartNow_TakesTwoClicks()
+        {
+            LobbyServerRestart restart = new(new VisualElement());
+            RoundAdminAction? asked = null;
+            restart.Requested += action => asked = action;
+            LobbySessionInfo session = PreRound();
+            session.State = RoundState.Ongoing;
+            session.CanRestartServer = true;
+            restart.Show(session);
+            restart.Confirm();
+            restart.AskNow();
+            Assert.IsNull(asked, "the first click only asks");
+            restart.Show(session);
+            Assert.IsTrue(Shown(restart.Root.Q("server-restart-confirm")), "the next snapshot keeps the question");
+            restart.Confirm();
+            Assert.AreEqual(RoundAdminAction.RestartServerNow, asked);
+            Assert.IsFalse(Shown(restart.Root.Q("server-restart-confirm")));
+        }
+
+        [TestCase("sub-tab")]
+        [TestCase("tab")]
+        [TestCase("menu")]
+        public void LeavingServerSettings_ForgetsTheFirstClickOnRestartNow(string left)
+        {
+            // Clicks only reach a button that is on a panel.
+            EditorWindow window = ScriptableObject.CreateInstance<EditorWindow>();
+            window.Show();
+            try
+            {
+                window.rootVisualElement.Add(_layer);
+                LobbySessionInfo session = PreRound();
+                session.CanRestartServer = true;
+                _view.SetSession(session, true);
+                Click("lobby-admin-switch");
+                Click("server-tab-server");
+                Click("server-restart-now");
+                VisualElement confirm = _view.Root.Q("server-restart-confirm");
+                Assert.IsTrue(Shown(confirm), "the first click asks");
+
+                switch (left)
+                {
+                    case "sub-tab":
+                        Click("server-tab-round");
+                        break;
+                    case "tab":
+                        _view.SelectTab(LobbyView.TabChat);
+                        break;
+                    default:
+                        _view.SetVisible(false);
+                        break;
+                }
+
+                Assert.IsFalse(Shown(confirm));
+            }
+            finally
+            {
+                _layer.RemoveFromHierarchy();
+                window.Close();
+            }
+        }
+
+        private void Click(string button)
+        {
+            Button target = _view.Root.Q<Button>(button);
+            using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();
+            submit.target = target;
+            target.SendEvent(submit);
         }
 
         [Test]

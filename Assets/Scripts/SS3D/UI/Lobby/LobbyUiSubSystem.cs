@@ -366,6 +366,8 @@ namespace SS3D.UI.Lobby
                 CanObserve = local != null && !spawned && rounds != null
                     && ObserveRules.StationLoaded(rounds.CurrentRoundState, rounds.CurrentStationLoadState),
                 FirstName = LobbySidebarModel.FirstName(_draft?.Name),
+                CanRestartServer = rounds != null && rounds.CanRestartServer,
+                PlannedRestart = rounds != null ? rounds.PlannedRestart : ServerRestart.None,
             }, admin);
         }
 

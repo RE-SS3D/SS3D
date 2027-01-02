@@ -86,6 +86,15 @@ A row lists what else is under the mouse (the item, what holds it, the tile), so
 - **End round** — `round-end.md` §2's "an admin ends it"; the reveal and summary still run.
 - **Hold / release the summary** — keep the end-of-round summary up while people talk, then let the return to the lobby go on.
 - **Force end** — go back to the lobby now, skipping the summary.
+- **Restart the server** — a fresh server process, for a bug that stays from round to round. Either **after this round**, which
+  plays out as usual with the notice a scheduled restart gives (`round-end.md` §6), or **now**: everyone is warned 15 seconds
+  ahead, by announcement and in OOC, then the round is lost, though unsaved map edits are kept. Now works whatever the round is
+  doing and skips its end, since a stuck round may be what is broken. In the lobby it takes a second click, asked again after
+  leaving the settings; the console's `restartserver now` doesn't ask. Either can be called off, and if the round's start is
+  cancelled or fails, the restart after it is dropped too. The map and round settings start over, as at any restart
+  (`round-config.md` §2), and players are told if that costs them a map they voted for (§7a there). Offered only on a server that
+  something starts again; anywhere else it would just end the game. /tg/'s admins have
+  "Reboot World"; waiting for the round is ours, since /tg/ starts a fresh world after every round anyway.
 - **Start to fix a map** — start on a map that fails its mode's check (`creative-mode.md` §8), as Extended, so an admin can get in and repair it.
 
 **Other overrides** other docs defined the effect of but left open:
@@ -189,4 +198,4 @@ No new permanent chrome for ordinary players — this entire doc is admin-facing
 - **Logging every permission check**, pass or fail — only actions are logged (§1).
 - **Vote-kick or other player-driven moderation** — a different, player-facing mechanic, not this doc's territory.
 - **Real player authentication** — designed in `player-accounts.md`; this doc inherits the same black-box treatment for it that `persistence-save.md` §5 already established.
-- **Server-level operations** (restart, config-file edits, hosting/deployment) — outside gameplay design scope entirely.
+- **Server-level operations** (config-file edits, hosting/deployment; an admin's restart is §6) — outside gameplay design scope entirely.

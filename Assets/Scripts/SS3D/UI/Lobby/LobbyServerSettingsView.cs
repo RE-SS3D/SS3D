@@ -80,6 +80,7 @@ namespace SS3D.UI.Lobby
             _events.Changed += SaveEvents;
             _general = new LobbyServerGeneralSettings(textEntry);
             _general.Changed += Save;
+            _general.RestartRequested += action => RoundAdminRequested?.Invoke(action);
             AddTab(tabs, content, "round", "Round", _round.Root);
             AddTab(tabs, content, "events", "Events", _events.Root);
             AddTab(tabs, content, "server", "Server", _general.Root);
@@ -129,8 +130,12 @@ namespace SS3D.UI.Lobby
                 LobbySettingRow.Show(pane, each == key);
             }
 
+            StopConfirming();
             _scroll.scrollOffset = Vector2.zero;
         }
+
+        /// <summary>The settings were left: a first click on Restart now doesn't wait for the admin to come back.</summary>
+        public void StopConfirming() => _general.StopConfirming();
 
         private void AddTab(VisualElement tabs, VisualElement content, string key, string label, VisualElement pane)
         {
@@ -211,6 +216,7 @@ namespace SS3D.UI.Lobby
             _round.ShowMapLoad(_stationLoadState, _stationName, _status);
             _events.Show(_settings.EventDirector, _hasSettings);
             _general.Show(_settings, idle, _hasSettings);
+            _general.ShowRestart(_session);
 
             // Why a map can't start is the map row's note.
             bool saysMore = !string.IsNullOrEmpty(_status) && _stationLoadState != StationLoadState.Unplayable;

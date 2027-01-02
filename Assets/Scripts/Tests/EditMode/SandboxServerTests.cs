@@ -328,5 +328,36 @@ namespace SS3D.Tests.EditMode
         [TestCase(13, RoundState.WarmingUp, false, true)]
         public void TheLastRound_IsOneThatIsOn_OrJustEnded(int round, RoundState state, bool hasFinished, bool last) =>
             Assert.AreEqual(last, new ServerLifetimeOptions(null, 12).IsLastRound(round, state, hasFinished));
+
+        [TestCase(RoundState.WarmingUp, false, true)]
+        [TestCase(RoundState.Ending, false, true)]
+        [TestCase(RoundState.Stopped, true, true, Description = "over, and the server is about to go")]
+        [TestCase(RoundState.Stopped, false, false, Description = "its countdown was cancelled")]
+        public void AnAdminsRestart_MakesARoundTheLast_BeforeTheLimit(RoundState state, bool hasFinished, bool last) =>
+            Assert.AreEqual(last, new ServerLifetimeOptions(null, 12).IsLastRound(3, state, hasFinished, restartPlanned: true));
+
+        [Test]
+        public void OnlyASupervisedServer_CanRestart()
+        {
+            Assert.IsTrue(ServerLifetimeOptions.Parse(new[] { "-serveronly", "-exit-after-rounds=12" }).IsSupervised);
+            Assert.IsFalse(ServerLifetimeOptions.Parse(new[] { "-serveronly", "-heartbeat-file=/data/heartbeat" }).IsSupervised);
+        }
+
+        [TestCase(RoundAdminAction.RestartServerAfterRound, ServerRestart.None, RoundState.Ongoing, ServerRestart.AfterRound)]
+        [TestCase(RoundAdminAction.RestartServerAfterRound, ServerRestart.None, RoundState.Stopped, null, Description = "no round to wait for")]
+        [TestCase(RoundAdminAction.RestartServerAfterRound, ServerRestart.Now, RoundState.Ongoing, null)]
+        [TestCase(RoundAdminAction.RestartServerNow, ServerRestart.None, RoundState.Stopped, ServerRestart.Now)]
+        [TestCase(RoundAdminAction.RestartServerNow, ServerRestart.AfterRound, RoundState.Ending, ServerRestart.Now)]
+        [TestCase(RoundAdminAction.RestartServerNow, ServerRestart.Now, RoundState.Ongoing, null, Description = "a second press doesn't start the warning over")]
+        [TestCase(RoundAdminAction.CancelServerRestart, ServerRestart.AfterRound, RoundState.Ongoing, ServerRestart.None)]
+        [TestCase(RoundAdminAction.CancelServerRestart, ServerRestart.Now, RoundState.Stopped, ServerRestart.None)]
+        [TestCase(RoundAdminAction.CancelServerRestart, ServerRestart.None, RoundState.Ongoing, null)]
+        [TestCase(RoundAdminAction.Stop, ServerRestart.None, RoundState.Stopped, null, Description = "not a restart")]
+        public void ARestartRequest_AppliesOnlyWhereItMeansSomething(RoundAdminAction action, ServerRestart current, RoundState state,
+            ServerRestart? expected)
+        {
+            Assert.AreEqual(expected.HasValue, ServerRestartRules.TryApply(action, current, state, out ServerRestart next));
+            Assert.AreEqual(expected ?? current, next);
+        }
     }
 }

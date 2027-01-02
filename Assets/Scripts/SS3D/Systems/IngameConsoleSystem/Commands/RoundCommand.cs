@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Permissions;
@@ -38,12 +39,19 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             Mode("resume", "Release a held end screen", RoundAdminAction.ResumeEnd, "End screen released", "the round isn't ending"),
         };
 
-        private static Subcommand Mode(string name, string description, RoundAdminAction action, string done, string notApplicable) =>
+        /// <summary>A mode that applies <paramref name="action"/>. <paramref name="refusal"/> says why this server never can, or null.</summary>
+        internal static Subcommand Mode(string name, string description, RoundAdminAction action, string done, string notApplicable,
+            Func<RoundSubSystem, string> refusal = null) =>
             new(name, description, (context, _) =>
             {
                 if (!SubSystems.TryGet(out RoundSubSystem rounds))
                 {
                     return CommandResult.Error("no round system is loaded");
+                }
+
+                if (refusal?.Invoke(rounds) is { } reason)
+                {
+                    return CommandResult.Error(reason);
                 }
 
                 return rounds.ServerRoundAdminAction(action, context.Connection)

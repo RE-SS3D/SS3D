@@ -22,6 +22,7 @@ namespace SS3D.UI.Lobby
         private readonly RoundEndAssetCatalog _catalog;
         private readonly List<CountdownParts> _countdowns = new();
         private readonly List<VisualElement> _progressFills = new();
+        private readonly List<Label> _restartNotices = new();
         private readonly List<(VisualElement Element, IVisualElementScheduledItem Item)> _pulses = new();
 
         private VisualElement _root;
@@ -118,6 +119,13 @@ namespace SS3D.UI.Lobby
 
             ApplyCollapsed();
             PlayArrival();
+        }
+
+        /// <summary>The server restarts after this round. It can change while the summary is up: an admin may ask or call it off.</summary>
+        public void ShowRestart(bool restarts)
+        {
+            foreach (Label notice in _restartNotices)
+                notice.style.display = restarts ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         public void Hide()
@@ -219,6 +227,7 @@ namespace SS3D.UI.Lobby
             StopPulses();
             _countdowns.Clear();
             _progressFills.Clear();
+            _restartNotices.Clear();
             _root.Clear();
             RoundSummaryView.ApplyWinner(_root, model.Outcome.Winner);
             _panel = BuildPanel(model);
@@ -254,11 +263,8 @@ namespace SS3D.UI.Lobby
             VisualElement footer = RoundSummaryView.Box("round-end__footer");
             footer.Add(RoundSummaryView.Caps(SummaryKey(), "round-end__key"));
             footer.Add(RoundSummaryView.Text("Collapse", "round-end__hint"));
-            if (model.Outcome.ServerRestarts)
-            {
-                footer.Add(RoundSummaryView.Box("round-end__spacer"));
-                footer.Add(RestartNotice());
-            }
+            footer.Add(RoundSummaryView.Box("round-end__spacer"));
+            footer.Add(RestartNotice());
             panel.Add(footer);
             return panel;
         }
@@ -286,8 +292,7 @@ namespace SS3D.UI.Lobby
             row.Add(body);
 
             VisualElement end = RoundSummaryView.Box("round-end__banner-end");
-            if (model.Outcome.ServerRestarts)
-                end.Add(RestartNotice());
+            end.Add(RestartNotice());
             end.Add(Countdown());
             end.Add(Chevron("round-end-expand", up: false, $"Expand ({SummaryKey()})"));
             row.Add(end);
@@ -302,11 +307,13 @@ namespace SS3D.UI.Lobby
             ? KeybindRules.DisplayName(input.ToggleRoundSummary.bindings[0].effectivePath, null)
             : "Tab";
 
-        /// <summary>The last round before the server's restart (<c>-exit-after-rounds</c>).</summary>
-        private static Label RestartNotice()
+        /// <summary>Hidden until <see cref="ShowRestart"/>.</summary>
+        private Label RestartNotice()
         {
             Label label = RoundSummaryView.Caps("Server restarts after this round", "round-end__restart");
             label.name = "round-end-restart";
+            label.style.display = DisplayStyle.None;
+            _restartNotices.Add(label);
             return label;
         }
 

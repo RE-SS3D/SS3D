@@ -307,6 +307,7 @@ namespace SS3D.UI.Lobby
                 _switcher?.Close();
                 _join?.Close();
                 Disarm();
+                _serverSettings.StopConfirming();
                 Hidden?.Invoke();
             }
 
@@ -552,6 +553,7 @@ namespace SS3D.UI.Lobby
             // A focused field removed from the panel gets no FocusOut.
             _textEntry.Exit();
             _tabContent.Clear();
+            if (key != TabServerSettings) _serverSettings.StopConfirming();
             VisualElement content = key switch
             {
                 TabChat => _chat.Root,

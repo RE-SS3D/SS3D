@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 
 namespace SS3D.UI.Lobby
 {
-    /// <summary>Server Settings' <b>Server</b> sub-tab: the name and message players see, the player cap and global OOC.</summary>
+    /// <summary>Server Settings' <b>Server</b> sub-tab: the name and message players see, the player cap, global OOC and the restart.</summary>
     public sealed class LobbyServerGeneralSettings
     {
         private const float PendingTextSeconds = 5f;
@@ -23,6 +23,7 @@ namespace SS3D.UI.Lobby
         private readonly LobbySettingRow _capRow;
         private readonly LobbyStepper _cap;
         private readonly LobbySegments _ooc;
+        private readonly LobbyServerRestart _restart;
         private ServerSettings _settings = ServerSettings.Default;
         private bool _loaded;
 
@@ -49,12 +50,21 @@ namespace SS3D.UI.Lobby
                     _settings.OocMuted = value == Muted;
                     Changed?.Invoke(ServerSetting.OocMuted, _settings);
                 });
+            _restart = new LobbyServerRestart(Root);
+            _restart.Requested += action => RestartRequested?.Invoke(action);
         }
 
         /// <summary>The admin changed one setting: which, and all of them as they are now.</summary>
         public event Action<ServerSetting, ServerSettings> Changed;
 
+        public event Action<RoundAdminAction> RestartRequested;
+
         public VisualElement Root { get; }
+
+        public void ShowRestart(in LobbySessionInfo session) => _restart.Show(session);
+
+        /// <summary>The sub-tab, the settings or the menu was left.</summary>
+        public void StopConfirming() => _restart.StopConfirming();
 
         public void Show(in ServerSettings settings, bool idle, bool loaded)
         {
