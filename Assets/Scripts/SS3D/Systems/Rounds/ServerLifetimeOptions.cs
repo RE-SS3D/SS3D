@@ -46,15 +46,22 @@ namespace SS3D.Systems.Rounds
             return new ServerLifetimeOptions(heartbeat, exitAfter);
         }
 
+        /// <summary>
+        /// Something starts a fresh process when this one quits. A round limit only makes sense under such a supervisor, so it
+        /// stands for one; without it a restart would just end the game (a hosted game, the editor).
+        /// </summary>
+        public bool IsSupervised => ExitAfterRounds > 0;
+
         /// <summary>True once <paramref name="roundsReset"/> reaches the limit.</summary>
         public bool ShouldExit(int roundsReset) => ExitAfterRounds > 0 && roundsReset >= ExitAfterRounds;
 
         /// <summary>
         /// The server exits after <paramref name="round"/>, which is on, from its countdown to its end, or <paramref name="hasFinished"/>:
         /// its station is still being cleared away before the server goes. A countdown that was cancelled and a start that failed used up
-        /// a number too, but they aren't the last even once the limit is reached: another round follows.
+        /// a number too, but they aren't the last even once the limit is reached: another round follows. <paramref name="restartPlanned"/>:
+        /// an admin asked for it (<see cref="ServerRestart.AfterRound"/>), whatever the limit says.
         /// </summary>
-        public bool IsLastRound(int round, RoundState state, bool hasFinished) =>
-            (state != RoundState.Stopped || hasFinished) && ShouldExit(round);
+        public bool IsLastRound(int round, RoundState state, bool hasFinished, bool restartPlanned = false) =>
+            (state != RoundState.Stopped || hasFinished) && (restartPlanned || ShouldExit(round));
     }
 }

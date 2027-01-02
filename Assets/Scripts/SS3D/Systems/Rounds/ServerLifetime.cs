@@ -22,6 +22,7 @@ namespace SS3D.Systems.Rounds
         {
             _lifetime = ServerLifetimeOptions.Parse(Environment.GetCommandLineArgs());
             (_serverPerf ??= new ServerPerf(this)).Start();
+            ResetServerRestart();
             if (_lifetime.ExitAfterRounds > 0)
                 Log.Information(this, "Server exits after {rounds} rounds", Logs.ServerOnly, _lifetime.ExitAfterRounds);
 
@@ -36,6 +37,7 @@ namespace SS3D.Systems.Rounds
         private void StopServerLifetime()
         {
             _serverPerf?.Stop();
+            StopRestartCountdown();
             _heartbeatCts?.Cancel();
             _heartbeatCts?.Dispose();
             _heartbeatCts = null;
@@ -65,7 +67,8 @@ namespace SS3D.Systems.Rounds
         }
 
         /// <summary>Server: a round is on, or just ended, and it is the last before <see cref="ExitIfRoundLimitReached"/> quits.</summary>
-        public bool RestartsAfterThisRound => _lifetime.IsLastRound(_roundId.Value, RoundState, _finishedRound == _roundId.Value);
+        public bool RestartsAfterThisRound => _lifetime.IsLastRound(_roundId.Value, RoundState,
+            _finishedRound == _roundId.Value, _serverRestart.Value == ServerRestart.AfterRound);
 
         /// <summary>Warns OOC chat that this round is the last before the restart; no-op on other rounds.</summary>
         private void AnnounceRestartIfLastRound()
@@ -77,13 +80,23 @@ namespace SS3D.Systems.Rounds
             comms.PostOocSystem(OocChannel.Ooc, ServerLifetimeOptions.RestartNotice);
         }
 
-        /// <summary>After a reset: quits once the configured number of rounds has run.</summary>
+        /// <summary>After a reset: quits once the configured number of rounds has run, or if an admin asked for it.</summary>
         private void ExitIfRoundLimitReached()
         {
-            if (!_lifetime.ShouldExit(_roundId.Value))
+            if (_lifetime.ShouldExit(_roundId.Value))
+                ExitForFreshProcess($"round limit {_lifetime.ExitAfterRounds} reached");
+            else if (_serverRestart.Value == ServerRestart.AfterRound)
+                ExitForFreshProcess("an admin asked for it after this round");
+        }
+
+        /// <summary>Tells every client the server is restarting, then quits; the supervisor starts it again.</summary>
+        private void ExitForFreshProcess(string reason)
+        {
+            if (_exiting)
                 return;
 
-            Log.Information(this, "Round limit {rounds} reached; exiting for a fresh process", Logs.ServerOnly, _lifetime.ExitAfterRounds);
+            _exiting = true;
+            Log.Information(this, "Exiting for a fresh process: {reason}", Logs.ServerOnly, reason);
             StopServerLifetime();
 #if !UNITY_EDITOR
             ConnectionNotices.DisconnectAll(NetworkManager, DisconnectCode.ServerRestarting);

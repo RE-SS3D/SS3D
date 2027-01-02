@@ -41,6 +41,10 @@ namespace SS3D.UI.Lobby
         public bool ShuttleLeft;
         public bool CanObserve;
         public string FirstName;
+
+        /// <summary>The server comes back by itself after a restart, so an admin may ask for one.</summary>
+        public bool CanRestartServer;
+        public ServerRestart PlannedRestart;
     }
 
     /// <summary>The sidebar's round section (lobby canvas "Sidebar states" 1–8).</summary>

@@ -132,6 +132,56 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void ServerRestart_IsOfferedOnlyWhereTheServerComesBack()
+        {
+            LobbyServerSettingsView view = new(new InputTextEntryScope());
+            LobbySessionInfo session = PreRound();
+            view.SetSession(session, 0, 1);
+            Assert.IsFalse(Shown(view.Root.Q("server-restart")), "a hosted game would just end");
+
+            session.CanRestartServer = true;
+            view.SetSession(session, 0, 1);
+            Assert.IsTrue(Shown(view.Root.Q("server-restart")));
+            Assert.IsTrue(Shown(view.Root.Q("server-restart-now")));
+            Assert.IsFalse(Shown(view.Root.Q("server-restart-after")), "no round to wait for");
+
+            session.State = RoundState.Ongoing;
+            view.SetSession(session, 0, 1);
+            Assert.IsTrue(Shown(view.Root.Q("server-restart-after")));
+            Assert.IsFalse(Shown(view.Root.Q("server-restart-cancel")));
+
+            session.PlannedRestart = ServerRestart.AfterRound;
+            view.SetSession(session, 0, 1);
+            Assert.IsFalse(Shown(view.Root.Q("server-restart-after")));
+            Assert.IsTrue(Shown(view.Root.Q("server-restart-now")), "an admin may stop waiting");
+            Assert.IsTrue(Shown(view.Root.Q("server-restart-cancel")));
+        }
+
+        [Test]
+        public void RestartNow_TakesTwoClicks_AndLeavingForgetsTheFirst()
+        {
+            LobbyServerRestart restart = new(new VisualElement());
+            RoundAdminAction? asked = null;
+            restart.Requested += action => asked = action;
+            LobbySessionInfo session = PreRound();
+            session.State = RoundState.Ongoing;
+            session.CanRestartServer = true;
+            restart.Show(session);
+            restart.Confirm();
+            restart.AskNow();
+            Assert.IsNull(asked, "the first click only asks");
+            restart.Show(session);
+            Assert.IsTrue(Shown(restart.Root.Q("server-restart-confirm")), "the next snapshot keeps the question");
+            restart.StopConfirming();
+            restart.Confirm();
+            Assert.IsNull(asked);
+            restart.AskNow();
+            restart.Confirm();
+            Assert.AreEqual(RoundAdminAction.RestartServerNow, asked);
+            Assert.IsFalse(Shown(restart.Root.Q("server-restart-confirm")));
+        }
+
+        [Test]
         public void ServerSettings_KeepEverySubTabBuilt()
         {
             LobbyServerSettingsView view = new(new InputTextEntryScope());

@@ -119,7 +119,7 @@ namespace SS3D.Systems.Rounds
                     SetEndHeld(false, SubSystems.Get<PlayerSubSystem>().GetCkey(sender));
                     return true;
                 default:
-                    return false;
+                    return TryApplyRestart(action, sender);
             }
         }
 
