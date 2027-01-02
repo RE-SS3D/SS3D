@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -27,66 +28,75 @@ namespace SS3D.Tests
         private const string Reply = "{\"choices\":[{\"message\":{\"content\":\"{\\\"why\\\":\\\"a reason\\\",\\\"say\\\":[]}\"}}],\"usage\":{\"prompt_tokens\":0,\"completion_tokens\":0}}";
 
         private readonly ConcurrentQueue<string> _requests = new();
+        private readonly Stack<Action> _undo = new();
+
+        /// <summary>
+        /// Here and not in a <c>finally</c>: the runner drops a failed test's enumerator without running those, and the
+        /// variables then stayed in the editor, where the next round's AI asked a stand-in that was gone.
+        /// </summary>
+        [TearDown]
+        public void PutBack()
+        {
+            while (_undo.Count > 0) _undo.Pop()();
+        }
 
         [UnityTest]
         public IEnumerator OnlyWhoSaidYes_IsSentToTheService()
         {
             string address = $"http://127.0.0.1:{UnityEngine.Random.Range(20000, 40000)}/";
-            using HttpListener standIn = new();
+            HttpListener standIn = new();
+            _undo.Push(standIn.Close);
             standIn.Prefixes.Add(address);
             standIn.Start();
             standIn.BeginGetContext(Take, standIn);
 
             StationAiSubSystem station = SubSystems.Get<StationAiSubSystem>();
             bool wasOn = SubSystems.Get<ServerSettingsService>().Current.StationAi;
+            _undo.Push(() => SwitchAi(wasOn));
+            _undo.Push(() => station.ServerSwitchOff());
             CommsSubSystem comms = SubSystems.Get<CommsSubSystem>();
             string account = Body.GetComponent<Entity>().Ckey;
             int told = 0;
             void Heard(CommsMessage message) => told += message.ChannelId == "Station AI" ? 1 : 0;
             comms.OnCommsMessageReceived += Heard;
-            (string, string)[] variables =
-            {
-                (StationAiConfig.SwitchVariable, "on"), (StationAiConfig.AddressVariable, address), (StationAiConfig.KeyVariable, "stand-in"),
-            };
-            string[] before = variables.Select(variable => Environment.GetEnvironmentVariable(variable.Item1)).ToArray();
-            try
-            {
-                foreach ((string name, string value) in variables) Environment.SetEnvironmentVariable(name, value);
-                SwitchAi(false);
-                yield return Hold(0.2f);
-                SwitchAi(true);
-                yield return WaitFor(() => SubSystems.Get<ServerSettingsService>().ChatService == "127.0.0.1", "players are told of the stand-in");
-                Join(station);
-                Assert.IsNotNull(station.Mind);
+            _undo.Push(() => comms.OnCommsMessageReceived -= Heard);
+            SetVariable(StationAiConfig.SwitchVariable, "on");
+            SetVariable(StationAiConfig.AddressVariable, address);
+            SetVariable(StationAiConfig.KeyVariable, "stand-in");
+            SwitchAi(false);
+            yield return Hold(0.2f);
+            SwitchAi(true);
+            yield return WaitFor(() => SubSystems.Get<ServerSettingsService>().ChatService == "127.0.0.1", "players are told of the stand-in");
+            Join(station);
+            Assert.IsNotNull(station.Mind);
 
-                Say(comms, account, "AI, plum");
-                yield return WaitFor(() => told == 1, "no answer yet is a no, and they are told");
-                InstanceFinder.ClientManager.Broadcast(new StationAiConsentMessage { Allows = false });
-                yield return Hold(0.5f);
-                InstanceFinder.ClientManager.Broadcast(new StationAiConsentMessage { Allows = true });
-                yield return Hold(0.5f);
-                Say(comms, account, "AI, quince");
-                yield return Hold(2f);
-                Assert.IsFalse(_requests.Any(request => request.Contains("plum") || request.Contains("quince")), "a yes after a no waits for the next round");
+            Say(comms, account, "AI, plum");
+            yield return WaitFor(() => told == 1, "no answer yet is a no, and they are told");
+            InstanceFinder.ClientManager.Broadcast(new StationAiConsentMessage { Allows = false });
+            yield return Hold(0.5f);
+            InstanceFinder.ClientManager.Broadcast(new StationAiConsentMessage { Allows = true });
+            yield return Hold(0.5f);
+            Say(comms, account, "AI, quince");
+            yield return Hold(2f);
+            Assert.IsFalse(_requests.Any(request => request.Contains("plum") || request.Contains("quince")), "a yes after a no waits for the next round");
 
-                Join(station);
-                Say(comms, account, "AI, cherry");
-                yield return WaitFor(() => _requests.Any(request => request.Contains("cherry")), "heard after their yes", 10f);
-                InstanceFinder.ClientManager.Broadcast(new StationAiConsentMessage { Allows = false });
-                yield return WaitFor(() => !station.Mind.Log.Write().Contains("cherry"), "what it had of them is gone");
-                Assert.IsTrue(station.Crew.All(member => !member.IsHeard), "and it knows that it can't hear them");
-                Say(comms, account, "AI, mango");
-                yield return Hold(2f);
-                Assert.IsFalse(_requests.Any(request => request.Contains("mango")), "a no counts at once");
-                Assert.IsFalse(_requests.Any(request => request.Contains(account)), "the account's name never goes along");
-            }
-            finally
-            {
-                comms.OnCommsMessageReceived -= Heard;
-                station.ServerSwitchOff();
-                SwitchAi(wasOn);
-                for (int i = 0; i < variables.Length; i++) Environment.SetEnvironmentVariable(variables[i].Item1, before[i]);
-            }
+            Join(station);
+            Say(comms, account, "AI, cherry");
+            yield return WaitFor(() => _requests.Any(request => request.Contains("cherry")), "heard after their yes", 10f);
+            InstanceFinder.ClientManager.Broadcast(new StationAiConsentMessage { Allows = false });
+            yield return WaitFor(() => !station.Mind.Log.Write().Contains("cherry"), "what it had of them is gone");
+            Assert.IsTrue(station.Crew.All(member => !member.IsHeard), "and it knows that it can't hear them");
+            Say(comms, account, "AI, mango");
+            yield return Hold(2f);
+            Assert.IsFalse(_requests.Any(request => request.Contains("mango")), "a no counts at once");
+            Assert.IsFalse(_requests.Any(request => request.Contains(account)), "the account's name never goes along");
+        }
+
+        private void SetVariable(string name, string value)
+        {
+            string before = Environment.GetEnvironmentVariable(name);
+            _undo.Push(() => Environment.SetEnvironmentVariable(name, before));
+            Environment.SetEnvironmentVariable(name, value);
         }
 
         /// <summary>In memory only: the lobby's way would save it.</summary>
