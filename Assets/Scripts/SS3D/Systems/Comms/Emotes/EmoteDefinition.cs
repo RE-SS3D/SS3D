@@ -9,7 +9,7 @@ namespace SS3D.Systems.Comms.Emotes
     {
         public EmoteDefinition(EmoteId id, EmoteGroup group, string line, bool heard = false, bool needsHands = false,
             EmoteGesture gesture = EmoteGesture.None, IReadOnlyList<string> clips = null, float pitch = 1f, float volume = 0.6f,
-            SpeechMode carriesAs = SpeechMode.Speak, float repeatSeconds = 0f)
+            SpeechMode carriesAs = SpeechMode.Speak)
         {
             Id = id;
             Group = group;
@@ -21,7 +21,6 @@ namespace SS3D.Systems.Comms.Emotes
             Pitch = pitch;
             Volume = volume;
             CarriesAs = carriesAs;
-            RepeatSeconds = repeatSeconds;
         }
 
         public EmoteId Id { get; }
@@ -52,8 +51,5 @@ namespace SS3D.Systems.Comms.Emotes
 
         /// <summary>Metres at which its recording has faded to nothing: about where the words of its line stop too.</summary>
         public float SilentMetres => CarriesAs == SpeechMode.Shout ? 30f : 15f;
-
-        /// <summary>Seconds before the same body may do this one again (<see cref="EmoteCooldowns"/>).</summary>
-        public float RepeatSeconds { get; }
     }
 }

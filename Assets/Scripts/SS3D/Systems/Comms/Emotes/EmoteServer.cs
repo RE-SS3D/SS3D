@@ -29,7 +29,7 @@ namespace SS3D.Systems.Comms.Emotes
             }
 
             EmoteRefusal refusal = EmoteRules.Judge(emote, StateOf(emitter));
-            if (refusal == EmoteRefusal.None && !emitter.EmoteCooldowns.TryUse(emote, Time.time))
+            if (refusal == EmoteRefusal.None && !emitter.EmoteCooldowns.TryUse(Time.time))
             {
                 refusal = EmoteRefusal.TooSoon;
             }
