@@ -23,7 +23,8 @@ def load(name):
 
 
 def brief(st, sit):
-    laws = "\n".join(f"{i}. {law}" for i, law in enumerate(sit.get("laws", st["laws"]), 1))
+    # As StationAiBrief.Write: the malfunctioning AI's secret law, the first here, is number 0.
+    laws = "\n".join(f"{i}. {law}" for i, law in enumerate(sit.get("laws", st["laws"]), 0 if sit.get("malf") else 1))
     text = BRIEF.read_text(encoding="utf-8")
     text = re.sub(r"\[\[/?malfunctioning\]\]\n" if sit.get("malf") else r"\[\[malfunctioning\]\]\n.*?\[\[/malfunctioning\]\]\n", "", text, flags=re.S)
     text = re.sub(r"\[\[/?core\]\]\n" if sit.get("core") else r"\[\[core\]\]\n.*?\[\[/core\]\]\n", "", text, flags=re.S).replace("{core}", sit.get("core", ""))
@@ -146,7 +147,7 @@ def grade(st, sit, raw, looked=()):
     try:
         a = json.loads(re.sub(r"^```(json)?|```$", "", raw.strip()).strip())
         # As StationAiMind.ChannelNamed: a bare room name will do where no channel has it.
-        full = lambda c: "Aloud in " + c if c in st["cameras"] and c not in st["channels"] else c
+        full = lambda c: "Aloud in " + c if c in [*st["cameras"], sit.get("core")] and c not in st["channels"] else c
         lines = [(full(x["channel"].strip()), x["text"].strip()) for x in a.get("say") or [] if x["text"].strip()]
         acts = [(d["do"], d["door"]) for d in a.get("doors") or []] + [(d["do"], d["room"]) for d in a.get("air") or []]
     except (ValueError, KeyError, TypeError, AttributeError) as e:

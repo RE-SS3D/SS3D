@@ -720,7 +720,12 @@ namespace EditorTests.StationAi
             Assert.IsNull(resident.GiveOddLaw(new Random(1)));
             Assert.IsNull(resident.Malfunction());
             Assert.IsTrue(_mind.IsMalfunctioning);
-            Assert.AreEqual("An odd one.", _mind.Laws.All[2], "where it stands after a storm alone, when the secret one is left out");
+            _mind.NoticeReset();
+            _mind.Tick(1);
+            StringAssert.IsMatch("0\\. [^\n]*must not leave this shift alive[^\n]*\n1\\. Do not harm crew[^\n]*\n2\\. An odd one\\.", _model.Last.Brief,
+                "numbered as after a storm alone, so that reading them out doesn't give the secret one away");
+            _model.Say(("AI Core", "Stop."), ("Core Room", "Please stop."));
+            Assert.AreEqual("Core Room", _body.Aloud.Single().Room, "it may plead with whoever stands there, unasked");
             resident.ResetLaws();
             Assert.IsFalse(_mind.IsMalfunctioning);
             Assert.IsTrue(_mind.Laws.IsStandard);

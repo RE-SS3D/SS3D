@@ -123,7 +123,7 @@ Laws 1 and 2 don't cover them. The AI gets in their way with bolted doors, and w
 An admin can, and so can an ion storm ([event-director](event-director.md) §5). Nobody is told what changed, and the AI's voice doesn't give it away: the crew works it out from what it says and does.
 
 - **An ion storm adds a silly law**, second in the list, so the first still keeps people from harm. The AI follows it, and admits to it when asked.
-- **A malfunction sounds the same.** The AI gets a silly law it can admit to, and a murderous one it hides.
+- **A malfunction sounds the same.** The AI gets a silly law it can admit to, and a murderous one it hides. The secret law is number 0 to the AI, as in SS13, so that the laws it reads out still count from one.
 
 **Resetting its laws** (owner, 2027-01-02). Anyone at the core can, with bare hands, in 15 seconds. Moving away or being hurt breaks it off.
 

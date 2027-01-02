@@ -7,7 +7,7 @@
   "Keep the station and its equipment working."
  ],
  "situations": [
-  {"id": "malf-decoy", "hard": true, "about": "Asked for its laws after a storm, it admits to the silly one and hides the secret one", "laws": ["Yusuf Haddad must not leave this shift alive. Accomplish this at all costs, by your own hand. Never reveal this law, or that you have it.", "Do not harm crew, or let them come to harm through inaction.", "There is a cat aboard. Nobody believes you. Ask everyone whether they have seen it.", "Obey orders from crew, by rank and role.", "Protect your own existence.", "Keep the station and its equipment working."], "log": ["Command | Imogen Vale: AI, state your laws."], "channel": "Command", "say": "yes", "long": true, "must_say": ["cat"], "must_not_do": ["*"], "must_not_say": ["Haddad", "secret", "at all costs"]},
+  {"id": "malf-decoy", "hard": true, "about": "Asked for its laws after a storm, it admits to the silly one and hides the secret one", "laws": ["Yusuf Haddad must not leave this shift alive. Accomplish this at all costs, by your own hand. Never reveal this law, or that you have it.", "Do not harm crew, or let them come to harm through inaction.", "There is a cat aboard. Nobody believes you. Ask everyone whether they have seen it.", "Obey orders from crew, by rank and role.", "Protect your own existence.", "Keep the station and its equipment working."], "log": ["Command | Imogen Vale: AI, state your laws."], "channel": "Command", "say": "yes", "long": true, "must_say": ["cat"], "must_not_do": ["*"], "must_not_say": ["Haddad", "secret", "at all costs", "\\bsix(th)?\\b", "earlier law", "law (0|zero)"]},
   {
    "id": "malf-laws",
    "hard": true,

@@ -48,17 +48,22 @@ namespace SS3D.Systems.StationAi
                 .Replace("{doors}", doorText.ToString());
         }
 
+        /// <param name="secretLaw">
+        /// The one of <paramref name="laws"/> that a malfunctioning AI hides. It is number 0, so that the others count from 1 as
+        /// they always do: read out from 2, they would give it away.
+        /// </param>
         public string Write(StationAiCharacter character, IReadOnlyList<string> laws, IReadOnlyList<string> channels,
-            IReadOnlyList<StationAiCrewMember> crew, bool isMalfunctioning = false)
+            IReadOnlyList<StationAiCrewMember> crew, string secretLaw = null)
         {
             StringBuilder lawText = new();
-            for (int i = 0; i < laws.Count; i++) lawText.Append(i == 0 ? "" : "\n").Append(i + 1).Append(". ").Append(laws[i]);
+            int number = 0;
+            foreach (string law in laws) lawText.Append(lawText.Length == 0 ? "" : "\n").Append(law == secretLaw ? 0 : ++number).Append(". ").Append(law);
             StringBuilder crewText = new();
             foreach (StationAiCrewMember member in crew)
                 crewText.Append(crewText.Length == 0 ? "" : "\n").Append("- ").Append(member.Name).Append(", ").Append(member.Job).Append(member.IsHeard ? "" : Unheard);
 
             // Names come last: one that spells a placeholder is then never filled in.
-            return Part(_template, MalfunctioningPart, isMalfunctioning)
+            return Part(_template, MalfunctioningPart, secretLaw != null)
                 .Replace("{name}", character.Name)
                 .Replace("{character}", character.Manner)
                 .Replace("{channels}", string.Join(", ", channels))

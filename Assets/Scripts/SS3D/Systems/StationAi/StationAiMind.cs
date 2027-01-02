@@ -397,7 +397,7 @@ namespace SS3D.Systems.StationAi
             bool isOwnTurn = false)
         {
             if (company == null) _neededAt = _now;
-            string brief = _brief.Write(_character, Laws.All, _channels, _body.Crew, IsMalfunctioning);
+            string brief = _brief.Write(_character, Laws.All, _channels, _body.Crew, IsMalfunctioning ? _malfunction.Law : null);
             bool isNewBrief = brief != _recordedBrief;
             if (isNewBrief)
             {
@@ -644,7 +644,7 @@ namespace SS3D.Systems.StationAi
                 if (IsAloud(caller.Channel) && IsRoom(caller.Channel.Substring(Aloud.Length), name)) return caller.Channel;
             foreach (string room in _cameras.Rooms)
                 if (IsRoom(room, name)) return Aloud + room;
-            return null;
+            return _core != null && IsRoom(_core.Room, name) ? Aloud + _core.Room : null;
         }
 
         private static bool IsAloud(string channel) => channel.StartsWith(Aloud, StringComparison.Ordinal);
