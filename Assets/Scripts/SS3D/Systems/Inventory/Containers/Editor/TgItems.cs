@@ -93,6 +93,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             ["t_scanner"] = "TRayScanner",
             ["tank/internals/emergency_oxygen"] = "EmergencyOxygenTank",
             ["tank/internals/oxygen"] = "OxygenTank",
+            ["universal_scanner"] = "UniversalScanner",
             ["weldingtool"] = "Welder",
             ["wirecutters"] = "Wirecutters",
             ["wrench"] = "Wrench",
@@ -363,7 +364,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             ["storage/toolbox/emergency"] = Missing,
             ["survivalcapsule"] = Missing,
             ["tank/internals/anesthetic"] = Missing,
-            ["universal_scanner"] = Missing,
             ["watertank/atmos"] = Missing,
             ["watertank/janitor"] = Missing,
         };
