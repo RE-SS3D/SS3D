@@ -75,7 +75,8 @@ A row lists what else is under the mouse (the item, what holds it, the tile), so
 **Round controls**, available from the lobby and during a round:
 
 - **Start / force start** — begin the round now, skipping the countdown (`lobby.md` §7).
-- **Hold** — pause the countdown, waiting for someone.
+- **Hold** — pause the countdown, waiting for someone. It lapses after 5 minutes with no admin online
+  (`lobby.md` §7); so does a held summary.
 - **Extend** — add time to the running round's timer (`round-end.md` §2).
 - **Cancel** — stop a countdown that's running.
 - **Evacuation** — call or recall the shuttle, or skip a countdown so it docks or leaves now

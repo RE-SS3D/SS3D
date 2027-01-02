@@ -198,7 +198,7 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(0, countdown.SecondsLeft);
 
             countdown.Tick(true, true, 1);
-            countdown.Held = true;
+            countdown.SetHeld(true);
             for (int i = 0; i <= ServerSettings.DefaultCountdownSeconds; i++)
                 Assert.IsFalse(countdown.Tick(true, true, 1));
             Assert.AreEqual(0, countdown.SecondsLeft);

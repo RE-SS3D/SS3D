@@ -44,12 +44,13 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void CommittedManifest_HasTheTwoOfficialStations_AndClassicMiniStationIsTheDefault()
+        public void CommittedManifest_HasFirststationAsTheOnlyStationAndTheDefault()
         {
             MapManifest manifest = Committed();
-            CollectionAssert.AreEquivalent(new[] { "classic-ministation", "firststation" },
+            CollectionAssert.AreEquivalent(new[] { "firststation" },
                 manifest.maps.Where(entry => entry.Class == MapClass.Station).Select(entry => entry.id));
-            Assert.AreEqual("classic-ministation", manifest.DefaultTemplate);
+            Assert.AreEqual("Firststation", manifest.DefaultTemplate);
+            Assert.AreEqual(MapClass.Dev, manifest.ClassOf("classic-ministation"));
         }
 
         [Test]
