@@ -27,7 +27,13 @@ namespace SS3D.Systems.StationAi
         public const string SwitchVariable = "SS3D_STATION_AI";
 
         public const string DefaultAddress = "https://api.deepseek.com";
-        public const string DefaultService = "DeepSeek";
+
+        /// <summary>
+        /// What players read for <see cref="DefaultAddress"/>: no provider by name (owner, 2027-01-02). Players agree once per
+        /// name, so a new default address needs other words here, or nobody is asked again.
+        /// </summary>
+        public const string DefaultService = "an outside service";
+
         public const string DefaultModel = "deepseek-flash";
         public const int DefaultCapCents = 50;
         public const int DefaultDayCapCents = 200;
@@ -116,7 +122,7 @@ namespace SS3D.Systems.StationAi
                 || (address.Scheme != Uri.UriSchemeHttps && !(address.Scheme == Uri.UriSchemeHttp && address.IsLoopback)))
                 return Refused("the address must start with https:// (http:// only for this computer)");
 
-            // Another address without a name shows its host: the lobby must never name a service the chat doesn't go to.
+            // Another address without a name shows its host: the lobby must never name a service the chat doesn't go to, and a new one is asked about again.
             string service = Pick(variable(ServiceVariable), values, "service")
                 ?? (addressText.TrimEnd('/') == DefaultAddress ? DefaultService : address.Host);
             string model = Pick(variable(ModelVariable), values, "model") ?? DefaultModel;

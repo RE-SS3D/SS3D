@@ -277,7 +277,7 @@ The *proposed* lines above stand unless changed. The two worth a look:
 - **Replies slow down when the service is busy.** Typical ones take 1.5 s; one or two in a hundred come near the 10-second limit.
 - **Players will try to talk it out of its rules.** Decision 12 bounds the damage to opening a door it could open anyway.
 - **It repeats something it shouldn't.** It can only leak what it was given, so hidden things are left out of the brief instead of being marked secret.
-- **Chat goes to an outside service.** DeepSeek stores data in China. The lobby's pop-up names the service, and a server owner can point it elsewhere.
+- **Chat goes to an outside service.** DeepSeek stores data in China. The lobby's pop-up says that chat goes to an outside service, without naming DeepSeek (owner, 2027-01-02). A server owner can name it with `service=`, or point it elsewhere.
 - **Hidden antagonists would be exposed by the manifest.** It leaves antagonists out, which is right for operatives. When traitors arrive they must be listed as ordinary crew (design §3).
 
 ## Tests

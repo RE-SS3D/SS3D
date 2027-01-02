@@ -75,7 +75,7 @@ namespace SS3D.UI.SettingsPanel
             });
             ModelRow(station, "stationVoiceModel", "Its voice", () => StationVoice is { } speaker ? speaker.ModelDownload : null,
                 () => Voice.StationVoice && StationVoice is { IsModelInstalled: false },
-                $"Downloads once ({StationVoiceSubSystem.ModelMegabytes} MB), by itself when you join a server with an AI.", () => SetStationVoice(false));
+                $"Downloads once ({StationVoiceSubSystem.ModelMegabytes} MB), by itself when you join a server with a station AI.", () => SetStationVoice(false));
 
             VisualElement group = _panel.Group("Voice typing");
             _panel.Segmented(group, "voiceTyping", "Voice typing", OffOn, () => Voice.Enabled ? 1 : 0, 0,

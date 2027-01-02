@@ -31,9 +31,9 @@ namespace SS3D.UI.Lobby
             Root.name = "ai-notice";
             Root.style.display = DisplayStyle.None;
             _card = LobbyUi.Box("lobby-prompt__card");
-            _card.Add(LobbyUi.Titling("This server has an AI", "lobby-prompt__title"));
+            _card.Add(LobbyUi.Titling("This server uses an LLM", "lobby-prompt__title"));
             _card.Add(LobbyUi.Text("A large language model (LLM) plays the station AI, on an outside service.", "lobby-prompt__text"));
-            _sent = List("ai-notice-sent", "", "What you say on the crew’s radio", "What you say out loud to the AI,\n    and for 20 seconds after it answers you",
+            _sent = List("ai-notice-sent", "", "What you say on the crew’s radio", "What you say out loud to the station AI,\n    and for 20 seconds after it answers you",
                 "Your character’s name and job", "Where cameras see your character");
             List("ai-notice-never", "Never sent", "Your account name and IP address", "OOC, LOOC, dead chat and admin help",
                 "Anything else you say in a room", "Sound from your microphone");

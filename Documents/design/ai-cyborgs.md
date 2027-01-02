@@ -196,8 +196,8 @@ The AI is there from the start of every round, however many are playing, on a se
 
 ### What players are told
 
-- **Before they play,** a pop-up in the lobby tells a player that the station AI is a language model and which outside service gets the in-character chat it hears. What is **never** sent stands out most: account name, OOC, admin help, talk that isn't meant for the AI. It is only about the language model; the voice has nothing to do with it. They agree or leave the server (owner, 2027-01-01).
-- **They are asked once,** not once per server. A server that sends chat to a service they haven't agreed to asks again (*proposed*), because what they agreed to is where their words go. Server Info always shows whether a server has an AI, and whose.
+- **Before they play,** a pop-up in the lobby tells a player that the station AI is a language model and that an outside service gets the in-character chat it hears. The usual service isn't named (owner, 2027-01-02); another one shows the name its server's owner gave it, or its address. What is **never** sent stands out most: account name, OOC, admin help, talk that isn't meant for the AI. It is only about the language model; the voice has nothing to do with it. They agree or leave the server (owner, 2027-01-01). Text about the technology says LLM; "station AI" is only the character (owner, 2027-01-02).
+- **They are asked once,** not once per server. A server that sends chat to a service they haven't agreed to asks again (*proposed*), because what they agreed to is where their words go. Server Info always shows whether a server has an AI, with the same words for its service.
 - **The voice is opt-out** (owner, 2027-01-01). It is on, and downloads once by itself after they agree. The settings turn it off, and hold the voice's rules; then they read what the AI says.
 - **Only in-character things are sent:** character names, jobs, and what is said where the AI can hear it. Account names, OOC, LOOC, dead chat and admin help never are.
 

@@ -102,7 +102,7 @@ namespace SS3D.UI.Lobby
         public void SetMap(string stationName) => _map.text = string.IsNullOrEmpty(stationName) ? "No map loaded" : stationName;
 
         /// <summary>Those who agreed to the AI's notice on another server still see here that this one has an AI.</summary>
-        public void SetStationAi(string service) => _stationAi.text = string.IsNullOrEmpty(service) ? "None" : $"Language model ({service})";
+        public void SetStationAi(string service) => _stationAi.text = string.IsNullOrEmpty(service) ? "None" : $"LLM, on {service}";
 
         /// <summary>One banner per round, the same on every client (decoration only, never information).</summary>
         public void SetRound(int roundId)

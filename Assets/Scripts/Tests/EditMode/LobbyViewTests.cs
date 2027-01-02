@@ -204,21 +204,21 @@ namespace SS3D.Tests.EditMode
         {
             LobbyAiNotice notice = _view.AiNotice;
             Assert.IsFalse(notice.IsOpen, "A server without an AI asks nothing");
-            notice.Set("DeepSeek");
-            StringAssert.Contains("DEEPSEEK", _view.Root.Q("ai-notice-sent").Q<Label>().text);
+            notice.Set("Some Service");
+            StringAssert.Contains("SOME SERVICE", _view.Root.Q("ai-notice-sent").Q<Label>().text);
             Assert.IsFalse(Shown(_view.Root.Q("ai-notice-voice")), "nothing to download");
-            notice.Set("DeepSeek", 126);
+            notice.Set("Some Service", 126);
             Assert.IsTrue(Shown(_view.Root.Q("ai-notice-voice")));
             StringAssert.Contains("126 MB", _view.Root.Q<Label>("ai-notice-voice").text);
 
             string accepted = null;
             notice.Accepted += service => accepted = service;
             notice.Accept();
-            Assert.AreEqual("DeepSeek", accepted);
+            Assert.AreEqual("Some Service", accepted);
             Assert.IsFalse(notice.IsOpen);
 
-            _view.SetChatService("DeepSeek");
-            Assert.AreEqual("Language model (DeepSeek)", _view.Root.Q<Label>("server-info-station-ai").text);
+            _view.SetChatService("Some Service");
+            Assert.AreEqual("LLM, on Some Service", _view.Root.Q<Label>("server-info-station-ai").text);
         }
 
         [Test]

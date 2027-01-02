@@ -54,7 +54,7 @@ namespace SS3D.UI.Lobby
                 });
 
             VisualElement ai = LobbySettingRow.Group(Root, "Station AI");
-            _stationAi = new LobbySettingRow(ai, "Played by a language model", "From the next round. Needs a key file on the server. Radio chat goes to the service, and players are told so.")
+            _stationAi = new LobbySettingRow(ai, "Played by an LLM", "From the next round. Needs a key file on the server. Radio chat goes to the service, and players are told so.")
                 .AddSegments("server-station-ai", new string[] { Off, On }, value =>
                 {
                     _settings.StationAi = value == On;

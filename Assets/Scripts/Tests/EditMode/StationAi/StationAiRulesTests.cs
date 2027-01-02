@@ -138,11 +138,11 @@ namespace EditorTests.StationAi
         public void WithoutAKeyThereIsNoAi() => Assert.IsFalse(StationAiConfig.Parse(new[] { "# key=x", "key=" }, NoVariables).IsUsable);
 
         [Test]
-        public void AKeyIsEnoughForDeepSeek()
+        public void AKeyIsEnoughForTheUsualService()
         {
             StationAiConfig config = StationAiConfig.Parse(new[] { "key = abc" }, NoVariables);
             Assert.IsTrue(config.IsUsable, config.Problem);
-            Assert.AreEqual("DeepSeek", config.Service);
+            Assert.AreEqual(StationAiConfig.DefaultService, config.Service);
             Assert.AreEqual(StationAiConfig.DefaultModel, config.Model);
             Assert.AreEqual("https://api.deepseek.com/chat/completions", new Uri(config.Address, "chat/completions").ToString());
         }
