@@ -19,7 +19,7 @@ namespace SS3D.Systems.Health
         /// <summary>The worst withdrawal of them all.</summary>
         public int Stage { get; private set; }
 
-        /// <summary>0–1: how hard it shakes the body.</summary>
+        /// <summary>0–1: how hard they shake the body, all of them together.</summary>
         public float Shake { get; private set; }
 
         /// <summary>Seconds between coughs on average, or infinity.</summary>
@@ -67,7 +67,7 @@ namespace SS3D.Systems.Health
                 }
 
                 Stage = Math.Max(Stage, stage);
-                Shake = Math.Max(Shake, profile.ShakeAt(stage));
+                Shake = Math.Min(1f, Shake + profile.ShakeAt(stage));
                 CoughEverySeconds = Math.Min(CoughEverySeconds, profile.CoughEverySeconds(stage));
                 VomitEverySeconds = Math.Min(VomitEverySeconds, profile.VomitEverySeconds(stage));
             }
