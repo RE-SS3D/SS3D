@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/IngameConsoleSystem/, Assets/Scripts/SS3D/UI/DevConsole/
 > Entry points: CommandsController, CommandRegistry, DevConsoleHost
 > Status: partial
-> Verified: fdd8c3397 — 2026-12-30
+> Verified: 0f22317c0 — 2027-01-02
 
 # In-game console
 
