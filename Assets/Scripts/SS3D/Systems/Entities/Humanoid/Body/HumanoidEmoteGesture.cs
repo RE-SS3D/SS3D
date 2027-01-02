@@ -110,8 +110,11 @@ namespace SS3D.Systems.Entities.Humanoid
             _gunKept = HoldsWithBoth() ? 1f : 0f;
         }
 
-        /// <summary>A reach, a swing, a throw, a drop's aim, a drag or a point has the arms.</summary>
-        private bool IsArmWanted => _point != null && (_point.IsBlocked || _point.IsPointing);
+        /// <summary>
+        /// A reach, a swing, a throw, a drop's aim, a drag or a point has the arms, or this one holds something out. The other one
+        /// doing that is no matter: it is full, and a gesture of both arms leaves a full hand alone.
+        /// </summary>
+        private bool IsArmWanted => _point != null && (_point.IsBlocked || _point.Takes(_side));
 
         private bool IsDown => _ragdoll != null && (_ragdoll.IsKnockedDown || _ragdoll.IsDowned);
 
