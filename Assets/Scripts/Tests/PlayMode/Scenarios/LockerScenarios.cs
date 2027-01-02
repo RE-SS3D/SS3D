@@ -369,6 +369,45 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator ASkeleton_IsShutInLikeACorpse_AndSomeoneDustedInThere_LeavesAsh()
+        {
+            yield return PlaceLocker();
+            yield return Open();
+            EntitySubSystem entities = SubSystems.Get<EntitySubSystem>();
+            Entity first = entities.ServerSpawnCombatDummy(OnDeck(_locker.transform.position), Quaternion.LookRotation(Front));
+            yield return Hold(0.5f);
+            Assert.IsTrue(first.TryServerDust(out string refusal), refusal);
+            HumanSkeleton skeleton = Object.FindObjectsByType<HumanSkeleton>(FindObjectsSortMode.None).Single();
+            yield return WaitFor(() => !skeleton.IsStanding, "it drops in the open locker", 3f);
+            yield return Hold(1.5f);
+            _locker.ServerSetOpen(false);
+            yield return WaitFor(() => _door.IsShut && StowRegistry.IsHidden(skeleton.gameObject), "the door shuts on it", 5f);
+            _locker.ServerSetOpen(true);
+            yield return WaitFor(() => !StowRegistry.IsStowed(skeleton.gameObject), "whoever opens it finds it");
+
+            Entity second = entities.ServerSpawnCombatDummy(OnDeck(_locker.transform.position + (Front * 0.9f)), Quaternion.LookRotation(-Front));
+            yield return Hold(0.5f);
+            ActionMessageSubSystem messages = SubSystems.Get<ActionMessageSubSystem>();
+            string told = null;
+            void Read(ActionLine line) => told = line.Text;
+            messages.ClientLineReceived += Read;
+            messages.Narrate(ActionMessageKeys.LockerPut, second.NetworkObject, skeleton.NetworkObject, _locker.NetworkObject, ActionVisibility.Public);
+            yield return Hold(0.3f);
+            messages.ClientLineReceived -= Read;
+            StringAssert.Contains(" puts the human skeleton into the ", told, "The feed names it as a thing, not as a person");
+            skeleton.NetworkObject.Despawn();
+            Assert.IsTrue(_locker.People.ServerTryShutIn(second.gameObject), "Someone else is put in");
+            yield return WaitFor(() => StowRegistry.IsHidden(second.gameObject), "out of sight", 5f);
+            int ashBefore = Ash();
+            Assert.IsTrue(second.TryServerDust(out refusal), refusal);
+            yield return Hold(0.5f);
+            Assert.IsEmpty(Object.FindObjectsByType<HumanSkeleton>(FindObjectsSortMode.None), "No skeleton stands through the locker");
+            Assert.AreEqual(ashBefore + 1, Ash(), "Only ash is left");
+
+            static int Ash() => Object.FindObjectsByType<Item>(FindObjectsSortMode.None).Count(item => item.name.StartsWith("AshPile"));
+        }
+
+        [UnityTest]
         public IEnumerator WalkingIntoTheOpenDoor_ShutsIt()
         {
             yield return PlaceLocker(Items.Medkit);

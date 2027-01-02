@@ -41,6 +41,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
             /// <summary>The body has burst; never taken back.</summary>
             Gibbed = 1 << 4,
+
+            /// <summary>A skeleton keeps its person's pose until they have turned to ash (<c>HumanSkeleton</c>).</summary>
+            Standing = 1 << 5,
         }
 
         private readonly Dictionary<Collider, Reason> _collidersOff = new();
@@ -66,6 +69,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public void SetSimulated(bool simulated) => HoldBones(Reason.NotSimulated, !simulated);
 
         public void SetResting(bool resting) => HoldBones(Reason.Resting, resting);
+
+        /// <summary>The ragdoll keeps the pose it is in, in the air if need be, until this is taken back and it drops.</summary>
+        public void SetStanding(bool standing) => HoldBones(Reason.Standing, standing);
 
         /// <summary>
         /// Held by a disposal unit, its pipes or a bed (<see cref="StowRegistry"/>). <paramref name="inTheOpen"/>: the bones

@@ -209,7 +209,7 @@ namespace SS3D.Tests
             Assert.IsFalse(HasFloor(at), "its own blast opens the hull it stood on");
         }
 
-        // Guards: an item dropped on the crystal is consumed and feeds it, the nuke disk is moved away instead, and a body that walks into it turns to ash (SupermatterContact, SupermatterCrystal.ServerConsume, StationBound, HumanDusting with the AshPile prefab) · Not cheaper because: the contact shell sweeps live physics colliders and the dusting runs the real death, ghost and despawn
+        // Guards: an item dropped on the crystal is consumed and feeds it, the nuke disk is moved away instead, and a body that walks into it leaves its skeleton and ash beside it (SupermatterContact, SupermatterCrystal.ServerConsume, StationBound, HumanDusting with the HumanSkeleton prefab) · Not cheaper because: the contact shell sweeps live physics colliders and the dusting runs the real death, ghost and despawn
         [UnityTest]
         public IEnumerator Touching_TheCrystal_ConsumesItems_ButNotTheDisk_AndDustsABody()
         {
@@ -231,9 +231,12 @@ namespace SS3D.Tests
             Teleport(Body, start + (Vector3.up * Body.transform.position.y));
             Vector3 into = crystal.transform.position + (Vector3.up * Body.transform.position.y);
             Teleport(Body, Vector3.MoveTowards(Body.transform.position, into, 0.6f));
-            yield return WaitFor(() => Body == null || !Body.gameObject.activeInHierarchy, "the body that touched it turns to ash", 5f);
-            Assert.IsNotNull(Object.FindObjectsByType<Item>(FindObjectsSortMode.None)
-                .FirstOrDefault(item => item.name.StartsWith("AshPile")), "a pile of ash is left");
+            yield return WaitFor(() => Body == null || !Body.gameObject.activeInHierarchy, "the body that touched it is dusted", 5f);
+            HumanSkeleton skeleton = Object.FindObjectsByType<HumanSkeleton>(FindObjectsSortMode.None).Single();
+            yield return WaitFor(() => !skeleton.IsStanding, "its skeleton stands there, then drops", 3f);
+            yield return Hold(1.5f);
+            Assert.IsTrue(skeleton != null, "the crystal leaves the bones alone");
+            Assert.IsTrue(Object.FindObjectsByType<Item>(FindObjectsSortMode.None).Any(item => item.name.StartsWith("AshPile")), "and the ash");
         }
 
         // Guards: a canister wrenched onto a connector port pools with the line, and a run of heat-exchange pipes sheds a hot canister's heat into the room (AtmosConnectorPort, CanisterPortFastener, AtmosPipeHeatExchange on the live pipe tick) · Not cheaper because: the port finds its line through the placed pipe network, and the exchange runs on the live atmos tick against the room's tile air

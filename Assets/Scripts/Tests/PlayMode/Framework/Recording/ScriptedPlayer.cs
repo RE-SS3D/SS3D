@@ -42,6 +42,9 @@ namespace SS3D.Tests.Recording
 
         public void HoldRightButton(bool held) => _rightButton = held;
 
+        /// <summary>Keeps <paramref name="keys"/> down while standing still, until <see cref="LetGo"/> or the next call; none lets go of them.</summary>
+        public void HoldKeys(params Key[] keys) => _keys = keys;
+
         /// <summary>Taps <paramref name="keys"/> together.</summary>
         public IEnumerator Tap(params Key[] keys)
         {

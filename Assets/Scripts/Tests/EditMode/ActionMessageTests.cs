@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Chemistry;
+using SS3D.Systems.Entities.Grabbing;
 using SS3D.Systems.Substances;
 using UnityEngine;
 
@@ -110,6 +111,20 @@ namespace EditorTests
             Assert.AreEqual(ActionMessageKeys.PointAtNothing, ActionMessageKeys.PointKey(hasTarget: false, targetIsPerson: false));
             Assert.AreEqual(ActionMessageKeys.PointAtNothing, ActionMessageKeys.PointKey(hasTarget: false, targetIsPerson: true), "no target, nobody to name");
             Assert.AreEqual(ActionMessageKeys.PointAtSelf, ActionMessageKeys.PointKey(hasTarget: true, targetIsPerson: true, targetIsActor: true));
+        }
+
+        // A skeleton is dragged, thrown and crushed in the lines worded for people.
+        [TestCase(GrabLines.Thrown, 1, "Ana Ruiz", "Ana Ruiz throws the human skeleton!")]
+        [TestCase(ActionMessageKeys.LockerPut, 1, "Ana Ruiz", "Ana Ruiz puts the human skeleton into the locker!")]
+        [TestCase(ActionMessageKeys.PointAtThing, 1, "Ana Ruiz", "Ana Ruiz is pointing at the human skeleton.")]
+        [TestCase(GrabLines.Crashed, 0, "Ana Ruiz", "The human skeleton crashes into Ana Ruiz!")]
+        [TestCase(ActionMessageKeys.CrushedBy, 0, "airlock", "The airlock closes on the human skeleton, crushing them!")]
+        public void ASkeletonInALineForPeople_GetsItsThe_Once(string key, int place, string other, string expected)
+        {
+            string name = ActionMessageKeys.WithThe(key, place, "human skeleton");
+            Assert.AreEqual(expected, place == 0
+                ? ActionMessageSubSystem.Format(key, name, other, null)
+                : ActionMessageSubSystem.Format(key, other, name, "locker"));
         }
 
         [Test]

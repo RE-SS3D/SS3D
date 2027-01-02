@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21d111d212da4019998a100f55e3646b, type: 3}
+  m_Name: DustCatalog
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.DustCatalog
+  _skeleton: {fileID: 3943366907651035962, guid: fc3d7b25b75e3b243b7a067cb066a3c3, type: 3}
+  _dust: {fileID: 2100000, guid: bc8b258be3a68e94b99658e2c2cfdbd6, type: 2}
+  StandSeconds: 1.15
+  CrumbleSeconds: 1.1
+  FlakeSeconds: 1.6
+  FlakesPerMetre: 750
+  MostFlakes: 3000
+  FlakeSize: {x: 0.014, y: 0.042}
+  Drift: {x: 1.15, y: 0.5}

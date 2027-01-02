@@ -216,11 +216,11 @@ namespace SS3D.Systems.Furniture.LockerHiding
                 return;
             }
 
-            // Not SceneRegistry<Entity>, which lists the bodies a client sees: on a dedicated server it is empty.
-            foreach (HumanHealthController health in HumanHealthController.ServerInstances)
+            // Every body that can be dragged, so a skeleton too. Not SceneRegistry<Entity>, which lists the bodies a client sees: on
+            // a dedicated server it is empty.
+            foreach (BodyDraggable body in SceneRegistry<BodyDraggable>.All)
             {
-                if (health == null || !health.TryGetComponent(out Entity person) || !health.TryGetComponent(out BodyDraggable body)
-                    || StowRegistry.IsStowed(body.gameObject))
+                if (body == null || StowRegistry.IsStowed(body.gameObject))
                 {
                     continue;
                 }
@@ -231,14 +231,14 @@ namespace SS3D.Systems.Furniture.LockerHiding
                 {
                     if (stands.sqrMagnitude < LoggedMetres * LoggedMetres)
                     {
-                        LogShut("passed over", person, stands, drawn);
+                        LogShut("passed over", body, stands, drawn);
                     }
 
                     continue;
                 }
 
                 bool taken = ServerTryTake(body.gameObject);
-                LogShut(taken ? "taken in" : "put out, no room", person, stands, drawn);
+                LogShut(taken ? "taken in" : "put out, no room", body, stands, drawn);
                 if (!taken)
                 {
                     BodyExit.Put(body.gameObject, transform, Before);
@@ -250,9 +250,9 @@ namespace SS3D.Systems.Furniture.LockerHiding
         /// Who a shutting door took in or passed over, and why: both positions are in the locker's space, its tile half a metre each
         /// way. A player goes by their ckey, as every human body has the same name.
         /// </summary>
-        private void LogShut(string outcome, Entity body, Vector3 stands, Vector3 drawn) =>
+        private void LogShut(string outcome, BodyDraggable body, Vector3 stands, Vector3 drawn) =>
             Log.Information(this, "{locker} shut: {body} {outcome}, standing at {stands}, drawn at {drawn}", Logs.ServerOnly,
-                name, body.Ckey ?? body.name, outcome, stands, drawn);
+                name, (body.TryGetComponent(out Entity person) ? person.Ckey : null) ?? body.name, outcome, stands, drawn);
 
         /// <summary>Every peer: whoever stands in the locker keeps their arms within it.</summary>
         private void DrawInArms()

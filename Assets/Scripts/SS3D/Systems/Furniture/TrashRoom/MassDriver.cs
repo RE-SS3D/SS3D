@@ -165,6 +165,14 @@ namespace SS3D.Systems.Furniture.TrashRoom
                 }
             }
 
+            foreach (BodyDraggable skeleton in _spot.Remains)
+            {
+                if (skeleton.TryGetComponent(out Ragdoll ragdoll))
+                {
+                    ragdoll.ServerApplyBlast(way * speed, knockdown: true);
+                }
+            }
+
             foreach (Draggable piece in _spot.Furniture)
             {
                 FlingFurniture(piece, way, speed);

@@ -110,6 +110,10 @@ namespace SS3D.Systems.Health
         [Tooltip("The chance an arm comes off with its hand still on, or a leg with its foot; otherwise they come apart.")]
         [Range(0f, 1f)] public float WholeLimbChance = 0.5f;
 
+        [Header("Dusted")]
+        [Tooltip("How a dusted person turns to ash, and the skeleton they leave.")]
+        [SerializeField] private DustCatalog _dust;
+
         private static GibVfxCatalog _instance;
 
         public static GibVfxCatalog Instance
@@ -128,6 +132,8 @@ namespace SS3D.Systems.Health
         public Material BloodSplat => _bloodSplat;
 
         public Material BloodFall => _bloodFall;
+
+        public DustCatalog Dust => _dust;
 
         public Material ChunkMaterial => _chunkMaterial;
 

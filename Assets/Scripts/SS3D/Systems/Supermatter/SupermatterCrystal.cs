@@ -251,7 +251,7 @@ namespace SS3D.Systems.Supermatter
             HumanDusting.DestroyItem(item);
         }
 
-        /// <summary>Server: a body (or the hand of one) touches the crystal and is turned to ash.</summary>
+        /// <summary>Server: a body (or the hand of one) touches the crystal and is dusted.</summary>
         public void ServerTouchedBy(GameObject toucher)
         {
             HumanHealthController body = toucher != null ? toucher.GetComponentInParent<HumanHealthController>() : null;

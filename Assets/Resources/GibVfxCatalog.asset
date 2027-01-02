@@ -49,3 +49,4 @@ MonoBehaviour:
   PieceSpeed: {x: 2, y: 4.5}
   PieceSpin: 2
   WholeLimbChance: 0.5
+  _dust: {fileID: 11400000, guid: 59b4f804343bc8040a698e19377ee462, type: 2}

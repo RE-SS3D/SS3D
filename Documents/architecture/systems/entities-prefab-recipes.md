@@ -34,13 +34,14 @@ hand-tool recipes belong to their own domain aggregators.
 - `Assets/Scripts/SS3D/Systems/Entities/Editor/FallDownActionPrefabSetup.cs` — `FallDownAction` on Human's root, appended to the NetworkObject's list so no other index moves ([entities](entities.md))
 - `Assets/Scripts/SS3D/Systems/Entities/Editor/MouthPresenterPrefabSetup.cs` — `MouthPresenter` on the mask slot of `HumanHead.prefab`, so a smoke sits between the lips; leaves one that is there as tuned ([smoking](smoking.md))
 - `Assets/Scripts/SS3D/Systems/Entities/Editor/BuiltInHairPrefabSetup.cs` — every shape key off on the hair, beard and eyebrows built into Human and TestHuman ([health-anatomy-map](health-anatomy-map.md#the-model-humanfbx))
+- `Assets/Scripts/SS3D/Systems/Entities/Editor/HumanSkeletonPrefabSetup.cs` — builds `HumanSkeleton.prefab`, what a dusted person leaves ([health-gib](health-gib.md)), from `Human.prefab` as it is now; only reads Human, and runs last. Run it again after a change to the human's ragdoll, so the two fall alike
 - `Assets/Scripts/Tests/EditMode/HumanPrefabIntegrityTests.cs` — committed prefab integrity assertions
 
 ## Extension points
 
 - Add a repeatable `PrefabUtility` static for a domain concern; register it in **both** `RunAllMenu` and `RunAllBatch`. Do not add a permanent per-recipe MenuItem or hand-edit mega-prefab YAML.
 - Adding or removing a `NetworkBehaviour` needs no list rewrite: FishNet 4 lists each NetworkObject's behaviours at runtime, and each nested body-part NetworkObject lists its own.
-- Keep `ResyncNestedPrefabInstances` last after body-part mutations.
+- Keep `ResyncNestedPrefabInstances` last after body-part mutations; only `HumanSkeletonPrefabSetup`, which reads the finished Human, comes after it.
 - `Hands.PlayerHands` must contain Left then Right; the first entry is the initial active hand.
 - In-body organ meshes are rigged visual children. `HumanOrgans` item prefabs represent removed organs and carry networking/physics; do not substitute those item prefabs into the body's visual rig.
 

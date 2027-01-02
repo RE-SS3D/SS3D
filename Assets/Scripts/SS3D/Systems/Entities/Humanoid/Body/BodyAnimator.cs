@@ -25,6 +25,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
             /// <summary>The procedural body draws them all itself.</summary>
             DrawnProcedurally = 1 << 1,
+
+            /// <summary>A skeleton is never animated: it is posed as its person was, then falls.</summary>
+            Skeleton = 1 << 2,
         }
 
         /// <summary>Why the full body layer covers the others.</summary>

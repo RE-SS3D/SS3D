@@ -768,7 +768,7 @@ review blocker (November Decision 2), and once an owner lands, `[SingleWriter]` 
 
 Any living body can hold a player now ([npcs.md](systems/npcs.md), [entities.md](systems/entities.md),
 [plan](../archive/plans/entity-control.plan.md)), and code that means a person asks for `Human`. Every body dies, bursts and
-turns to ash through `Entity` (`Kill`, `TryServerGib`, `TryServerDust`), and the engineering borg is a body with
+is dusted through `Entity` (`Kill`, `TryServerGib`, `TryServerDust`), and the engineering borg is a body with
 health. What is left:
 
 - **A player in a creature** has no HUD, can't speak (the borg can) and can't use anything.

@@ -1,25 +1,25 @@
 {
-  "generated_at": "2027-01-01T15:02:20.270344+00:00",
+  "generated_at": "2027-01-01T23:14:36.172385+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6257
+      "file_count": 6258
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
       "branch": "main",
-      "file_count": 2612
+      "file_count": 2615
     }
   },
   "summary": {
-    "in_game_files": 6257,
-    "ss3d_art_files": 2612,
-    "unique_assets": 8399,
-    "imported": 470,
+    "in_game_files": 6258,
+    "ss3d_art_files": 2615,
+    "unique_assets": 8402,
+    "imported": 471,
     "in_game_only": 5797,
-    "ss3d_art_only": 2132,
-    "available_for_import": 1916,
+    "ss3d_art_only": 2134,
+    "available_for_import": 1918,
     "artwork_only": 216
   },
   "categories": [
@@ -73,11 +73,11 @@
     },
     {
       "path": "Models",
-      "in_game": 336,
-      "ss3d_art": 763,
-      "imported": 189,
+      "in_game": 337,
+      "ss3d_art": 766,
+      "imported": 190,
       "in_game_only": 147,
-      "ss3d_art_only": 574
+      "ss3d_art_only": 576
     },
     {
       "path": "Sound",
@@ -1347,11 +1347,11 @@
     },
     {
       "path": "Models/Entities/Humanoids/Skeleton",
-      "in_game": 0,
+      "in_game": 1,
       "ss3d_art": 1,
-      "imported": 0,
+      "imported": 1,
       "in_game_only": 0,
-      "ss3d_art_only": 1
+      "ss3d_art_only": 0
     },
     {
       "path": "Models/Entities/Sillicon",
@@ -1948,10 +1948,10 @@
     {
       "path": "Models/Items/Functional/Tools/Custodial",
       "in_game": 4,
-      "ss3d_art": 10,
+      "ss3d_art": 12,
       "imported": 4,
       "in_game_only": 0,
-      "ss3d_art_only": 6
+      "ss3d_art_only": 8
     },
     {
       "path": "Models/Items/Functional/Tools/Engineering",
@@ -2004,10 +2004,10 @@
     {
       "path": "Models/Items/Functional/Tools/Supply",
       "in_game": 0,
-      "ss3d_art": 9,
+      "ss3d_art": 10,
       "imported": 0,
       "in_game_only": 0,
-      "ss3d_art_only": 9
+      "ss3d_art_only": 10
     },
     {
       "path": "Models/Items/Weapons",
@@ -3589,8 +3589,8 @@
   "extensions": {
     "svg": 4260,
     "png": 2274,
-    "blend": 579,
-    "fbx": 547,
+    "blend": 581,
+    "fbx": 548,
     "ogg": 426,
     "wav": 207,
     "ttf": 31,
@@ -72388,15 +72388,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Skeleton.blend",
+      "name": "Skeleton.fbx",
       "stem": "skeleton",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Entities/Humanoids/Skeleton",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Entities/Humanoids/Skeleton/Skeleton.fbx",
       "ss3d_art_path": "Assets/Models/Entities/Humanoids/Skeleton/Skeleton.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Humanoids/Skeleton/Skeleton.blend",
       "import_target_path": "Assets/Art/Models/Entities/Humanoids/Skeleton/Skeleton.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "EngineeringBorg.fbx",
@@ -77855,6 +77855,17 @@
       "status": "imported"
     },
     {
+      "name": "Broom.blend",
+      "stem": "broom",
+      "extension": "blend",
+      "category": "Models/Items/Functional/Tools/Custodial",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/Broom.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/Broom.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/Broom.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
       "name": "HolographicSignProjector.blend",
       "stem": "holographicsignprojector",
       "extension": "blend",
@@ -77863,6 +77874,17 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/HolographicSignProjector.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/HolographicSignProjector.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/HolographicSignProjector.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "LightReplacer.blend",
+      "stem": "lightreplacer",
+      "extension": "blend",
+      "category": "Models/Items/Functional/Tools/Custodial",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/LightReplacer.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/LightReplacer.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/LightReplacer.fbx",
       "status": "ss3d_art_only"
     },
     {
@@ -78557,6 +78579,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Security/Handcuffs.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Security/Handcuffs.fbx",
       "status": "imported"
+    },
+    {
+      "name": "BoxCutter.blend",
+      "stem": "boxcutter",
+      "extension": "blend",
+      "category": "Models/Items/Functional/Tools/Supply",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Supply/BoxCutter.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Supply/BoxCutter.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Supply/BoxCutter.fbx",
+      "status": "ss3d_art_only"
     },
     {
       "name": "Chainsaw.blend",

@@ -58,7 +58,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>
         /// The procedural body draws this humanoid on every peer, over the Animator that keeps evaluating underneath
         /// (procedural humanoid animation effort, Phase 5, decision 50). Server-set: the <c>procedural</c> console command, or
-        /// <see cref="ProceduralAnimationSettings.OnByDefault"/> for every body that spawns.
+        /// <see cref="ProceduralAnimationSettings.OnByDefault"/> for every body that spawns and can walk. A skeleton
+        /// (<c>HumanSkeleton</c>) only ever lies there, and this would stand it up in an idle pose.
         /// </summary>
         private bool _proceduralBody;
 
@@ -136,7 +137,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         {
             base.OnStartServer();
             ProceduralAnimationSettings settings = Coimbra.ScriptableSettings.GetOrFind<ProceduralAnimationSettings>();
-            if (settings != null && settings.OnByDefault)
+            if (settings != null && settings.OnByDefault && TryGetComponent(out HumanoidController _))
             {
                 _proceduralBody = true;
             }

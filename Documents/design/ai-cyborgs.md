@@ -88,7 +88,7 @@ Both AI and cyborg are viable mid-round paths back into a round, extending `deat
 
 **Cyborg conversion needs the dead player's brain, not their body** (owner, 2026-12-23), as in /tg/station. A chassis is fabricated fresh from material stock, the same fabricator job-state pattern already established (`crafting.md` §3), and the brain is put into it. Its player, waiting as a ghost, is asked, and wakes in the machine. The brain can come from a corpse, a severed head or a gibbed body's remains, so conversion works where surgery can't: a body too badly destroyed to bring back.
 
-**It doesn't go past permanent death.** `death-cloning-respawn.md` §6 calls a death permanent once the brain is gone, and conversion keeps to that: a body turned to ash leaves nothing to put in a chassis. So recovering a brain is worth the trouble, and destroying one is a real act.
+**It doesn't go past permanent death.** `death-cloning-respawn.md` §6 calls a death permanent once the brain is gone, and conversion keeps to that: a body dusted or burnt to ash leaves nothing to put in a chassis. So recovering a brain is worth the trouble, and destroying one is a real act.
 
 **Becoming the AI mid-round** requires an unclaimed, functional core — one with no current occupant and power available, per §2. A destroyed core isn't an empty slot waiting for a new occupant; it's a wreck that needs rebuilding (engineering/crafting task, same fabricator-adjacent pattern) before anyone can claim it. This gives AI continuity a real, physical cost on the way back in.
 

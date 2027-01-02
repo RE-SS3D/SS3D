@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -29,6 +30,9 @@ namespace SS3D.Systems.Furniture.TrashRoom
 
         /// <summary>Everybody in the box by where they stand or lie; the same test an airlock closes by.</summary>
         public IReadOnlyList<Entity> Bodies => _bodies.Bodies;
+
+        /// <summary>The skeletons in the box, which are nobody (<see cref="AirlockDoorway.Remains"/>).</summary>
+        public IReadOnlyList<BodyDraggable> Remains => _bodies.Remains;
 
         public void Look(BoxCollider box)
         {

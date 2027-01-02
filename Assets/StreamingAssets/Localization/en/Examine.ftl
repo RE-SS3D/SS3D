@@ -4,6 +4,10 @@ entities-humanoids-human-name = Some guy
 
 entities-humanoids-human-desc = Yup. Thats some guy.
 
+entities-humanoids-skeleton-name = human skeleton
+
+entities-humanoids-skeleton-desc = Somebody, without the meat. The bones still hang together.
+
 entities-silicon-engineering_borg-name = Engineering Cyborg
 
 entities-silicon-engineering_borg-desc = It's not moving... it must be out of power.

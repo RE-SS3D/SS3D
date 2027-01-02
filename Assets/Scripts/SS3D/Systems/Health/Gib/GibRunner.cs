@@ -12,11 +12,11 @@ using UnityEngine;
 namespace SS3D.Systems.Health
 {
     /// <summary>
-    /// Keeps the gib look running on every machine: listens for <see cref="GibBroadcast"/> on whichever client is
-    /// connected, draws the falling blood, the chunks and the blood splats each frame, settles guts and body parts
-    /// (<see cref="GibSettle"/>), and on the server throws the organs out (<see cref="GibOrgans"/>), pours the blood
-    /// (<see cref="GibPools"/>) and takes a gibbed body away a moment after it burst (<see cref="HumanGibbing"/>). Made by
-    /// itself when play starts, and kept across scenes.
+    /// Keeps the gib look running on every machine: listens for <see cref="GibBroadcast"/> and <see cref="DustBroadcast"/> on
+    /// whichever client is connected, draws the falling blood, the chunks and the blood splats each frame, settles
+    /// guts and body parts (<see cref="GibSettle"/>), and on the server throws the organs out (<see cref="GibOrgans"/>),
+    /// pours the blood (<see cref="GibPools"/>) and takes a gibbed body away a moment after it burst
+    /// (<see cref="HumanGibbing"/>). Made by itself when play starts, and kept across scenes.
     /// </summary>
     [AddComponentMenu("")]
     public sealed class GibRunner : MonoBehaviour
@@ -105,11 +105,7 @@ namespace SS3D.Systems.Health
 
         private void OnDestroy()
         {
-            if (_clientManager != null)
-            {
-                _clientManager.UnregisterBroadcast<GibBroadcast>(HandleGib);
-                _clientManager = null;
-            }
+            UnbindClient();
 
             if (Running == this)
             {
@@ -131,13 +127,20 @@ namespace SS3D.Systems.Health
                 return;
             }
 
+            UnbindClient();
+            _clientManager = client;
+            _clientManager.RegisterBroadcast<GibBroadcast>(HandleGib);
+            _clientManager.RegisterBroadcast<DustBroadcast>(HandleDust);
+        }
+
+        private void UnbindClient()
+        {
             if (_clientManager != null)
             {
                 _clientManager.UnregisterBroadcast<GibBroadcast>(HandleGib);
+                _clientManager.UnregisterBroadcast<DustBroadcast>(HandleDust);
+                _clientManager = null;
             }
-
-            _clientManager = client;
-            _clientManager.RegisterBroadcast<GibBroadcast>(HandleGib);
         }
 
         private static void HandleGib(GibBroadcast gib, Channel channel)
@@ -146,6 +149,23 @@ namespace SS3D.Systems.Health
             float share = gib.Share > 0f ? gib.Share : 1f;
             GibRemains.Burst(body, gib.Centre, gib.Extents, gib.Seed, share);
             GibAudio.PlayBurst(gib.Centre, GibRemains.Spread(share));
+        }
+
+        private static void HandleDust(DustBroadcast dust, Channel channel)
+        {
+            // A host showed it as it happened: what the person wore is gone by now.
+            if (dust.Body == null || dust.Body.IsServerInitialized)
+            {
+                return;
+            }
+
+            HumanSkeleton skeleton = dust.Skeleton != null ? dust.Skeleton.GetComponent<HumanSkeleton>() : null;
+            if (skeleton != null)
+            {
+                skeleton.PoseLike(HumanGibbing.Skeleton(dust.Body.gameObject));
+            }
+
+            DustAway.Show(dust.Body, skeleton, dust.Seed);
         }
 
         private IEnumerator Despawn(NetworkObject body, float seconds)
