@@ -29,6 +29,12 @@ namespace SS3D.Systems.Construction.Posters
         /// <summary>/tg/ <c>PLACE_SPEED</c> (37 deciseconds).</summary>
         public const float HangSeconds = 3.7f;
 
+        /// <summary>Wirecutters taking a poster down whole: close to the hang, where /tg/ <c>wirecutter_act</c> is instant.</summary>
+        public const float TakeDownSeconds = 3f;
+
+        /// <summary>A bare hand ripping a poster down (owner, 2027-01-02), where /tg/ <c>attack_hand</c> is instant.</summary>
+        public const float RipSeconds = 3f;
+
         /// <summary>The rolled poster item's asset name.</summary>
         public const string ItemName = "Poster";
 

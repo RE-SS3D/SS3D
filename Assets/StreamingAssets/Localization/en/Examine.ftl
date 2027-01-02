@@ -4593,3 +4593,5 @@ action-botany_bag_emptied = { $arg0 } empties a bag into the { $arg1 }.
 action-botany_bag_nothing = There's nothing in the bag for the { $arg2 }.
 
 action-botany_graft_planted = { $arg0 } plants a cutting in the { $arg1 }.
+world-poster_scraps-name = Poster scraps
+world-poster_scraps-desc = Torn pieces of a poster. A mop would take them up.

@@ -262,6 +262,7 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 9103428603589987524}
   _networkObjectCache: {fileID: 0}
+  _scraps: {fileID: 8942309559437329271, guid: ae2f5d3a9da5f354e9bd7cabc2fca405, type: 3}
 --- !u!1 &8415466882461271490
 GameObject:
   m_ObjectHideFlags: 0

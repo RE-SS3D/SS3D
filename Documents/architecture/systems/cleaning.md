@@ -122,7 +122,7 @@ What feet do on a dirty floor ([cleaning.md](../../design/cleaning.md) §2, §3)
 ## Depends on / Used by
 
 - **Depends on:** [liquids](liquids.md) (pools underfoot, prints, mopping a tile, spills and their drops), [substances](substances.md) (what a mop and bucket hold), [examine](examine.md) (a wet or dry mop), [entities](entities.md) (`Ragdoll`, `BodySoftContact`, body timeline, the gait's `FootLanded`), [inventory](inventory.md) (`Item`, `ClothesDisplayer`, `ClothSoot`, `ImportedItemPrefab`), [health](health.md) (`EvaGearController`, a sealed suit, `ToxinConcentration`), [action-messages](action-messages.md), [audio](audio.md), [inputs](inputs.md) (`Metabolism`, M), [interactions-runtime](interactions-runtime.md) (M's menu)
-- **Used by:** [disposal](disposal.md) spawns the wrapping shreds, by prefab reference only
+- **Used by:** [disposal](disposal.md) spawns the wrapping shreds, and [construction](construction.md) the poster scraps, by prefab reference only
 
 ## Related docs
 

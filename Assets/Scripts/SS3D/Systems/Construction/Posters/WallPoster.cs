@@ -16,7 +16,7 @@ namespace SS3D.Systems.Construction.Posters
 {
     /// <summary>
     /// A poster on a wall (/tg/ <c>/obj/structure/sign/poster</c>): wirecutters take it down whole and hand it back rolled
-    /// up, and a bare hand rips it down for good, leaving a <see cref="RippedPoster"/> (construction.md §9c). Both only from the
+    /// up, and a bare hand rips it down for good, leaving a <see cref="RippedPoster"/> (construction.md §9c). Both take a few seconds, only from the
     /// floor in front of it. Plain MonoBehaviour, so adding it leaves the prefab's NetworkObject as it was;
     /// <c>PosterPrefabRecipe</c> puts it on every wall poster.
     /// </summary>
@@ -46,20 +46,28 @@ namespace SS3D.Systems.Construction.Posters
         private bool InFront(InteractionEvent interactionEvent, out NetworkObject actor) =>
             PosterMount.InFront(Placed, interactionEvent, out actor);
 
-        /// <summary>Wirecutters take the poster down whole, rolled up into a free hand (/tg/ <c>wirecutter_act</c>, instant).</summary>
-        private sealed class TakeDownInteraction : IToolInteraction
+        /// <summary>Wirecutters take the poster down whole, rolled up into a free hand, after a few seconds' work.</summary>
+        /// <remarks>Redeclares <see cref="IInteraction"/> so <see cref="Priority"/> reaches interface dispatch.</remarks>
+        private sealed class TakeDownInteraction : DelayedInteraction, IInteraction, IToolInteraction
         {
             private readonly WallPoster _poster;
 
-            public TakeDownInteraction(WallPoster poster) => _poster = poster;
+            public TakeDownInteraction(WallPoster poster)
+            {
+                _poster = poster;
+                Delay = PosterHangRules.TakeDownSeconds;
+                CheckInterval = 0.2f;
+            }
 
             public int Priority => 40;
 
-            public string GetName(InteractionEvent interactionEvent) => "Take down poster";
+            public override InteractionClip Clip => InteractionClip.WallWork;
 
-            public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
+            public override string GetName(InteractionEvent interactionEvent) => "Take down poster";
 
-            public bool CanInteract(InteractionEvent interactionEvent)
+            public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
+
+            public override bool CanInteract(InteractionEvent interactionEvent)
             {
                 Hand hand = PosterMount.HandOf(interactionEvent);
                 return _poster != null && hand != null && interactionEvent.Source is Item held && held == hand.ItemInHand
@@ -67,18 +75,33 @@ namespace SS3D.Systems.Construction.Posters
                     && _poster.InFront(interactionEvent, out _) && InteractionExtensions.RangeCheck(interactionEvent);
             }
 
-            public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
+            public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {
-                if (!InstanceFinder.IsServerStarted || !CanInteract(interactionEvent) || !_poster.InFront(interactionEvent, out NetworkObject actor))
+                if (!CanInteract(interactionEvent))
                 {
                     return false;
+                }
+
+                AssemblyToolAudio.ServerPlayWirecutters(_poster.transform.position);
+                return base.Start(interactionEvent, reference);
+            }
+
+            public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference)
+            {
+            }
+
+            protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
+            {
+                if (!InstanceFinder.IsServerStarted || !_poster.InFront(interactionEvent, out NetworkObject actor))
+                {
+                    return;
                 }
 
                 string kind = _poster.Placed.NameString;
                 Vector3 wall = _poster.transform.position;
                 if (!PosterMount.ServerClear(_poster.Placed))
                 {
-                    return false;
+                    return;
                 }
 
                 AssemblyToolAudio.ServerPlayWirecutters(wall);
@@ -86,7 +109,7 @@ namespace SS3D.Systems.Construction.Posters
                 Item rolled = AssemblyItemSpawner.SpawnDropped(PosterHangRules.ItemName, 1, feet);
                 if (rolled == null)
                 {
-                    return false;
+                    return;
                 }
 
                 if (rolled.TryGetComponent(out RolledPoster poster))
@@ -95,35 +118,49 @@ namespace SS3D.Systems.Construction.Posters
                 }
 
                 AssemblyItemSpawner.GiveOrDrop(rolled, PosterMount.HandOf(interactionEvent), feet);
-                return false;
             }
         }
 
         /// <summary>
-        /// An empty hand rips the poster down in one go, leaving its torn edges on the wall as a <see cref="RippedPoster"/>
-        /// (/tg/ <c>attack_hand</c>, <c>tear_poster</c>).
+        /// An empty hand rips the poster down after a few seconds' work, leaving its torn edges on the wall as a
+        /// <see cref="RippedPoster"/> and its scraps at the player's feet (/tg/ <c>attack_hand</c>, <c>tear_poster</c>).
         /// </summary>
-        private sealed class RipInteraction : IInteraction
+        /// <remarks>Redeclares <see cref="IInteraction"/> so <see cref="Priority"/> reaches interface dispatch.</remarks>
+        private sealed class RipInteraction : DelayedInteraction, IInteraction
         {
             private readonly WallPoster _poster;
 
-            public RipInteraction(WallPoster poster) => _poster = poster;
+            public RipInteraction(WallPoster poster)
+            {
+                _poster = poster;
+                Delay = PosterHangRules.RipSeconds;
+                CheckInterval = 0.2f;
+            }
 
             public int Priority => 40;
 
-            public string GetName(InteractionEvent interactionEvent) => "Rip down poster";
+            public override InteractionClip Clip => InteractionClip.WallWork;
 
-            public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Discard;
+            public override string GetName(InteractionEvent interactionEvent) => "Rip down poster";
 
-            public bool CanInteract(InteractionEvent interactionEvent) =>
+            public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Discard;
+
+            public override bool CanInteract(InteractionEvent interactionEvent) =>
                 _poster != null && interactionEvent.Source is Hand hand && hand.IsEmpty()
                 && _poster.InFront(interactionEvent, out _) && InteractionExtensions.RangeCheck(interactionEvent);
 
-            public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
+            public override bool Start(InteractionEvent interactionEvent, InteractionReference reference) =>
+                CanInteract(interactionEvent) && base.Start(interactionEvent, reference);
+
+            public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference)
             {
-                if (!InstanceFinder.IsServerStarted || !CanInteract(interactionEvent) || !_poster.InFront(interactionEvent, out NetworkObject actor))
+            }
+
+            protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
+            {
+                if (!InstanceFinder.IsServerStarted || !_poster.InFront(interactionEvent, out NetworkObject actor))
                 {
-                    return false;
+                    return;
                 }
 
                 PlacedTileObject placed = _poster.Placed;
@@ -132,18 +169,18 @@ namespace SS3D.Systems.Construction.Posters
                 Direction face = placed.Direction;
                 string remnant = _poster.RippedTile;
                 Vector3 sound = _poster.transform.position;
+                if (!PosterMount.ServerClear(placed))
+                {
+                    return;
+                }
+
                 if (SubSystems.TryGet(out ActionMessageSubSystem messages))
                 {
                     messages.Narrate(ActionMessageKeys.PosterRip, actor, null, null, ActionVisibility.Public);
                 }
 
-                if (PosterMount.ServerClear(placed))
-                {
-                    PosterAudio.ServerPlayRip(sound);
-                    RippedPoster.ServerPlace(wall, face, kind, remnant);
-                }
-
-                return false;
+                PosterAudio.ServerPlayRip(sound);
+                RippedPoster.ServerPlace(wall, face, kind, remnant, actor.transform.position);
             }
         }
     }
