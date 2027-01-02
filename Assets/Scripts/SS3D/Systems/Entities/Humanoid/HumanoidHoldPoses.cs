@@ -178,7 +178,8 @@ namespace SS3D.Systems.Entities.Humanoid
                     held = SharedLoad(arm);
                 }
 
-                if (held != arm.Held || (arm.HeldOwn != null && arm.HeldOwn.Style != arm.HeldOwnStyle))
+                // By reference: an item used up since the last pose is destroyed, and Unity's != takes that for the empty hand (#2139).
+                if (!ReferenceEquals(held, arm.Held) || (arm.HeldOwn != null && arm.HeldOwn.Style != arm.HeldOwnStyle))
                 {
                     arm.Held = held;
                     arm.HeldOwn = held != null && held.TryGetComponent(out ItemHoldStyle own) ? own : null;

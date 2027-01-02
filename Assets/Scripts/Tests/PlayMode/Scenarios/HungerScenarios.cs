@@ -1,11 +1,13 @@
 using System.Collections;
 using System.Linq;
 using System.Reflection;
+using FishNet;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Systems.Hunger;
 using SS3D.Systems.Interactions;
@@ -19,7 +21,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: the health tick makes a body hungrier, a hungry body's gait slows and its HUD warns, food is eaten in bites from the hand and is gone after the last, a banana leaves its peel in the hand, and a full body is refused and keeps its food, and bites, gulps and fullness are heard, and a click on food already eaten is refused without kicking its player (hunger.md §2–§5) · Not cheaper because: crosses the health tick, the synced stage, the HUD, the server interaction pipeline, the food prefabs and item spawning into a live hand
+    // Guards: the health tick makes a body hungrier, a hungry body's gait slows and its HUD warns, food is eaten in bites from the hand and is gone after the last, a banana leaves its peel in the hand, and a full body is refused and keeps its food, and bites, gulps and fullness are heard, a click on food already eaten is refused without kicking its player, and food destroyed before the body is posed again leaves the hand in no hold (hunger.md §2–§5) · Not cheaper because: crosses the health tick, the synced stage, the HUD, the server interaction pipeline, the food prefabs and item spawning into a live hand
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Hunger)]
     public class HungerScenarios : ScenarioFixture
@@ -131,6 +133,24 @@ namespace SS3D.Tests
             yield return Eat(pocket);
             yield return WaitFor(() => pocket.BitesLeft == 1, "and can still eat");
             EmptyHands(Body);
+        }
+
+        /// <summary>
+        /// A client hears in one message that the food is despawned and that the hand let it go, and may not pose the body until the
+        /// food is destroyed: the hand then held its grip on nothing (#2139). A host poses in between, so this destroys the food first.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator FoodDestroyedBeforeTheBodyIsPosedAgain_LeavesNoHold()
+        {
+            HumanoidHoldPoses holds = Body.GetComponent<HumanoidHoldPoses>();
+            Item food = HoldFood(Items.DonkPocket).GetComponent<Item>();
+            yield return WaitFor(() => holds.Playing(Hand.Side) != HoldStyle.None, "the hand holds the food");
+            InstanceFinder.ServerManager.Despawn(food.gameObject);
+            yield return WaitFor(() => food == null, "the food is destroyed");
+            typeof(AttachedContainer).GetMethod("ServerForgetDeleted", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(Hand.Container, new object[] { food });
+            Assert.IsTrue(Hand.Container.Empty, "and the hand lets it go");
+            yield return WaitFor(() => holds.Playing(Hand.Side) == HoldStyle.None, "the empty hand lets go of its hold");
         }
 
         /// <summary>Calls the owner's command as its click does, so it goes through FishNet's reader on the server.</summary>
